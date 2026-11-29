@@ -59,7 +59,8 @@ import {
   computePostRemainingLeaguesPlan,
   isCupDateActiveForWeek,
   isCupTournamentFinished,
-  isGlobalSeasonComplete
+  isGlobalSeasonComplete,
+  isWorldCupActive
 } from '@/lib/seasonSync';
 import { sanitizeChampionsBracket, syncChampionsRepescadosToUEL, sanitizeEuropaLeagueTeams } from '@/lib/championsSanitizer';
 import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool } from '@/lib/worldCup';
@@ -597,6 +598,39 @@ function DiceFootballApp() {
       }
     }
 
+    // Si la Copa del Mundo (C2) fue inicializada en esta temporada, asegurar su resolución y registro en el palmarés
+    let c2 = comps['C2'];
+    if (c2 && c2.teams?.length > 0 && !isCupTournamentFinished(c2)) {
+      c2 = simulateEntireCupToFinish(c2, 'C2');
+    }
+    if (c2 && c2.teams?.length > 0) {
+      const final = c2.bracket?.Final?.[0] || c2.bracket?.Final;
+      if (final && final.sh !== null && final.sh !== undefined) {
+        let wcWinnerId = null;
+        if (final.sh > final.sa) wcWinnerId = final.hId;
+        else if (final.sa > final.sh) wcWinnerId = final.aId;
+        else wcWinnerId = ((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId;
+        const wcWinner = (c2.teams || []).find((t: any) => t.id === wcWinnerId);
+        if (wcWinner) {
+          seasonTitles.push({ compId: 'C2', compName: c2.name || 'Copa del Mundo', type: 'cup', div: 1, winner: wcWinner, season: seasonNow });
+          newArchiveEntries.push({
+            id: `arch_C2_1_s${seasonNow}_${Date.now()}`,
+            compId: 'C2',
+            name: c2.name || 'Copa del Mundo',
+            date: new Date().toLocaleDateString(),
+            div: 1,
+            winner: wcWinner,
+            teams: c2.teams,
+            history: (c2.history || []).slice(0, 30),
+            bracket: c2.bracket,
+            groups: c2.groups,
+            type: 'cup',
+            season: seasonNow
+          });
+        }
+      }
+    }
+
     // 1. Garantizar que TODAS las 8 ligas queden 100% terminadas de forma rápida
     const finishedLeaguesState: any = { ...comps };
     LEAGUE_IDS.forEach(id => {
@@ -688,6 +722,7 @@ function DiceFootballApp() {
       seasonNow,
       cl,
       uel,
+      c2,
       finishedLeaguesState,
       seasonTitles,
       newArchiveEntries,
@@ -703,6 +738,7 @@ function DiceFootballApp() {
     const {
       cl,
       uel,
+      c2,
       finishedLeaguesState,
       seasonTitles,
       newArchiveEntries,
@@ -729,7 +765,8 @@ function DiceFootballApp() {
       const finalCompsSnapshot: Record<string, any> = {
         ...finishedLeaguesState,
         ...(cl ? { C1: cl } : {}),
-        ...(uel ? { C3: uel } : {})
+        ...(uel ? { C3: uel } : {}),
+        ...(c2 ? { C2: c2 } : {})
       };
       const finalClSummary = resolveCupSummaryForTeam(cl, careerTeam?.name, 'C1');
       const finalUelSummary = resolveCupSummaryForTeam(uel, careerTeam?.name, 'C3');
@@ -838,6 +875,25 @@ function DiceFootballApp() {
           careerTeamId: mine?.id || null,
           userTeamId: mine?.id || uelNew.userTeamId,
           championsHistory: uelPrevHist
+        };
+      }
+
+      if (prev['C2']?.teams?.length > 0) {
+        const wcPrevHist = prev['C2']?.championsHistory || [];
+        next['C2'] = {
+          id: 'C2',
+          type: 'cup',
+          name: prev['C2']?.name || 'Copa del Mundo',
+          teams: [],
+          groups: null,
+          matchday: 0,
+          history: [],
+          userTeamId: 1,
+          showWinner: false,
+          phase: 'groups',
+          bracket: null,
+          disqualified: false,
+          championsHistory: wcPrevHist
         };
       }
 
@@ -3157,8 +3213,10 @@ function DiceFootballApp() {
 
     let clWinnerToArchive: any = null;
     let uelWinnerToArchive: any = null;
+    let wcWinnerToArchive: any = null;
     let finishedClComp: any = null;
     let finishedUelComp: any = null;
+    let finishedWcComp: any = null;
 
     setComps(prev => {
       let next = { ...prev };
@@ -3295,7 +3353,16 @@ function DiceFootballApp() {
 
       // 2c. Copa del Mundo (C2): sincronización automática en semanas FIFA si fue inicializada
       if (hasWorldCup && next['C2']?.teams?.length > 0 && !next['C2'].showWinner && next['C2'].phase !== 'Terminado') {
-        next['C2'] = simulateSingleCupStage(next['C2'], 'C2');
+        const updatedWc = simulateSingleCupStage(next['C2'], 'C2');
+        if (isCupTournamentFinished(updatedWc)) {
+          const final = updatedWc.bracket?.Final?.[0] || updatedWc.bracket?.Final;
+          if (final && final.sh !== null && final.sh !== undefined) {
+            const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
+            wcWinnerToArchive = updatedWc.teams?.find((t: any) => t.id === winId);
+            finishedWcComp = updatedWc;
+          }
+        }
+        next['C2'] = updatedWc;
       }
 
       // 3. Si alcanzamos o superamos la semana 42 (Cierre de Temporada), resolver cualquier liga o copa que quede pendiente al 100%
@@ -3413,6 +3480,21 @@ function DiceFootballApp() {
           }
           next['C3'] = finishedC3;
         }
+
+        // Asegurar conclusión de Copa del Mundo (C2) sólo si fue inicializada y quedó activa
+        const c2 = next['C2'];
+        if (c2 && c2.teams && c2.teams.length > 0 && !isCupTournamentFinished(c2)) {
+          const finishedC2 = simulateEntireCupToFinish(c2, 'C2');
+          if (isCupTournamentFinished(finishedC2)) {
+            const final = finishedC2.bracket?.Final?.[0] || finishedC2.bracket?.Final;
+            if (final && final.sh !== null && final.sh !== undefined) {
+              const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
+              wcWinnerToArchive = finishedC2.teams?.find((t: any) => t.id === winId);
+              finishedWcComp = finishedC2;
+            }
+          }
+          next['C2'] = finishedC2;
+        }
       }
 
       return next;
@@ -3522,6 +3604,9 @@ function DiceFootballApp() {
     if (uelWinnerToArchive && finishedUelComp) {
       archiveCompetition('C3', 1, uelWinnerToArchive, finishedUelComp, true);
     }
+    if (wcWinnerToArchive && finishedWcComp) {
+      archiveCompetition('C2', 1, wcWinnerToArchive, finishedWcComp, true);
+    }
 
     if (currentWk >= 42) {
       setMilestoneToast(null);
@@ -3629,6 +3714,7 @@ function DiceFootballApp() {
       careerDivisionFinished &&
       !isCareerAliveInC1 &&
       !isCareerAliveInC3 &&
+      !hasWcActive &&
       currentWk < 43
     ) {
       // El club ya terminó toda competición doméstica y europea esta temporada:
@@ -3637,6 +3723,8 @@ function DiceFootballApp() {
       let finishedClComp: any = null;
       let uelWinnerToArchive: any = null;
       let finishedUelComp: any = null;
+      let wcWinnerToArchive: any = null;
+      let finishedWcComp: any = null;
 
       setComps(prev => {
         const next = { ...prev };
@@ -3704,6 +3792,18 @@ function DiceFootballApp() {
           }
           next['C3'] = finishedC3;
         }
+
+        const c2 = next['C2'];
+        if (c2 && c2.teams && c2.teams.length > 0 && !isCupTournamentFinished(c2)) {
+          const finishedC2 = simulateEntireCupToFinish(c2, 'C2');
+          const final = finishedC2.bracket?.Final?.[0] || finishedC2.bracket?.Final;
+          if (final && final.sh !== null && final.sh !== undefined) {
+            const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
+            wcWinnerToArchive = finishedC2.teams?.find((t: any) => t.id === winId);
+            finishedWcComp = finishedC2;
+          }
+          next['C2'] = finishedC2;
+        }
         return next;
       });
 
@@ -3712,6 +3812,9 @@ function DiceFootballApp() {
       }
       if (uelWinnerToArchive && finishedUelComp) {
         archiveCompetition('C3', 1, uelWinnerToArchive, finishedUelComp, true);
+      }
+      if (wcWinnerToArchive && finishedWcComp) {
+        archiveCompetition('C2', 1, wcWinnerToArchive, finishedWcComp, true);
       }
       setMilestoneToast(null);
       setSeasonState(s => ({
@@ -6791,6 +6894,11 @@ function DiceFootballApp() {
       const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
 
       if (latestExpCl > 0 || latestExpUel > 0) {
+        let clWinnerToArchive: any = null;
+        let finishedClComp: any = null;
+        let uelWinnerToArchive: any = null;
+        let finishedUelComp: any = null;
+
         setComps(prev => {
           let next = { ...prev };
           let c1 = next['C1'];
@@ -6804,6 +6912,14 @@ function DiceFootballApp() {
               const prevMd = c1.matchday;
               c1 = simulateSingleCupStage(c1, 'C1');
               if (c1.matchday === prevMd) break;
+            }
+            if (isCupTournamentFinished(c1)) {
+              const final = c1.bracket?.Final?.[0] || c1.bracket?.Final;
+              if (final && final.sh !== null && final.sh !== undefined) {
+                const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
+                clWinnerToArchive = c1.teams?.find((t: any) => t.id === winId);
+                finishedClComp = c1;
+              }
             }
             next['C1'] = c1;
           }
@@ -6827,10 +6943,25 @@ function DiceFootballApp() {
               c3 = simulateSingleCupStage(c3, 'C3', c1);
               if (c3.matchday === prevMd) break;
             }
+            if (isCupTournamentFinished(c3)) {
+              const final = c3.bracket?.Final?.[0] || c3.bracket?.Final;
+              if (final && final.sh !== null && final.sh !== undefined) {
+                const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
+                uelWinnerToArchive = c3.teams?.find((t: any) => t.id === winId);
+                finishedUelComp = c3;
+              }
+            }
             next['C3'] = c3;
           }
           return next;
         });
+
+        if (clWinnerToArchive && finishedClComp) {
+          archiveCompetition('C1', 1, clWinnerToArchive, finishedClComp, true);
+        }
+        if (uelWinnerToArchive && finishedUelComp) {
+          archiveCompetition('C3', 1, uelWinnerToArchive, finishedUelComp, true);
+        }
       }
 
       const nextWk = Math.min(43, currentWk + 1);
@@ -7537,12 +7668,12 @@ function DiceFootballApp() {
     const isMax1 = isLeague && activeComp.teams && activeComp.matchday >= generateLeagueSchedule(activeComp.teams).length;
     const isMax2 = isLeague && activeComp.teams2 && activeComp.matchday2 >= generateLeagueSchedule(activeComp.teams2).length;
     const readyForPromotion = isLeague && (isMax1 || isMax2);
-    // La nueva temporada global sólo está completa cuando TODAS las ligas y las finales europeas (UCL y UEL) concluyeron.
+    // La nueva temporada global sólo está completa cuando TODAS las ligas y las finales europeas (UCL y UEL) y un Mundial activo concluyeron.
     const seasonReadyForNewSeason = isGlobalSeasonComplete({
       currentWeek,
       comps,
       allLeaguesFinished
-    }) || (allLeaguesFinished && championsFinished && uelFinished);
+    }) || (allLeaguesFinished && championsFinished && uelFinished && !isWorldCupActive(comps?.['C2']));
     const leagueTotal = isLeague ? divTotalRounds(currentTeams) : 0;
     const leagueDivDone = isLeague && leagueTotal > 0 && currentMatchday >= leagueTotal;
     const canPlayGlobalMatchday = isLeague ? (!leagueDivDone && currentMatchday < globalMatchday) : true;
@@ -8432,7 +8563,7 @@ function DiceFootballApp() {
                   </div>
                 ) : isLeague && readyForPromotion && championModalTab === 'promotions' ? (
                   <div className='space-y-2'>
-                    {(seasonReadyForNewSeason || career.active) ? (
+                    {seasonReadyForNewSeason ? (
                       <>
                         <button onClick={() => {
                           setChampionModalTab('stats');
@@ -8441,6 +8572,38 @@ function DiceFootballApp() {
                         }} className='w-full min-h-[44px] bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 py-3.5 rounded-2xl text-[11px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'>
                           <RotateCcw size={16}/> Nueva Temporada Global
                         </button>
+                      </>
+                    ) : (
+                      <>
+                        <button onClick={() => {
+                          setChampionModalTab('stats');
+                          setChampionModalDiv(1);
+                          handlePromotionAndNewSeason();
+                        }} className='w-full min-h-[44px] bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-3.5 rounded-2xl text-[11px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'>
+                          <RotateCcw size={16}/> Aplicar Ascensos y Nueva Temporada
+                        </button>
+                        <p className='text-[9px] font-black uppercase italic text-amber-300 text-center leading-relaxed'>
+                          {!allLeaguesFinished
+                            ? '⏳ Otras ligas siguen en juego'
+                            : !uelFinished
+                              ? '🏆 Resuelve la Europa League para completar la temporada global'
+                              : !championsFinished
+                                ? '🏆 Resuelve la Champions League para completar la temporada global'
+                                : '🏆 Resuelve la Copa del Mundo en curso para cerrar la temporada'}
+                        </p>
+                        {allLeaguesFinished && !uelFinished && (
+                          <button onClick={() => {
+                            setChampionModalTab('stats');
+                            setChampionModalDiv(1);
+                            setMatchState(null);
+                            updateActiveComp({ showWinner: false, showWinner2: false });
+                            setActiveCompId('C3');
+                            setCompView('main');
+                            setView('competition');
+                          }} className="w-full min-h-[44px] bg-slate-900/50 hover:bg-slate-800/60 backdrop-blur-md text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-2 border border-amber-500/30">
+                            <Trophy size={15} className="text-amber-300" /> Ir a Europa League
+                          </button>
+                        )}
                         {allLeaguesFinished && !championsFinished && (
                           <button onClick={() => {
                             setChampionModalTab('stats');
@@ -8454,30 +8617,17 @@ function DiceFootballApp() {
                             <Trophy size={15} className="text-amber-300" /> Ir a Champions League
                           </button>
                         )}
-                      </>
-                    ) : (
-                      <>
-                        <button onClick={() => {
-                          setChampionModalTab('stats');
-                          setChampionModalDiv(1);
-                          handlePromotionAndNewSeason();
-                        }} className='w-full min-h-[44px] bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-3.5 rounded-2xl text-[11px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'>
-                          <RotateCcw size={16}/> Aplicar Ascensos y Nueva Temporada
-                        </button>
-                        <p className='text-[9px] font-black uppercase italic text-amber-300 text-center leading-relaxed'>
-                          {allLeaguesFinished ? '🏆 Resuelve la Champions League para la temporada global completa' : '⏳ Otras ligas siguen en juego'}
-                        </p>
-                        {allLeaguesFinished && !championsFinished && (
+                        {allLeaguesFinished && isWorldCupActive(comps?.['C2']) && (
                           <button onClick={() => {
                             setChampionModalTab('stats');
                             setChampionModalDiv(1);
                             setMatchState(null);
                             updateActiveComp({ showWinner: false, showWinner2: false });
-                            setActiveCompId('C1');
+                            setActiveCompId('C2');
                             setCompView('main');
                             setView('competition');
-                          }} className="w-full min-h-[44px] bg-slate-900/50 hover:bg-slate-800/60 backdrop-blur-md text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-2 border border-blue-500/30">
-                            <Trophy size={15} className="text-amber-300" /> Ir a Champions League
+                          }} className="w-full min-h-[44px] bg-slate-900/50 hover:bg-slate-800/60 backdrop-blur-md text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-2 border border-sky-500/30">
+                            <Globe size={15} className="text-sky-300" /> Ir a Copa Mundial
                           </button>
                         )}
                       </>
@@ -8490,14 +8640,14 @@ function DiceFootballApp() {
                     <button onClick={() => {
                        setChampionModalTab('stats');
                        setChampionModalDiv(1);
-                       if (activeCompId === 'C1' && seasonReadyForNewSeason) {
+                       if ((activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason) {
                          startNewGlobalSeason();
                        } else {
                          handleTotalReset(activeCompId);
                          updateActiveComp({ showWinner: false });
                        }
                     }} className='flex-[2] min-h-[44px] bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'>
-                      <RotateCcw size={14}/> {activeCompId === 'C1' && seasonReadyForNewSeason ? 'Nueva Temporada Global' : activeCompId === 'C2' ? 'Nueva Edición Mundial' : 'Nueva Edición'}
+                      <RotateCcw size={14}/> {(activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason ? 'Nueva Temporada Global' : activeCompId === 'C2' ? 'Nueva Edición Mundial' : 'Nueva Edición'}
                     </button>
                   </div>
                 ) : (
@@ -8691,7 +8841,7 @@ function DiceFootballApp() {
                   </div>
 
                   {readyForPromotion && (
-                    (seasonReadyForNewSeason || career.active) ? (
+                    seasonReadyForNewSeason ? (
                       <div className='space-y-1.5'>
                         <button
                           type='button'
@@ -8704,6 +8854,39 @@ function DiceFootballApp() {
                         >
                           <RotateCcw size={13} /> Iniciar Nueva Temporada Global
                         </button>
+                      </div>
+                    ) : (
+                      <div className='space-y-1.5'>
+                        {!career.active && (
+                          <button
+                            type='button'
+                            onClick={() => {
+                              setChampionModalTab('stats');
+                              setChampionModalDiv(1);
+                              handlePromotionAndNewSeason();
+                            }}
+                            className='w-full py-2 rounded-md bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-emerald-400/40'
+                          >
+                            <RotateCcw size={13} /> Aplicar Ascensos y Nueva Temporada
+                          </button>
+                        )}
+                        {allLeaguesFinished && !uelFinished && (
+                          <button
+                            type='button'
+                            onClick={() => {
+                              setChampionModalTab('stats');
+                              setChampionModalDiv(1);
+                              setMatchState(null);
+                              updateActiveComp({ showWinner: false, showWinner2: false });
+                              setActiveCompId('C3');
+                              setCompView('main');
+                              setView('competition');
+                            }}
+                            className='w-full bg-slate-900/60 hover:bg-slate-800/70 text-white py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-amber-500/30'
+                          >
+                            <Trophy size={13} className='text-amber-300' /> Ir a Europa League
+                          </button>
+                        )}
                         {allLeaguesFinished && !championsFinished && (
                           <button
                             type='button'
@@ -8721,21 +8904,7 @@ function DiceFootballApp() {
                             <Trophy size={13} className='text-amber-300' /> Ir a Champions League
                           </button>
                         )}
-                      </div>
-                    ) : (
-                      <div className='space-y-1.5'>
-                        <button
-                          type='button'
-                          onClick={() => {
-                            setChampionModalTab('stats');
-                            setChampionModalDiv(1);
-                            handlePromotionAndNewSeason();
-                          }}
-                          className='w-full py-2 rounded-md bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-emerald-400/40'
-                        >
-                          <RotateCcw size={13} /> Aplicar Ascensos y Nueva Temporada
-                        </button>
-                        {allLeaguesFinished && !championsFinished && (
+                        {allLeaguesFinished && isWorldCupActive(comps?.['C2']) && (
                           <button
                             type='button'
                             onClick={() => {
@@ -8743,13 +8912,13 @@ function DiceFootballApp() {
                               setChampionModalDiv(1);
                               setMatchState(null);
                               updateActiveComp({ showWinner: false, showWinner2: false });
-                              setActiveCompId('C1');
+                              setActiveCompId('C2');
                               setCompView('main');
                               setView('competition');
                             }}
-                            className='w-full bg-slate-900/60 hover:bg-slate-800/70 text-white py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-500/30'
+                            className='w-full bg-slate-900/60 hover:bg-slate-800/70 text-white py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-sky-500/30'
                           >
-                            <Trophy size={13} className='text-amber-300' /> Ir a Champions League
+                            <Globe size={13} className='text-sky-300' /> Ir a Copa Mundial
                           </button>
                         )}
                       </div>
@@ -8790,7 +8959,7 @@ function DiceFootballApp() {
 
                 <button
                   onClick={() => {
-                    if (activeCompId === 'C1' && seasonReadyForNewSeason) {
+                    if ((activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason) {
                       startNewGlobalSeason();
                     } else {
                       handleTotalReset(activeCompId);
@@ -8798,7 +8967,7 @@ function DiceFootballApp() {
                   }}
                   className='w-full py-2 rounded-md bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500 text-slate-950 font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
                 >
-                  <RotateCcw size={13} /> {activeCompId === 'C1' && seasonReadyForNewSeason ? 'Iniciar Nueva Temporada Global' : activeCompId === 'C2' ? 'Iniciar Nueva Copa del Mundo' : 'Iniciar Nueva Edición'}
+                  <RotateCcw size={13} /> {(activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason ? 'Iniciar Nueva Temporada Global' : activeCompId === 'C2' ? 'Iniciar Nueva Copa del Mundo' : 'Iniciar Nueva Edición'}
                 </button>
               </section>
             )}
@@ -9717,7 +9886,7 @@ function DiceFootballApp() {
     );
   };
 
-  const isWorldCupActive = Boolean(
+  const isViewingWorldCup = Boolean(
     view === 'competition' && (
       activeCompId === 'C2' ||
       comps[activeCompId]?.id === 'C2' ||

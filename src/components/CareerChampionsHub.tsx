@@ -703,14 +703,21 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                     <p className='text-sm font-black text-white'>+10 PE · +8.0 Rep</p>
                   </div>
                 </div>
-                {onOpenNewSeason && (
+                {onOpenNewSeason ? (
                   <button
                     onClick={onOpenNewSeason}
                     className='w-full bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'
                   >
                     <RotateCcw size={15} /> Iniciar Nueva Temporada Global
                   </button>
-                )}
+                ) : onBackToCareer ? (
+                  <button
+                    onClick={onBackToCareer}
+                    className='w-full bg-slate-800 hover:bg-slate-700 text-slate-100 py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
+                  >
+                    Volver a Mi Carrera (Cerrar Temporada)
+                  </button>
+                ) : null}
               </div>
             ) : currentMatchData ? (
               <div className='bg-slate-900/80 rounded-3xl p-5 border border-blue-500/30 space-y-4 shadow-xl'>

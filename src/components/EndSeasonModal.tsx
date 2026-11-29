@@ -15,6 +15,7 @@ interface EndSeasonModalProps {
   isUelQualified?: boolean;
   uelFinished?: boolean;
   allLeaguesFinished?: boolean;
+  isGlobalSeasonOver?: boolean;
   team: any;
   position: number;
   totalTeams: number;
@@ -39,6 +40,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   isUelQualified = false,
   uelFinished = false,
   allLeaguesFinished,
+  isGlobalSeasonOver = false,
   team,
   position,
   totalTeams,
@@ -183,8 +185,8 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
             </button>
           )}
 
-          {/* Botón directo para empezar otra temporada */}
-          {onNewSeason && (
+          {/* Botón directo para empezar otra temporada (sólo cuando toda la temporada global y finales concluyeron) */}
+          {onNewSeason && isGlobalSeasonOver && (
             <button
               onClick={() => {
                 onClose();

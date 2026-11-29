@@ -37,7 +37,6 @@ export const isGlobalSeasonComplete = ({
   allLeaguesFinished: boolean;
 }): boolean => {
   const wk = Number(currentWeek) || 1;
-  if (wk > 42) return true;
   if (!allLeaguesFinished) return false;
   if (!isCupTournamentFinished(comps?.C1)) return false;
   if (!isCupTournamentFinished(comps?.C3)) return false;

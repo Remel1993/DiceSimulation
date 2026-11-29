@@ -288,60 +288,6 @@ export const HubView = ({
         </div>
       </header>
 
-      {/* AVISO SEMANAL INTEGRADO (SIN SUPERPOSICIÓN SOBRE LIGAS O BOTONES) */}
-      <AnimatePresence>
-        {milestoneToast && (
-          <motion.div
-            key={`${milestoneToast.week}-${milestoneToast.title}`}
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2 }}
-            className={`shrink-0 rounded-md px-2.5 py-1 border flex items-center justify-between gap-2 ${
-              milestoneToast.isMarket
-                ? 'bg-gradient-to-r from-cyan-950/90 via-slate-900/95 to-emerald-950/90 border-cyan-400/45'
-                : 'bg-gradient-to-r from-amber-950/90 via-slate-900/95 to-amber-950/90 border-amber-500/40'
-            }`}
-          >
-            <div className='flex items-center gap-2 min-w-0'>
-              <span
-                className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-sm shrink-0 border ${
-                  milestoneToast.isMarket
-                    ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
-                    : 'bg-amber-500/20 text-amber-300 border-amber-500/35'
-                }`}
-              >
-                {milestoneToast.isMarket ? `Mercado · S.${milestoneToast.week}` : `Hito S.${milestoneToast.week}`}
-              </span>
-              <p className='text-[10px] font-black uppercase italic text-white truncate'>
-                {milestoneToast.title}
-              </p>
-            </div>
-            <div className='flex items-center gap-1.5 shrink-0'>
-              {milestoneToast.isMarket && career?.active && (onOpenCareerMarket || onOpenCareer) && (
-                <button
-                  type='button'
-                  onClick={onOpenCareerMarket || onOpenCareer}
-                  className='px-2 py-0.5 rounded-sm bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
-                >
-                  Mercado
-                </button>
-              )}
-              {onDismissMilestoneToast && (
-                <button
-                  type='button'
-                  aria-label='Cerrar aviso semanal'
-                  onClick={onDismissMilestoneToast}
-                  className='p-1 rounded-sm bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer'
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* COCKPIT FTS: RAIL LATERAL IZQUIERDO (HORIZONTAL) + CONTENIDO PRINCIPAL */}
       <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
         {/* RAIL LATERAL DE BOTONES PRINCIPALES EN HORIZONTAL */}
@@ -367,19 +313,21 @@ export const HubView = ({
               {isCareerSeasonDoneForClub ? (
                 <>
                   <button
-                    onClick={() => onNewSeason()}
-                    className='w-full py-2 shortland:py-1 px-2 shortland:px-1.5 bg-gradient-to-r from-amber-400 to-yellow-500 text-[#060B19] rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center gap-1.5 border border-amber-200/60 cursor-pointer'
-                  >
-                    <RotateCcw size={13} className='shrink-0' />
-                    <span className='truncate'>Temp. {seasonState?.season ? seasonState.season + 1 : 2}</span>
-                  </button>
-                  <button
                     onClick={onSimulateWeek || onSimulateAll}
-                    className='w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-100 rounded-md text-[9px] font-black uppercase italic tracking-wider flex items-center gap-1.5 border border-white/15 cursor-pointer'
+                    className='cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
                   >
-                    <Dices size={12} className='text-sky-400 shrink-0' />
-                    <span className='truncate'>Sim. Sem. {currentWeek}</span>
+                    <Dices size={13} className='text-[#060B19] stroke-[2.5] shrink-0' />
+                    <span className='truncate'>Simular Sem. {currentWeek}</span>
                   </button>
+                  {onSimulateUntilNextMatch && (
+                    <button
+                      onClick={onSimulateUntilNextMatch}
+                      className='w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-100 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-amber-400/25 cursor-pointer'
+                    >
+                      <FastForward size={12} className='text-amber-400 shrink-0' />
+                      <span className='truncate'>Completar Temp.</span>
+                    </button>
+                  )}
                 </>
               ) : (
                 <>
@@ -413,6 +361,59 @@ export const HubView = ({
               <span className='truncate'>Nueva Temp. {seasonState?.season ? seasonState.season + 1 : 2}</span>
             </button>
           )}
+
+          {/* GLOBO INFORMATIVO SEMANAL DEBAJO DE SIMULAR SEMANAS (NO DESPLAZA BOTONES) */}
+          <AnimatePresence>
+            {milestoneToast && (
+              <motion.div
+                key={`aside-${milestoneToast.week}-${milestoneToast.title}`}
+                data-testid='milestone-toast-aside'
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 4 }}
+                transition={{ duration: 0.18 }}
+                className={`shrink-0 rounded-md p-1.5 shortland:p-1 border space-y-1 ${
+                  milestoneToast.isMarket
+                    ? 'bg-gradient-to-br from-cyan-950/90 via-slate-900/95 to-emerald-950/90 border-cyan-400/45'
+                    : 'bg-gradient-to-br from-amber-950/90 via-slate-900/95 to-amber-950/90 border-amber-500/40'
+                }`}
+              >
+                <div className='flex items-center justify-between gap-1'>
+                  <span
+                    className={`text-[7.5px] font-black uppercase px-1 py-0.5 rounded-sm truncate border ${
+                      milestoneToast.isMarket
+                        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
+                        : 'bg-amber-500/20 text-amber-300 border-amber-500/35'
+                    }`}
+                  >
+                    {milestoneToast.isMarket ? `Mercado · S.${milestoneToast.week}` : `Hito · S.${milestoneToast.week}`}
+                  </span>
+                  {onDismissMilestoneToast && (
+                    <button
+                      type='button'
+                      aria-label='Cerrar aviso semanal'
+                      onClick={onDismissMilestoneToast}
+                      className='p-0.5 rounded-sm bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer'
+                    >
+                      <X size={11} />
+                    </button>
+                  )}
+                </div>
+                <p className='text-[9px] shortland:text-[8.5px] font-black uppercase italic text-white leading-tight line-clamp-2'>
+                  {milestoneToast.title}
+                </p>
+                {milestoneToast.isMarket && career?.active && (onOpenCareerMarket || onOpenCareer) && (
+                  <button
+                    type='button'
+                    onClick={onOpenCareerMarket || onOpenCareer}
+                    className='w-full py-1 rounded-sm bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
+                  >
+                    Mercado
+                  </button>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <div className='border-t border-white/10 pt-1.5 shortland:pt-1 mt-auto space-y-1 shrink-0'>
             <button
@@ -498,33 +499,28 @@ export const HubView = ({
               {!isGlobalSeasonOver ? (
                 <div className='land:hidden shrink-0 space-y-1'>
                   {isCareerSeasonDoneForClub ? (
-                    <>
+                    <div className='grid grid-cols-1 gap-1'>
                       <button
-                        onClick={() => onNewSeason()}
-                        className='w-full py-2 px-3 bg-gradient-to-r from-amber-400 to-yellow-500 text-[#060B19] rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center justify-center gap-1.5 border border-amber-200/60 shadow-lg cursor-pointer'
+                        onClick={onSimulateWeek || onSimulateAll}
+                        className='cn-primary-cta w-full py-2 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
-                        <RotateCcw size={13} className='text-[#060B19] stroke-[2.5] shrink-0' />
-                        <span className='truncate'>Iniciar Temporada {seasonState?.season ? seasonState.season + 1 : 2}</span>
+                        <Dices size={14} className='text-[#060B19] stroke-[2.5] shrink-0' />
+                        <span className='truncate'>
+                          Simular Semana {currentWeek} {playableFixtures.length > 0
+                            ? `(${playableFixtures.map(f => f.competicion === 'LIGA' ? 'Liga' : f.competicion === 'CHAMPIONS' ? 'Champions' : f.competicion === 'EUROPA_LEAGUE' ? 'Europa' : f.ronda).join(' + ')})`
+                            : milestones.length > 0 ? `(${milestones[0].ronda})` : '(Continuar)'}
+                        </span>
                       </button>
-                      <div className='grid grid-cols-2 gap-1.5'>
+                      {onSimulateUntilNextMatch && (
                         <button
-                          onClick={onSimulateWeek || onSimulateAll}
-                          className='py-1.5 px-2 bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1 border border-sky-400/15 cursor-pointer'
+                          onClick={onSimulateUntilNextMatch}
+                          className='w-full py-1.5 px-2.5 bg-slate-800/85 hover:bg-slate-700/85 text-slate-200 hover:text-white rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-amber-400/25 cursor-pointer'
                         >
-                          <Dices size={11} className='text-sky-400 shrink-0' />
-                          <span className='truncate'>Sim. Sem. {currentWeek}</span>
+                          <FastForward size={12} className='text-amber-400 shrink-0' />
+                          <span className='truncate'>Completar Temporada Global</span>
                         </button>
-                        {onSimulateUntilNextMatch && (
-                          <button
-                            onClick={onSimulateUntilNextMatch}
-                            className='py-1.5 px-2 bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1 border border-sky-400/15 cursor-pointer'
-                          >
-                            <FastForward size={11} className='text-amber-400 shrink-0' />
-                            <span className='truncate'>Cerrar Temp.</span>
-                          </button>
-                        )}
-                      </div>
-                    </>
+                      )}
+                    </div>
                   ) : (
                     <div className='grid grid-cols-1 gap-1'>
                       <button
@@ -564,6 +560,61 @@ export const HubView = ({
                   <span className='truncate'>Iniciar Temporada {seasonState?.season ? seasonState.season + 1 : 2}</span>
                 </button>
               )}
+
+              {/* GLOBO INFORMATIVO SEMANAL EN VERTICAL: DEBAJO DEL CUADRO DE SIMULAR SEMANAS */}
+              <AnimatePresence>
+                {milestoneToast && (
+                  <motion.div
+                    key={`portrait-${milestoneToast.week}-${milestoneToast.title}`}
+                    data-testid='milestone-toast-portrait'
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    transition={{ duration: 0.18 }}
+                    className={`land:hidden shrink-0 rounded-md px-2.5 py-1.5 border flex items-center justify-between gap-2 ${
+                      milestoneToast.isMarket
+                        ? 'bg-gradient-to-r from-cyan-950/90 via-slate-900/95 to-emerald-950/90 border-cyan-400/45'
+                        : 'bg-gradient-to-r from-amber-950/90 via-slate-900/95 to-amber-950/90 border-amber-500/40'
+                    }`}
+                  >
+                    <div className='flex items-center gap-2 min-w-0'>
+                      <span
+                        className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-sm shrink-0 border ${
+                          milestoneToast.isMarket
+                            ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
+                            : 'bg-amber-500/20 text-amber-300 border-amber-500/35'
+                        }`}
+                      >
+                        {milestoneToast.isMarket ? `Mercado · S.${milestoneToast.week}` : `Hito S.${milestoneToast.week}`}
+                      </span>
+                      <p className='text-[10px] font-black uppercase italic text-white truncate'>
+                        {milestoneToast.title}
+                      </p>
+                    </div>
+                    <div className='flex items-center gap-1.5 shrink-0'>
+                      {milestoneToast.isMarket && career?.active && (onOpenCareerMarket || onOpenCareer) && (
+                        <button
+                          type='button'
+                          onClick={onOpenCareerMarket || onOpenCareer}
+                          className='px-2 py-0.5 rounded-sm bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
+                        >
+                          Mercado
+                        </button>
+                      )}
+                      {onDismissMilestoneToast && (
+                        <button
+                          type='button'
+                          aria-label='Cerrar aviso semanal'
+                          onClick={onDismissMilestoneToast}
+                          className='p-1 rounded-sm bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer'
+                        >
+                          <X size={12} />
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* EVENTOS DE LA SEMANA (SCROLL INTERNO COMPACTO) */}
               <div className='flex-1 min-h-0 fm-subpanel rounded-md p-1.5 flex flex-col gap-1 overflow-hidden shortland:flex-none shortland:overflow-visible'>

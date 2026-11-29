@@ -506,14 +506,21 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 <p className='text-[10px] text-amber-200'>
                   Has conquistado el título europeo. Prestigio continental máximo y gran recompensa de PE para el desarrollo del equipo.
                 </p>
-                {onOpenNewSeason && (
+                {onOpenNewSeason ? (
                   <button
                     onClick={onOpenNewSeason}
                     className='w-full py-3.5 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black uppercase italic text-[11px] tracking-widest rounded-2xl shadow-lg active:scale-95 transition-all'
                   >
                     🎉 Iniciar Nueva Temporada
                   </button>
-                )}
+                ) : onBackToCareer ? (
+                  <button
+                    onClick={onBackToCareer}
+                    className='w-full py-3 bg-slate-800/90 hover:bg-slate-700 text-amber-200 font-black uppercase italic text-[10px] tracking-widest rounded-2xl border border-amber-400/30 active:scale-95 transition-all'
+                  >
+                    Volver a Mi Carrera (Continuar Temporada)
+                  </button>
+                ) : null}
               </div>
             )}
 

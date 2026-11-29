@@ -121,6 +121,32 @@ test('isGlobalSeasonComplete never completes season at Week 40 before Week 41 UC
     }),
     false
   );
+
+  // Even at week 43, unfinished leagues or cup finals must block premature season completion
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 43,
+      comps: { C1: c1PreFinal, C3: c3Done },
+      allLeaguesFinished: true
+    }),
+    false
+  );
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 43,
+      comps: { C1: c1Done, C3: c3Done },
+      allLeaguesFinished: false
+    }),
+    false
+  );
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 43,
+      comps: { C1: c1Done, C3: c3Done, C2: c2Active },
+      allLeaguesFinished: true
+    }),
+    false
+  );
 });
 
 test('isCupDateActiveForWeek does not prematurely unlock Week 41 UCL Final on Week 40 or Week 36', () => {
