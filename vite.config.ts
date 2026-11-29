@@ -109,9 +109,10 @@ export default defineConfig(() => {
           short_name: 'DiceFootball',
           description:
             'Simulación de fútbol con dados, ligas, modo carrera y torneos europeos e internacionales. 100% Offline.',
-          theme_color: '#020617',
-          background_color: '#020617',
-          display: 'standalone',
+          theme_color: '#041109',
+          background_color: '#041109',
+          display: 'fullscreen',
+          display_override: ['fullscreen', 'standalone'],
           orientation: 'any',
           start_url: '/',
           scope: '/',

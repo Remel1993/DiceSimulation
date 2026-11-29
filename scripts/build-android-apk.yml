@@ -64,17 +64,7 @@ jobs:
           if [ ! -d "android" ]; then
             npx cap add android
           fi
-          node -e '
-            const fs = require("fs");
-            const manifestPath = "android/app/src/main/AndroidManifest.xml";
-            if (fs.existsSync(manifestPath)) {
-              let xml = fs.readFileSync(manifestPath, "utf8");
-              if (!xml.includes("android:enableOnBackInvokedCallback")) {
-                xml = xml.replace("<application", "<application\n        android:enableOnBackInvokedCallback=\"false\"");
-                fs.writeFileSync(manifestPath, xml, "utf8");
-              }
-            }
-          '
+          node scripts/configure-android-fullscreen.mjs
           npx capacitor-assets generate --android || true
           npx cap sync android
           cat android/app/src/main/assets/capacitor.plugins.json

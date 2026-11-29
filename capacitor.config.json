@@ -2,6 +2,17 @@
   "appId": "com.simulacionhub.dicefootball",
   "appName": "Dice Football",
   "webDir": "dist",
+  "backgroundColor": "#041109",
+  "android": {
+    "backgroundColor": "#041109"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "style": "DARK",
+      "hidden": true
+    }
+  },
   "server": {
     "androidScheme": "https"
   }

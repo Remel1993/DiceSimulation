@@ -14,6 +14,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 
 import { playClick, playBackClick, playActionClick, playSigningSound, initAudioLifecycle, resolveButtonSfxKind, resumeAudioEngine } from '@/lib/audio';
+import { initFullscreenLifecycle } from '@/lib/fullscreen';
 import { 
   getPresetStatsForTeam, getAuthenticTeamStats, restoreClubOriginalStatsInComps 
 } from '@/lib/teamStats';
@@ -7306,6 +7307,10 @@ function DiceFootballApp() {
     return subscribeBackStack(setBackStackCount);
   }, []);
 
+  useEffect(() => {
+    return initFullscreenLifecycle();
+  }, []);
+
   const openChampionModal = (targetDiv?: 1 | 2) => {
     if (!activeComp) return;
     setChampionModalTab('stats');
@@ -9653,7 +9658,7 @@ function DiceFootballApp() {
       <div className='fixed -top-24 left-1/2 -translate-x-1/2 w-[520px] h-80 bg-emerald-400/14 blur-[110px] z-0 pointer-events-none rounded-full' />
       <div className='fixed bottom-0 inset-x-0 h-56 bg-green-950/30 blur-3xl z-0 pointer-events-none' />
 
-      <div className='relative z-10 max-w-[1220px] w-full h-full mx-auto flex flex-col overflow-hidden'>
+      <div className='relative z-10 w-full h-full cn-safe-screen flex flex-col overflow-hidden'>
         <AnimatePresence mode='wait'>
           {(view === 'hub' || view === 'rules' || view === 'archive') && (
             <motion.div key='hub' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
