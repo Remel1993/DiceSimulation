@@ -66,13 +66,13 @@ const Stat = ({ label, value, hint, accent = 'sky' }) => (
 const TabButton = ({ active, onClick, icon, label, badge }) => (
   <button
     onClick={onClick}
-    className={`px-1.5 py-1.5 land:px-2.5 land:py-1.5 shortland:px-1.5 shortland:py-1 flex flex-col land:flex-row items-center justify-center land:justify-between gap-0.5 land:gap-1.5 rounded-md shrink-0 transition-all relative w-full ${
+    className={`px-1 land:px-2 land:py-1.5 shortland:px-2 shortland:py-1 py-1.5 flex flex-col land:flex-row items-center justify-center land:justify-between gap-0.5 land:gap-1.5 rounded-md shrink-0 transition-all relative w-full ${
       active ? 'cn-primary-cta shadow-[0_0_12px_rgba(56,189,248,0.28)]' : 'text-slate-300 hover:text-white hover:bg-sky-400/10 border border-transparent hover:border-sky-400/20'
     }`}
   >
-    <span className='flex flex-col land:flex-row items-center gap-0.5 land:gap-2 shortland:gap-1.5 min-w-0'>
+    <span className='flex flex-col land:flex-row items-center gap-0.5 land:gap-1.5 min-w-0'>
       <span className='shrink-0'>{icon}</span>
-      <span className='text-[8px] land:text-[9.5px] shortland:text-[8.5px] font-black uppercase italic tracking-wider shortland:tracking-normal whitespace-nowrap truncate'>{label}</span>
+      <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wide land:tracking-wider shortland:tracking-normal whitespace-nowrap'>{label}</span>
     </span>
     {badge != null && badge !== 0 && badge !== '' && (
       <span className={`land:static absolute -top-0.5 right-0.5 px-1 py-0.5 rounded-sm text-[7px] font-black leading-none shadow-sm shrink-0 ${
@@ -151,8 +151,16 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
                 <span className='hidden shortland:inline text-[8px] font-black uppercase text-sky-400'>2ª Div · Tier 1</span>
               </div>
               <input
+                type='text'
+                enterKeyHint='done'
                 value={manager}
                 onChange={e => setManager(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === 'Escape') {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                  }
+                }}
                 placeholder='Tu nombre'
                 className='w-full bg-[#060B19]/85 border border-sky-300/25 rounded-md px-2.5 py-1.5 shortland:py-1 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-sky-400'
               />
@@ -335,6 +343,7 @@ export const CareerView = ({
 }) => {
   const { Shield, FormBadges, DieIcon } = ui;
   const [internalTab, setInternalTab] = useState('main');
+  const [rightPanelTab, setRightPanelTab] = useState<'table' | 'board' | 'news'>('table');
   const [compSubTab, setCompSubTab] = useState<'table' | 'calendar' | 'cl' | 'uel'>('table');
   const [marketSubTab, setMarketSubTab] = useState<'jobs' | 'inbox'>('jobs');
   const [careerSubTab, setCareerSubTab] = useState<'objectives' | 'legend'>('objectives');
@@ -1349,14 +1358,23 @@ export const CareerView = ({
             {editingName ? (
               <div className='flex items-center gap-1.5'>
                 <input
+                  type='text'
+                  enterKeyHint='done'
                   autoFocus
                   value={nameDraft}
                   maxLength={24}
                   onChange={e => setNameDraft(e.target.value)}
                   onKeyDown={e => {
                     if (e.key === 'Enter') {
+                      e.preventDefault();
                       onRenameManager(nameDraft);
                       setEditingName(false);
+                      e.currentTarget.blur();
+                    } else if (e.key === 'Escape') {
+                      e.preventDefault();
+                      setNameDraft(career.manager || '');
+                      setEditingName(false);
+                      e.currentTarget.blur();
                     }
                   }}
                   className='bg-[#0E1730] border border-sky-400/30 rounded-md px-2 py-0.5 text-[10px] font-bold text-white outline-none focus:border-sky-400'
@@ -1452,7 +1470,7 @@ export const CareerView = ({
               </div>
             </div>
 
-            <div className='grid grid-cols-3 gap-1 sm:w-[215px] shrink-0'>
+            <div className='grid grid-cols-3 gap-1 sm:w-[235px] shrink-0'>
               <Stat label='Rep.' value={career.reputation} hint={band.label} accent='amber' />
               <Stat label='PE' value={maxed ? 'Tope' : career.pe} hint={maxed ? 'Máximo' : 'Club'} />
               <Stat
@@ -1587,7 +1605,7 @@ export const CareerView = ({
 
       {/* WORKSPACE FIJO FTS / FM: RAIL IZQUIERDO (land:) / DOCK INFERIOR (portrait) + COCKPIT */}
       <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
-        <aside className='order-last land:order-first land:w-[138px] shortland:w-[134px] lg:w-[162px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
+        <aside className='order-last land:order-first land:w-[152px] shortland:w-[148px] lg:w-[166px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
           <Panel className='p-1 shortland:p-0.5 grid grid-cols-5 land:grid-cols-1 gap-1 shrink-0'>
             <TabButton active={tab === 'main'} onClick={() => setTab('main')} icon={<Swords size={13} />} label='Partido' />
             <TabButton
@@ -1951,8 +1969,8 @@ export const CareerView = ({
                       </span>
                       <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
                         {careerCurrentWeek === 2
-                          ? 'Sorteo UEFA y Cierre de Mercado Verano'
-                          : 'Apertura de Mercado de Verano (Sem. 1–2)'}
+                          ? 'Sorteo UEFA · Mercado'
+                          : 'Mercado de Verano'}
                       </h3>
                       <p className='text-[8.5px] font-bold text-slate-300 mt-0.5 line-clamp-2 shortland:hidden'>
                         {careerCurrentWeek === 2
@@ -2581,168 +2599,296 @@ export const CareerView = ({
               )}
             </div>
 
-                    <div className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-5 shortland:col-span-6 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-1.5 land:pr-0.5'>
-                      {/* CLASIFICACIÓN EN VIVO MINI (ESTILO FTS / FM) */}
-                      <Panel className='p-2 sm:p-2.5'>
-                        <div className='flex items-center justify-between gap-1.5 mb-1.5'>
-                          <p className='text-[9px] font-black uppercase tracking-wider shortland:tracking-normal text-emerald-400 flex items-center gap-1 whitespace-nowrap truncate'>
-                            <BarChart3 size={12} className='shrink-0' /> Clasificación · {career.div === 2 ? '2ª' : '1ª'} Div
-                          </p>
-                          <button
-                            onClick={() => setTab('table')}
-                            className='px-2 py-0.5 rounded-sm bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
-                          >
-                            Completa <ArrowRight size={9} />
-                          </button>
-                        </div>
-                        <div className='space-y-0.5 max-h-[210px] sm:max-h-[240px] shortland:max-h-[175px] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
-                          <div className='grid grid-cols-[20px_1fr_24px_30px_30px] gap-1 px-1.5 pb-1 border-b border-white/10 text-[8px] font-black uppercase text-slate-400 sticky top-0 bg-[#0A1328]/95 z-10'>
-                            <span>#</span>
-                            <span>Club</span>
-                            <span className='text-center'>PJ</span>
-                            <span className='text-center'>DG</span>
-                            <span className='text-right text-emerald-400'>Pts</span>
-                          </div>
-                          {(standings || []).map((t, idx) => {
-                            const rows = standings || [];
-                            const rank = idx + 1;
-                            const zone = getLeagueZoneMeta(rank, rows.length || 20, career.div === 2);
-                            const gd = (t.gf || 0) - (t.ga || 0);
-                            return (
-                              <div
-                                key={t.id}
-                                className={`grid grid-cols-[20px_1fr_24px_30px_30px] items-center gap-1 px-1.5 py-1 rounded-sm ${
-                                  t.id === career.teamId ? 'bg-sky-500/20 border border-sky-400/40' : idx % 2 ? 'bg-black/25' : ''
-                                }`}
-                              >
-                                <span className={`text-[9px] font-black tabular-nums ${zone.rankClass}`}>{rank}</span>
-                                <div className='flex items-center gap-1.5 min-w-0'>
-                                  <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                  <span className={`text-[9.5px] font-black uppercase italic truncate ${t.id === career.teamId ? 'text-amber-300' : 'text-white'}`}>{t.name}</span>
-                                </div>
-                                <span className='text-[9px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
-                                <span className={`text-[9px] font-bold tabular-nums text-center ${gd > 0 ? 'text-emerald-300' : gd < 0 ? 'text-rose-300' : 'text-slate-400'}`}>
-                                  {formatGoalDiff(t.gf, t.ga)}
-                                </span>
-                                <span className='text-[9.5px] font-black text-emerald-400 tabular-nums text-right'>{t.pts}</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </Panel>
+                    <Panel className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-5 shortland:col-span-6 flex flex-col overflow-hidden p-2 sm:p-2.5'>
+                      {/* SELECTOR FTS UNIFICADO: EVITA SCROLL ANIDADO Y DA ACCESO INSTANTÁNEO A TABLA, OBJETIVOS Y PRENSA */}
+                      <div className='grid grid-cols-3 gap-1 bg-[#060B19]/85 p-0.5 rounded-md border border-sky-400/20 shrink-0'>
+                        <button
+                          type='button'
+                          onClick={() => setRightPanelTab('table')}
+                          className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                            rightPanelTab === 'table'
+                              ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-white/5'
+                          }`}
+                        >
+                          <BarChart3 size={11} className='shrink-0' />
+                          <span>Tabla</span>
+                          <span className={`px-1 py-0.2 rounded-xs text-[7.5px] font-black not-italic tabular-nums ${
+                            rightPanelTab === 'table' ? 'bg-slate-950/20 text-slate-950' : 'bg-white/10 text-emerald-300'
+                          }`}>
+                            {hasLeagueStarted && position ? `${position}º` : (standings || []).length || 20}
+                          </span>
+                        </button>
 
-                      {/* PANEL RESUMIDO DE OBJETIVOS Y CONFIANZA DIRECTIVA EN VISTA PRINCIPAL */}
-                      <Panel className='p-2 sm:p-2.5 space-y-1.5 border-amber-500/20 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/20'>
-                        <div className='flex items-center justify-between gap-2'>
-                          <div className='min-w-0'>
-                            <p className='text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1 truncate'>
-                              <Target size={11} className='shrink-0' /> Directiva · {boardConfidence.score}% ({boardConfidence.badge})
-                            </p>
-                          </div>
-                          <button
-                            onClick={() => setTab('objectives')}
-                            className='px-2 py-0.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all shrink-0 cursor-pointer'
-                          >
-                            Ver Todo <ArrowRight size={9} />
-                          </button>
-                        </div>
+                        <button
+                          type='button'
+                          onClick={() => setRightPanelTab('board')}
+                          className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                            rightPanelTab === 'board'
+                              ? 'bg-amber-400 text-slate-950 shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-white/5'
+                          }`}
+                        >
+                          {boardConfidence.score >= 75 ? (
+                            <CheckCircle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-slate-950' : 'text-emerald-400'}`} />
+                          ) : boardConfidence.score >= 50 ? (
+                            <TrendingUp size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-slate-950' : 'text-sky-400'}`} />
+                          ) : (
+                            <AlertTriangle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-slate-950' : 'text-rose-400'}`} />
+                          )}
+                          <span>Directiva</span>
+                          <span className={`px-1 py-0.2 rounded-xs text-[7.5px] font-black not-italic tabular-nums ${
+                            rightPanelTab === 'board' ? 'bg-slate-950/20 text-slate-950' : 'bg-white/10 text-amber-300'
+                          }`}>
+                            {boardConfidence.score}%
+                          </span>
+                        </button>
 
-                        <div className='h-1.5 w-full bg-slate-800 rounded-sm overflow-hidden'>
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${boardConfidence.score}%` }}
-                            className={`h-full rounded-sm ${
-                              boardConfidence.score >= 75
-                                ? 'bg-gradient-to-r from-emerald-500 to-green-400'
-                                : boardConfidence.score >= 50
-                                ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
-                                : 'bg-gradient-to-r from-red-500 to-rose-400'
-                            }`}
-                          />
-                        </div>
+                        <button
+                          type='button'
+                          onClick={() => setRightPanelTab('news')}
+                          className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                            rightPanelTab === 'news'
+                              ? 'bg-sky-400 text-slate-950 shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-white/5'
+                          }`}
+                        >
+                          <Megaphone size={11} className='shrink-0' />
+                          <span>Prensa</span>
+                          <span className={`px-1 py-0.2 rounded-xs text-[7.5px] font-black not-italic tabular-nums ${
+                            rightPanelTab === 'news' ? 'bg-slate-950/20 text-slate-950' : 'bg-white/10 text-sky-300'
+                          }`}>
+                            {news.length}
+                          </span>
+                        </button>
+                      </div>
 
-                        <div className='grid grid-cols-2 gap-1'>
-                          {objectives.slice(0, 4).map((obj, i) => (
-                            <div key={i} className='bg-black/30 rounded-md p-1.5 border border-white/5 flex items-center justify-between gap-1'>
-                              <div className='min-w-0 flex-grow'>
-                                <span className={`text-[7.5px] font-black uppercase px-1 py-0.2 rounded-sm inline-block ${
-                                  obj.status === 'completed' || obj.done
-                                    ? 'bg-emerald-500/20 text-emerald-300'
-                                    : obj.status === 'on_track'
-                                    ? 'bg-sky-500/20 text-sky-300'
-                                    : 'bg-amber-500/20 text-amber-300'
-                                }`}>
-                                  {obj.category}
-                                </span>
-                                <p className='text-[9px] font-black text-slate-100 truncate mt-0.5'>{obj.label}</p>
-                              </div>
-                              <span className='text-[8.5px] font-black text-amber-400 tabular-nums shrink-0'>
-                                {obj.currentValue}/{obj.targetValue}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </Panel>
-
-                      {/* TITULARES Y PRENSA (PRIMICIAS, LA PREVIA, LO QUE PASÓ Y DIÁLOGOS) */}
-                      <Panel className='p-2 sm:p-2.5 border-amber-500/20'>
-                        <div className='flex items-center justify-between gap-2 mb-1.5'>
-                          <p className='text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
-                            <Megaphone size={11} /> Titulares y Prensa
-                          </p>
-                          <button
-                            type='button'
-                            onClick={() => setShowCareerNewsModal(true)}
-                            className='px-2 py-0.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
-                          >
-                            Edición ({news.length}) <ArrowRight size={9} />
-                          </button>
-                        </div>
-                        <div className='space-y-1.5'>
-                          {inlineNews.map((item) => {
-                            const sectionStyle =
-                              item.section === 'PRIMICIA' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' :
-                              item.section === 'PREVIA' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' :
-                              item.section === 'LO QUE PASÓ' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
-                              item.section === 'EUROPA' ? 'bg-blue-500/20 text-blue-300 border-blue-500/40' :
-                              item.section === 'MERCADO' ? 'bg-purple-500/20 text-purple-300 border-purple-500/40' :
-                              'bg-amber-500/20 text-amber-300 border-amber-500/40';
-                            const leadDialogue = item.dialogues?.[0];
-                            return (
+                      {/* CUERPO ÚNICO SCROLLEABLE EN HORIZONTAL (EN PORTRAIT FLUYE CON EL SCROLL GENERAL SIN PATINAR) */}
+                      <div className='flex-1 min-h-0 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar pt-1.5 pr-0.5'>
+                        {rightPanelTab === 'table' && (
+                          <div className='space-y-1'>
+                            <div className='flex items-center justify-between gap-1.5 px-0.5 pb-1'>
+                              <p className='text-[9px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1 whitespace-nowrap'>
+                                <BarChart3 size={11} className='shrink-0' /> {career.div === 2 ? '2ª' : '1ª'} Div · {(standings || []).length} clubes
+                              </p>
                               <button
                                 type='button'
-                                key={item.id}
-                                onClick={() => setShowCareerNewsModal(true)}
-                                className='w-full text-left bg-black/35 hover:bg-black/50 rounded-md p-2 border border-white/10 transition-all cursor-pointer block'
-                                style={{ borderLeftColor: item.team?.color1 || '#f59e0b', borderLeftWidth: '3px' }}
+                                onClick={() => setTab('table')}
+                                className='px-2 py-0.5 rounded-sm bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
                               >
-                                <div className='flex items-center justify-between gap-1.5 flex-wrap mb-1'>
-                                  <div className='flex items-center gap-1 flex-wrap'>
-                                    <span className={`text-[7px] font-black uppercase px-1.5 py-0.2 rounded-sm border ${sectionStyle}`}>
-                                      {item.section}
-                                    </span>
-                                    <span className='text-[7px] font-black uppercase px-1.5 py-0.2 rounded-sm bg-slate-800/90 text-slate-200 border border-white/10'>
-                                      {item.tag}
-                                    </span>
-                                  </div>
-                                  <NewsIcon type={item.type} />
-                                </div>
-                                <p className='text-[10px] font-black italic text-white leading-snug'>{item.title}</p>
-                                <p className='text-[9px] font-semibold text-slate-300 mt-0.5 leading-snug'>{item.desc}</p>
-                                {leadDialogue && (
-                                  <div className='mt-1.5 bg-[#060B19]/80 rounded px-2 py-1 border-l-2 border-amber-400/60'>
-                                    <p className='text-[8px] font-black uppercase text-amber-300 flex items-center gap-1'>
-                                      <MessageCircle size={9} /> {leadDialogue.speaker} · <span className='text-slate-400'>{leadDialogue.role}</span>
-                                    </p>
-                                    <p className='text-[8.5px] italic font-semibold text-slate-200 leading-snug mt-0.5'>{leadDialogue.quote}</p>
-                                  </div>
-                                )}
+                                Completa <ArrowRight size={9} />
                               </button>
-                            );
-                          })}
-                        </div>
-                      </Panel>
-                    </div>
+                            </div>
+                            <div className='space-y-0.5'>
+                              <div className='grid grid-cols-[20px_1fr_24px_30px_30px] gap-1 px-1.5 py-1 border-b border-white/10 text-[8px] font-black uppercase text-slate-400 sticky top-0 bg-[#0A1328]/95 z-10'>
+                                <span>#</span>
+                                <span>Club</span>
+                                <span className='text-center'>PJ</span>
+                                <span className='text-center'>DG</span>
+                                <span className='text-right text-emerald-400'>Pts</span>
+                              </div>
+                              {(standings || []).map((t, idx) => {
+                                const rows = standings || [];
+                                const rank = idx + 1;
+                                const zone = getLeagueZoneMeta(rank, rows.length || 20, career.div === 2);
+                                const gd = (t.gf || 0) - (t.ga || 0);
+                                return (
+                                  <div
+                                    key={t.id}
+                                    className={`grid grid-cols-[20px_1fr_24px_30px_30px] items-center gap-1 px-1.5 py-1 rounded-sm ${
+                                      t.id === career.teamId ? 'bg-sky-500/20 border border-sky-400/40' : idx % 2 ? 'bg-black/25' : ''
+                                    }`}
+                                  >
+                                    <span className={`text-[9px] font-black tabular-nums ${zone.rankClass}`}>{rank}</span>
+                                    <div className='flex items-center gap-1.5 min-w-0'>
+                                      <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
+                                      <span className={`text-[9.5px] font-black uppercase italic truncate ${t.id === career.teamId ? 'text-amber-300' : 'text-white'}`}>{t.name}</span>
+                                    </div>
+                                    <span className='text-[9px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
+                                    <span className={`text-[9px] font-bold tabular-nums text-center ${gd > 0 ? 'text-emerald-300' : gd < 0 ? 'text-rose-300' : 'text-slate-400'}`}>
+                                      {formatGoalDiff(t.gf, t.ga)}
+                                    </span>
+                                    <span className='text-[9.5px] font-black text-emerald-400 tabular-nums text-right'>{t.pts}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {rightPanelTab === 'board' && (
+                          <div className='space-y-2'>
+                            <div className='bg-black/35 rounded-md p-2 border border-amber-500/20 space-y-1.5'>
+                              <div className='flex items-center justify-between gap-2'>
+                                <div className='flex items-center gap-1.5 min-w-0'>
+                                  {boardConfidence.score >= 75 ? (
+                                    <CheckCircle size={15} className='text-emerald-400 shrink-0' />
+                                  ) : boardConfidence.score >= 50 ? (
+                                    <TrendingUp size={15} className='text-sky-400 shrink-0' />
+                                  ) : (
+                                    <AlertTriangle size={15} className='text-rose-400 shrink-0' />
+                                  )}
+                                  <span className='text-xs font-black italic text-white tabular-nums'>{boardConfidence.score}%</span>
+                                  <span className='text-[8.5px] font-black uppercase text-amber-300'>
+                                    {coreMet}/{coreObjectives.length} OK
+                                  </span>
+                                </div>
+                                <button
+                                  type='button'
+                                  onClick={() => setTab('objectives')}
+                                  className='px-2 py-0.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all shrink-0 cursor-pointer'
+                                >
+                                  Detalle <ArrowRight size={9} />
+                                </button>
+                              </div>
+                              <div className='h-2 w-full bg-slate-800 rounded-sm overflow-hidden'>
+                                <motion.div
+                                  initial={{ width: 0 }}
+                                  animate={{ width: `${boardConfidence.score}%` }}
+                                  className={`h-full rounded-sm ${
+                                    boardConfidence.score >= 75
+                                      ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                                      : boardConfidence.score >= 50
+                                      ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
+                                      : 'bg-gradient-to-r from-red-500 to-rose-400'
+                                  }`}
+                                />
+                              </div>
+                            </div>
+
+                            {/* TARJETAS VISUALES CON ICONOS DE ESTADO (SIN TEXTOS CORTADOS) */}
+                            <div className='grid grid-cols-2 gap-1.5'>
+                              {objectives.map((obj, i) => {
+                                const isDone = obj.done || obj.status === 'completed';
+                                const isOnTrack = obj.status === 'on_track';
+                                const isAtRisk = obj.status === 'at_risk';
+                                const CategoryIcon =
+                                  obj.key === 'position' ? Trophy :
+                                  obj.key === 'wins' ? Flame :
+                                  obj.key === 'development' ? Dumbbell :
+                                  obj.key === 'continental' ? Globe :
+                                  Star;
+                                const shortTitle =
+                                  obj.key === 'position' ? 'Liga' :
+                                  obj.key === 'wins' ? 'Victorias' :
+                                  obj.key === 'development' ? 'Plantilla' :
+                                  obj.key === 'continental' ? 'Europa' :
+                                  'Prestigio';
+                                const StatusIcon = isDone
+                                  ? CheckCircle
+                                  : isOnTrack
+                                  ? TrendingUp
+                                  : isAtRisk
+                                  ? AlertTriangle
+                                  : AlertOctagon;
+                                const statusColor = isDone
+                                  ? 'text-emerald-400'
+                                  : isOnTrack
+                                  ? 'text-sky-400'
+                                  : isAtRisk
+                                  ? 'text-amber-400'
+                                  : 'text-rose-400';
+                                const barColor = isDone
+                                  ? 'from-emerald-500 to-green-400'
+                                  : isOnTrack
+                                  ? 'from-sky-500 to-cyan-400'
+                                  : isAtRisk
+                                  ? 'from-amber-500 to-yellow-400'
+                                  : 'from-rose-500 to-red-400';
+
+                                return (
+                                  <button
+                                    key={i}
+                                    type='button'
+                                    onClick={() => setTab('objectives')}
+                                    title={obj.label}
+                                    className='text-left bg-black/40 hover:bg-black/60 rounded-md p-2 border border-white/10 space-y-1.5 transition-all active:scale-95 cursor-pointer'
+                                  >
+                                    <div className='flex items-center justify-between gap-1'>
+                                      <div className='flex items-center gap-1.5 min-w-0'>
+                                        <span className='w-5 h-5 rounded-sm bg-slate-800/90 border border-white/10 flex items-center justify-center shrink-0'>
+                                          <CategoryIcon size={11} className='text-amber-300' />
+                                        </span>
+                                        <span className='text-[9px] font-black uppercase text-white whitespace-nowrap'>{shortTitle}</span>
+                                      </div>
+                                      <StatusIcon size={14} className={`${statusColor} shrink-0`} aria-label={obj.statusLabel} />
+                                    </div>
+                                    <div className='flex items-center justify-between gap-1 text-[9px] font-black tabular-nums'>
+                                      <span className='text-slate-300'>{obj.currentValue}</span>
+                                      <span className='text-amber-300'>{obj.targetValue}</span>
+                                    </div>
+                                    <div className='h-1.5 w-full bg-slate-800 rounded-sm overflow-hidden'>
+                                      <div
+                                        className={`h-full rounded-sm bg-gradient-to-r ${barColor}`}
+                                        style={{ width: `${Math.max(8, Math.min(100, obj.progress || 0))}%` }}
+                                      />
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {rightPanelTab === 'news' && (
+                          <div className='space-y-1.5'>
+                            <div className='flex items-center justify-between gap-2 px-0.5 pb-0.5'>
+                              <p className='text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
+                                <Megaphone size={11} /> Titulares y Prensa
+                              </p>
+                              <button
+                                type='button'
+                                onClick={() => setShowCareerNewsModal(true)}
+                                className='px-2 py-0.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
+                              >
+                                Edición ({news.length}) <ArrowRight size={9} />
+                              </button>
+                            </div>
+                            {inlineNews.map((item) => {
+                              const sectionStyle =
+                                item.section === 'PRIMICIA' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' :
+                                item.section === 'PREVIA' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' :
+                                item.section === 'LO QUE PASÓ' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
+                                item.section === 'EUROPA' ? 'bg-blue-500/20 text-blue-300 border-blue-500/40' :
+                                item.section === 'MERCADO' ? 'bg-purple-500/20 text-purple-300 border-purple-500/40' :
+                                'bg-amber-500/20 text-amber-300 border-amber-500/40';
+                              const leadDialogue = item.dialogues?.[0];
+                              return (
+                                <button
+                                  type='button'
+                                  key={item.id}
+                                  onClick={() => setShowCareerNewsModal(true)}
+                                  className='w-full text-left bg-black/35 hover:bg-black/50 rounded-md p-2 border border-white/10 transition-all cursor-pointer block'
+                                  style={{ borderLeftColor: item.team?.color1 || '#f59e0b', borderLeftWidth: '3px' }}
+                                >
+                                  <div className='flex items-center justify-between gap-1.5 flex-wrap mb-1'>
+                                    <div className='flex items-center gap-1 flex-wrap'>
+                                      <span className={`text-[7px] font-black uppercase px-1.5 py-0.2 rounded-sm border ${sectionStyle}`}>
+                                        {item.section}
+                                      </span>
+                                      <span className='text-[7px] font-black uppercase px-1.5 py-0.2 rounded-sm bg-slate-800/90 text-slate-200 border border-white/10'>
+                                        {item.tag}
+                                      </span>
+                                    </div>
+                                    <NewsIcon type={item.type} />
+                                  </div>
+                                  <p className='text-[10px] font-black italic text-white leading-snug'>{item.title}</p>
+                                  <p className='text-[9px] font-semibold text-slate-300 mt-0.5 leading-snug'>{item.desc}</p>
+                                  {leadDialogue && (
+                                    <div className='mt-1.5 bg-[#060B19]/80 rounded px-2 py-1 border-l-2 border-amber-400/60'>
+                                      <p className='text-[8px] font-black uppercase text-amber-300 flex items-center gap-1'>
+                                        <MessageCircle size={9} /> {leadDialogue.speaker} · <span className='text-slate-400'>{leadDialogue.role}</span>
+                                      </p>
+                                      <p className='text-[8.5px] italic font-semibold text-slate-200 leading-snug mt-0.5'>{leadDialogue.quote}</p>
+                                    </div>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </Panel>
                   </div>
         </div>
       </div>

@@ -174,8 +174,16 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
         {totalCareers > 2 && (
           <div className='relative shrink-0'>
             <input
+              type='search'
+              enterKeyHint='search'
               value={filterQuery}
               onChange={e => setFilterQuery(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === 'Escape') {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
               placeholder='Buscar por mánager, equipo o logro...'
               className='w-full bg-slate-900/60 border border-white/10 rounded-xl px-3.5 py-2 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-amber-400/50'
             />

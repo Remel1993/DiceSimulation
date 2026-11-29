@@ -141,7 +141,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
     setTimeout(() => setAnnexToast(null), 3000);
   };
 
-  const handleAnnexCountry = (e) => {
+  const handleAnnexCountry = (e?: any) => {
     e?.preventDefault();
     const cleanName = (newCountryName || '').trim();
     if (!cleanName) return;
@@ -540,8 +540,19 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                 <div className='flex-grow space-y-1.5'>
                   <input
                     type='text'
+                    enterKeyHint='done'
                     value={newCountryName}
                     onChange={(e) => handleCountryNameInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (newCountryName.trim()) handleAnnexCountry();
+                        e.currentTarget.blur();
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      }
+                    }}
                     placeholder='Escribe un país (Ej: Japón, Colombia, Noruega...)'
                     className='bg-black/60 w-full rounded-xl px-3 py-2 text-xs font-black italic uppercase border border-white/15 focus:border-indigo-400 focus:bg-slate-900 outline-none text-white transition-all placeholder:text-slate-500'
                   />
@@ -653,9 +664,17 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                 <div className='flex items-center gap-2'>
                   <span className='text-[9px] font-black text-slate-400 shrink-0'>#{idx + 1}</span>
                   <input
+                    type='text'
+                    enterKeyHint='done'
                     className='bg-black/40 w-full rounded-xl px-2.5 py-1.5 text-xs font-black italic uppercase border border-white/10 focus:border-blue-500 focus:bg-slate-800/80 outline-none text-white transition-colors backdrop-blur-sm'
                     value={t?.name}
                     onChange={(e) => updateTeamAttr(t.id, 'name', e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === 'Escape') {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      }
+                    }}
                   />
                   {isWC && !hasStarted && (
                     <button
