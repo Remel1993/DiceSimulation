@@ -1,0 +1,4668 @@
+// @ts-nocheck
+// Career Mode view
+import React, { useMemo, useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import {
+  ChevronLeft, Trophy, Dices, Star, TrendingUp, Users, BarChart3, Swords,
+  Briefcase, Target, Sparkles, AlertTriangle, AlertOctagon, Trash2, Check, X, Globe, History, Newspaper, Play,
+  FileSignature, ShieldCheck, Pencil, CalendarPlus, Dumbbell, Zap, HeartPulse,
+  Calendar, Award, ArrowUp, ArrowDown, Minus, CheckCircle, XCircle, ArrowRight, Lock,
+  Plane, Mail, FastForward, Clock, RotateCcw, Flame
+} from 'lucide-react';
+import {
+  TIERS, CLASS_INFO, classOf, tierCaps, tacticalOptions, sameDist, peCostFor,
+  repBand, objectiveFor, expectedPosition, readPerformance, seasonObjectives,
+  isSquadMaxed, careerSpells, CONTRACT_SEASONS, CL_SPOTS, getClSpots, signingRepBonus,
+  generateRumors, getRejectionReason, getMarketVacancies, SPECIAL_OFFICE_WEEKS,
+  getSpecialOfficeWeeks, calculateCurrentSeasonWeek, getContractObjectivesForTeam,
+  calculateBoardConfidence, clPhaseLabel, uelPhaseLabel, getChampionsScheduledWeeks,
+  getTierDisplayName, getEuropaLeagueScheduledWeeks
+} from '../lib/career';
+import {
+  isChampionsWeek, isEuropaLeagueWeek, getNextChampionsWeek, getNextEuropaLeagueWeek,
+  isChampionsDrawWeek, isChampionsMatchWeek, isEuropaLeagueDrawWeek, isEuropaLeagueMatchWeek,
+  getNextEuropaLeagueMatchWeek, getExpectedCupMatchdayForWeek, getLatestExpectedCupMatchdayUpToWeek,
+  getLeagueMatchdayForWeek, getSemanaCalendario,
+  isTransferMarketOpen, getTransferMarketWindow, getTransferMarketNotice, TRANSFER_WINDOWS
+} from '../lib/seasonCalendar';
+import { TrainingModal } from './TrainingModal';
+import { TrainingDrillModal } from './TrainingDrillModal';
+import { RumorsTicker } from './RumorsTicker';
+import { useBackHandler } from '@/lib/backNavigation';
+import { SimulationFeedbackBanner } from './SimulationFeedbackBanner';
+import { CareerLegendProfile } from './CareerLegendProfile';
+import { EndSeasonModal } from './EndSeasonModal';
+import { ApplicationResolutionModal } from './ApplicationResolutionModal';
+import { CareerChampionsHub } from './CareerChampionsHub';
+import { CareerUELHub } from './CareerUELHub';
+import { DeleteCareerModal } from './DeleteCareerModal';
+import { CareerHistoryArchiveModal } from './CareerHistoryArchiveModal';
+import { GameModal } from './ui/GameUI';
+
+const Panel = ({ children, className = '' }) => (
+  <div className={`cn-stadium-panel backdrop-blur-xl rounded-2xl ${className}`}>
+    {children}
+  </div>
+);
+
+const Stat = ({ label, value, hint, accent = 'sky' }) => (
+  <div className='flex-1 bg-[#060B19]/65 rounded-xl px-2 py-1.5 border border-sky-300/10 min-w-0'>
+    <p className={`text-[8.5px] font-black uppercase tracking-wider text-${accent}-400 truncate`}>{label}</p>
+    <p className='text-sm sm:text-base font-black italic text-white tabular-nums leading-tight'>{value}</p>
+    {hint && <p className='text-[8.5px] font-bold uppercase text-slate-400 tracking-wide truncate'>{hint}</p>}
+  </div>
+);
+
+const TabButton = ({ active, onClick, icon, label, badge }) => (
+  <button
+    onClick={onClick}
+    className={`px-1.5 py-1.5 lg:px-2.5 lg:py-2 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-0.5 lg:gap-2 rounded-xl shrink-0 transition-all relative w-full ${
+      active ? 'cn-primary-cta scale-[1.01]' : 'text-slate-300 hover:text-white hover:bg-sky-400/10'
+    }`}
+  >
+    <span className='flex flex-col lg:flex-row items-center gap-0.5 lg:gap-2 min-w-0'>
+      {icon}
+      <span className='text-[8.5px] sm:text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap truncate'>{label}</span>
+    </span>
+    {badge != null && badge !== 0 && badge !== '' && (
+      <span className={`lg:static absolute -top-1 -right-0.5 px-1 py-0.5 rounded-full text-[7.5px] font-black leading-none shadow-sm shrink-0 ${
+        active ? 'bg-[#060B19] text-sky-300 border border-sky-400/30' : 'bg-sky-400 text-[#060B19]'
+      }`}>
+        {badge}
+      </span>
+    )}
+  </button>
+);
+
+const strengthOf = t => (t?.att || 0) + (t?.opp || 0) + (t?.def || 0);
+
+/* Rumores y titulares del mundo del fútbol */
+const buildNews = ({
+  managerName, teamName, rivalName, position, expected, reputation, log, tier,
+  seasonsLeft, maxed, clQualified, clPhaseLabel, division, standingsSize, compId, career,
+  leaguePlayed = 0
+}: any = {}) => {
+  const items = [];
+  const hasLeagueStarted = (leaguePlayed || 0) > 0;
+  const last = log?.[0];
+  if (last) {
+    items.push({
+      tag: 'Crónica',
+      text: last.result === 'W'
+        ? `${teamName} se impone ${last.gf}-${last.ga} a ${last.rival} y el vestuario respira.`
+        : last.result === 'D'
+          ? `Reparto de puntos: ${teamName} ${last.gf}-${last.ga} ${last.rival}.`
+          : `Derrota ${last.gf}-${last.ga} ante ${last.rival}: la prensa pide reacción.`
+    });
+  }
+  if (rivalName) items.push({ tag: 'Previa', text: hasLeagueStarted ? `Ambiente de jornada grande: ${teamName} mide fuerzas con ${rivalName}.` : `Debut en el horizonte: ${teamName} prepara el estreno liguero ante ${rivalName}.` });
+  if (!hasLeagueStarted) {
+    items.push({
+      tag: 'Pretemporada',
+      text: expected
+        ? `Arranque de curso: las previsiones sitúan a ${teamName} en torno al ${expected}º puesto antes de la Jornada 1.`
+        : `Pretemporada en marcha: ${teamName} afina táctica y plantilla antes del debut.`
+    });
+  } else if (position && expected) {
+    items.push({
+      tag: 'Análisis',
+      text: position < expected
+        ? `Los analistas destacan que ${teamName} rinde por encima de su presupuesto (${position}º frente al ${expected}º previsto).`
+        : position > expected
+          ? `Crecen las dudas: se esperaba a ${teamName} en el ${expected}º y marcha ${position}º.`
+          : `${teamName} cumple el guion previsto en la clasificación.`
+    });
+  }
+
+  // Mercado: aspirar a un club mejor o riesgo real de despido
+  const overachieving = hasLeagueStarted && position && expected && expected - position >= 3;
+  const underachieving = hasLeagueStarted && position && expected && position - expected >= 3;
+  const recentLosses = log?.slice(0, 5).filter(l => l.result === 'L').length || 0;
+  if (underachieving || recentLosses >= 3) {
+    items.push({
+      tag: 'Mercado',
+      text: `La directiva empieza a sondear el mercado de entrenadores: si ${teamName} no reacciona, el puesto de ${managerName} peligra y el despido sería cuestión de semanas.`
+    });
+  } else if (overachieving && reputation >= 35) {
+    items.push({
+      tag: 'Mercado',
+      text: `Clubes de mayor entidad preguntan por ${managerName}: con este rendimiento podría aspirar a un banquillo Tier ${Math.min(4, tier + 1)} el próximo verano.`
+    });
+  } else if (reputation >= 55) {
+    items.push({
+      tag: 'Mercado',
+      text: `${managerName} entra en las quinielas de varios grandes; su nombre suena para proyectos de Champions.`
+    });
+  } else {
+    items.push({
+      tag: 'Mercado',
+      text: `Sin movimientos: el mercado ve a ${managerName} atado al proyecto de ${teamName} mientras cumpla los objetivos.`
+    });
+  }
+
+  if (clQualified) {
+    items.push({
+      tag: 'Champions',
+      text: `${teamName} está en la Champions global${clPhaseLabel ? ` (${clPhaseLabel})` : ''}: Europa marca la temporada.`
+    });
+  } else if (division === 1 && hasLeagueStarted && position && position <= getClSpots(compId || career?.compId) + 2) {
+    const clQuota = getClSpots(compId || career?.compId);
+    items.push({
+      tag: 'Champions',
+      text: `La pelea por las ${clQuota} plazas de Champions está viva: ${teamName} marcha ${position}º de ${standingsSize || 20}.`
+    });
+  } else if (division === 1 && !hasLeagueStarted) {
+    const clQuota = getClSpots(compId || career?.compId);
+    items.push({
+      tag: 'Objetivo',
+      text: `Las ${clQuota} primeras plazas de la 1ª División otorgarán billete directo a la próxima Champions League.`
+    });
+  }
+
+  items.push({
+    tag: 'Contrato',
+    text: seasonsLeft <= 1
+      ? `Última temporada de contrato de ${managerName}: renovación o salida al final del curso.`
+      : `A ${managerName} le quedan ${seasonsLeft} temporadas de contrato en ${teamName}.`
+  });
+
+  if (maxed) {
+    items.push({
+      tag: 'Club',
+      text: `${teamName} ha tocado su techo institucional: el entrenamiento ya no aporta y sólo un club mayor puede dar más margen.`
+    });
+  }
+
+  return items.slice(0, 6);
+};
+
+/* ============================ SELECCIÓN DE CLUB ============================ */
+export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSetupVillarrealScenario, pastCareers = [], onDeletePastCareer, ui }) => {
+  const { Shield } = ui;
+  const [teamId, setTeamId] = useState(candidates?.[0]?.id ?? null);
+  const [manager, setManager] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [showArchiveModal, setShowArchiveModal] = useState(false);
+  useBackHandler(confirming, () => setConfirming(false));
+  useBackHandler(showArchiveModal, () => setShowArchiveModal(false));
+  const selected = (candidates || []).find(t => t.id === teamId);
+
+  const selectedObjectives = useMemo(() => {
+    if (!selected) return [];
+    return getContractObjectivesForTeam({
+      team: selected,
+      div: 2,
+      tier: 1,
+      totalTeams: candidates?.length || 20,
+      coachRep: 10,
+      totalRounds: ((candidates?.length || 20) - 1) * 2
+    });
+  }, [selected, candidates?.length]);
+
+  return (
+    <div className='h-full min-h-0 flex flex-col px-2.5 sm:px-4 py-1.5 sm:py-2 gap-2 overflow-hidden'>
+      <div className='flex items-center justify-between py-1.5 border-b border-sky-400/15 shrink-0'>
+        <div className='flex items-center gap-2.5 min-w-0'>
+          <button onClick={onBack} className='p-1.5 sm:p-2 bg-[#0E1730]/80 backdrop-blur-md rounded-xl active:scale-95 transition-all border border-sky-400/20 text-slate-200 hover:text-white shrink-0'><ChevronLeft size={16} /></button>
+          <div className='min-w-0'>
+            <h2 className='text-base sm:text-lg font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-sky-300 drop-shadow-md leading-tight truncate'>Modo Carrera</h2>
+            <p className='text-[9px] font-bold uppercase tracking-widest text-sky-400 truncate'>Elige tu proyecto · {leagueName}</p>
+          </div>
+        </div>
+
+        <div className='flex items-center gap-2 shrink-0'>
+          {pastCareers && pastCareers.length > 0 && (
+            <button
+              onClick={() => setShowArchiveModal(true)}
+              className='bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 rounded-xl px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-sky-200 flex items-center gap-1.5 active:scale-95 transition-all shadow-md'
+            >
+              <Trophy size={13} className='text-amber-300' />
+              Historial ({pastCareers.length})
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className='flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2.5 overflow-hidden'>
+        <div className='md:col-span-5 shrink-0 max-h-[42dvh] md:max-h-none md:min-h-0 overflow-y-auto custom-scrollbar space-y-2 pr-0.5'>
+          <Panel className='p-3'>
+            <p className='text-[9px] font-black uppercase tracking-widest text-sky-400'>{leagueName} · 2ª División · Clase C</p>
+            <h3 className='text-xs sm:text-sm font-black italic uppercase text-white mt-0.5'>Elige tu equipo</h3>
+            <p className='text-[10px] font-bold text-slate-300 mt-1 leading-snug'>
+              Empiezas abajo, como Tier 1: sobrevivir, desarrollar y ascender. Contratos de {CONTRACT_SEASONS} temporadas.
+            </p>
+          </Panel>
+
+          <Panel className='p-2.5 sm:p-3'>
+            <p className='text-[9px] font-black uppercase tracking-widest text-slate-300 mb-1'>Nombre del técnico</p>
+            <input
+              value={manager}
+              onChange={e => setManager(e.target.value)}
+              placeholder='Tu nombre'
+              className='w-full bg-[#060B19]/80 border border-sky-300/20 rounded-xl px-3 py-1.5 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-sky-400'
+            />
+          </Panel>
+
+          {/* Vista previa de objetivos de temporada del club seleccionado */}
+          {selected && selectedObjectives.length > 0 && (
+            <div className='bg-gradient-to-br from-slate-900/90 to-black/80 rounded-2xl p-2.5 sm:p-3 border border-amber-500/30 shadow-xl space-y-1.5'>
+              <div className='flex items-center justify-between gap-2'>
+                <p className='text-[9px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 truncate'>
+                  <Target size={12} /> Objetivos de {selected.name}
+                </p>
+                <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
+                  Contrato Inicial
+                </span>
+              </div>
+              <div className='space-y-1'>
+                {selectedObjectives.map((obj, i) => (
+                  <div key={i} className='bg-black/40 rounded-xl p-1.5 sm:p-2 border border-white/5 flex items-center justify-between gap-2'>
+                    <div className='min-w-0'>
+                      <div className='flex items-center gap-1'>
+                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-800 text-amber-300'>
+                          {obj.category}
+                        </span>
+                        <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded ${
+                          obj.priority === 'Crítica' ? 'bg-red-500/20 text-red-300' : 'bg-blue-500/20 text-blue-300'
+                        }`}>
+                          {obj.priority}
+                        </span>
+                      </div>
+                      <p className='text-[9.5px] font-black text-white mt-0.5 leading-snug'>{obj.label}</p>
+                    </div>
+                    <span className='text-[9px] font-black text-amber-400 shrink-0 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 tabular-nums'>
+                      {obj.targetValue}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <button
+            onClick={() => setConfirming(true)}
+            disabled={!teamId}
+            className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2.5 rounded-xl text-[11px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all disabled:opacity-40 flex items-center justify-center gap-2 cursor-pointer sticky bottom-0'
+          >
+            <Briefcase size={14} /> Firmar contrato
+          </button>
+        </div>
+
+        <Panel className='md:col-span-7 flex-1 min-h-0 flex flex-col p-2.5 sm:p-3 overflow-hidden'>
+          <div className='flex items-center justify-between mb-2 px-0.5 shrink-0'>
+            <p className='text-[9.5px] font-black uppercase tracking-widest text-sky-300'>Clubes Disponibles ({(candidates || []).filter(Boolean).length})</p>
+            <span className='text-[9px] font-bold uppercase text-slate-400'>2ª División · Tier 1</span>
+          </div>
+          <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1'>
+            {(candidates || []).filter(Boolean).map(t => (
+              <button
+                key={t.id}
+                onClick={() => setTeamId(t.id)}
+                className={`w-full flex items-center gap-2.5 p-2 rounded-2xl border transition-all active:scale-95 backdrop-blur-md text-left ${
+                  t.id === teamId ? 'bg-sky-500/20 border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.25)]' : 'bg-[#060B19]/60 border-white/10 hover:border-sky-400/30'
+                }`}
+              >
+                <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
+                <div className='flex-grow min-w-0'>
+                  <p className='text-[10.5px] font-black uppercase italic text-white drop-shadow-md truncate'>{t.name}</p>
+                  <p className='text-[8.5px] font-bold text-slate-200 uppercase bg-black/40 px-1.5 py-0.5 rounded inline-block mt-0.5 tabular-nums'>
+                    {(t.att ?? 3)}/{(t.opp ?? 3)}/{(t.def ?? 3)} · Fuerza {strengthOf(t)}
+                  </p>
+                </div>
+                {t.id === teamId && <div className='bg-sky-400/30 p-1 rounded-full shrink-0'><Check size={12} className='text-white' /></div>}
+              </button>
+            ))}
+          </div>
+        </Panel>
+      </div>
+
+      <AnimatePresence>
+        {confirming && selected && (
+          <ConfirmSignModal
+            title='Confirmar Proyecto'
+            teamName={selected.name}
+            detail={`${leagueName} · 2ª División · Contrato de ${CONTRACT_SEASONS} temporadas`}
+            contractObjectives={selectedObjectives}
+            onCancel={() => setConfirming(false)}
+            onConfirm={() => { setConfirming(false); onStart(teamId, manager.trim() || 'Nuevo Técnico'); }}
+          />
+        )}
+      </AnimatePresence>
+
+      <CareerHistoryArchiveModal
+        isOpen={showArchiveModal}
+        onClose={() => setShowArchiveModal(false)}
+        pastCareers={pastCareers}
+        onDeletePastCareer={onDeletePastCareer}
+        ui={ui}
+      />
+    </div>
+  );
+};
+
+/* ====================== CONFIRMACIÓN DE FIRMA (reutilizable) ====================== */
+const ConfirmSignModal = ({ title, teamName, detail, note, contractObjectives = [], onCancel, onConfirm }) => (
+  <div className='fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-hidden'>
+    <motion.div initial={{ scale: 0.92, y: 16, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ opacity: 0 }}
+      className='w-full max-w-md max-h-[92dvh] flex flex-col bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl border border-amber-500/40 p-3 sm:p-4 text-center shadow-2xl overflow-hidden'>
+      <div className='shrink-0 flex items-center justify-center gap-2.5 pb-2 border-b border-white/10'>
+        <div className='w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0'>
+          <FileSignature size={16} />
+        </div>
+        <div className='text-left min-w-0'>
+          <h4 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight truncate'>{title}</h4>
+          <p className='text-xs sm:text-sm font-black uppercase italic text-amber-300 leading-tight truncate'>{teamName}</p>
+        </div>
+      </div>
+
+      <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar py-2.5 space-y-2 pr-0.5'>
+        <p className='text-[9.5px] font-bold uppercase tracking-wider text-slate-300'>{detail}</p>
+        {note && <p className='text-[9.5px] font-bold text-slate-300 leading-relaxed'>{note}</p>}
+
+        {/* Resumen de objetivos de contrato estilo FIFA / PES */}
+        {contractObjectives?.length > 0 && (
+          <div className='bg-black/50 rounded-xl p-2.5 border border-white/10 text-left space-y-1.5'>
+            <p className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
+              <Target size={11} /> Objetivos Clave de la Temporada:
+            </p>
+            <div className='space-y-1'>
+              {contractObjectives.map((obj, i) => (
+                <div key={i} className='bg-slate-900/80 rounded-lg p-1.5 sm:p-2 border border-white/5 flex items-center justify-between gap-2'>
+                  <div className='min-w-0'>
+                    <div className='flex items-center gap-1'>
+                      <span className='text-[7px] font-black uppercase px-1 py-0.2 rounded bg-slate-800 text-amber-300'>
+                        {obj.category}
+                      </span>
+                      <span className='text-[7px] font-black uppercase px-1 py-0.2 rounded bg-amber-500/20 text-amber-200'>
+                        {obj.priority}
+                      </span>
+                    </div>
+                    <p className='text-[9px] font-black text-slate-100 mt-0.5 leading-tight'>{obj.label}</p>
+                  </div>
+                  <span className='text-[8.5px] font-black text-amber-400 shrink-0'>
+                    {obj.targetValue}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className='shrink-0 grid grid-cols-2 gap-2 pt-2 border-t border-white/10'>
+        <button onClick={onCancel} className='bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'>
+          Cancelar
+        </button>
+        <button onClick={onConfirm} className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-lg cursor-pointer'>
+          Sí, firmar
+        </button>
+      </div>
+    </motion.div>
+  </div>
+);
+
+/* ================================ CARRERA ================================= */
+export const CareerView = ({
+  career, team, comp, standings, position, seasonState, nextFixture, rival, isHome,
+  divisionFinished, pendingGlobal, worldPending, onBack, onPlayMatch, onSimulateWorld,
+  onSimulateGlobalMatchday, onSimulateAllRemainingLeagues,
+  onSetTactic, onSpendPE, onOpenReview, onSimulateMatch, clInfo, onOpenChampions,
+  uelInfo, onOpenUel, uelComp, onPlayUelMatch, onSimulateUelMatch, onSimulateAllUel,
+  onRenameManager, reviewDone, contractSigned, allLeaguesFinished, championsFinished, onNewSeason,
+  onApplyTrainingStats, onApplyDrillResult, onAcceptOffer, onRejectOffer, onSubmitApplication,
+  onAdvanceOfficeWeek, onDecideLaterAppOffer, onRejectAppResolution, onDismissAppResolutionModal,
+  onDismissSimulationFeedback, allComps, schedule, clComp, onPlayChampionsMatch,
+  onSimulateChampionsMatch, onSimulateAllChampions, onDrawChampions, onPerformKnockoutDraw,
+  onDeleteCareer, onArchiveAndResetCareer, onSetupVillarrealScenario,
+  pastCareers = [], onDeletePastCareer, tab: externalTab, onTabChange: onExternalTabChange,
+  currentMatchKey = '', ui
+}) => {
+  const { Shield, FormBadges, DieIcon } = ui;
+  const [internalTab, setInternalTab] = useState('main');
+  const [compSubTab, setCompSubTab] = useState<'table' | 'calendar' | 'cl' | 'uel'>('table');
+  const [marketSubTab, setMarketSubTab] = useState<'jobs' | 'inbox'>('jobs');
+  const [careerSubTab, setCareerSubTab] = useState<'objectives' | 'legend'>('objectives');
+  const rawTab = externalTab !== undefined ? externalTab : internalTab;
+  const tab = rawTab === 'tactic'
+    ? 'squad'
+    : (rawTab === 'table' || rawTab === 'calendar' || rawTab === 'cl' || rawTab === 'uel')
+      ? 'competitions'
+      : rawTab === 'jobs'
+        ? 'market'
+        : (rawTab === 'objectives' || rawTab === 'legend')
+          ? 'career'
+          : rawTab;
+  const setTab = (newTab: string) => {
+    let targetTop = newTab;
+    if (newTab === 'tactic' || newTab === 'squad') {
+      targetTop = 'squad';
+    } else if (newTab === 'table' || newTab === 'calendar' || newTab === 'cl' || newTab === 'uel' || newTab === 'competitions') {
+      if (newTab !== 'competitions') setCompSubTab(newTab as any);
+      targetTop = 'competitions';
+    } else if (newTab === 'jobs' || newTab === 'inbox' || newTab === 'market') {
+      if (newTab === 'jobs') setMarketSubTab('jobs');
+      else if (newTab === 'inbox') setMarketSubTab('inbox');
+      else setMarketSubTab((career.offers || []).length > 0 ? 'inbox' : 'jobs');
+      targetTop = 'market';
+    } else if (newTab === 'objectives' || newTab === 'legend' || newTab === 'career') {
+      if (newTab !== 'career') setCareerSubTab(newTab as any);
+      targetTop = 'career';
+    }
+    setInternalTab(targetTop);
+    if (onExternalTabChange) onExternalTabChange(targetTop);
+  };
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(career.manager || '');
+  const [showTrainingModal, setShowTrainingModal] = useState(false);
+  const [showDrillModal, setShowDrillModal] = useState(false);
+  const [showLegendModal, setShowLegendModal] = useState(false);
+  const [showEndSeasonModal, setShowEndSeasonModal] = useState(false);
+  const [showDeleteCareerModal, setShowDeleteCareerModal] = useState(false);
+  const [showArchiveModal, setShowArchiveModal] = useState(false);
+  const [pendingSigningOffer, setPendingSigningOffer] = useState(null);
+  const [submissionModal, setSubmissionModal] = useState(null);
+  const [calendarFilter, setCalendarFilter] = useState('TODOS');
+  const [toastMessage, setToastMessage] = useState(null);
+
+  useBackHandler(editingName, () => { setNameDraft(career.manager || ''); setEditingName(false); });
+  useBackHandler(showLegendModal, () => setShowLegendModal(false));
+  useBackHandler(showEndSeasonModal, () => setShowEndSeasonModal(false));
+  useBackHandler(showTrainingModal, () => setShowTrainingModal(false));
+  useBackHandler(showDrillModal, () => setShowDrillModal(false));
+  useBackHandler(showArchiveModal, () => setShowArchiveModal(false));
+  useBackHandler(showDeleteCareerModal, () => setShowDeleteCareerModal(false));
+  useBackHandler(!!submissionModal, () => setSubmissionModal(null));
+  useBackHandler(!!pendingSigningOffer, () => setPendingSigningOffer(null));
+  useBackHandler(!!career.pendingAppResolutionModal, () => { if (onDismissAppResolutionModal) onDismissAppResolutionModal(); });
+
+  const tier = career.tier || 1;
+  const caps = tierCaps(tier);
+  const cls = classOf(career.compId);
+  const band = repBand(career.reputation);
+  const base = useMemo(() => ({
+    att: Math.max(career.baseDist?.att || 1, team?.att || 1),
+    opp: Math.max(career.baseDist?.opp || 1, team?.opp || 1),
+    def: Math.max(career.baseDist?.def || 1, team?.def || 1)
+  }), [career.baseDist, team?.att, team?.opp, team?.def]);
+  const currentMatchday = career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0);
+  const activeInjury = career.activeInjury && (
+    (currentMatchKey && career.activeInjury.matchKey)
+      ? career.activeInjury.matchKey === currentMatchKey
+      : career.activeInjury.matchday === currentMatchday
+  ) ? career.activeInjury : null;
+  const effectiveBase = activeInjury ? { ...base, [activeInjury.attr]: Math.max(1, (base[activeInjury.attr] || 1) - 1) } : base;
+  const totalTeamStrength = (base?.att || 0) + (base?.opp || 0) + (base?.def || 0);
+
+  const effectiveTactic = useMemo(() => {
+    const t = career.tactic || base;
+    if (!activeInjury) return t;
+    return {
+      ...t,
+      [activeInjury.attr]: Math.max(1, (t[activeInjury.attr] || base[activeInjury.attr] || 1) - 1)
+    };
+  }, [career.tactic, base, activeInjury]);
+
+  const maxLeagueStrength = useMemo(() => {
+    const allSquads = (standings?.length ? standings : (comp?.teams || [])).filter(Boolean);
+    if (!allSquads.length) return 14;
+    return Math.max(...allSquads.map(t => ((t?.att || 0) + (t?.opp || 0) + (t?.def || 0))), 14);
+  }, [standings, comp]);
+
+  const options = useMemo(() => tacticalOptions(base, tier), [base, tier]);
+  const expected = useMemo(() => expectedPosition(standings, career.teamId), [standings, career.teamId]);
+  const objective = objectiveFor(tier, position || expected);
+  const perf = readPerformance(position || expected, expected);
+  const log = career.seasonLog || [];
+  const wins = log.filter(l => l.result === 'W').length;
+  const maxed = isSquadMaxed(team, tier);
+  // La Champions del modo carrera ES la Champions global ('C1') sincronizada
+  const cl = clInfo;
+  const isClQualified = useMemo(() => {
+    if (!team?.name) return false;
+    // La clasificación continental se vincula estrictamente al club actual del mánager
+    return Boolean(clComp?.teams?.some((t: any) => t.name === team.name));
+  }, [clComp?.teams, team?.name]);
+
+  const clPhaseText = (championsFinished || clComp?.phase === 'Terminado' || clComp?.showWinner)
+    ? 'Finalizada'
+    : clComp?.phase === 'Final'
+      ? 'FINAL'
+      : clComp?.phase === 'groups'
+        ? `Grupos (J${Math.min(6, (clComp?.matchday || 0) + 1)})`
+        : clComp?.phase === 'Octavos'
+          ? '1/8 Final'
+          : clComp?.phase === 'Cuartos'
+            ? '1/4 Final'
+            : clComp?.phase === 'Semis'
+              ? 'Semifinal'
+              : clComp?.phase
+                ? 'EN VIVO'
+                : null;
+
+  // La Europa League del modo carrera sincronizada con C3
+  const isUelQualified = useMemo(() => {
+    if (!team?.name) return false;
+    // La clasificación continental a UEL se vincula estrictamente al club actual del mánager
+    return Boolean(uelComp?.teams?.some((t: any) => t.name === team.name));
+  }, [uelComp?.teams, team?.name]);
+
+  useEffect(() => {
+    if ((compSubTab === 'cl' && !isClQualified) || (compSubTab === 'uel' && !isUelQualified)) {
+      setCompSubTab('table');
+    }
+  }, [compSubTab, isClQualified, isUelQualified]);
+
+  const uelPhaseText = (uelComp?.phase === 'Terminado' || uelComp?.showWinner)
+    ? 'Finalizada'
+    : uelComp?.phase === 'Final'
+      ? 'FINAL'
+      : uelComp?.phase === 'Dieciseisavos'
+        ? '1/16 Final'
+        : uelComp?.phase === 'Octavos'
+          ? '1/8 Final'
+          : uelComp?.phase === 'Cuartos'
+            ? '1/4 Final'
+            : uelComp?.phase === 'Semis'
+              ? 'Semifinal'
+              : uelComp?.phase
+                ? 'EN VIVO'
+                : null;
+  const season = seasonState?.season || 1;
+  const seasonsLeft = Math.max(0, (career.contractStart || season) + (career.contractSeasons || CONTRACT_SEASONS) - season);
+  const hasTrainedThisMatchday = (career.trainedMatchKey && currentMatchKey)
+    ? career.trainedMatchKey === currentMatchKey
+    : career.trainedMatchday === currentMatchday;
+
+  const totalRoundsCount = Math.max(0, ((standings?.length || 20) - 1) * 2);
+
+  // Cálculo del estado del calendario de 42 semanas sincronizado (Semanas 1-2 Mercado Verano, 3-40 Ligas J1-J38, 21-24 Mercado Invierno)
+  const currentWeekInfo = useMemo(() => {
+    return calculateCurrentSeasonWeek(currentMatchday, career.completedOfficeWeeks || [], totalRoundsCount);
+  }, [currentMatchday, career.completedOfficeWeeks, totalRoundsCount]);
+
+  const careerCurrentWeek = seasonState?.currentWeek || currentWeekInfo?.week || 1;
+  const displayCareerWeek = Math.min(42, Math.max(1, careerCurrentWeek));
+  const isPreseasonWeek = careerCurrentWeek <= 2;
+  const isBlockingOfficeWeek = false;
+  const marketWindow = useMemo(() => getTransferMarketWindow(careerCurrentWeek), [careerCurrentWeek]);
+  const marketNotice = useMemo(() => getTransferMarketNotice(careerCurrentWeek), [careerCurrentWeek]);
+  const isMarketOpen = isTransferMarketOpen(careerCurrentWeek);
+  const isClDrawWeek = isChampionsDrawWeek(careerCurrentWeek);
+  const isClMatchWeek = isChampionsMatchWeek(careerCurrentWeek);
+  const isChampionsDate = isClDrawWeek || isClMatchWeek || allLeaguesFinished || championsFinished || clComp?.phase === 'Terminado' || clComp?.showWinner;
+  const nextClWeek = getNextChampionsWeek(careerCurrentWeek);
+
+  const isUelDrawWeek = isEuropaLeagueDrawWeek(careerCurrentWeek);
+  const isUelMatchWeek = isEuropaLeagueMatchWeek(careerCurrentWeek);
+  const uelFinished = uelComp?.phase === 'Terminado' || !!uelComp?.showWinner || !!uelInfo?.champion;
+  const isUelAlive = isUelQualified && !uelInfo?.notQualified && !!uelInfo?.alive && !uelInfo?.eliminated && !uelFinished;
+
+  // Verificación cronológica de Champions League y Europa League
+  const isClGroupsFinished = Boolean(!clComp || clComp.phase !== 'groups' || (clComp.matchday || 0) >= 6);
+  const uelPhase = uelComp?.phase || 'Dieciseisavos';
+  const uelMd = uelComp?.matchday || 0;
+
+  // Semana esperada para la ronda actual de UEL
+  const expectedUelWeekForCurrentRound = uelPhase === 'Dieciseisavos'
+    ? (uelMd % 2 === 0 ? 22 : 23)
+    : uelPhase === 'Octavos'
+      ? (uelMd % 2 === 0 ? 25 : 27)
+      : uelPhase === 'Cuartos'
+        ? (uelMd % 2 === 0 ? 30 : 32)
+        : uelPhase === 'Semis'
+          ? (uelMd % 2 === 0 ? 34 : 36)
+          : uelPhase === 'Final'
+            ? 39
+            : 22;
+
+  // Para Dieciseisavos (semanas 22-23); para Octavos en adelante (semanas 25+ a la par con Champions), Champions League DEBE haber completado grupos
+  const isRoundChronologicallyEligible = uelPhase === 'Dieciseisavos'
+    ? (careerCurrentWeek >= 22)
+    : (isClGroupsFinished && careerCurrentWeek >= expectedUelWeekForCurrentRound);
+
+  const expUelMd = getExpectedCupMatchdayForWeek('C3', careerCurrentWeek) ?? 99;
+  const isUelPendingThisWeek = (uelMd < expUelMd);
+
+  // Solo es fecha activa para jugar/simular UEL si el club está clasificado, con vida, el torneo no finalizó,
+  // la ronda es cronológicamente válida y es semana oficial de partido con partido pendiente
+  const isEuropaDate = !uelFinished && isUelAlive && isRoundChronologicallyEligible && (
+    (allLeaguesFinished && (uelPhase === 'Dieciseisavos' || isClGroupsFinished)) ||
+    (isUelMatchWeek && isUelPendingThisWeek)
+  );
+  const nextUelWeek = expectedUelWeekForCurrentRound > careerCurrentWeek 
+    ? expectedUelWeekForCurrentRound 
+    : (getNextEuropaLeagueMatchWeek(careerCurrentWeek) || getNextEuropaLeagueWeek(careerCurrentWeek));
+
+  // Verificación precisa de partidos pendientes por disputar en la semana en curso
+  const currentWeekCalendar = useMemo(() => getSemanaCalendario(careerCurrentWeek), [careerCurrentWeek]);
+  const hasChampionsThisWeek = Boolean(currentWeekCalendar?.fixtures?.some(f => f.competicion === 'CHAMPIONS' && f.esPartido));
+  const hasEuropaThisWeek = Boolean(currentWeekCalendar?.fixtures?.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido));
+  const hasLeagueThisWeek = Boolean(currentWeekCalendar?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido) || !currentWeekCalendar);
+
+  const isClAlive = isClQualified && !clInfo?.notQualified && !!clInfo?.alive && !clInfo?.eliminated && !clComp?.showWinner && clComp?.phase !== 'Terminado' && !clInfo?.champion;
+  const expClMd = getExpectedCupMatchdayForWeek('C1', careerCurrentWeek) ?? 99;
+  const latestExpClMd = getLatestExpectedCupMatchdayUpToWeek('C1', careerCurrentWeek);
+  const isClPending = careerCurrentWeek <= 42 && isClAlive && (
+    (hasChampionsThisWeek && ((clComp?.matchday || 0) < expClMd)) ||
+    ((clComp?.matchday || 0) < latestExpClMd)
+  );
+
+  const latestExpUelMd = getLatestExpectedCupMatchdayUpToWeek('C3', careerCurrentWeek);
+  const isUelPending = careerCurrentWeek <= 42 && isUelAlive && isRoundChronologicallyEligible && (
+    (hasEuropaThisWeek && isUelPendingThisWeek) ||
+    ((uelMd || 0) < latestExpUelMd)
+  );
+
+  const hasPendingEuropeanMatch = isClPending || isUelPending;
+
+  const expLeagueMd = getLeagueMatchdayForWeek(careerCurrentWeek);
+  const careerLeagueMd = (career.div === 2 ? comp?.matchday2 : comp?.matchday) || 0;
+  const isLeaguePending = careerCurrentWeek >= 3 && careerCurrentWeek <= 40 && hasLeagueThisWeek && !divisionFinished && Boolean(nextFixture) && (careerLeagueMd < (expLeagueMd ?? (careerLeagueMd + 1)));
+
+  const totalPendingMatchesThisWeek = (isClPending ? 1 : 0) + (isUelPending ? 1 : 0) + (isLeaguePending ? 1 : 0);
+
+  // Generador de rumores dinámicos de mercado
+  const dynamicRumors = useMemo(() => generateRumors(allComps || {}, career), [allComps, career]);
+
+  // Lista de vacantes disponibles para postulación activa (hasta 10 clubes afines a tu jerarquía)
+  const marketVacancies = useMemo(() => getMarketVacancies(allComps || {}, career, position || expected), [allComps, career, position, expected]);
+
+  const matchCounts = useMemo(() => {
+    const l = career.seasonLog || [];
+    const w = l.filter((x: any) => x.result === 'W').length;
+    const d = l.filter((x: any) => x.result === 'D').length;
+    const loss = l.filter((x: any) => x.result === 'L').length;
+    const clMatches = l.filter((x: any) => x.isChampions).length;
+    const uelMatches = l.filter((x: any) => x.isEuropaLeague || x.isUel).length;
+    const leagueMatches = l.filter((x: any) => !x.isChampions && !x.isEuropaLeague && !x.isUel).length;
+    const pending = Math.max(0, totalRoundsCount - leagueMatches);
+    return { wins: w, draws: d, losses: loss, pending, clMatches, uelMatches, leagueMatches };
+  }, [career.seasonLog, totalRoundsCount]);
+
+  // Últimos partidos disputados por el mánager (de Liga, Champions o Europa League)
+  const lastPlayedMatchesOverall = useMemo(() => {
+    const log = career.seasonLog || [];
+    if (log.length === 0) return [];
+
+    const isSimultaneous = Boolean(career.lastSimulationFeedback?.isSimultaneous);
+    const count = (isSimultaneous && log.length >= 2) ? 2 : 1;
+    const entries = log.slice(0, count);
+
+    const allTeams = (career.div === 2 ? comp?.teams2 : comp?.teams) || [];
+    const clTeams = clComp?.teams || [];
+    const uelTeams = uelComp?.teams || [];
+
+    return entries.map(entry => {
+      const isChampions = Boolean(entry.isChampions);
+      const isEuropaLeague = Boolean(entry.isEuropaLeague || entry.isUel);
+      let rivalTeam: any = null;
+      let aggregateInfo: any = null;
+
+      if (isChampions) {
+        rivalTeam = clTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
+          name: entry.rival?.name || entry.rival || 'Rival Europeo',
+          color1: '#1e3a8a',
+          color2: '#3b82f6'
+        };
+
+        const careerClTeam = team?.name ? (clTeams.find((t: any) => t.name === team.name) || null) : null;
+
+        const phaseKey = ['Octavos', 'Cuartos', 'Semis'].find(p => (entry.phase === p || (entry.competitionLabel || '').includes(p) || (entry.matchday || '').toString().includes(p)));
+        if (phaseKey && clComp?.bracket?.[phaseKey] && careerClTeam) {
+          const bMatches = Array.isArray(clComp.bracket[phaseKey]) ? clComp.bracket[phaseKey] : [clComp.bracket[phaseKey]];
+          const bMatch = bMatches.find((bm: any) => bm && (bm.hId === careerClTeam.id || bm.aId === careerClTeam.id));
+          if (bMatch && bMatch.sh !== null) {
+            const hasVuelta = bMatch.sh2 !== null && bMatch.sh2 !== undefined;
+            const isVuelta = (entry.competitionLabel || '').includes('Vuelta') || (entry.matchday || '').toString().includes('Vuelta') || hasVuelta;
+
+            const totHId = (bMatch.sh || 0) + (bMatch.sh2 || 0);
+            const totAId = (bMatch.sa || 0) + (bMatch.sa2 || 0);
+
+            const isUserHomeInThisMatch = entry.isHome !== undefined ? entry.isHome : true;
+            const managerTot = careerClTeam.id === bMatch.hId ? totHId : totAId;
+            const rivalTot = careerClTeam.id === bMatch.hId ? totAId : totHId;
+            const globalLeft = isUserHomeInThisMatch ? managerTot : rivalTot;
+            const globalRight = isUserHomeInThisMatch ? rivalTot : managerTot;
+
+            let qualified = null;
+            if (hasVuelta) {
+              let winnerId = null;
+              if (totHId > totAId) winnerId = bMatch.hId;
+              else if (totAId > totHId) winnerId = bMatch.aId;
+              else if (bMatch.penH !== null && bMatch.penH !== undefined) {
+                winnerId = (bMatch.penH || 0) > (bMatch.penA || 0) ? bMatch.hId : bMatch.aId;
+              }
+              if (winnerId !== null) {
+                qualified = winnerId === careerClTeam.id;
+              }
+            }
+
+            let penaltiesText = null;
+            if (hasVuelta && bMatch.penH !== null && bMatch.penH !== undefined && bMatch.penA !== null && bMatch.penA !== undefined) {
+              const penManager = careerClTeam.id === bMatch.hId ? bMatch.penH : bMatch.penA;
+              const penRival = careerClTeam.id === bMatch.hId ? bMatch.penA : bMatch.penH;
+              const penLeft = isUserHomeInThisMatch ? penManager : penRival;
+              const penRight = isUserHomeInThisMatch ? penRival : penManager;
+              penaltiesText = `(${penLeft}-${penRight} pen.)`;
+            }
+
+            aggregateInfo = {
+              phaseName: phaseKey,
+              isVuelta,
+              leg1Score: `${bMatch.sh} - ${bMatch.sa}`,
+              leg2Score: hasVuelta ? `${bMatch.sa2} - ${bMatch.sh2}` : null,
+              globalScoreText: hasVuelta ? `${globalLeft} - ${globalRight}` : `${bMatch.sh} - ${bMatch.sa}`,
+              penaltiesText,
+              qualified
+            };
+          }
+        }
+      } else if (isEuropaLeague) {
+        rivalTeam = uelTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
+          name: entry.rival?.name || entry.rival || 'Rival Europeo',
+          color1: '#ea580c',
+          color2: '#f97316'
+        };
+
+        const careerUelTeam = team?.name ? (uelTeams.find((t: any) => t.name === team.name) || null) : null;
+
+        const phaseKey = ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis'].find(p => (entry.phase === p || (entry.competitionLabel || '').includes(p) || (entry.matchday || '').toString().includes(p)));
+        if (phaseKey && uelComp?.bracket?.[phaseKey] && careerUelTeam) {
+          const bMatches = Array.isArray(uelComp.bracket[phaseKey]) ? uelComp.bracket[phaseKey] : [uelComp.bracket[phaseKey]];
+          const bMatch = bMatches.find((bm: any) => bm && (bm.hId === careerUelTeam.id || bm.aId === careerUelTeam.id));
+          if (bMatch && bMatch.sh !== null) {
+            const hasVuelta = bMatch.sh2 !== null && bMatch.sh2 !== undefined;
+            const isVuelta = (entry.competitionLabel || '').includes('Vuelta') || (entry.matchday || '').toString().includes('Vuelta') || hasVuelta;
+
+            const totHId = (bMatch.sh || 0) + (bMatch.sh2 || 0);
+            const totAId = (bMatch.sa || 0) + (bMatch.sa2 || 0);
+
+            const isUserHomeInThisMatch = entry.isHome !== undefined ? entry.isHome : true;
+            const managerTot = careerUelTeam.id === bMatch.hId ? totHId : totAId;
+            const rivalTot = careerUelTeam.id === bMatch.hId ? totAId : totHId;
+            const globalLeft = isUserHomeInThisMatch ? managerTot : rivalTot;
+            const globalRight = isUserHomeInThisMatch ? rivalTot : managerTot;
+
+            let qualified = null;
+            if (hasVuelta) {
+              let winnerId = null;
+              if (totHId > totAId) winnerId = bMatch.hId;
+              else if (totAId > totHId) winnerId = bMatch.aId;
+              else if (bMatch.penH !== null && bMatch.penH !== undefined) {
+                winnerId = (bMatch.penH || 0) > (bMatch.penA || 0) ? bMatch.hId : bMatch.aId;
+              }
+              if (winnerId !== null) {
+                qualified = winnerId === careerUelTeam.id;
+              }
+            }
+
+            let penaltiesText = null;
+            if (hasVuelta && bMatch.penH !== null && bMatch.penH !== undefined && bMatch.penA !== null && bMatch.penA !== undefined) {
+              const penManager = careerUelTeam.id === bMatch.hId ? bMatch.penH : bMatch.penA;
+              const penRival = careerUelTeam.id === bMatch.hId ? bMatch.penA : bMatch.penH;
+              const penLeft = isUserHomeInThisMatch ? penManager : penRival;
+              const penRight = isUserHomeInThisMatch ? penRival : penManager;
+              penaltiesText = `(${penLeft}-${penRight} pen.)`;
+            }
+
+            aggregateInfo = {
+              phaseName: phaseKey,
+              isVuelta,
+              leg1Score: `${bMatch.sh} - ${bMatch.sa}`,
+              leg2Score: hasVuelta ? `${bMatch.sa2} - ${bMatch.sh2}` : null,
+              globalScoreText: hasVuelta ? `${globalLeft} - ${globalRight}` : `${bMatch.sh} - ${bMatch.sa}`,
+              penaltiesText,
+              qualified
+            };
+          }
+        }
+      } else {
+        rivalTeam = allTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
+          name: entry.rival?.name || entry.rival || `Rival J${entry.matchday}`,
+          color1: '#334155',
+          color2: '#1e293b'
+        };
+      }
+
+      const isHome = entry.isHome !== undefined ? entry.isHome : true;
+      const scoreH = entry.scoreH !== undefined ? entry.scoreH : (isHome ? entry.gf : entry.ga);
+      const scoreA = entry.scoreA !== undefined ? entry.scoreA : (isHome ? entry.ga : entry.gf);
+      const homeTeam = isHome
+        ? (team || { name: entry.homeName || 'Tu Equipo', color1: team?.color1, color2: team?.color2, isFlag: team?.isFlag })
+        : (rivalTeam || { name: entry.homeName || 'Rival', color1: rivalTeam?.color1, color2: rivalTeam?.color2, isFlag: rivalTeam?.isFlag });
+      const awayTeam = isHome
+        ? (rivalTeam || { name: entry.awayName || 'Rival', color1: rivalTeam?.color1, color2: rivalTeam?.color2, isFlag: rivalTeam?.isFlag })
+        : (team || { name: entry.awayName || 'Tu Equipo', color1: team?.color1, color2: team?.color2, isFlag: team?.isFlag });
+
+      const competitionLabel = isChampions
+        ? `UEFA Champions League · ${clPhaseLabel(entry.phase || 'groups')}`
+        : isEuropaLeague
+        ? `UEFA Europa League · ${uelPhaseLabel(entry.phase || 'Dieciseisavos')}`
+        : `${comp?.name || 'Liga'} · Jornada ${entry.matchday}`;
+
+      return {
+        ...entry,
+        competitionLabel,
+        isChampions,
+        isEuropaLeague,
+        rivalTeam,
+        isHome,
+        scoreH,
+        scoreA,
+        homeTeam,
+        awayTeam,
+        aggregateInfo
+      };
+    });
+  }, [career.seasonLog, comp, clComp, uelComp, team, career.div, career.lastSimulationFeedback]);
+
+  const lastPlayedMatchOverall = lastPlayedMatchesOverall[0] || null;
+
+  // Calendario Global de la Temporada (Liga Nacional + Champions League + Oficinas / FIFA)
+  const calendarMonths = useMemo(() => {
+    const allTeams = (career.div === 2 ? comp?.teams2 : comp?.teams) || [];
+    const clTeams = clComp?.teams || [];
+    const uelTeams = uelComp?.teams || [];
+    const logMap = new Map();
+    const clLogList: any[] = [];
+    const uelLogList: any[] = [];
+    (career.seasonLog || []).forEach((l: any) => {
+      if (l.isChampions) {
+        clLogList.push(l);
+      } else if (l.isEuropaLeague || l.isUel) {
+        uelLogList.push(l);
+      } else {
+        logMap.set(l.matchday, l);
+      }
+    });
+
+    const teamFixtures: any[] = [];
+    if (Array.isArray(schedule) && schedule.length > 0) {
+      schedule.forEach((round: any[], rIdx: number) => {
+        const matchday = rIdx + 1;
+        const fix = round.find((m: any) => m.homeId === career.teamId || m.awayId === career.teamId);
+        if (fix) {
+          const isHome = fix.homeId === career.teamId;
+          const rivalId = isHome ? fix.awayId : fix.homeId;
+          const rival = allTeams.find((t: any) => t.id === rivalId) || { name: `Rival J${matchday}`, color1: '#1e293b', color2: '#334155' };
+          const logEntry = logMap.get(matchday);
+          teamFixtures.push({
+            matchday,
+            isHome,
+            rival,
+            isChampions: false,
+            played: !!logEntry,
+            result: logEntry?.result || null,
+            gf: logEntry?.gf,
+            ga: logEntry?.ga,
+            scoreText: logEntry ? `${logEntry.gf} - ${logEntry.ga}` : null,
+            repEarned: logEntry?.rep,
+            peEarned: logEntry?.pe
+          });
+        }
+      });
+    } else {
+      const rivals = allTeams.filter((t: any) => t.id !== career.teamId);
+      rivals.forEach((r: any, idx: number) => {
+        const matchday = idx + 1;
+        const isHome = matchday % 2 === 1;
+        const logEntry = logMap.get(matchday);
+        teamFixtures.push({
+          matchday,
+          isHome,
+          rival: r,
+          isChampions: false,
+          played: !!logEntry,
+          result: logEntry?.result || null,
+          gf: logEntry?.gf,
+          ga: logEntry?.ga,
+          scoreText: logEntry ? `${logEntry.gf} - ${logEntry.ga}` : null,
+          repEarned: logEntry?.rep,
+          peEarned: logEntry?.pe
+        });
+      });
+    }
+
+    // Identificar el equipo del modo carrera en Champions (C1)
+    const careerClTeam = (isClQualified && team?.name) ? (
+      clTeams.find((t: any) => t.name === team.name) || null
+    ) : null;
+    const isUserInCl = isClQualified && !!careerClTeam;
+
+    // Buscar historial cronológico de partidos de Champions jugados por el usuario
+    const userClHistoryMatches: any[] = [];
+    if (Array.isArray(clComp?.history) && careerClTeam) {
+      const chronologicalHistory = [...clComp.history].reverse();
+      chronologicalHistory.forEach((h: any) => {
+        const m = (h.results || []).find((r: any) => r.hId === careerClTeam.id || r.aId === careerClTeam.id);
+        if (m) {
+          const ht = clTeams.find((t: any) => t.id === m.hId);
+          const at = clTeams.find((t: any) => t.id === m.aId);
+          const isHome = m.hId === careerClTeam.id;
+          const myScore = isHome ? m.sh : m.sa;
+          const rivalScore = isHome ? m.sa : m.sh;
+          const rivalTeam = isHome ? at : ht;
+          const res = myScore > rivalScore ? 'W' : myScore === rivalScore ? 'D' : 'L';
+          userClHistoryMatches.push({
+            dayLabel: typeof h.day === 'number' ? `Jornada ${h.day}` : String(h.day ?? ''),
+            isHome,
+            myScore,
+            rivalScore,
+            rivalTeam,
+            result: res,
+            penH: m.penH,
+            penA: m.penA
+          });
+        }
+      });
+    }
+
+    // Determinar si el usuario fue eliminado y en qué fase
+    let clEliminatedPhase: string | null = null;
+    if (clComp && careerClTeam) {
+      if (clComp.phase !== 'groups') {
+        const userGroup = (clComp.groups || []).find((g: any) => g.teamIds?.includes(careerClTeam.id));
+        if (userGroup) {
+          const groupTeams = clTeams.filter((t: any) => userGroup.teamIds?.includes(t.id))
+            .sort((a: any, b: any) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)) || (b.gf || 0) - (a.gf || 0));
+          const top2 = groupTeams.slice(0, 2).map((t: any) => t.id);
+          if (!top2.includes(careerClTeam.id)) {
+            clEliminatedPhase = 'Fase de Grupos';
+          }
+        }
+        if (!clEliminatedPhase && clComp.bracket) {
+          const toBracketArr = (val: any) => Array.isArray(val) ? val : (val ? [val] : []);
+          if (clComp.phase === 'Cuartos' || clComp.phase === 'Semis' || clComp.phase === 'Final' || clComp.phase === 'Terminado') {
+            const inCuartos = toBracketArr(clComp.bracket.Cuartos).some((m: any) => m && (m.hId === careerClTeam.id || m.aId === careerClTeam.id));
+            if (!inCuartos) clEliminatedPhase = 'Octavos de Final';
+          }
+          if (!clEliminatedPhase && (clComp.phase === 'Semis' || clComp.phase === 'Final' || clComp.phase === 'Terminado')) {
+            const inSemis = toBracketArr(clComp.bracket.Semis).some((m: any) => m && (m.hId === careerClTeam.id || m.aId === careerClTeam.id));
+            if (!inSemis) clEliminatedPhase = 'Cuartos de Final';
+          }
+          if (!clEliminatedPhase && (clComp.phase === 'Final' || clComp.phase === 'Terminado')) {
+            const inFinal = toBracketArr(clComp.bracket.Final).some((m: any) => m && (m.hId === careerClTeam.id || m.aId === careerClTeam.id));
+            if (!inFinal) clEliminatedPhase = 'Semifinales';
+          }
+        }
+      }
+    }
+
+    const careerUelTeam = (isUelQualified && team?.name) ? (
+      uelTeams.find((t: any) => t.name === team.name) || null
+    ) : null;
+    const isUserInUel = isUelQualified && !!careerUelTeam;
+
+    const userUelHistoryMatches: any[] = [];
+    if (Array.isArray(uelComp?.history) && careerUelTeam) {
+      const chronologicalUel = [...uelComp.history].reverse();
+      chronologicalUel.forEach((h: any) => {
+        const m = (h.results || []).find((r: any) => r.hId === careerUelTeam.id || r.aId === careerUelTeam.id);
+        if (m) {
+          const ht = uelTeams.find((t: any) => t.id === m.hId);
+          const at = uelTeams.find((t: any) => t.id === m.aId);
+          const isH = m.hId === careerUelTeam.id;
+          const myScore = isH ? m.sh : m.sa;
+          const rivalScore = isH ? m.sa : m.sh;
+          const rivalTeam = isH ? at : ht;
+          const res = myScore > rivalScore ? 'W' : myScore === rivalScore ? 'D' : 'L';
+          userUelHistoryMatches.push({
+            dayLabel: String(h.day ?? ''),
+            isHome: isH,
+            myScore,
+            rivalScore,
+            rivalTeam,
+            result: res
+          });
+        }
+      });
+    }
+
+    const leagueOfficeWeeks = getSpecialOfficeWeeks(totalRoundsCount);
+    const scheduledClWeeks = getChampionsScheduledWeeks(totalRoundsCount);
+    const scheduledUelWeeks = getEuropaLeagueScheduledWeeks();
+    const totalSeasonWeeks = totalRoundsCount + leagueOfficeWeeks.length;
+
+    const monthNames = [
+      'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE',
+      'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO'
+    ];
+
+    const allWeeksList: any[] = [];
+    let matchdayCounter = 0;
+
+    for (let w = 1; w <= totalSeasonWeeks; w++) {
+      const office = leagueOfficeWeeks.find(o => o.week === w);
+      const clScheduled = scheduledClWeeks.find(c => c.defaultWeek === w);
+
+      if (office) {
+        allWeeksList.push({
+          weekNum: w,
+          type: office.isMarket ? 'market' : 'international',
+          title: office.title.toUpperCase(),
+          isSpecial: true,
+          desc: office.desc
+        });
+      } else {
+        matchdayCounter++;
+        const currentMd = matchdayCounter;
+        const fixture = teamFixtures.find(f => f.matchday === currentMd) || {
+          matchday: currentMd,
+          isHome: currentMd % 2 === 1,
+          rival: { name: `Rival J${currentMd}`, color1: '#334155', color2: '#1e293b' },
+          played: false,
+          result: null
+        };
+
+        allWeeksList.push({
+          weekNum: w,
+          type: 'match',
+          isSpecial: false,
+          isChampions: false,
+          ...fixture
+        });
+      }
+
+      // Si coincide con semana continental de Champions League
+      if (clScheduled && isUserInCl) {
+        const roundIdx = clScheduled.clRoundIdx;
+        let isPlayed = false;
+        let isEliminated = false;
+        let isProbable = false;
+        let result = null;
+        let scoreText = null;
+        let clRival: any = null;
+        let isHome = roundIdx % 2 === 0;
+
+        if (roundIdx < 6) {
+          // Fase de grupos (jornadas 0 a 5)
+          const playedMatch = userClHistoryMatches[roundIdx] || clLogList[roundIdx];
+          if (playedMatch) {
+            isPlayed = true;
+            result = playedMatch.result;
+            scoreText = `${playedMatch.myScore ?? playedMatch.gf} - ${playedMatch.rivalScore ?? playedMatch.ga}`;
+            clRival = playedMatch.rivalTeam || (clTeams.find((t: any) => t.name === playedMatch.rival)) || { name: 'Rival Champions', color1: '#1e3a8a', color2: '#3b82f6' };
+          } else {
+            // No jugado todavía en grupos
+            const userGroup = (clComp?.groups || []).find((g: any) => g.teamIds?.includes(careerClTeam?.id));
+            if (userGroup) {
+              const rivalsInGroup = clTeams.filter((t: any) => userGroup.teamIds?.includes(t.id) && t.id !== careerClTeam?.id);
+              if (rivalsInGroup.length > 0) {
+                clRival = rivalsInGroup[roundIdx % rivalsInGroup.length];
+              }
+            }
+            if (!clRival) {
+              clRival = { name: 'Rival de Grupo', color1: '#1e3a8a', color2: '#3b82f6' };
+            }
+          }
+        } else {
+          // Rondas eliminatorias (Octavos: 6-7, Cuartos: 8-9, Semis: 10-11, Final: 12)
+          if (clEliminatedPhase) {
+            const elimAtGroup = clEliminatedPhase === 'Fase de Grupos';
+            const elimAtOctavos = clEliminatedPhase === 'Octavos de Final';
+            const elimAtCuartos = clEliminatedPhase === 'Cuartos de Final';
+            const elimAtSemis = clEliminatedPhase === 'Semifinales';
+
+            if (elimAtGroup || (elimAtOctavos && roundIdx >= 8) || (elimAtCuartos && roundIdx >= 10) || (elimAtSemis && roundIdx >= 12)) {
+              isEliminated = true;
+            }
+          }
+
+          if (!isEliminated) {
+            const playedMatch = userClHistoryMatches[roundIdx] || clLogList[roundIdx];
+            if (playedMatch) {
+              isPlayed = true;
+              result = playedMatch.result;
+              scoreText = `${playedMatch.myScore ?? playedMatch.gf} - ${playedMatch.rivalScore ?? playedMatch.ga}`;
+              clRival = playedMatch.rivalTeam || (clTeams.find((t: any) => t.name === playedMatch.rival)) || { name: 'Rival Eliminatoria', color1: '#1e3a8a', color2: '#3b82f6' };
+            } else {
+              let isCurrentPhase = false;
+              if (roundIdx === 6 || roundIdx === 7) isCurrentPhase = clComp?.phase === 'Octavos';
+              else if (roundIdx === 8 || roundIdx === 9) isCurrentPhase = clComp?.phase === 'Cuartos';
+              else if (roundIdx === 10 || roundIdx === 11) isCurrentPhase = clComp?.phase === 'Semis';
+              else if (roundIdx === 12) isCurrentPhase = clComp?.phase === 'Final';
+
+              if (isCurrentPhase && clComp?.bracket) {
+                const bracketPhase = clComp.bracket[clComp.phase];
+                const matches = Array.isArray(bracketPhase) ? bracketPhase : [bracketPhase].filter(Boolean);
+                const matchInBracket = matches.find((m: any) => m && (m.hId === careerClTeam?.id || m.aId === careerClTeam?.id));
+                if (matchInBracket) {
+                  const isVuelta = (roundIdx === 7 || roundIdx === 9 || roundIdx === 11);
+                  const isH = isVuelta ? matchInBracket.aId === careerClTeam?.id : matchInBracket.hId === careerClTeam?.id;
+                  const rId = isH ? matchInBracket.aId : matchInBracket.hId;
+                  isHome = isH;
+                  clRival = clTeams.find((t: any) => t.id === rId) || { name: 'Rival Europeo', color1: '#1e3a8a', color2: '#3b82f6' };
+                }
+              }
+
+              if (!clRival) {
+                isProbable = true;
+                clRival = { name: 'Por Determinar (según cuadro)', color1: '#1e3a8a', color2: '#3b82f6' };
+              }
+            }
+          }
+        }
+
+        allWeeksList.push({
+          weekNum: w,
+          type: 'match',
+          isSpecial: false,
+          isChampions: true,
+          clPhaseLabel: clScheduled.label,
+          shortLabel: clScheduled.shortLabel,
+          matchday: `UCL-${roundIdx + 1}`,
+          isHome,
+          rival: clRival || { name: 'Rival Champions', color1: '#1e3a8a', color2: '#3b82f6' },
+          played: isPlayed,
+          isEliminated,
+          isProbable,
+          eliminatedPhase: clEliminatedPhase,
+          result,
+          scoreText,
+          repEarned: isPlayed ? (result === 'W' ? 0.8 : result === 'D' ? 0.3 : -0.1) : null,
+          peEarned: isPlayed ? (result === 'W' ? 3 : result === 'D' ? 2 : 0) : null
+        });
+      }
+
+      // Si coincide con semana continental de UEFA Europa League
+      const uelScheduled = scheduledUelWeeks.find(u => u.defaultWeek === w);
+      if (uelScheduled && isUserInUel) {
+        const roundIdx = uelScheduled.uelRoundIdx;
+        const playedMatch = userUelHistoryMatches[roundIdx] || uelLogList[roundIdx];
+        let isPlayed = false;
+        let result = null;
+        let scoreText = null;
+        let uelRival: any = null;
+        let isHome = roundIdx % 2 === 0;
+        let isProbable = false;
+        let isEliminated = false;
+
+        if (playedMatch) {
+          isPlayed = true;
+          result = playedMatch.result;
+          scoreText = `${playedMatch.myScore ?? playedMatch.gf} - ${playedMatch.rivalScore ?? playedMatch.ga}`;
+          isHome = playedMatch.isHome !== undefined ? playedMatch.isHome : isHome;
+          uelRival = playedMatch.rivalTeam || (uelTeams.find((t: any) => t.name === playedMatch.rival)) || { name: 'Rival UEL', color1: '#d97706', color2: '#ea580c' };
+        } else if (uelComp?.bracket && careerUelTeam) {
+          const bracketMatches = Array.isArray(uelComp.bracket[uelScheduled.phaseName])
+            ? uelComp.bracket[uelScheduled.phaseName]
+            : [uelComp.bracket[uelScheduled.phaseName]].filter(Boolean);
+          const matchInBracket = bracketMatches.find((m: any) => m && (m.hId === careerUelTeam.id || m.aId === careerUelTeam.id));
+          if (matchInBracket) {
+            const isH = uelScheduled.isVuelta ? matchInBracket.aId === careerUelTeam.id : matchInBracket.hId === careerUelTeam.id;
+            const rId = isH ? matchInBracket.aId : matchInBracket.hId;
+            isHome = isH;
+            uelRival = uelTeams.find((t: any) => t.id === rId) || { name: 'Rival Europa League', color1: '#d97706', color2: '#ea580c' };
+          } else if (uelInfo?.eliminated) {
+            isEliminated = true;
+          } else {
+            isProbable = true;
+            uelRival = { name: 'Por Determinar (según cuadro)', color1: '#d97706', color2: '#ea580c' };
+          }
+        } else {
+          isProbable = true;
+          uelRival = { name: 'Por Determinar (según cuadro)', color1: '#d97706', color2: '#ea580c' };
+        }
+
+        allWeeksList.push({
+          weekNum: w,
+          type: 'match',
+          isSpecial: false,
+          isChampions: false,
+          isEuropaLeague: true,
+          clPhaseLabel: uelScheduled.label,
+          shortLabel: uelScheduled.shortLabel,
+          matchday: `UEL-${roundIdx + 1}`,
+          isHome,
+          rival: uelRival || { name: 'Rival Europa League', color1: '#d97706', color2: '#ea580c' },
+          played: isPlayed,
+          isEliminated,
+          isProbable,
+          eliminatedPhase: uelInfo?.phaseLabel || null,
+          result,
+          scoreText,
+          repEarned: isPlayed ? (result === 'W' ? 0.6 : result === 'D' ? 0.2 : -0.1) : null,
+          peEarned: isPlayed ? (result === 'W' ? 2 : result === 'D' ? 1 : 0) : null
+        });
+      }
+    }
+
+    const monthsResult: any[] = [];
+    let currentWeekIdx = 0;
+    for (let m = 0; m < monthNames.length; m++) {
+      const isLast = m === monthNames.length - 1;
+      const weeksForThisMonth = isLast ? Math.max(1, allWeeksList.length - currentWeekIdx) : Math.ceil(allWeeksList.length / monthNames.length);
+      const monthWeeks = allWeeksList.slice(currentWeekIdx, currentWeekIdx + weeksForThisMonth);
+      currentWeekIdx += weeksForThisMonth;
+      if (monthWeeks.length > 0) {
+        monthsResult.push({
+          monthName: monthNames[m],
+          items: monthWeeks
+        });
+      }
+    }
+
+    return monthsResult;
+  }, [schedule, comp, clComp, uelComp, career.div, career.teamId, career.seasonLog, totalRoundsCount, isClQualified, isUelQualified, uelInfo, team]);
+
+  const handleApplyToJob = (v: any) => {
+    if (onSubmitApplication) {
+      onSubmitApplication(v);
+    }
+    setSubmissionModal({
+      teamName: v.teamName,
+      compName: v.compName,
+      div: v.div,
+      tier: v.tier,
+      color1: v.color1,
+      color2: v.color2,
+      isFlag: v.isFlag,
+      standingStatus: v.standingStatus,
+      requiredObjective: v.requiredObjective
+    });
+  };
+
+  const isClActiveForMe = Boolean(isClQualified && !championsFinished && clInfo?.alive);
+  const isUelActiveForMe = Boolean(isUelQualified && !uelFinished && uelInfo?.alive);
+  const hasPendingEuropeanMatches = isClActiveForMe || isUelActiveForMe;
+
+  // Si la liga finaliza y no quedan partidos europeos pendientes ni se ha firmado, ofrecer el aviso modal
+  useEffect(() => {
+    if (divisionFinished && (allLeaguesFinished || careerCurrentWeek >= 40) && !hasPendingEuropeanMatches && !reviewDone && !contractSigned) {
+      setShowEndSeasonModal(true);
+    }
+  }, [divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, reviewDone, contractSigned]);
+
+  const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel), [log]);
+  const leagueWins = team?.w ?? leagueOnlyLog.filter(l => l.result === 'W').length;
+  const leagueDraws = team?.d ?? leagueOnlyLog.filter(l => l.result === 'D').length;
+  const leaguePlayed = team?.p ?? leagueOnlyLog.length;
+  const hasLeagueStarted = leaguePlayed > 0;
+
+  const isDroppedToUel = Boolean(
+    cl?.eliminated &&
+    uelInfo &&
+    !uelInfo.notQualified
+  );
+
+  const objectives = useMemo(() => seasonObjectives({
+    tier,
+    div: career.div,
+    position,
+    expected,
+    wins: leagueWins,
+    draws: leagueDraws,
+    played: leaguePlayed,
+    totalRounds: Math.max(0, ((standings?.length || 20) - 1) * 2),
+    reputation: career.reputation,
+    pe: career.pe,
+    total: standings?.length,
+    career,
+    clQualified: !!cl,
+    clPhase: cl?.phase,
+    clChampion: !!cl?.champion,
+    clEliminated: !!cl?.eliminated,
+    uelQualified: !!uelInfo && !uelInfo.notQualified,
+    uelPhase: uelInfo?.phase,
+    uelChampion: !!uelInfo?.champion,
+    uelEliminated: !!uelInfo?.eliminated,
+    droppedToUel: isDroppedToUel
+  }), [tier, career, position, expected, leagueWins, leagueDraws, leaguePlayed, standings?.length, cl, uelInfo, isDroppedToUel]);
+
+  const coreObjectives = objectives.filter(o => !o.extra);
+  const coreMet = coreObjectives.filter(o => o.done || o.status === 'completed').length;
+
+  const boardConfidence = useMemo(() => {
+    return calculateBoardConfidence({
+      objectives,
+      performanceScore: perf.score,
+      badStreak: career.badStreak || 0,
+      reputation: career.reputation,
+      tier
+    });
+  }, [objectives, perf.score, career.badStreak, career.reputation, tier]);
+
+  const news = useMemo(
+    () => buildNews({
+      managerName: career.manager, teamName: team?.name, rivalName: rival?.name,
+      position, expected, reputation: career.reputation, log: career.seasonLog, tier,
+      seasonsLeft, maxed, clQualified: !!cl, clPhaseLabel: cl?.phaseLabel,
+      division: career.div, standingsSize: standings?.length,
+      compId: career.compId, career, leaguePlayed
+    }),
+    [career.manager, team?.name, rival?.name, position, expected, career.reputation, career.seasonLog, tier, seasonsLeft, maxed, cl, career.div, standings?.length, career.compId, career, leaguePlayed]
+  );
+
+  const spells = useMemo(() => careerSpells(career.seasonHistory || []), [career.seasonHistory]);
+
+  // Diagnóstico de candidaturas rechazadas
+  const badStreakCount = career.badStreak || 0;
+  const hasTitles = (career.trophies?.leagues || 0) > 0 || (career.trophies?.champions || 0) > 0 || (career.trophies?.uel || 0) > 0 || (career.trophies?.promotions || 0) > 0;
+  const rejectionDiagnostic = useMemo(() => {
+    return getRejectionReason({
+      requiredRep: 50,
+      coachRep: career.reputation,
+      badStreak: badStreakCount,
+      hasRecentTitles: hasTitles,
+      performanceScore: perf.score
+    });
+  }, [career.reputation, badStreakCount, hasTitles, perf.score]);
+
+  // Calendario de partidos jugado vs pendiente
+  const totalRounds = Math.max(0, ((standings?.length || 20) - 1) * 2);
+  const compHistory = (career.div === 2 ? comp?.history2 : comp?.history) || [];
+
+  const maxLeagueRounds = useMemo(() => {
+    if (!allComps) return 38;
+    const rounds = Object.values(allComps)
+      .filter((c: any) => c && c.type === 'league')
+      .map((c: any) => {
+        const r1 = Array.isArray(c.teams) && c.teams.length >= 2 ? (c.teams.length - 1) * 2 : 0;
+        const r2 = Array.isArray(c.teams2) && c.teams2.length >= 2 ? (c.teams2.length - 1) * 2 : 0;
+        return Math.max(r1, r2);
+      });
+    return rounds.length > 0 ? Math.max(...rounds) : 38;
+  }, [allComps]);
+
+  const currentGlobalMd = seasonState?.globalMatchday || 1;
+  const remainingGlobalMatchdays = Math.max(0, maxLeagueRounds - currentGlobalMd + 1);
+
+  return (
+    <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 gap-1.5 overflow-hidden'>
+      <header className='flex items-center justify-between gap-2 py-1 border-b border-sky-400/15 shrink-0'>
+        <div className='flex items-center gap-2 min-w-0'>
+          <button onClick={onBack} className='p-1.5 bg-[#0E1730]/75 backdrop-blur-md rounded-xl active:scale-95 transition-all border border-sky-400/20 text-slate-200 hover:text-white shrink-0'><ChevronLeft size={16} /></button>
+          <div className='min-w-0'>
+            <div className='flex items-center gap-2 flex-wrap'>
+              <h1 className='text-sm sm:text-base font-black uppercase italic tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-sky-300 drop-shadow-md leading-none'>Modo Carrera</h1>
+              <span className='text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30'>
+                T{season} · Sem {displayCareerWeek}/42
+              </span>
+            </div>
+            {editingName ? (
+              <div className='flex items-center gap-1.5 mt-0.5'>
+                <input
+                  autoFocus
+                  value={nameDraft}
+                  maxLength={24}
+                  onChange={e => setNameDraft(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      onRenameManager(nameDraft);
+                      setEditingName(false);
+                    }
+                  }}
+                  className='bg-[#0E1730] border border-sky-400/30 rounded-lg px-2 py-0.5 text-[10px] font-bold text-white outline-none focus:border-sky-400'
+                />
+                <button
+                  onClick={() => { onRenameManager(nameDraft); setEditingName(false); }}
+                  className='p-1 rounded-lg bg-sky-400 text-[#060B19] active:scale-95 transition-all'
+                >
+                  <Check size={11} />
+                </button>
+                <button
+                  onClick={() => { setNameDraft(career.manager || ''); setEditingName(false); }}
+                  className='p-1 rounded-lg bg-slate-800 text-slate-300 active:scale-95 transition-all'
+                >
+                  <X size={11} />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => { setNameDraft(career.manager || ''); setEditingName(true); }}
+                className='flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-slate-300 active:scale-95 transition-all mt-0.5'
+              >
+                {career.manager} · {band.label}
+                <Pencil size={10} className='text-sky-400' />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className='flex items-center gap-2 shrink-0'>
+          <button
+            onClick={() => setShowLegendModal(true)}
+            className='px-2 py-1 rounded-xl bg-gradient-to-tr from-sky-500/20 to-amber-400/15 border border-sky-400/35 flex items-center gap-1 text-amber-300 shrink-0 shadow-md active:scale-95 transition-all text-[9px] font-black uppercase'
+            title='Ver Perfil e Historial de Leyenda'
+          >
+            <Trophy size={13} />
+            <span className='hidden sm:inline'>Leyenda</span>
+          </button>
+        </div>
+      </header>
+
+      {/* TICKER DINÁMICO DE RUMORES DE MERCADO (OCULTO EN ALTURA ULTRA CORTA PARA PRIORIZAR EL COCKPIT) */}
+      <div className='shrink-0 [@media(max-height:480px)]:hidden'>
+        <RumorsTicker rumors={dynamicRumors} />
+      </div>
+
+      {/* HUD SUPERIOR HORIZONTAL COMPACTO: CLUB + PROGRESO DE LEYENDA */}
+      <div className='grid grid-cols-1 lg:grid-cols-12 gap-1.5 sm:gap-2 shrink-0'>
+        <Panel className='lg:col-span-8 p-1.5 sm:p-2'>
+          <div className='flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2'>
+            <div className='flex items-center gap-2 min-w-0 flex-1'>
+              <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
+              <div className='min-w-0 flex-grow'>
+                <div className='flex items-center gap-1.5 flex-wrap'>
+                  <p className='text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider text-amber-400 truncate'>{comp?.name} · {career.div === 2 ? '2ª' : '1ª'} Div · Clase {cls}</p>
+                  {career.medicalImmunityWeeks > 0 && (
+                    <span className='px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[8px] font-black uppercase flex items-center gap-1'>
+                      <ShieldCheck size={9} className='text-emerald-400' />
+                      Inmunidad ({career.medicalImmunityWeeks}s)
+                    </span>
+                  )}
+                  {activeInjury && (
+                    <span className='px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 text-[8px] font-black uppercase flex items-center gap-1'>
+                      <AlertTriangle size={9} className='text-red-400' />
+                      Baja: -1 {activeInjury.label}
+                    </span>
+                  )}
+                </div>
+                <div className='flex items-baseline gap-2 flex-wrap'>
+                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white tracking-tight truncate'>{team?.name}</h2>
+                  <p className='text-[8.5px] sm:text-[9px] font-bold uppercase tracking-wider text-slate-300 truncate'>
+                    Tier {tier} · {team?.att}/{team?.opp}/{team?.def}
+                    {activeInjury && (
+                      <span className='text-red-400 font-bold ml-1'>
+                        ({effectiveBase.att}/{effectiveBase.opp}/{effectiveBase.def})
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className='grid grid-cols-3 gap-1 sm:w-[225px] shrink-0'>
+              <Stat label='Rep.' value={career.reputation} hint={band.label} accent='amber' />
+              <Stat label='PE' value={maxed ? 'Tope' : career.pe} hint={maxed ? 'Máximo' : 'Club'} />
+              <Stat
+                label='Pos.'
+                value={hasLeagueStarted && position ? `${position}º` : '—'}
+                hint={hasLeagueStarted ? `Esp. ${expected}º` : `Prev. ${expected}º`}
+                accent='blue'
+              />
+            </div>
+          </div>
+
+          <div className='mt-1 bg-black/30 rounded-xl px-2 py-0.5 border border-white/5 flex items-center justify-between gap-2 [@media(max-height:460px)]:hidden'>
+            <p className='text-[8.5px] font-bold text-slate-200 truncate min-w-0'>
+              <span className='text-slate-400 font-black uppercase mr-1'>Contrato: {seasonsLeft === 0 ? 'último año' : `${seasonsLeft} temp.`} ·</span>
+              {hasLeagueStarted ? `${perf.label} — ${objective?.note}` : `Pretemporada — ${objective?.note || 'Preparar debut liguero'}`}
+            </p>
+            {divisionFinished && (
+              <button
+                onClick={() => setShowEndSeasonModal(true)}
+                className='px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all shadow-md'
+              >
+                Liga Finalizada
+              </button>
+            )}
+          </div>
+        </Panel>
+
+        {/* BARRA DINÁMICA DE PROGRESO A LEYENDA (ESCRITORIO >= LG; EN <= 1024PX SE ABRE DESDE EL TROFEO DEL HEADER) */}
+        <button
+          type='button'
+          onClick={() => setShowLegendModal(true)}
+          className='hidden lg:flex lg:col-span-4 w-full text-left bg-gradient-to-r from-slate-950 via-slate-900 to-amber-950/40 hover:to-amber-900/40 border border-amber-500/30 hover:border-amber-500/60 rounded-2xl p-2.5 shadow-lg transition-all cursor-pointer group select-none touch-manipulation flex-col justify-between'
+          title='Toca para abrir tu perfil y vitrina de trofeos de Leyenda'
+        >
+          <div className='flex items-center justify-between gap-2 mb-1'>
+            <div className='flex items-center gap-2 min-w-0'>
+              <div className='w-7 h-7 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0'>
+                <Trophy size={14} className='text-yellow-400' />
+              </div>
+              <div className='min-w-0'>
+                <p className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
+                  <Sparkles size={9} /> Progreso de Leyenda
+                </p>
+                <p className='text-[10.5px] font-black uppercase italic text-white leading-tight truncate'>
+                  {band.label} <span className='text-slate-400 text-[9px] font-bold'>· {career.reputation}/100</span>
+                </p>
+              </div>
+            </div>
+            <span className='text-[11px] font-black text-amber-300 tabular-nums px-2 py-0.5 rounded-lg bg-black/40 border border-white/5 shrink-0'>
+              {career.reputation}%
+            </span>
+          </div>
+
+          <div>
+            <div className='relative h-1.5 w-full bg-black/60 rounded-full overflow-hidden border border-white/10 p-0.5 shadow-inner'>
+              <div
+                className='h-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-300 rounded-full transition-all duration-700 shadow-[0_0_10px_rgba(245,158,11,0.5)]'
+                style={{ width: `${Math.min(100, Math.max(4, career.reputation))}%` }}
+              />
+            </div>
+
+            <div className='hidden lg:flex items-center justify-between text-[7.5px] font-black uppercase text-slate-400 mt-1 px-0.5'>
+              <span>0</span>
+              <span>20</span>
+              <span>40</span>
+              <span>60</span>
+              <span className='text-yellow-400 font-bold'>100 Leyenda</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      {/* AVISO DE FIN DE ETAPA / DESPIDO */}
+      {career.fired && (
+        <div className='bg-gradient-to-r from-red-950/90 via-slate-900 to-amber-950/80 border border-red-500/50 rounded-2xl p-2.5 shrink-0 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-2'>
+          <div className='flex items-center gap-2.5 min-w-0'>
+            <div className='w-8 h-8 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0 border border-red-500/40'>
+              <AlertTriangle size={16} />
+            </div>
+            <div className='min-w-0'>
+              <p className='text-[9px] font-black uppercase tracking-wider text-red-400'>Etapa Finalizada · En Busca de Club</p>
+              <p className='text-[11px] font-bold text-white truncate'>Has sido cesado de {team?.name}. <span className='text-[9.5px] font-normal text-slate-300'>Tienes <strong className='text-amber-300'>{(career.offers || []).length} ofertas de rescate</strong>.</span></p>
+            </div>
+          </div>
+          <div className='flex items-center gap-1.5 shrink-0'>
+            <button
+              onClick={() => setTab('market')}
+              className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 px-2.5 py-1.5 rounded-xl text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 shadow-md'
+            >
+              <Sparkles size={12} /> Ofertas ({(career.offers || []).length})
+            </button>
+            <button
+              onClick={onOpenReview}
+              className='bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1'
+            >
+              <FileSignature size={12} /> Balance
+            </button>
+            <button
+              onClick={() => setTab('legend')}
+              className='px-2.5 bg-white/10 hover:bg-white/15 text-white py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center gap-1'
+            >
+              <Award size={12} /> Historial
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TOAST DE NOTIFICACIÓN DE POSTULACIÓN */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className='fixed top-6 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] bg-gradient-to-r from-sky-900 to-indigo-950 border border-sky-400/50 shadow-2xl rounded-2xl p-3.5 flex items-center gap-3 backdrop-blur-xl'
+          >
+            <div className='w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/30'>
+              <Briefcase size={16} />
+            </div>
+            <p className='text-xs font-bold text-sky-100 flex-grow leading-snug'>
+              {toastMessage}
+            </p>
+            <button
+              onClick={() => setToastMessage(null)}
+              className='p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/70 active:scale-95 transition-all'
+            >
+              <X size={14} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* WORKSPACE FIJO FTS / FM: RAIL IZQUIERDO (>= MD HORIZONTAL) / DOCK INFERIOR (< MD VERTICAL) + COCKPIT */}
+      <div className='flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-1.5 sm:gap-2 overflow-hidden'>
+        <aside className='order-last md:order-first md:col-span-2 shrink-0 md:min-h-0 md:overflow-y-auto custom-scrollbar'>
+          <Panel className='p-1 grid grid-cols-5 md:grid-cols-1 gap-1 shrink-0'>
+            <TabButton active={tab === 'main'} onClick={() => setTab('main')} icon={<Swords size={13} />} label='Partido' />
+            <TabButton
+              active={tab === 'squad'}
+              onClick={() => setTab('squad')}
+              icon={<Dumbbell size={13} />}
+              label='Plantilla'
+              badge={`${(career.tactic || base).att}-${(career.tactic || base).opp}-${(career.tactic || base).def}`}
+            />
+            <TabButton
+              active={tab === 'competitions'}
+              onClick={() => setTab('competitions')}
+              icon={<Trophy size={13} className={(isChampionsDate || isEuropaDate) ? 'text-amber-400' : ''} />}
+              label='Torneos'
+              badge={isClAlive ? 'UCL' : isUelAlive ? 'UEL' : isClQualified ? 'UCL' : isUelQualified ? 'UEL' : (hasLeagueStarted && position ? `${position}º` : 'Pre')}
+            />
+            <TabButton
+              active={tab === 'market'}
+              onClick={() => setTab('market')}
+              icon={<Briefcase size={13} className={isMarketOpen ? 'text-sky-400' : ''} />}
+              label='Mercado'
+              badge={(career.offers || []).length > 0 ? career.offers.length : (isMarketOpen ? 'ON' : null)}
+            />
+            <TabButton
+              active={tab === 'career'}
+              onClick={() => setTab('career')}
+              icon={<Target size={13} />}
+              label='Carrera'
+              badge={`${coreMet}/${coreObjectives.length}`}
+            />
+          </Panel>
+        </aside>
+
+        <div className='flex-1 min-h-0 md:col-span-10 min-w-0 flex flex-col gap-1.5 overflow-hidden'>
+          {/* AVISO DE VENTANA DE MERCADO DE TRASPASOS (VERANO SEM 1-2 · INVIERNO SEM 21-24) */}
+          {!career.fired && !isPreseasonWeek && (marketNotice || marketWindow.windowId === 'WINTER') && (
+            <div className='bg-gradient-to-r from-cyan-950/90 via-slate-900/95 to-emerald-950/85 border border-cyan-400/45 rounded-2xl px-2.5 py-1.5 shadow-lg flex items-center justify-between gap-2 shrink-0'>
+              <div className='flex items-center gap-2 min-w-0'>
+                <div className='w-6 h-6 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center shrink-0'>
+                  <Briefcase size={12} />
+                </div>
+                <div className='min-w-0'>
+                  <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300 block'>
+                    {marketNotice?.type === 'OPENING'
+                      ? `Apertura de Mercado · Sem. ${careerCurrentWeek}`
+                      : marketNotice?.type === 'CLOSING'
+                        ? `Cierre de Mercado · Sem. ${careerCurrentWeek}`
+                        : `Mercado Activo · Quedan ${marketWindow.weeksRemaining} sem.`}
+                  </span>
+                  <p className='text-[10px] font-black uppercase italic text-white truncate'>
+                    {marketNotice?.title || `${marketWindow.label} (${marketWindow.rangeLabel})`}
+                  </p>
+                </div>
+              </div>
+              <button
+                type='button'
+                onClick={() => setTab('jobs')}
+                className='px-2 py-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all cursor-pointer'
+              >
+                Mercado
+              </button>
+            </div>
+          )}
+
+          {/* FEEDBACK INLINE DE SIMULACIÓN / RESULTADO */}
+          {career.lastSimulationFeedback && (
+            <div className='shrink-0'>
+              <SimulationFeedbackBanner
+                feedback={career.lastSimulationFeedback}
+                onDismiss={onDismissSimulationFeedback}
+              />
+            </div>
+          )}
+
+          {/* COCKPIT 2 COLUMNAS PARA VISTA PRINCIPAL */}
+          <div className='flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-1.5 sm:gap-2 overflow-hidden'>
+            <div className='shrink-0 max-h-[55dvh] overflow-y-auto md:max-h-none md:min-h-0 md:col-span-7 custom-scrollbar space-y-1.5 pr-0.5'>
+                      {/* CARD(S) DE ÚLTIMO(S) PARTIDO(S) DISPUTADO(S) CON SU RESULTADO */}
+                      {lastPlayedMatchesOverall.length > 0 && (
+                        <div className='space-y-2.5'>
+                  {lastPlayedMatchesOverall.map((match: any, idx: number) => {
+                    const isWin = match.result === 'W';
+                    const isDraw = match.result === 'D';
+                    const isCl = Boolean(match.isChampions);
+                    const isUel = Boolean(match.isEuropaLeague);
+
+                    return (
+                      <div key={idx} className='bg-gradient-to-r from-slate-900/90 via-slate-900/60 to-slate-900/90 rounded-3xl p-4 border border-white/10 shadow-lg space-y-2.5'>
+                        <div className='flex items-center justify-between'>
+                          <div className='flex items-center gap-1.5 min-w-0'>
+                            <span className={`text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border shrink-0 ${
+                              isCl
+                                ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+                                : isUel
+                                ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
+                                : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                            }`}>
+                              {isCl ? '⭐ Champions League' : isUel ? '🟠 Europa League' : '🏆 Liga Regular'}
+                            </span>
+                            <span className='text-[8px] font-bold text-slate-400 truncate'>
+                              {match.competitionLabel}
+                            </span>
+                          </div>
+                          <span className={`text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full shrink-0 ${
+                            isWin
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                              : isDraw
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                              : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                          }`}>
+                            {isWin ? 'Victoria 🏆' : isDraw ? 'Empate 🤝' : 'Derrota ❌'}
+                          </span>
+                        </div>
+
+                        <div className='bg-black/40 rounded-2xl p-3 border border-white/5 flex items-center justify-between gap-2'>
+                          <div className='flex items-center gap-2 min-w-0 flex-1'>
+                            <Shield
+                              color1={match.homeTeam?.color1}
+                              color2={match.homeTeam?.color2}
+                              initial={match.homeTeam?.name}
+                              size='sm'
+                              isFlag={match.homeTeam?.isFlag}
+                            />
+                            <div className='flex items-center gap-1 min-w-0'>
+                              <span className={`text-[10px] font-black uppercase truncate ${match.isHome ? 'text-amber-300' : 'text-white'}`}>
+                                {match.homeTeam?.name}
+                              </span>
+                              {match.isHome && (
+                                <span className='text-[7px] font-black text-amber-400/90 uppercase px-1 rounded bg-amber-400/15 shrink-0'>
+                                  Casa
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className='text-center shrink-0 px-3.5 py-1 bg-black/60 rounded-xl border border-white/10'>
+                            <span className='text-sm font-black italic tabular-nums tracking-wider'>
+                              <span className={match.scoreH > match.scoreA ? 'text-emerald-400' : match.scoreH < match.scoreA ? 'text-rose-400' : 'text-amber-400'}>
+                                {match.scoreH}
+                              </span>
+                              <span className='text-slate-500 mx-1.5'>-</span>
+                              <span className={match.scoreA > match.scoreH ? 'text-emerald-400' : match.scoreA < match.scoreH ? 'text-rose-400' : 'text-amber-400'}>
+                                {match.scoreA}
+                              </span>
+                            </span>
+                          </div>
+
+                          <div className='flex items-center justify-end gap-2 min-w-0 flex-1 text-right'>
+                            <div className='flex items-center justify-end gap-1 min-w-0'>
+                              {!match.isHome && (
+                                <span className='text-[7px] font-black text-amber-400/90 uppercase px-1 rounded bg-amber-400/15 shrink-0'>
+                                  Fuera
+                                </span>
+                              )}
+                              <span className={`text-[10px] font-black uppercase truncate ${!match.isHome ? 'text-amber-300' : 'text-white'}`}>
+                                {match.awayTeam?.name}
+                              </span>
+                            </div>
+                            <Shield
+                              color1={match.awayTeam?.color1}
+                              color2={match.awayTeam?.color2}
+                              initial={match.awayTeam?.name}
+                              size='sm'
+                              isFlag={match.awayTeam?.isFlag}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Resumen Global de Eliminatoria en Champions / Europa League */}
+                        {match.aggregateInfo && (
+                          <div className={`${isCl ? 'bg-blue-950/70 border-blue-400/30' : 'bg-orange-950/70 border-orange-400/30'} rounded-2xl p-2.5 border flex flex-wrap items-center justify-between gap-2 text-[8px] font-bold text-slate-200`}>
+                            <div className='flex items-center gap-2'>
+                              {match.aggregateInfo.globalScoreText ? (
+                                <span className={`${isCl ? 'bg-blue-600' : 'bg-orange-600'} px-3 py-1 rounded-xl font-black text-white text-[9.5px] shadow-sm tracking-wide`}>
+                                  RESULTADO GLOBAL: {match.aggregateInfo.globalScoreText} {match.aggregateInfo.penaltiesText || ''}
+                                </span>
+                              ) : (
+                                <span className={`${isCl ? 'bg-blue-600/80' : 'bg-orange-600/80'} px-2.5 py-1 rounded-xl font-black text-white text-[9px]`}>
+                                  GLOBAL: {match.aggregateInfo.leg1Score}
+                                </span>
+                              )}
+                            </div>
+                            {match.aggregateInfo.qualified !== null && (
+                              <span className={`text-[8.5px] font-black px-2 py-0.5 rounded-md uppercase ${match.aggregateInfo.qualified ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}`}>
+                                {match.aggregateInfo.qualified ? 'Clasificado a la siguiente ronda 🎉' : 'Eliminado del torneo'}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <div className='flex items-center justify-between text-[8px] font-bold text-slate-400 px-1'>
+                          <span className='flex items-center gap-1'>
+                            Balance: <strong className={(match.pe || 0) > 0 ? 'text-emerald-400 font-black' : 'text-slate-400 font-bold'}>+{(match.pe || 0)} PE ganados</strong>
+                          </span>
+                          <span className={(match.rep || 0) > 0 ? 'text-emerald-400 font-black' : (match.rep || 0) < 0 ? 'text-rose-400 font-black' : 'text-slate-400 font-bold'}>
+                            {(match.rep || 0) > 0 ? `+${match.rep}` : (match.rep || 0)} Reputación
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {divisionFinished ? (
+                <Panel className='p-5 text-center relative overflow-hidden space-y-4'>
+                  <div className='absolute -top-12 left-1/2 -translate-x-1/2 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl pointer-events-none' />
+                  <Trophy size={32} className='text-yellow-400 mx-auto animate-bounce' />
+                  <div>
+                    <h3 className='text-sm font-black uppercase italic text-white'>
+                      {career.fired ? 'Has sido cesado del club' : 'Temporada de tu club finalizada'}
+                    </h3>
+                    <p className='text-[10px] font-bold text-slate-300 mt-1'>
+                      {career.fired
+                        ? 'La directiva ha rescindido tu contrato. Revisa tu Buzón de ofertas o el Balance Completo para firmar con tu próximo equipo.'
+                        : contractSigned
+                          ? 'Contrato firmado: el balance de esta temporada está cerrado.'
+                          : reviewDone
+                            ? 'El balance de esta temporada ya está resuelto.'
+                            : 'Dirígete a tu Buzón para revisar ofertas o abre el Balance Completo.'}
+                    </p>
+                  </div>
+
+                  {/* Panel de sincronización de Temporada Global si otras ligas europeas aún tienen jornadas pendientes */}
+                  {!allLeaguesFinished && (
+                    <div className='p-4 bg-slate-950/60 rounded-2xl border border-amber-500/30 space-y-3 text-left shadow-inner'>
+                      <div className='flex items-center justify-between'>
+                        <div className='flex items-center gap-2'>
+                          <div className='w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shrink-0'>
+                            <Globe size={16} />
+                          </div>
+                          <div>
+                            <p className='text-[9px] font-black uppercase tracking-widest text-emerald-400'>
+                              Temporada Global · Jornada {currentGlobalMd} de {maxLeagueRounds}
+                            </p>
+                            <p className='text-[10px] font-bold text-slate-200'>
+                              Otras ligas europeas continúan en juego
+                            </p>
+                          </div>
+                        </div>
+                        <span className='px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[8px] font-black uppercase tracking-wider shrink-0'>
+                          {remainingGlobalMatchdays} J. restantes
+                        </span>
+                      </div>
+                      <p className='text-[9px] font-bold text-slate-300 leading-snug'>
+                        Tu liga ha completado sus {totalRoundsCount} jornadas. Puedes simular el resto de ligas europeas jornada a jornada o completarlas todas de golpe para definir clasificaciones, ascensos y clasificados a Champions.
+                      </p>
+                      <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1'>
+                        <button
+                          onClick={onSimulateGlobalMatchday || onSimulateWorld}
+                          className='w-full bg-slate-800/50 hover:bg-slate-700/60 backdrop-blur-md text-slate-200 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10'
+                        >
+                          <Dices size={14} className='text-slate-300' /> Simular Semana Global {currentGlobalMd}
+                        </button>
+                        <button
+                          onClick={onSimulateAllRemainingLeagues}
+                          className='w-full bg-slate-800/50 hover:bg-slate-700/60 backdrop-blur-md text-slate-200 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10'
+                        >
+                          <FastForward size={14} className='text-slate-300' /> Simular Resto de Ligas ({remainingGlobalMatchdays} J)
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className='space-y-2 pt-1'>
+                    {/* Aviso informativo de fecha oficial de Sorteo de Champions League (sin manipulación) */}
+                    {isClDrawWeek && isClQualified && !championsFinished && careerCurrentWeek < 40 && (
+                      <div className='w-full bg-blue-950/60 text-blue-100 px-4 py-3 rounded-2xl text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-between gap-2 border border-blue-400/35'>
+                        <span className='flex items-center gap-2'>
+                          <Calendar size={14} className='text-amber-300 shrink-0' />
+                          <span>
+                            {careerCurrentWeek === 2
+                              ? 'Fecha Sorteo Fase de Grupos UEFA · Semana 2'
+                              : 'Fecha Sorteo Octavos de Final UEFA · Semana 20'}
+                          </span>
+                        </span>
+                        <span className='text-[8px] font-black not-italic px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-200 border border-blue-400/30 shrink-0'>
+                          Automático
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Botón de Champions League cuando el equipo sigue vivo en eliminatorias activas */}
+                    {isClQualified && !championsFinished && careerCurrentWeek <= 42 && clInfo?.alive && (
+                      <div className='space-y-1.5'>
+                        {(isChampionsDate || isClPending) ? (
+                          <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+                            <button
+                              onClick={() => {
+                                if (onPlayChampionsMatch) {
+                                  onPlayChampionsMatch();
+                                } else {
+                                  if (onOpenChampions) onOpenChampions();
+                                  setTab('cl');
+                                }
+                              }}
+                              className='w-full py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest transition-all flex items-center justify-center gap-2 border bg-blue-600 hover:bg-blue-500 text-white border-blue-400/40 active:scale-95 shadow-md cursor-pointer'
+                            >
+                              <Swords size={16} className='text-amber-300' />
+                              <span>Jugar UCL (Dados)</span>
+                            </button>
+                            {onSimulateChampionsMatch && (
+                              <button
+                                onClick={onSimulateChampionsMatch}
+                                className='w-full py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest transition-all flex items-center justify-center gap-2 border bg-blue-700 hover:bg-blue-600 text-white border-blue-400/30 active:scale-95 shadow-md cursor-pointer'
+                              >
+                                <Dices size={16} className='text-blue-200' />
+                                <span>Simular UCL (Jornada)</span>
+                              </button>
+                            )}
+                          </div>
+                        ) : null}
+                        <button
+                          onClick={() => setTab('cl')}
+                          className='w-full py-2.5 rounded-xl text-[8.5px] font-black uppercase tracking-wider bg-blue-950/40 hover:bg-blue-900/50 text-blue-300 border border-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                        >
+                          <Trophy size={12} className='text-amber-400' /> Ver Hub de Champions League
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Ver Champions ya finalizada o club no con vida europea */}
+                    {isClQualified && (championsFinished || careerCurrentWeek > 42 || !clInfo?.alive) && (
+                      <button
+                        onClick={() => setTab('cl')}
+                        className='w-full bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-2xl text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 border border-blue-400/20'
+                      >
+                        <Trophy size={15} className='text-blue-300' />
+                        <span>Ver Hub de Champions League {championsFinished ? '(Finalizada)' : ''}</span>
+                      </button>
+                    )}
+
+                    {/* Ver Europa League si está clasificado */}
+                    {isUelQualified && (
+                      <div className='pt-1'>
+                        {!uelFinished && (isEuropaDate || isUelPending) && careerCurrentWeek <= 42 && uelInfo?.alive ? (
+                          <div className='space-y-1.5'>
+                            <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+                              <button
+                                onClick={() => {
+                                  if (onPlayUelMatch) {
+                                    onPlayUelMatch();
+                                  } else {
+                                    if (onOpenUel) onOpenUel();
+                                    setTab('uel');
+                                  }
+                                }}
+                                className='w-full py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest transition-all flex items-center justify-center gap-2 border bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-500 hover:to-orange-600 text-white border-amber-400/40 active:scale-95 shadow-md cursor-pointer'
+                              >
+                                <Swords size={16} className='text-amber-300' />
+                                <span>Jugar UEL (Dados)</span>
+                              </button>
+                              {onSimulateUelMatch && (
+                                <button
+                                  onClick={onSimulateUelMatch}
+                                  className='w-full py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest transition-all flex items-center justify-center gap-2 border bg-slate-800 hover:bg-slate-700 text-amber-300 border-amber-500/30 active:scale-95 shadow-md cursor-pointer'
+                                >
+                                  <Dices size={16} className='text-amber-400' />
+                                  <span>Simular UEL (Jornada)</span>
+                                </button>
+                              )}
+                            </div>
+                            <button
+                              onClick={() => setTab('uel')}
+                              className='w-full py-2 rounded-xl text-[8.5px] font-black uppercase tracking-wider bg-amber-950/40 hover:bg-amber-900/50 text-amber-300 border border-amber-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                            >
+                              <Flame size={12} className='text-amber-400' /> Ver Hub de Europa League
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setTab('uel')}
+                            className='w-full bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-2xl text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 border border-amber-500/20'
+                          >
+                            <Flame size={15} className='text-amber-400' />
+                            <span>Ver Hub de Europa League {uelFinished ? '(Finalizada)' : ''}</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Botón para iniciar nueva temporada global cuando todas las competiciones activas han concluido */}
+                    {onNewSeason && (careerCurrentWeek > 40 || divisionFinished) && (!isClActiveForMe && !isUelActiveForMe) && (
+                      <button
+                        onClick={onNewSeason}
+                        className='w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 border border-amber-300/60'
+                      >
+                        <RotateCcw size={15} className='text-slate-950 stroke-[2.5]' /> Iniciar Nueva Temporada Global
+                      </button>
+                    )}
+
+                    <div className='grid grid-cols-2 gap-2'>
+                      <button
+                        onClick={() => setTab('market')}
+                        className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md'
+                      >
+                        Buzón {career.offers?.length > 0 && `(${career.offers.length})`}
+                      </button>
+                      <button
+                        onClick={onOpenReview}
+                        disabled={reviewDone || contractSigned}
+                        className='w-full bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all disabled:opacity-30 border border-white/10'
+                      >
+                        {contractSigned ? 'Cerrado' : reviewDone ? 'Resuelto' : 'Ver balance'}
+                      </button>
+                    </div>
+                  </div>
+                </Panel>
+
+              ) : isPreseasonWeek ? (
+                /* PRETEMPORADA NO BLOQUEANTE Y VENTANA DE MERCADO DE VERANO */
+                <Panel className='p-2.5 sm:p-3.5 space-y-2 border-sky-400/30 bg-gradient-to-br from-[#0E1730] via-[#111D3E] to-sky-950/45'>
+                  <div className='flex items-center justify-between gap-2.5'>
+                    <div className='min-w-0'>
+                      <span className='text-[8.5px] font-black uppercase tracking-wider text-sky-300 block'>
+                        Semana {displayCareerWeek} de 42 · Pretemporada
+                      </span>
+                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
+                        {careerCurrentWeek === 2
+                          ? 'Sorteo UEFA y Cierre de Mercado Verano'
+                          : 'Apertura de Mercado de Verano (Sem. 1–2)'}
+                      </h3>
+                      <p className='text-[9px] font-bold text-slate-300 mt-0.5 line-clamp-2'>
+                        {careerCurrentWeek === 2
+                          ? 'Última semana de la ventana estival antes del debut en la Jornada 1 (Semana 3).'
+                          : 'Primera ventana anual de traspasos abierta. Puedes explorar ofertas o saltar directo al debut liguero.'}
+                      </p>
+                    </div>
+                    <div className='w-9 h-9 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 border border-sky-400/35 shadow-lg'>
+                      <Briefcase size={17} />
+                    </div>
+                  </div>
+
+                  {/* Accesos rápidos sin bloqueo */}
+                  <div className='grid grid-cols-3 gap-1.5'>
+                    <button
+                      onClick={() => setShowTrainingModal(true)}
+                      className='p-2 bg-[#060B19]/65 hover:bg-[#060B19]/85 rounded-xl border border-white/10 text-center active:scale-95 transition-all'
+                    >
+                      <Dumbbell size={14} className='text-emerald-400 mx-auto mb-0.5' />
+                      <p className='text-[8px] font-black uppercase text-white'>Entreno</p>
+                      <p className='text-[7px] font-bold text-emerald-400'>{career.pe} PE</p>
+                    </button>
+                    <button
+                      onClick={() => setTab('squad')}
+                      className='p-2 bg-[#060B19]/65 hover:bg-[#060B19]/85 rounded-xl border border-white/10 text-center active:scale-95 transition-all'
+                    >
+                      <Target size={14} className='text-sky-400 mx-auto mb-0.5' />
+                      <p className='text-[8px] font-black uppercase text-white'>Táctica</p>
+                      <p className='text-[7px] font-bold text-sky-300'>{(career.tactic || base).att}-{(career.tactic || base).opp}-{(career.tactic || base).def}</p>
+                    </button>
+                    <button
+                      onClick={() => setTab('jobs')}
+                      className='p-2 rounded-xl border text-center active:scale-95 transition-all bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/40 text-sky-300'
+                    >
+                      <Briefcase size={14} className='mx-auto mb-0.5 text-sky-300' />
+                      <p className='text-[8px] font-black uppercase text-white'>Mercado</p>
+                      <p className='text-[7px] font-black text-sky-300'>Verano Abierto</p>
+                    </button>
+                  </div>
+
+                  {/* Botón ágil para avanzar (sin manipulación del sorteo UCL) */}
+                  <div className='space-y-1.5'>
+                    {isClDrawWeek && isClQualified && !championsFinished && (
+                      <div className='w-full bg-blue-950/60 text-blue-100 px-3 py-1.5 rounded-xl text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-between gap-2 border border-blue-400/35'>
+                        <span className='flex items-center gap-1.5'>
+                          <Calendar size={12} className='text-amber-300 shrink-0' />
+                          Fecha Oficial Sorteo UCL · Semana {careerCurrentWeek}
+                        </span>
+                        <span className='text-[8px] font-black not-italic text-blue-300'>Automático</span>
+                      </div>
+                    )}
+                    <button
+                      onClick={() => {
+                        if (onAdvanceOfficeWeek) {
+                          onAdvanceOfficeWeek(careerCurrentWeek);
+                        } else if (onSimulateWorld) {
+                          onSimulateWorld();
+                        }
+                      }}
+                      className='cn-primary-cta w-full py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                    >
+                      <FastForward size={14} /> Avanzar Semana {careerCurrentWeek} → {careerCurrentWeek + 1}
+                    </button>
+                  </div>
+                </Panel>
+
+              ) : totalPendingMatchesThisWeek > 0 ? (
+                <div className='space-y-4'>
+                  {/* COMPROMISO EUROPEO: UEFA CHAMPIONS LEAGUE (si está pendiente esta semana) */}
+                  {isClPending && (
+                    <Panel className='p-5 border-blue-500/40 bg-gradient-to-br from-slate-900/95 via-blue-950/50 to-indigo-950/40 shadow-xl space-y-4'>
+                      <div className='flex items-center justify-between'>
+                        <p className='text-[9px] font-black uppercase tracking-widest text-blue-400 flex items-center gap-1.5'>
+                          <Trophy size={14} className='text-amber-400' /> UEFA Champions League · {clInfo?.phaseLabel || 'Fase Continental'}
+                        </p>
+                        <span className='text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-900/60 text-blue-200 border border-blue-400/40'>
+                          Semana {displayCareerWeek} de 42
+                        </span>
+                      </div>
+
+                      <div className='bg-black/40 rounded-2xl p-4 border border-blue-500/20 text-center space-y-2'>
+                        <div className='flex items-center justify-between px-2'>
+                          <div className='flex-1 text-center'>
+                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='md' isFlag={team?.isFlag} />
+                            <p className='text-[9px] font-black uppercase italic mt-1.5 text-white truncate'>{team?.name}</p>
+                          </div>
+                          <div className='px-3 text-center'>
+                            <p className='text-[8px] font-black uppercase text-blue-300'>Compromiso Europeo</p>
+                            <p className='text-xl font-black italic text-white'>VS</p>
+                          </div>
+                          <div className='flex-1 text-center'>
+                            <Shield
+                              color1={clInfo?.rivalTeam?.color1 || '#1e3a8a'}
+                              color2={clInfo?.rivalTeam?.color2 || '#3b82f6'}
+                              initial={clInfo?.rivalTeam?.name || clInfo?.rivalName || 'Rival'}
+                              size='md'
+                              isFlag={clInfo?.rivalTeam?.isFlag}
+                            />
+                            <p className='text-[9px] font-black uppercase italic mt-1.5 text-blue-200 truncate'>{clInfo?.rivalTeam?.name || clInfo?.rivalName || 'Rival Europeo'}</p>
+                          </div>
+                        </div>
+                        <p className='text-[8.5px] font-bold text-slate-300 pt-1 border-t border-white/5'>
+                          {clInfo?.groupName ? `Fase de Grupos · Grupo ${clInfo.groupName}` : `Eliminatoria Directa · ${clInfo?.phaseLabel}`}
+                        </p>
+                      </div>
+
+                      <div className='grid grid-cols-1 sm:grid-cols-3 gap-2'>
+                        <button
+                          onClick={onPlayChampionsMatch}
+                          className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                        >
+                          <Swords size={14} /> Jugar UCL
+                        </button>
+                        <button
+                          onClick={onSimulateChampionsMatch}
+                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
+                        >
+                          <FastForward size={14} className='text-blue-400' /> Simular UCL
+                        </button>
+                        <button
+                          onClick={() => setTab('cl')}
+                          className='bg-blue-950/60 hover:bg-blue-900/60 text-blue-300 hover:text-blue-100 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-500/30 cursor-pointer'
+                        >
+                          <Trophy size={14} /> Ver Hub UCL
+                        </button>
+                      </div>
+                    </Panel>
+                  )}
+
+                  {/* COMPROMISO EUROPEO: UEFA EUROPA LEAGUE (si está pendiente esta semana) */}
+                  {isUelPending && (
+                    <Panel className='p-5 border-amber-500/40 bg-gradient-to-br from-slate-900/95 via-amber-950/50 to-orange-950/40 shadow-xl space-y-4'>
+                      <div className='flex items-center justify-between'>
+                        <p className='text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5'>
+                          <Flame size={14} className='text-amber-400' /> UEFA Europa League · {uelPhaseLabel(uelComp?.phase)}
+                        </p>
+                        <span className='text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-900/60 text-amber-200 border border-amber-400/40'>
+                          Semana {displayCareerWeek} de 42
+                        </span>
+                      </div>
+
+                      <div className='bg-black/40 rounded-2xl p-4 border border-amber-500/20 text-center space-y-2'>
+                        <div className='flex items-center justify-between px-2'>
+                          <div className='flex-1 text-center'>
+                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='md' isFlag={team?.isFlag} />
+                            <p className='text-[9px] font-black uppercase italic mt-1.5 text-white truncate'>{team?.name}</p>
+                          </div>
+                          <div className='px-3 text-center'>
+                            <p className='text-[8px] font-black uppercase text-amber-300'>Europa League</p>
+                            <p className='text-xl font-black italic text-white'>VS</p>
+                          </div>
+                          <div className='flex-1 text-center'>
+                            <Shield
+                              color1={uelInfo?.rivalTeam?.color1 || '#d97706'}
+                              color2={uelInfo?.rivalTeam?.color2 || '#ea580c'}
+                              initial={uelInfo?.rivalTeam?.name || uelInfo?.rivalName || 'Rival'}
+                              size='md'
+                              isFlag={uelInfo?.rivalTeam?.isFlag}
+                            />
+                            <p className='text-[9px] font-black uppercase italic mt-1.5 text-amber-200 truncate'>{uelInfo?.rivalTeam?.name || uelInfo?.rivalName || 'Rival Europeo'}</p>
+                          </div>
+                        </div>
+                        <p className='text-[8.5px] font-bold text-slate-300 pt-1 border-t border-white/5'>
+                          Eliminatoria Directa · {uelPhaseLabel(uelComp?.phase)}
+                        </p>
+                      </div>
+
+                      <div className='grid grid-cols-1 sm:grid-cols-3 gap-2'>
+                        <button
+                          onClick={onPlayUelMatch || onOpenUel}
+                          className='bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                        >
+                          <Swords size={14} /> Jugar UEL
+                        </button>
+                        <button
+                          onClick={onSimulateUelMatch}
+                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
+                        >
+                          <FastForward size={14} className='text-amber-400' /> Simular UEL
+                        </button>
+                        <button
+                          onClick={() => setTab('uel')}
+                          className='bg-amber-950/60 hover:bg-amber-900/60 text-amber-300 hover:text-amber-100 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-amber-500/30 cursor-pointer'
+                        >
+                          <Flame size={14} /> Ver Hub UEL
+                        </button>
+                      </div>
+                    </Panel>
+                  )}
+
+                  {/* PARTIDO DE LIGA REGULAR (si está pendiente esta semana) */}
+                  {isLeaguePending && (
+                    <Panel className='p-2.5 sm:p-3.5'>
+                      <div className='flex items-center justify-between mb-1.5'>
+                        <p className='text-[8.5px] sm:text-[9px] font-black uppercase tracking-widest text-emerald-400'>
+                          Próximo partido · J.{(career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0)) + 1}/{totalRoundsCount}
+                        </p>
+                        <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10'>
+                          Sem. {displayCareerWeek}/42
+                        </span>
+                      </div>
+
+                      {hasPendingEuropeanMatch && (
+                        <div className='mb-2 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2 flex items-start gap-2'>
+                          <div className='w-5 h-5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0 mt-0.5'>
+                            <Lock size={11} />
+                          </div>
+                          <div className='text-left'>
+                            <p className='text-[8px] font-black uppercase tracking-wider text-amber-300'>
+                              Compromiso de Liga en Espera
+                            </p>
+                            <p className='text-[8px] font-semibold text-slate-300 leading-snug'>
+                              {isClPending
+                                ? 'Resuelve primero tu partido oficial de UEFA Champions League para proseguir.'
+                                : 'Resuelve primero tu partido oficial de UEFA Europa League para proseguir.'}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                      <div className='flex items-center justify-between mt-1.5'>
+                        <div className='flex-1 text-center min-w-0'>
+                          <div className='relative inline-block'>
+                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
+                            {hasLeagueStarted && position > 0 && (
+                              <span className='absolute -bottom-1 -right-1 bg-slate-950/90 text-amber-400 border border-amber-400/40 text-[7px] font-black px-1 py-0.2 rounded-full shadow-md'>
+                                {position}º
+                              </span>
+                            )}
+                          </div>
+                          <p className='text-[9px] font-black uppercase italic mt-1 text-white truncate'>{team?.name}</p>
+                          <p className='text-[7.5px] font-black uppercase text-amber-400'>{isHome ? 'Local' : 'Visitante'}</p>
+                        </div>
+                        <div className='px-2 text-center shrink-0'>
+                          <p className='text-[7.5px] font-black uppercase text-slate-400'>{isHome ? 'En casa' : 'Fuera'}</p>
+                          <p className='text-lg sm:text-xl font-black italic text-white leading-none'>VS</p>
+                        </div>
+                        <div className='flex-1 text-center min-w-0'>
+                          <div className='relative inline-block'>
+                            <Shield color1={rival?.color1} color2={rival?.color2} initial={rival?.name} size='sm' isFlag={rival?.isFlag} />
+                            {hasLeagueStarted && (() => {
+                              const rivalPos = (standings || []).findIndex((t: any) => t.id === rival?.id) + 1;
+                              return rivalPos > 0 ? (
+                                <span className='absolute -bottom-1 -right-1 bg-slate-950/90 text-slate-300 border border-white/20 text-[7px] font-black px-1 py-0.2 rounded-full shadow-md'>
+                                  {rivalPos}º
+                                </span>
+                              ) : null;
+                            })()}
+                          </div>
+                          <p className='text-[9px] font-black uppercase italic mt-1 text-white truncate'>{rival?.name}</p>
+                          <p className='text-[7.5px] font-black uppercase text-slate-400'>{isHome ? 'Visitante' : 'Local'}</p>
+                        </div>
+                      </div>
+                      <div className='mt-2 bg-black/30 rounded-xl px-3 py-1.5 border border-white/5 flex items-center justify-between'>
+                        <div>
+                          <p className='text-[7.5px] font-black uppercase tracking-widest text-slate-400'>Rival</p>
+                          <p className='text-[9.5px] font-bold text-slate-200'>{rival?.att}/{rival?.opp}/{rival?.def} · F.{strengthOf(rival)}</p>
+                        </div>
+                        <div className='text-right'>
+                          <p className='text-[7.5px] font-black uppercase tracking-widest text-slate-400'>Tu salida</p>
+                          <p className={`text-[9.5px] font-bold ${activeInjury ? 'text-rose-300' : 'text-amber-300'}`}>
+                            {effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Táctica rápida de 1 toque directamente en la tarjeta de partido */}
+                      <div className='mt-2 bg-[#060B19]/65 rounded-xl p-2 border border-sky-400/15 space-y-1'>
+                        <div className='flex items-center justify-between px-0.5'>
+                          <span className='text-[7.5px] font-black uppercase tracking-widest text-sky-300'>Táctica Rápida (1 toque)</span>
+                          <button
+                            onClick={() => setTab('squad')}
+                            className='text-[7.5px] font-bold text-slate-400 hover:text-white uppercase'
+                          >
+                            Plantilla & PE →
+                          </button>
+                        </div>
+                        <div className='flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5'>
+                          {options.map(o => {
+                            const active = sameDist(career.tactic || base, o);
+                            return (
+                              <button
+                                key={`qt-${o.att}-${o.opp}-${o.def}`}
+                                onClick={() => onSetTactic(o)}
+                                className={`px-2 py-1 rounded-lg border text-[9.5px] font-black italic tabular-nums shrink-0 transition-all active:scale-95 ${
+                                  active
+                                    ? 'bg-sky-400 text-[#060B19] border-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.35)]'
+                                    : 'bg-[#0E1730]/80 hover:bg-slate-800 text-slate-200 border-white/10'
+                                }`}
+                              >
+                                {o.att}-{o.opp}-{o.def}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Aviso de baja temporal por lesión si aplica */}
+                      {activeInjury && (
+                        <div className='mt-2 bg-red-950/50 border border-red-500/40 rounded-xl p-2 flex items-start gap-2 shadow-md'>
+                          <AlertTriangle size={14} className='text-red-400 shrink-0 mt-0.5' />
+                          <div className='text-[8.5px] font-bold text-red-200 leading-snug'>
+                            <span className='text-white font-black uppercase block tracking-wider'>
+                              Baja temporal: -1 {activeInjury.label}
+                            </span>
+                            Válida solo este partido; alta automática al término.
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Previa y atajo de entrenamiento */}
+                      <div className='mt-2 bg-gradient-to-r from-sky-500/10 via-[#0E1730]/80 to-blue-500/10 rounded-xl p-2 border border-sky-400/20 flex items-center justify-between gap-2'>
+                        <div className='min-w-0'>
+                          <div className='flex items-center gap-1.5 flex-wrap'>
+                            <Dumbbell size={12} className='text-sky-400 shrink-0' />
+                            <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-300 truncate'>
+                              Entreno
+                            </p>
+                            {career.medicalImmunityWeeks > 0 && (
+                              <span className='text-[7.5px] font-black uppercase px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1'>
+                                <ShieldCheck size={9} /> {career.medicalImmunityWeeks}s
+                              </span>
+                            )}
+                          </div>
+                          <p className='text-[9px] font-bold text-slate-200 truncate'>
+                            {hasTrainedThisMatchday ? 'Sesión completada' : 'Intensidad 1D6 o PE'}
+                          </p>
+                        </div>
+                        <div className='flex items-center gap-1.5 shrink-0'>
+                          <button
+                            onClick={() => setShowDrillModal(true)}
+                            disabled={hasTrainedThisMatchday}
+                            className='px-2 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-[8px] font-black uppercase italic tracking-wider disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1 active:scale-95'
+                          >
+                            <Dices size={10} /> 1D6
+                          </button>
+                          <button
+                            onClick={() => setShowTrainingModal(true)}
+                            className='px-2 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95'
+                          >
+                            <Zap size={10} /> PE
+                          </button>
+                        </div>
+                      </div>
+
+                      {hasPendingEuropeanMatch ? (
+                        <div className='mt-2 space-y-1.5'>
+                          <div className='w-full py-2 px-3 rounded-xl bg-[#060B19]/80 border border-sky-400/30 text-sky-200 text-center flex items-center justify-center gap-1.5 text-[8.5px] font-black uppercase tracking-wider shadow-inner'>
+                            <Lock size={12} className='text-sky-400 shrink-0' />
+                            <span className='truncate'>Liga en Pausa · Resuelve antes tu partido continental</span>
+                          </div>
+                          <button
+                            onClick={isClPending ? onPlayChampionsMatch : (onPlayUelMatch || onOpenUel)}
+                            className='cn-primary-cta w-full py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <Swords size={14} />
+                            <span>Ir al Partido de {isClPending ? 'Champions League' : 'Europa League'}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className='grid grid-cols-2 gap-2 mt-2'>
+                          <button
+                            onClick={onPlayMatch}
+                            className='cn-primary-cta py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <Swords size={14} /> Jugar Partido
+                          </button>
+                          <button
+                            onClick={onSimulateMatch}
+                            className='bg-slate-800/85 hover:bg-slate-700 text-slate-100 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-sky-400/25 cursor-pointer'
+                          >
+                            <FastForward size={14} className='text-sky-400' /> Simular Partido
+                          </button>
+                        </div>
+                      )}
+                    </Panel>
+                  )}
+                </div>
+              ) : (careerCurrentWeek >= 42 || (allLeaguesFinished && championsFinished) || (divisionFinished && championsFinished) || (divisionFinished && (!isClQualified || clInfo?.eliminated) && (!isUelQualified || uelInfo?.eliminated || uelFinished))) ? (
+                <Panel className='p-5 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-4'>
+                  <div className='w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center mx-auto'>
+                    <Trophy size={24} />
+                  </div>
+                  <div>
+                    <h3 className='text-sm font-black uppercase italic tracking-wider text-white'>
+                      Temporada {seasonState?.season || 1} Finalizada
+                    </h3>
+                    <p className='text-[10px] font-bold text-slate-300 mt-1 max-w-md mx-auto'>
+                      {contractSigned || reviewDone
+                        ? `Has completado el calendario oficial de la temporada y tu contrato ha quedado regularizado para la Temporada ${(seasonState?.season || 1) + 1}.`
+                        : 'Has completado el calendario oficial de la temporada. Revisa la evaluación directiva, evalúa los objetivos cumplidos y tramita tu renovación o nuevo club.'}
+                    </p>
+                  </div>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1'>
+                    <button
+                      onClick={onNewSeason}
+                      className='bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 font-black cursor-pointer'
+                    >
+                      <RotateCcw size={15} /> Iniciar Temporada {(seasonState?.season || 1) + 1}
+                    </button>
+                    <button
+                      onClick={onOpenReview}
+                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
+                    >
+                      <Award size={15} /> {contractSigned || reviewDone ? 'Ver Balance de Temporada' : 'Balance de Temporada & Contratos'}
+                    </button>
+                  </div>
+                </Panel>
+              ) : divisionFinished ? (
+                <Panel className='p-5 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-4'>
+                  <div className='w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center mx-auto'>
+                    <Trophy size={24} />
+                  </div>
+                  <div>
+                    <h3 className='text-sm font-black uppercase italic tracking-wider text-white'>
+                      Temporada Liguera Concluida
+                    </h3>
+                    <p className='text-[10px] font-bold text-slate-300 mt-1 max-w-md mx-auto'>
+                      Has completado todas las jornadas de tu campeonato doméstico. Puedes resolver tus compromisos europeos o iniciar directamente la siguiente temporada.
+                    </p>
+                  </div>
+                  <div className='space-y-2 pt-1'>
+                    {onNewSeason && (
+                      <button
+                        onClick={onNewSeason}
+                        className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 font-black cursor-pointer'
+                      >
+                        <RotateCcw size={15} /> Iniciar Temporada {(seasonState?.season || 1) + 1}
+                      </button>
+                    )}
+                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+                      {onOpenUel && isUelQualified && !uelFinished && careerCurrentWeek <= 42 && uelInfo?.alive && !(isClQualified && !championsFinished) ? (
+                        <button
+                          onClick={onOpenUel}
+                          className='bg-amber-600 hover:bg-amber-500 text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                        >
+                          <Flame size={14} /> Jugar Europa League
+                        </button>
+                      ) : null}
+                      <button
+                        onClick={onOpenReview}
+                        className='bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
+                      >
+                        <Award size={14} /> Balance de Temporada
+                      </button>
+                    </div>
+                  </div>
+                </Panel>
+              ) : totalPendingMatchesThisWeek === 0 && careerCurrentWeek < 42 ? (
+                <Panel className='p-5 border-emerald-500/30 bg-gradient-to-br from-slate-900/90 via-emerald-950/30 to-slate-900/90 text-center space-y-4'>
+                  <div className='w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center mx-auto shadow-md'>
+                    <CheckCircle size={24} />
+                  </div>
+                  <div>
+                    <h3 className='text-sm font-black uppercase italic tracking-wider text-white'>
+                      Jornada de la Semana {careerCurrentWeek} Finalizada
+                    </h3>
+                    <p className='text-[10px] font-bold text-slate-300 mt-1 max-w-md mx-auto'>
+                      Has completado todos tus partidos oficiales asignados para esta fecha. Avanza al siguiente bloque del calendario para continuar la temporada.
+                    </p>
+                  </div>
+                  <div className='pt-1 max-w-md mx-auto'>
+                    <button
+                      onClick={onSimulateMatch}
+                      className='w-full bg-gradient-to-r from-emerald-500 via-teal-600 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 py-3.5 rounded-2xl text-[11px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer'
+                    >
+                      <FastForward size={16} /> Avanzar a Semana {careerCurrentWeek + 1}
+                    </button>
+                  </div>
+                </Panel>
+              ) : (
+                <Panel className='p-5 border-slate-700/60 bg-gradient-to-br from-slate-900/90 to-slate-950/90 space-y-4'>
+                  <div className='flex items-center justify-between'>
+                    <div className='flex items-center gap-2'>
+                      <div className='w-8 h-8 rounded-xl bg-slate-800 text-amber-400 flex items-center justify-center border border-white/10 shrink-0'>
+                        <Calendar size={16} />
+                      </div>
+                      <div>
+                        <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
+                          Semana {careerCurrentWeek} de 42
+                        </p>
+                        <p className='text-[10px] font-bold text-slate-200'>
+                          Ventana de Gestión y Preparación Física
+                        </p>
+                      </div>
+                    </div>
+                    <span className='px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10 text-[8px] font-black uppercase tracking-wider shrink-0'>
+                      Sin Partido de Liga
+                    </span>
+                  </div>
+
+                  <p className='text-[9px] font-bold text-slate-300 leading-snug'>
+                    Esta semana no hay jornada de liga para tu club debido al calendario europeo o parón de selecciones. Aprovecha para ajustar la táctica, entrenar la plantilla o simular la semana para continuar el curso.
+                  </p>
+
+                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1'>
+                    <button
+                      onClick={onSimulateMatch}
+                      className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-400/30 cursor-pointer'
+                    >
+                      <FastForward size={15} /> Simular / Avanzar Semana
+                    </button>
+                    <div className='flex gap-2'>
+                      <button
+                        onClick={() => setShowDrillModal(true)}
+                        className='flex-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/40 cursor-pointer'
+                      >
+                        <Dices size={14} /> Entreno 1D6
+                      </button>
+                      <button
+                        onClick={() => setTab('jobs')}
+                        className='flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
+                      >
+                        <Briefcase size={14} /> Empleo
+                      </button>
+                    </div>
+                  </div>
+                </Panel>
+              )}
+
+              {/* RIGHT COLUMN OF MAIN COCKPIT: LIVE MINI STANDINGS + BOARD OBJECTIVES + PRESS */}
+                    </div>
+
+                    <div className='flex-1 min-h-0 md:col-span-5 overflow-y-auto custom-scrollbar space-y-2 pr-0.5'>
+                      {/* CLASIFICACIÓN EN VIVO MINI (ESTILO FTS / FM) */}
+                      <Panel className='p-2.5 sm:p-3'>
+                        <div className='flex items-center justify-between mb-2'>
+                          <p className='text-[9.5px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1.5'>
+                            <BarChart3 size={13} /> Clasificación · {career.div === 2 ? '2ª' : '1ª'} Div
+                          </p>
+                          <button
+                            onClick={() => setTab('table')}
+                            className='px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all'
+                          >
+                            Completa <ArrowRight size={10} />
+                          </button>
+                        </div>
+                        <div className='space-y-1'>
+                          <div className='grid grid-cols-[18px_1fr_24px_28px_28px] gap-1.5 px-2 text-[8.5px] font-black uppercase text-slate-400'>
+                            <span>#</span>
+                            <span>Club</span>
+                            <span className='text-center'>PJ</span>
+                            <span className='text-center'>DG</span>
+                            <span className='text-right'>Pts</span>
+                          </div>
+                          {(() => {
+                            const rows = standings || [];
+                            const myIdx = rows.findIndex(t => t.id === career.teamId);
+                            const top5 = rows.slice(0, 5).map((t, i) => ({ t, rank: i + 1 }));
+                            if (myIdx >= 5 && rows[myIdx]) {
+                              top5.push({ t: rows[myIdx], rank: myIdx + 1 });
+                            }
+                            return top5.map(({ t, rank }, idx) => (
+                              <div
+                                key={t.id}
+                                className={`grid grid-cols-[18px_1fr_24px_28px_28px] items-center gap-1.5 px-2 py-1.5 rounded-lg ${
+                                  t.id === career.teamId ? 'bg-amber-500/20 border border-amber-400/40' : idx % 2 ? 'bg-black/25' : ''
+                                }`}
+                              >
+                                <span className='text-[9.5px] font-black text-slate-400 tabular-nums'>{rank}</span>
+                                <div className='flex items-center gap-1.5 min-w-0'>
+                                  <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
+                                  <span className='text-[10px] font-black uppercase italic text-white truncate'>{t.name}</span>
+                                </div>
+                                <span className='text-[9.5px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
+                                <span className='text-[9.5px] font-bold text-slate-300 tabular-nums text-center'>{t.gf - t.ga}</span>
+                                <span className='text-[10px] font-black text-white tabular-nums text-right'>{t.pts}</span>
+                              </div>
+                            ));
+                          })()}
+                        </div>
+                      </Panel>
+
+                      {/* PANEL RESUMIDO DE OBJETIVOS Y CONFIANZA DIRECTIVA EN VISTA PRINCIPAL */}
+                      <Panel className='p-3.5 space-y-2.5 border-amber-500/20 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/20'>
+                        <div className='flex items-center justify-between gap-2'>
+                          <div className='min-w-0'>
+                            <p className='text-[9.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
+                              <Target size={12} /> Directiva · {boardConfidence.score}% ({boardConfidence.badge})
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => setTab('objectives')}
+                            className='px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all shrink-0'
+                          >
+                            Ver Todo <ArrowRight size={10} />
+                          </button>
+                        </div>
+
+                        <div className='h-2 w-full bg-slate-800 rounded-full overflow-hidden p-0.5'>
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${boardConfidence.score}%` }}
+                            className={`h-full rounded-full ${
+                              boardConfidence.score >= 75
+                                ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                                : boardConfidence.score >= 50
+                                ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
+                                : 'bg-gradient-to-r from-red-500 to-rose-400'
+                            }`}
+                          />
+                        </div>
+
+                        <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
+                          {objectives.slice(0, 4).map((obj, i) => (
+                            <div key={i} className='bg-black/30 rounded-xl p-2 border border-white/5 flex items-center justify-between gap-1.5'>
+                              <div className='min-w-0 flex-grow'>
+                                <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded inline-block ${
+                                  obj.status === 'completed' || obj.done
+                                    ? 'bg-emerald-500/20 text-emerald-300'
+                                    : obj.status === 'on_track'
+                                    ? 'bg-sky-500/20 text-sky-300'
+                                    : 'bg-amber-500/20 text-amber-300'
+                                }`}>
+                                  {obj.category}
+                                </span>
+                                <p className='text-[9.5px] font-black text-slate-100 truncate mt-0.5'>{obj.label}</p>
+                              </div>
+                              <span className='text-[9px] font-black text-amber-400 tabular-nums shrink-0'>
+                                {obj.currentValue}/{obj.targetValue}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </Panel>
+
+                      {/* TITULARES Y PRENSA */}
+                      <Panel className='p-3.5'>
+                        <p className='text-[9.5px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1.5 mb-2'>
+                          <Newspaper size={12} /> Titulares y Prensa
+                        </p>
+                        <div className='space-y-2'>
+                          {news.map((item, i) => (
+                            <div key={i} className='bg-black/25 rounded-xl p-2.5 border border-white/5'>
+                              <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-white/10'>
+                                {item.tag}
+                              </span>
+                              <p className='text-[10px] font-bold text-slate-200 mt-1 leading-snug'>{item.text}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </Panel>
+                    </div>
+                  </div>
+        </div>
+      </div>
+
+      {/* PESTAÑAS SECUNDARIAS EN VENTANA MODAL CON SCROLL INTERNO */}
+      <AnimatePresence>
+        {tab !== 'main' && (
+          <GameModal
+            title={
+              tab === 'squad' ? 'Plantilla y Táctica' :
+              tab === 'competitions' ? 'Torneos y Clasificación' :
+              tab === 'market' ? 'Mercado y Buzón' :
+              'Carrera y Objetivos'
+            }
+            subtitle={`${team?.name || ''} · T${season} Sem. ${displayCareerWeek}/42`}
+            onClose={() => setTab('main')}
+            maxWidth='max-w-4xl'
+          >
+            <div className='space-y-3'>
+          {/* PESTAÑA CARRERA: SUB-NAVEGACIÓN OBJETIVOS / LEYENDA */}
+          {tab === 'career' && (
+            <div className='space-y-4'>
+              <div className='grid grid-cols-2 gap-1.5 p-1 bg-slate-900/70 rounded-2xl border border-white/10'>
+                <button
+                  onClick={() => setCareerSubTab('objectives')}
+                  className={`py-2 px-3 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                    careerSubTab === 'objectives'
+                      ? 'bg-amber-500 text-slate-950 shadow'
+                      : 'text-slate-300 hover:bg-white/5'
+                  }`}
+                >
+                  <Target size={13} /> Objetivos ({coreMet}/{coreObjectives.length})
+                </button>
+                <button
+                  onClick={() => setCareerSubTab('legend')}
+                  className={`py-2 px-3 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                    careerSubTab === 'legend'
+                      ? 'bg-amber-500 text-slate-950 shadow'
+                      : 'text-slate-300 hover:bg-white/5'
+                  }`}
+                >
+                  <Award size={13} /> Perfil de Leyenda
+                </button>
+              </div>
+
+              {careerSubTab === 'objectives' && (
+                <div className='space-y-4'>
+              {/* CABECERA Y PANEL DE CONFIANZA DE LA DIRECTIVA */}
+              <Panel className='p-5 space-y-4 bg-gradient-to-br from-slate-900 via-slate-900/90 to-amber-950/30 border-amber-500/30'>
+                <div className='flex items-center justify-between'>
+                  <div>
+                    <span className='text-[9px] font-black uppercase px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 inline-block'>
+                      Temporada {career.season} · {team?.name}
+                    </span>
+                    <h3 className='text-base font-black uppercase italic text-white mt-1.5'>
+                      Centro de Objetivos y Evaluación
+                    </h3>
+                    <p className='text-[10px] font-bold text-slate-300 mt-0.5'>
+                      Exigencias de la junta directiva y estado del banquillo técnico
+                    </p>
+                  </div>
+                  <div className='w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30 shadow-lg'>
+                    <Target size={24} />
+                  </div>
+                </div>
+
+                {/* Tarjeta de Confianza de la Directiva */}
+                <div className='bg-black/40 rounded-2xl p-4 border border-white/5 space-y-3'>
+                  <div className='flex items-center justify-between'>
+                    <div>
+                      <p className='text-[8px] font-black uppercase tracking-widest text-slate-400'>
+                        Confianza de la Junta Directiva
+                      </p>
+                      <h4 className={`text-xl font-black italic mt-0.5 ${
+                        boardConfidence.score >= 75 ? 'text-emerald-400' :
+                        boardConfidence.score >= 50 ? 'text-amber-400' : 'text-red-400'
+                      }`}>
+                        {boardConfidence.score}% · {boardConfidence.badge}
+                      </h4>
+                    </div>
+                    <div className='text-right'>
+                      <span className='text-[8px] font-black uppercase px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10'>
+                        {coreMet} de {coreObjectives.length} Cumplidos / En Ruta
+                      </span>
+                      <p className='text-[8px] font-bold text-slate-400 mt-1'>
+                        {boardConfidence.score >= 75 ? 'Puesto seguro y respaldado' :
+                         boardConfidence.score >= 50 ? 'Bajo observación deportiva' :
+                         '⚠️ Riesgo de despido al final de temporada'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Barra de satisfacción */}
+                  <div className='h-3 w-full bg-slate-800 rounded-full overflow-hidden p-0.5'>
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${boardConfidence.score}%` }}
+                      className={`h-full rounded-full ${
+                        boardConfidence.score >= 75
+                          ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                          : boardConfidence.score >= 50
+                          ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
+                          : 'bg-gradient-to-r from-red-500 to-rose-400'
+                      }`}
+                    />
+                  </div>
+
+                  <p className='text-[9px] font-bold text-slate-300 leading-relaxed pt-1'>
+                    La directiva evalúa el cumplimiento de los <strong>{coreObjectives.length} objetivos principales</strong> (Liga, Victorias, Desarrollo de Plantilla y Prestigio) para decidir tu continuidad y ofrecerte la renovación o mejores ofertas de mercado al término del contrato.
+                  </p>
+                </div>
+              </Panel>
+
+              {/* LISTA DETALLADA DE OBJETIVOS POR PILARES */}
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+                {objectives.map((obj, idx) => {
+                  const isDone = obj.done || obj.status === 'completed';
+                  const isOnTrack = obj.status === 'on_track';
+                  const isAtRisk = obj.status === 'at_risk';
+
+                  return (
+                    <Panel
+                      key={idx}
+                      className={`p-4 space-y-3 border transition-all ${
+                        isDone
+                          ? 'border-emerald-500/40 bg-gradient-to-br from-emerald-950/20 to-slate-900/80'
+                          : isOnTrack
+                          ? 'border-sky-500/30 bg-gradient-to-br from-sky-950/20 to-slate-900/80'
+                          : isAtRisk
+                          ? 'border-amber-500/30 bg-gradient-to-br from-amber-950/20 to-slate-900/80'
+                          : 'border-red-500/30 bg-gradient-to-br from-red-950/20 to-slate-900/80'
+                      }`}
+                    >
+                      {/* Encabezado del Objetivo */}
+                      <div className='flex items-center justify-between gap-3'>
+                        <div className='min-w-0'>
+                          <div className='flex items-center gap-1.5 flex-wrap'>
+                            <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-white/10'>
+                              {obj.category}
+                            </span>
+                            <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full ${
+                              obj.priority === 'Crítica'
+                                ? 'bg-red-500/20 text-red-300 border border-red-500/30'
+                                : obj.priority === 'Muy Alta'
+                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                            }`}>
+                              Prioridad {obj.priority}
+                            </span>
+                            {obj.extra && (
+                              <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-600/30 text-blue-200 border border-blue-400/40'>
+                                Continental
+                              </span>
+                            )}
+                          </div>
+                          <h4 className='text-xs font-black uppercase italic text-white mt-1.5 leading-snug'>
+                            {obj.label}
+                          </h4>
+                        </div>
+
+                        {/* Insignia de Estado */}
+                        <div className='shrink-0 text-right'>
+                          <div className={`px-2.5 py-1 rounded-xl text-[8px] font-black uppercase tracking-wider flex items-center gap-1 ${
+                            isDone
+                              ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                              : isOnTrack
+                              ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                              : isAtRisk
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                              : 'bg-red-500/20 text-red-300 border border-red-500/30'
+                          }`}>
+                            {isDone ? <CheckCircle size={11} /> : isAtRisk ? <AlertTriangle size={11} /> : null}
+                            {obj.statusLabel}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Barra de Progreso y Valores */}
+                      <div className='bg-black/40 rounded-xl p-3 border border-white/5 space-y-2'>
+                        <div className='flex items-center justify-between text-[9px] font-bold'>
+                          <span className='text-slate-400'>{obj.detail}</span>
+                          <span className='text-amber-400 font-black tabular-nums'>
+                            {obj.currentValue} / {obj.targetValue}
+                          </span>
+                        </div>
+                        <div className='h-2 w-full bg-slate-800 rounded-full overflow-hidden'>
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${Math.max(5, Math.min(100, obj.progress || 0))}%` }}
+                            className={`h-full rounded-full ${
+                              isDone
+                                ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                                : isOnTrack
+                                ? 'bg-gradient-to-r from-sky-500 to-blue-400'
+                                : isAtRisk
+                                ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
+                                : 'bg-gradient-to-r from-red-500 to-rose-400'
+                            }`}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Acciones contextuales */}
+                      {obj.key === 'development' && (
+                        <div className='pt-1 flex items-center justify-between'>
+                          <span className='text-[8px] font-bold text-slate-400'>
+                            {career.pe} PEs disponibles en la tesorería del club
+                          </span>
+                          <button
+                            onClick={() => setShowTrainingModal(true)}
+                            className='px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 rounded-xl border border-emerald-500/40 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all'
+                          >
+                            <Zap size={10} /> Entrenar Plantilla
+                          </button>
+                        </div>
+                      )}
+
+                      {obj.key === 'position' && (
+                        <div className='pt-1 flex items-center justify-between'>
+                          <span className='text-[8px] font-bold text-slate-400'>
+                            Posición actual: {position ? `${position}º` : '—'} de {standings?.length || 20}
+                          </span>
+                          <button
+                            onClick={() => setTab('table')}
+                            className='px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl border border-white/10 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all'
+                          >
+                            <BarChart3 size={10} /> Ver Clasificación
+                          </button>
+                        </div>
+                      )}
+                    </Panel>
+                  );
+                })}
+              </div>
+
+              {/* ACCIONES RÁPIDAS DEL MÁNAGER */}
+              <Panel className='p-4 space-y-2.5'>
+                <p className='text-[9px] font-black uppercase tracking-widest text-slate-400'>
+                  Accesos Rápidos del Mánager
+                </p>
+                <div className='grid grid-cols-3 gap-2'>
+                  <button
+                    onClick={() => setTab('tactic')}
+                    className='p-3 bg-black/30 hover:bg-black/50 rounded-2xl border border-white/10 text-center active:scale-95 transition-all'
+                  >
+                    <ShieldCheck size={16} className='text-amber-400 mx-auto mb-1' />
+                    <p className='text-[8px] font-black uppercase text-white'>Pizarra Táctica</p>
+                  </button>
+                  <button
+                    onClick={() => setShowTrainingModal(true)}
+                    className='p-3 bg-black/30 hover:bg-black/50 rounded-2xl border border-white/10 text-center active:scale-95 transition-all'
+                  >
+                    <Dumbbell size={16} className='text-emerald-400 mx-auto mb-1' />
+                    <p className='text-[8px] font-black uppercase text-white'>Entrenamiento</p>
+                  </button>
+                  <button
+                    onClick={() => setTab('jobs')}
+                    className='p-3 bg-black/30 hover:bg-black/50 rounded-2xl border border-white/10 text-center active:scale-95 transition-all'
+                  >
+                    <Briefcase size={16} className='text-sky-400 mx-auto mb-1' />
+                    <p className='text-[8px] font-black uppercase text-white'>Bolsa de Empleo</p>
+                  </button>
+                </div>
+              </Panel>
+            </div>
+              )}
+
+              {/* HISTORIAL DE LEYENDA INTEGRADO */}
+              {careerSubTab === 'legend' && (
+                <CareerLegendProfile
+                  career={career}
+                  team={team}
+                  ui={ui}
+                  isModal={false}
+                  onOpenArchiveModal={() => setShowArchiveModal(true)}
+                  onOpenDeleteCareerModal={() => setShowDeleteCareerModal(true)}
+                  pastCareersCount={pastCareers?.length || 0}
+                />
+              )}
+            </div>
+          )}
+
+          {tab === 'squad' && (
+            <div className='grid grid-cols-1 md:grid-cols-12 gap-3 items-start'>
+            <Panel className='md:col-span-6 p-4 space-y-3'>
+              <div className='flex items-center justify-between'>
+                <div>
+                  <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
+                    Pizarra Táctica · {totalTeamStrength} Puntos de Fuerza
+                  </p>
+                  <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                    Distribución Táctica Libre
+                  </h3>
+                </div>
+                <div className='w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30'>
+                  <Target size={20} />
+                </div>
+              </div>
+
+              <div className='bg-black/30 rounded-2xl p-3.5 border border-white/5'>
+                <p className='text-[10px] font-bold text-slate-300 leading-relaxed'>
+                  Puntos totales a distribuir: <strong className='text-amber-300'>{base.att} + {base.opp} + {base.def} = {totalTeamStrength} pts</strong>.
+                  Cambia la disposición para el partido sin alterar la fuerza total del club y respetando los máximos estándar (5-5-4).
+                </p>
+              </div>
+
+              <div className='grid grid-cols-3 gap-2.5 mt-2'>
+                {options.map(o => {
+                  const active = sameDist(career.tactic || base, o);
+                  return (
+                    <button key={`${o.att}-${o.opp}-${o.def}`} onClick={() => onSetTactic(o)}
+                      className={`py-3.5 rounded-2xl border text-center transition-all active:scale-95 shadow ${
+                        active ? 'bg-gradient-to-br from-amber-400 to-amber-500 border-amber-300 text-slate-950 font-black' : 'bg-slate-900/60 hover:bg-slate-800 border-white/10 text-white'
+                      }`}>
+                      <p className='text-base font-black italic tabular-nums'>{o.att}-{o.opp}-{o.def}</p>
+                      <p className={`text-[7px] font-black uppercase tracking-wider ${active ? 'text-slate-900/80' : 'text-slate-400'}`}>ATT · OPP · DEF</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </Panel>
+
+            <Panel className='md:col-span-6 p-4 space-y-3'>
+              <div className='flex items-center justify-between'>
+                <div className='flex items-center gap-3'>
+                  <div className='shrink-0 p-1 rounded-2xl bg-black/40 border border-white/10'>
+                    <Shield
+                      color1={team?.color1}
+                      color2={team?.color2}
+                      initial={team?.name}
+                      size='sm'
+                      isFlag={team?.isFlag}
+                    />
+                  </div>
+                  <div>
+                    <div className='flex items-center gap-1.5'>
+                      <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30'>
+                        Tier {tier}
+                      </span>
+                      <p className='text-[9px] font-black uppercase tracking-widest text-emerald-400'>
+                        {career.pe} PE Disponibles
+                      </p>
+                    </div>
+                    <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                      {team?.name} · Atributos ({totalTeamStrength} pts)
+                    </h3>
+                  </div>
+                </div>
+                <div className='w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30'>
+                  <Dumbbell size={20} />
+                </div>
+              </div>
+
+              <button
+                onClick={() => setShowTrainingModal(true)}
+                className='w-full bg-gradient-to-r from-emerald-500 via-green-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 p-4 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'
+              >
+                <Zap size={16} /> Abrir Ventana de Entrenamiento (Steppers + / -)
+              </button>
+
+              <div className='bg-black/30 rounded-2xl p-4 border border-white/5 flex items-center justify-between gap-3'>
+                <div>
+                  <p className='text-[10px] font-black uppercase italic text-white flex items-center gap-1.5'>
+                    <Dices size={14} className='text-amber-400' /> Entrenamiento Semanal Voluntario (1D6)
+                  </p>
+                  <p className='text-[9px] font-bold text-slate-400 mt-0.5'>
+                    {hasTrainedThisMatchday
+                      ? 'Sesión de entrenamiento de la jornada completada.'
+                      : 'Lanza 1D6: Dado 1 (+2 PE), Dado 2 (+1 PE), 3-5 (Neutro), 6 (Lesión + Inmunidad 3 sem.).'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowDrillModal(true)}
+                  disabled={hasTrainedThisMatchday}
+                  className='px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-30 disabled:pointer-events-none text-slate-950 text-[9px] font-black uppercase italic tracking-wider flex items-center gap-1.5 active:scale-95 shadow shrink-0'
+                >
+                  <Dices size={13} /> {hasTrainedThisMatchday ? 'Realizado' : 'Entrenar (1D6)'}
+                </button>
+              </div>
+
+              {career.medicalImmunityWeeks > 0 && (
+                <div className='bg-emerald-950/40 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center gap-3'>
+                  <HeartPulse size={18} className='text-emerald-400 shrink-0' />
+                  <div className='text-[9px] font-bold text-emerald-200'>
+                    <span className='text-white font-black uppercase block'>Inmunidad Médica Activa</span>
+                    Protegido contra bajas por lesión durante {career.medicalImmunityWeeks} jornada{career.medicalImmunityWeeks > 1 ? 's' : ''} más.
+                  </div>
+                </div>
+              )}
+
+              <div className='space-y-2.5'>
+                {[
+                  { key: 'att', label: 'Ataque (ATT)', cap: 5 },
+                  { key: 'opp', label: 'Oportunidades (OPP)', cap: 5 },
+                  { key: 'def', label: 'Defensa (DEF)', cap: 4 }
+                ].map(a => {
+                  const val = team?.[a.key] || 0;
+                  const cost = peCostFor(val);
+                  const capped = val >= a.cap;
+                  return (
+                    <div key={a.key} className='flex items-center gap-3 bg-black/30 rounded-2xl px-4 py-3 border border-white/5'>
+                      <div className='flex-grow'>
+                        <p className='text-[9px] font-black uppercase tracking-widest text-slate-300'>{a.label}</p>
+                        <p className='text-lg font-black italic text-white tabular-nums'>{val} <span className='text-[9px] text-slate-400'>/ {a.cap}</span></p>
+                      </div>
+                      <button
+                        onClick={() => setShowTrainingModal(true)}
+                        className='px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-[9px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
+                      >
+                        {capped ? 'Máximo' : `Gestionar · ${cost} PE`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </Panel>
+            </div>
+          )}
+
+          {/* PESTAÑA TORNEOS: SUB-NAVEGACIÓN TABLA / CALENDARIO / CHAMPIONS / EUROPA LEAGUE */}
+          {tab === 'competitions' && (
+            <div className='space-y-4'>
+              <div className='flex items-center gap-1.5 p-1 bg-slate-900/70 rounded-2xl border border-white/10 overflow-x-auto no-scrollbar'>
+                <button
+                  onClick={() => setCompSubTab('table')}
+                  className={`flex-1 py-2 px-3 rounded-xl text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 ${
+                    compSubTab === 'table'
+                      ? 'bg-emerald-500 text-slate-950 shadow'
+                      : 'text-slate-300 hover:bg-white/5'
+                  }`}
+                >
+                  <BarChart3 size={12} /> Tabla ({hasLeagueStarted && position ? `${position}º` : '—'})
+                </button>
+                <button
+                  onClick={() => setCompSubTab('calendar')}
+                  className={`flex-1 py-2 px-3 rounded-xl text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 ${
+                    compSubTab === 'calendar'
+                      ? 'bg-emerald-500 text-slate-950 shadow'
+                      : 'text-slate-300 hover:bg-white/5'
+                  }`}
+                >
+                  <Calendar size={12} /> Calendario
+                </button>
+                {isClQualified && (
+                  <button
+                    onClick={() => setCompSubTab('cl')}
+                    className={`flex-1 py-2 px-3 rounded-xl text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 ${
+                      compSubTab === 'cl'
+                        ? 'bg-blue-500 text-white shadow'
+                        : 'text-blue-300 hover:bg-blue-500/10'
+                    }`}
+                  >
+                    <Trophy size={12} /> UCL {clPhaseText ? `· ${clPhaseText}` : ''}
+                  </button>
+                )}
+                {isUelQualified && (
+                  <button
+                    onClick={() => setCompSubTab('uel')}
+                    className={`flex-1 py-2 px-3 rounded-xl text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 ${
+                      compSubTab === 'uel'
+                        ? 'bg-amber-500 text-slate-950 shadow'
+                        : 'text-amber-300 hover:bg-amber-500/10'
+                    }`}
+                  >
+                    <Flame size={12} /> UEL {uelPhaseText ? `· ${uelPhaseText}` : ''}
+                  </button>
+                )}
+              </div>
+
+              {compSubTab === 'calendar' && (
+                <Panel className='p-5 space-y-5'>
+              <div className='flex items-center justify-between'>
+                <div>
+                  <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
+                    {comp?.name} · {career.div === 2 ? '2ª División' : '1ª División'}
+                  </p>
+                  <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                    Calendario de la Temporada
+                  </h3>
+                </div>
+                <div className='w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center'>
+                  <Calendar size={20} />
+                </div>
+              </div>
+
+              {/* FILTROS RÁPIDOS CON CONTADORES */}
+              <div className='flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1'>
+                {[
+                  { key: 'TODOS', label: 'Todos', count: log.length + matchCounts.pending, color: 'bg-slate-800 text-slate-200 border-white/10' },
+                  { key: 'LIGA', label: 'Liga', count: matchCounts.leagueMatches || totalRoundsCount, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' },
+                  { key: 'CHAMPIONS', label: 'Champions', count: matchCounts.clMatches || 0, color: 'bg-blue-950/60 text-blue-300 border-blue-500/30' },
+                  ...((isUelQualified || (matchCounts.uelMatches || 0) > 0) ? [{ key: 'EUROPA', label: 'Europa League', count: matchCounts.uelMatches || 0, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' }] : []),
+                  { key: 'VICTORIA', label: 'Victorias', count: matchCounts.wins, color: 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30' },
+                  { key: 'EMPATE', label: 'Empates', count: matchCounts.draws, color: 'bg-slate-900/80 text-slate-300 border-slate-700/50' },
+                  { key: 'DERROTA', label: 'Derrotas', count: matchCounts.losses, color: 'bg-red-950/60 text-red-300 border-red-500/30' },
+                  { key: 'PENDIENTE', label: 'Pendientes', count: matchCounts.pending, color: 'bg-sky-950/60 text-sky-300 border-sky-500/30' }
+                ].map(f => (
+                  <button
+                    key={f.key}
+                    onClick={() => setCalendarFilter(f.key)}
+                    className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider shrink-0 border flex items-center gap-1.5 transition-all active:scale-95 ${
+                      calendarFilter === f.key
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
+                        : f.color
+                    }`}
+                  >
+                    <span>{f.label}</span>
+                    <span className={`px-1.5 py-0.2 rounded-full text-[8px] font-black ${calendarFilter === f.key ? 'bg-slate-950/30 text-slate-950' : 'bg-black/40 text-slate-300'}`}>
+                      {f.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* CUADRÍCULA DE MESES */}
+              <div className='space-y-6'>
+                {calendarMonths.map(month => {
+                  const filteredItems = month.items.filter(item => {
+                    if (calendarFilter === 'TODOS') return true;
+                    if (item.isSpecial) return false;
+                    if (calendarFilter === 'LIGA') return !item.isChampions && !item.isEuropaLeague;
+                    if (calendarFilter === 'CHAMPIONS') return item.isChampions;
+                    if (calendarFilter === 'EUROPA') return item.isEuropaLeague;
+                    if (calendarFilter === 'VICTORIA') return item.result === 'W';
+                    if (calendarFilter === 'EMPATE') return item.result === 'D';
+                    if (calendarFilter === 'DERROTA') return item.result === 'L';
+                    if (calendarFilter === 'PENDIENTE') return !item.played;
+                    return true;
+                  });
+
+                  if (filteredItems.length === 0) return null;
+
+                  return (
+                    <div key={month.monthName} className='space-y-3'>
+                      <div className='flex items-center gap-2 px-1'>
+                        <span className='w-2 h-2 rounded-full bg-amber-400' />
+                        <h4 className='text-xs font-black uppercase italic tracking-widest text-slate-300'>
+                          {month.monthName}
+                        </h4>
+                        <div className='h-px flex-grow bg-white/10' />
+                        <span className='text-[8px] font-bold uppercase text-slate-500'>
+                          {filteredItems.length} eventos
+                        </span>
+                      </div>
+
+                      {/* CUADRÍCULA HORIZONTAL */}
+                      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2'>
+                        {filteredItems.map((item, idx) => {
+                          if (item.isSpecial) {
+                            const isMarket = item.type === 'market';
+                            return (
+                              <div
+                                key={`special-${idx}`}
+                                className={`rounded-2xl p-3.5 border flex items-center gap-3 ${
+                                  isMarket
+                                    ? 'bg-gradient-to-r from-amber-950/30 to-slate-900/60 border-amber-500/30 text-amber-300'
+                                    : 'bg-gradient-to-r from-sky-950/30 to-slate-900/60 border-sky-500/30 text-sky-300'
+                                }`}
+                              >
+                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                                  isMarket ? 'bg-amber-500/20 text-amber-400' : 'bg-sky-500/20 text-sky-400'
+                                }`}>
+                                  {isMarket ? <Sparkles size={16} /> : <Plane size={16} />}
+                                </div>
+                                <div className='min-w-0'>
+                                  <p className='text-[8px] font-black uppercase tracking-wider text-slate-400'>
+                                    Semana {item.weekNum}
+                                  </p>
+                                  <p className='text-[10px] font-black uppercase italic truncate'>
+                                    {item.title}
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          const isW = item.result === 'W';
+                          const isD = item.result === 'D';
+                          const isL = item.result === 'L';
+                          const isUCL = !!item.isChampions;
+                          const isUEL = !!item.isEuropaLeague;
+                          const isContinental = isUCL || isUEL;
+                          const isEliminated = isContinental && item.isEliminated;
+                          const isProbable = isContinental && item.isProbable && !item.played;
+
+                          if (isEliminated) {
+                            return (
+                              <div
+                                key={`${isUEL ? 'uel' : 'ucl'}-elim-${item.weekNum}-${item.clPhaseLabel}`}
+                                className='rounded-2xl p-3 border border-red-500/20 bg-slate-950/40 space-y-1.5 opacity-80'
+                              >
+                                <div className='flex items-center justify-between'>
+                                  <span className='text-[8px] font-black uppercase tracking-wider flex items-center gap-1 text-slate-400'>
+                                    {isUEL ? <Flame size={10} className='text-slate-500' /> : <Trophy size={10} className='text-slate-500' />}
+                                    {item.shortLabel || (isUEL ? 'Europa League' : 'Champions League')}
+                                  </span>
+                                  <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/20'>
+                                    Eliminado
+                                  </span>
+                                </div>
+                                <div className='flex items-center justify-between gap-2'>
+                                  <div>
+                                    <p className='text-[8px] font-bold text-slate-500 uppercase'>Semana Continental</p>
+                                    <h5 className='text-xs font-bold italic text-slate-400'>
+                                      {item.eliminatedPhase ? `Eliminado en ${item.eliminatedPhase}` : 'Sin participación'}
+                                    </h5>
+                                  </div>
+                                  <span className='text-[8px] font-bold text-slate-500 uppercase bg-black/40 px-2 py-1 rounded-xl border border-white/5'>
+                                    Descanso
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          if (isProbable) {
+                            return (
+                              <div
+                                key={`${isUEL ? 'uel' : 'ucl'}-prob-${item.weekNum}-${item.clPhaseLabel}`}
+                                className={`rounded-2xl p-3 border space-y-1.5 ${
+                                  isUEL
+                                    ? 'border-amber-500/20 bg-gradient-to-br from-amber-950/20 via-slate-900/40 to-slate-900/60'
+                                    : 'border-blue-500/20 bg-gradient-to-br from-blue-950/20 via-slate-900/40 to-slate-900/60'
+                                }`}
+                              >
+                                <div className='flex items-center justify-between'>
+                                  <span className={`text-[8px] font-black uppercase tracking-wider flex items-center gap-1 ${isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
+                                    {isUEL ? <Flame size={10} className='text-amber-400' /> : <Trophy size={10} className='text-yellow-400' />}
+                                    {item.shortLabel || (isUEL ? 'Europa League' : 'Champions League')}
+                                  </span>
+                                  <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                                    isUEL ? 'bg-amber-500/10 text-amber-300 border-amber-500/20' : 'bg-blue-500/10 text-blue-300 border-blue-500/20'
+                                  }`}>
+                                    Fecha Probable
+                                  </span>
+                                </div>
+                                <div className='flex items-center justify-between gap-2'>
+                                  <div>
+                                    <p className='text-[8px] font-bold text-slate-400 uppercase'>Ronda Continental</p>
+                                    <h5 className='text-xs font-bold italic text-slate-300'>
+                                      Sujeto a Clasificación
+                                    </h5>
+                                  </div>
+                                  <span className={`text-[8px] font-bold uppercase px-2 py-1 rounded-xl border ${
+                                    isUEL ? 'text-amber-400 bg-amber-500/10 border-amber-500/20' : 'text-blue-400 bg-blue-500/10 border-blue-500/20'
+                                  }`}>
+                                    Pendiente
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div
+                              key={isContinental ? `${isUEL ? 'uel' : 'ucl'}-${item.weekNum}-${item.clPhaseLabel}` : `match-${item.matchday}`}
+                              className={`rounded-2xl p-3 border transition-all space-y-2 ${
+                                isUCL
+                                  ? item.played
+                                    ? isW
+                                      ? 'bg-gradient-to-br from-blue-950/40 via-emerald-950/30 to-slate-900/70 border-emerald-500/40'
+                                      : isD
+                                      ? 'bg-gradient-to-br from-blue-950/40 via-slate-900/60 to-slate-900/70 border-slate-700/50'
+                                      : 'bg-gradient-to-br from-blue-950/40 via-red-950/30 to-slate-900/70 border-red-500/40'
+                                    : 'bg-gradient-to-br from-blue-950/40 via-indigo-950/30 to-slate-900/60 border-blue-500/30 hover:border-blue-400/50'
+                                  : isUEL
+                                    ? item.played
+                                      ? isW
+                                        ? 'bg-gradient-to-br from-amber-950/40 via-emerald-950/30 to-slate-900/70 border-emerald-500/40'
+                                        : isD
+                                        ? 'bg-gradient-to-br from-amber-950/40 via-slate-900/60 to-slate-900/70 border-slate-700/50'
+                                        : 'bg-gradient-to-br from-amber-950/40 via-red-950/30 to-slate-900/70 border-red-500/40'
+                                      : 'bg-gradient-to-br from-amber-950/40 via-orange-950/30 to-slate-900/60 border-amber-500/30 hover:border-amber-400/50'
+                                    : item.played
+                                      ? isW
+                                        ? 'bg-emerald-950/30 border-emerald-500/30 hover:border-emerald-500/50'
+                                        : isD
+                                        ? 'bg-slate-900/60 border-slate-700/40 hover:border-slate-700/60'
+                                        : 'bg-red-950/30 border-red-500/30 hover:border-red-500/50'
+                                      : 'bg-black/30 border-white/10 hover:border-white/20'
+                              }`}
+                            >
+                              <div className='flex items-center justify-between'>
+                                <span className={`text-[8px] font-black uppercase tracking-wider flex items-center gap-1 ${isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
+                                  {isUCL ? (
+                                    <>
+                                      <Trophy size={10} className='text-yellow-400' />
+                                      {item.shortLabel || 'Champions League'}
+                                    </>
+                                  ) : isUEL ? (
+                                    <>
+                                      <Flame size={10} className='text-amber-400' />
+                                      {item.shortLabel || 'Europa League'}
+                                    </>
+                                  ) : (
+                                    `Sem. ${item.weekNum} · J${item.matchday}`
+                                  )}
+                                </span>
+                                <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full ${
+                                  isUCL
+                                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                                    : isUEL
+                                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                      : item.isHome
+                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                        : 'bg-slate-800 text-slate-300 border border-white/10'
+                                }`}>
+                                  {isContinental ? 'Continental' : item.isHome ? 'Casa' : 'Fuera'}
+                                </span>
+                              </div>
+
+                              <div className='flex items-center justify-between gap-2'>
+                                <div className='flex items-center gap-2.5 min-w-0'>
+                                  <Shield
+                                    color1={item.rival?.color1}
+                                    color2={item.rival?.color2}
+                                    initial={item.rival?.name}
+                                    size='sm'
+                                    isFlag={item.rival?.isFlag}
+                                  />
+                                  <div className='min-w-0'>
+                                    <p className='text-[8px] font-bold text-slate-400 uppercase'>
+                                      {isUCL ? 'Rival Champions' : isUEL ? 'Rival Europa League' : 'vs Rival'}
+                                    </p>
+                                    <h5 className='text-xs font-black uppercase italic text-white truncate'>
+                                      {item.rival?.name}
+                                    </h5>
+                                  </div>
+                                </div>
+
+                                <div className='shrink-0 text-right'>
+                                  {item.played ? (
+                                    <div className='flex items-center gap-2'>
+                                      <div className='px-2.5 py-1 bg-black/50 rounded-xl border border-white/10'>
+                                        <span className='text-xs font-black italic text-white tabular-nums'>
+                                          {item.scoreText}
+                                        </span>
+                                      </div>
+                                      <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-[9px] font-black shrink-0 ${
+                                        isW
+                                          ? 'bg-emerald-500 text-slate-950 font-black'
+                                          : isD
+                                          ? 'bg-slate-700 text-slate-200'
+                                          : 'bg-red-600 text-white'
+                                      }`}>
+                                        {item.result}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <span className={`text-[8px] font-black uppercase px-2 py-1 rounded-xl ${
+                                      isUCL
+                                        ? 'bg-blue-900/60 text-blue-300 border border-blue-500/30'
+                                        : 'bg-slate-800/80 text-sky-300 border border-sky-500/20'
+                                    }`}>
+                                      Por disputar
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {item.played && (
+                                <div className='pt-1.5 border-t border-white/5 flex items-center justify-between text-[8px] font-bold'>
+                                  <span className={(item.repEarned || 0) > 0 ? 'text-emerald-400 font-black' : (item.repEarned || 0) < 0 ? 'text-rose-400 font-black' : 'text-slate-400 font-bold'}>
+                                    {(item.repEarned || 0) > 0 ? `+${item.repEarned}` : (item.repEarned || 0)} Rep
+                                  </span>
+                                  <span className='text-emerald-300'>+{item.peEarned || 0} PE</span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Panel>
+              )}
+
+              {compSubTab === 'cl' && isClQualified && (
+                <CareerChampionsHub
+                  career={career}
+                  team={team}
+                  clComp={clComp}
+                  clInfo={clInfo}
+                  onDrawChampions={onDrawChampions}
+                  onPerformKnockoutDraw={onPerformKnockoutDraw}
+                  onOpenNewSeason={onNewSeason}
+                  onBackToCareer={() => setTab('main')}
+                  onOpenDrill={() => setShowDrillModal(true)}
+                  onOpenTraining={() => setShowTrainingModal(true)}
+                  onSetTactic={onSetTactic}
+                  isChampionsDate={isChampionsDate}
+                  isDrawWeek={isClDrawWeek}
+                  currentWeek={careerCurrentWeek}
+                  nextClWeek={nextClWeek}
+                  ui={ui}
+                />
+              )}
+
+              {compSubTab === 'uel' && isUelQualified && (
+                <CareerUELHub
+                  career={career}
+                  team={team}
+                  uelComp={uelComp}
+                  uelInfo={uelInfo}
+                  clComp={clComp}
+                  onOpenNewSeason={onNewSeason}
+                  onBackToCareer={() => setTab('main')}
+                  onOpenDrill={() => setShowDrillModal(true)}
+                  onOpenTraining={() => setShowTrainingModal(true)}
+                  onSetTactic={onSetTactic}
+                  isEuropaDate={isEuropaDate}
+                  currentWeek={careerCurrentWeek}
+                  nextUelWeek={nextUelWeek}
+                  ui={ui}
+                />
+              )}
+
+              {compSubTab === 'table' && (
+                <Panel className='p-3.5'>
+                  <div className='flex items-center justify-between px-2 pb-2'>
+                    <p className='text-[9.5px] font-black uppercase tracking-widest text-blue-400'>{comp?.name} · {career.div === 2 ? '2ª' : '1ª'} División</p>
+                    <span className='text-[9px] font-bold uppercase text-slate-400'>Clasificación</span>
+                  </div>
+                  <div className='grid grid-cols-[22px_1fr_28px_28px_28px_28px_32px_34px] items-center gap-1.5 px-2 pb-1 text-[9px] font-black uppercase text-slate-400'>
+                    <span>#</span>
+                    <span>Club</span>
+                    <span className='text-center'>PJ</span>
+                    <span className='text-center hidden sm:block'>G</span>
+                    <span className='text-center hidden sm:block'>E</span>
+                    <span className='text-center hidden sm:block'>P</span>
+                    <span className='text-center col-span-4 sm:col-span-1'>DG</span>
+                    <span className='text-right'>Pts</span>
+                  </div>
+                  <div className='space-y-1'>
+                    {(standings || []).map((t, i) => (
+                      <div key={t.id} className={`grid grid-cols-[22px_1fr_28px_28px_28px_28px_32px_34px] items-center gap-1.5 px-2 py-1.5 rounded-xl ${t.id === career.teamId ? 'bg-amber-500/20 border border-amber-400/40' : i % 2 ? 'bg-black/20' : ''}`}>
+                        <span className='text-[9.5px] font-black text-slate-400 tabular-nums'>{i + 1}</span>
+                        <div className='flex items-center gap-2 min-w-0'>
+                          <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
+                          <span className='text-[10.5px] font-black uppercase italic text-white truncate'>{t.name}</span>
+                        </div>
+                        <span className='text-[10px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
+                        <span className='text-[10px] font-bold text-emerald-300 tabular-nums text-center hidden sm:block'>{t.w}</span>
+                        <span className='text-[10px] font-bold text-slate-300 tabular-nums text-center hidden sm:block'>{t.d}</span>
+                        <span className='text-[10px] font-bold text-rose-300 tabular-nums text-center hidden sm:block'>{t.l}</span>
+                        <span className='text-[10px] font-bold text-slate-300 tabular-nums text-center col-span-4 sm:col-span-1'>{t.gf - t.ga}</span>
+                        <span className='text-[10.5px] font-black text-white tabular-nums text-right'>{t.pts}</span>
+                      </div>
+                    ))}
+                  </div>
+                </Panel>
+              )}
+            </div>
+          )}
+
+          {/* PESTAÑA MERCADO (2 VENTANAS AL AÑO: VERANO SEM. 1-2 · INVIERNO SEM. 21-24) */}
+          {tab === 'market' && (
+            <div className='space-y-4'>
+              {/* BANNER DE VENTANAS ANUALES DE TRASPASOS */}
+              <Panel className={`p-4 border ${
+                marketWindow.isOpen
+                  ? 'border-emerald-500/40 bg-gradient-to-r from-emerald-950/40 via-slate-900/90 to-sky-950/40'
+                  : 'border-white/10 bg-slate-900/80'
+              } space-y-2.5`}>
+                <div className='flex items-center justify-between gap-2 flex-wrap'>
+                  <div className='flex items-center gap-2'>
+                    <span className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase border ${
+                      marketWindow.isOpen
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                        : 'bg-slate-800 text-slate-300 border-white/10'
+                    }`}>
+                      {marketWindow.isOpen ? `🟢 ${marketWindow.label} Abierto` : '🔒 Mercado Cerrado'}
+                    </span>
+                    <span className='text-[9px] font-bold text-slate-300'>
+                      Semana {careerCurrentWeek}/42
+                    </span>
+                  </div>
+                  <span className='text-[8.5px] font-black uppercase text-amber-300'>
+                    {marketWindow.isOpen
+                      ? `Quedan ${marketWindow.weeksRemaining} sem.`
+                      : `Próximo: ${marketWindow.nextWindowLabel}`}
+                  </span>
+                </div>
+
+                <div className='grid grid-cols-2 gap-1.5 text-[8px] font-bold uppercase'>
+                  <div className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-1.5 ${
+                    marketWindow.windowId === 'SUMMER'
+                      ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+                      : 'bg-black/30 border-white/5 text-slate-400'
+                  }`}>
+                    <span className='truncate'>1ª Ventana · Verano</span>
+                    <span className='font-black shrink-0'>Sem. {TRANSFER_WINDOWS.SUMMER.startWeek}-{TRANSFER_WINDOWS.SUMMER.endWeek}</span>
+                  </div>
+                  <div className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-1.5 ${
+                    marketWindow.windowId === 'WINTER'
+                      ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                      : 'bg-black/30 border-white/5 text-slate-400'
+                  }`}>
+                    <span className='truncate'>2ª Ventana · Invierno</span>
+                    <span className='font-black shrink-0'>Sem. {TRANSFER_WINDOWS.WINTER.startWeek}-{TRANSFER_WINDOWS.WINTER.endWeek}</span>
+                  </div>
+                </div>
+              </Panel>
+
+              {/* Sub-pestañas Mercado: Bolsa de Empleo / Buzón */}
+              <div className='grid grid-cols-2 gap-1.5 p-1 bg-slate-900/70 rounded-2xl border border-white/10'>
+                <button
+                  onClick={() => setMarketSubTab('jobs')}
+                  className={`py-2 px-3 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                    marketSubTab === 'jobs'
+                      ? 'bg-sky-500 text-slate-950 shadow'
+                      : 'text-slate-300 hover:bg-white/5'
+                  }`}
+                >
+                  <Briefcase size={13} /> Bolsa de Empleo ({marketVacancies?.length || 0})
+                </button>
+                <button
+                  onClick={() => setMarketSubTab('inbox')}
+                  className={`py-2 px-3 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                    marketSubTab === 'inbox'
+                      ? 'bg-amber-500 text-slate-950 shadow'
+                      : 'text-slate-300 hover:bg-white/5'
+                  }`}
+                >
+                  <Sparkles size={13} /> Buzón ({(career.offers || []).length})
+                </button>
+              </div>
+
+              {marketSubTab === 'jobs' && (
+                <div className='space-y-4'>
+              {/* TICKER DE RUMORES DE MERCADO */}
+              <RumorsTicker rumors={dynamicRumors} />
+
+              {/* POSTULACIÓN ACTIVA EN CURSO */}
+              {career.activeApplication && (
+                <Panel className='p-5 bg-gradient-to-br from-sky-950/40 to-slate-900/80 border-sky-500/30 space-y-4'>
+                  <div className='flex items-center justify-between'>
+                    <div className='flex items-center gap-2'>
+                      <span className='inline-block w-2.5 h-2.5 rounded-full bg-sky-400' />
+                      <span className='text-xs font-black uppercase tracking-wider text-sky-300'>
+                        Candidatura en Revisión Activa
+                      </span>
+                    </div>
+                    <span className='text-[9px] font-black uppercase px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-200 border border-sky-500/30'>
+                      {career.activeApplication.weeksRemaining ?? 3} {career.activeApplication.weeksRemaining === 1 ? 'semana restante' : 'semanas restantes'}
+                    </span>
+                  </div>
+
+                  <div className='flex items-center gap-3 bg-black/40 rounded-2xl p-3.5 border border-white/5'>
+                    <Shield
+                      color1={career.activeApplication.color1}
+                      color2={career.activeApplication.color2}
+                      initial={career.activeApplication.teamName}
+                      size='md'
+                      isFlag={career.activeApplication.isFlag}
+                    />
+                    <div className='min-w-0 flex-grow'>
+                      <h4 className='text-sm font-black uppercase italic text-white truncate'>
+                        {career.activeApplication.teamName}
+                      </h4>
+                      <p className='text-[9px] font-bold uppercase text-slate-400'>
+                        {career.activeApplication.compName} · {career.activeApplication.div === 2 ? '2ª División' : '1ª División'} · Tier {career.activeApplication.tier}
+                      </p>
+                    </div>
+                    <div className='text-right'>
+                      <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-sky-900/50 text-sky-200 border border-sky-500/30'>
+                        En Evaluación
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className='text-[10px] font-bold text-slate-300 leading-relaxed'>
+                    La directiva está siguiendo de cerca tu rendimiento durante las próximas jornadas simuladas. Mientras esta candidatura permanezca en curso, la opción de postularte a otros clubes está bloqueada.
+                  </p>
+
+                  <div className='text-[8px] font-bold uppercase text-sky-400/80 tracking-wider flex items-center gap-1.5 bg-black/30 p-2.5 rounded-xl border border-sky-500/20'>
+                    <Lock size={12} className='shrink-0' /> Proceso a ciegas: el dictamen final llegará directamente a tu buzón al concluir el plazo de evaluación.
+                  </div>
+                </Panel>
+              )}
+
+              {/* LISTA DE VACANTES DISPONIBLES (HASTA 10 CLUBES PARECIDOS EN TIER Y POSICIÓN) */}
+              <Panel className='p-5 space-y-4'>
+                <div className='flex items-center justify-between'>
+                  <div>
+                    <div className='flex items-center gap-1.5'>
+                      <p className='text-[9px] font-black uppercase tracking-widest text-sky-400'>Ofertas y Banquillos</p>
+                      {isMarketOpen ? (
+                        <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1'>
+                          <span className='w-1.5 h-1.5 rounded-full bg-emerald-400' />
+                          Mercado Abierto (Semana {careerCurrentWeek})
+                        </span>
+                      ) : (
+                        <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-white/10 flex items-center gap-1'>
+                          <Lock size={10} /> Mercado Cerrado (Semana {careerCurrentWeek})
+                        </span>
+                      )}
+                    </div>
+                    <h3 className='text-base font-black uppercase italic text-white mt-0.5'>Bolsa de Empleo ({marketVacancies?.length || 0}/10)</h3>
+                  </div>
+                  <div className='w-10 h-10 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center'>
+                    <Briefcase size={20} />
+                  </div>
+                </div>
+
+                {(() => {
+                  const alreadyTransferredOrSigned = career.transferredInSeason === (seasonState?.season || 1) || career.signedForSeason === (seasonState?.season || 1);
+
+                  return (
+                    <>
+                      {alreadyTransferredOrSigned ? (
+                        <div className='bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center gap-3'>
+                          <div className='w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0'>
+                            <Check size={16} />
+                          </div>
+                          <div>
+                            <p className='text-[9px] font-black uppercase text-emerald-300'>Contrato Recién Firmado</p>
+                            <p className='text-[9px] font-bold text-slate-200 mt-0.5 leading-snug'>
+                              Has firmado contrato con <strong className='text-white uppercase'>{team?.name}</strong>. Ya no tienes opciones de postulación disponibles durante esta temporada.
+                            </p>
+                          </div>
+                        </div>
+                      ) : isMarketOpen ? (
+                        <div className='bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center gap-3'>
+                          <div className='w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0'>
+                            <Sparkles size={16} />
+                          </div>
+                          <p className='text-[9px] font-bold text-emerald-100 leading-snug'>
+                            <strong className='text-white uppercase'>Ventana de Mercado Activa:</strong> Puedes enviar tu candidatura formal a <strong className='text-white'>1 vacante</strong>. La junta directiva realizará una evaluación a ciegas de <strong className='text-white'>3 semanas</strong>.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className='bg-slate-900/80 border border-amber-500/30 rounded-2xl p-3.5 flex items-center gap-3'>
+                          <div className='w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0'>
+                            <Lock size={16} />
+                          </div>
+                          <div>
+                            <p className='text-[9px] font-black uppercase text-amber-300'>Mercado Laboral Cerrado</p>
+                            <p className='text-[9px] font-bold text-slate-300 mt-0.5 leading-snug'>
+                              Las postulaciones oficiales se admiten en las <strong>Semanas 1-2 (Mercado de Verano)</strong> y en las <strong>Semanas 21-24 (Mercado de Invierno)</strong>. Puedes explorar los clubes y su estado actual en todo momento.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {marketVacancies?.length ? (
+                        <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+                          {marketVacancies.map((v, vIdx) => {
+                            const isMyCurrentTeam = v.teamId === career.teamId && v.compId === career.compId && v.div === career.div;
+                            const isThisApplied = career.activeApplication && career.activeApplication.teamId === v.teamId;
+                            const isLocked = !!career.activeApplication && !isThisApplied;
+                            const isMarketClosed = !isMarketOpen;
+
+                            return (
+                              <div
+                                key={v.id ? `vac-${v.id}-${vIdx}` : `vac-${vIdx}`}
+                                className={`bg-gradient-to-br from-black/50 to-slate-900/70 rounded-2xl p-4 border transition-all space-y-3 ${
+                                  isThisApplied ? 'border-sky-500/50 bg-sky-950/20' : isMyCurrentTeam ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-white/10 hover:border-white/20'
+                                }`}
+                              >
+                                <div className='flex items-center justify-between gap-3'>
+                                  <div className='flex items-center gap-3 min-w-0'>
+                                    <Shield color1={v.color1} color2={v.color2} initial={v.teamName} size='md' isFlag={v.isFlag} />
+                                    <div className='min-w-0'>
+                                      <h4 className='text-xs font-black uppercase italic text-white truncate'>{v.teamName}</h4>
+                                      <p className='text-[9px] font-bold uppercase text-slate-400'>
+                                        {v.compName} · {v.div === 2 ? '2ª Div' : '1ª Div'} · Tier {v.tier} ({getTierDisplayName(v.tier, v.div)})
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className='text-right shrink-0'>
+                                    <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-white/10'>
+                                      {v.standingStatus}
+                                    </span>
+                                    <p className='text-[8px] font-bold text-amber-300/90 mt-1 uppercase'>
+                                      {v.profile}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                {/* Contexto y crisis del club */}
+                                <div className='bg-black/40 rounded-xl p-3 border border-white/5 space-y-1.5'>
+                                  <p className='text-[9px] font-bold italic text-slate-200 leading-snug'>
+                                    "{v.directiveQuote}"
+                                  </p>
+                                  <p className='text-[8px] font-bold text-slate-400'>
+                                    {v.crisisText}
+                                  </p>
+                                  <div className='flex items-center justify-between pt-1 border-t border-white/5 text-[8px] font-bold'>
+                                    <span className='text-slate-400 uppercase'>Objetivo Principal:</span>
+                                    <span className='text-amber-300'>{v.requiredObjective}</span>
+                                  </div>
+
+                                  {/* Objetivos de contrato completos */}
+                                  {v.contractObjectives?.length > 0 && (
+                                    <div className='mt-2 space-y-1 bg-black/50 rounded-xl p-2 border border-white/5'>
+                                      <p className='text-[7px] font-black uppercase text-sky-400 tracking-wider flex items-center gap-1'>
+                                        <Target size={10} /> Objetivos Exigidos al Ser Contratado:
+                                      </p>
+                                      <div className='grid grid-cols-1 sm:grid-cols-2 gap-1'>
+                                        {v.contractObjectives.map((obj, oi) => (
+                                          <div key={oi} className='text-[8px] font-bold text-slate-300 flex items-center justify-between bg-slate-900/60 px-2 py-1 rounded'>
+                                            <span className='truncate mr-1 text-slate-200'>{obj.label}</span>
+                                            <span className='text-amber-400 font-black shrink-0'>{obj.targetValue}</span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Botón de postulación / estado según reglas de mercado */}
+                                {isMyCurrentTeam ? (
+                                  <div className='w-full bg-emerald-950/60 text-emerald-300 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest flex items-center justify-center gap-2 border border-emerald-500/40'>
+                                    <Check size={12} /> Tu Club Actual
+                                  </div>
+                                ) : alreadyTransferredOrSigned ? (
+                                  <button
+                                    disabled
+                                    className='w-full bg-slate-900/60 text-slate-500 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest flex items-center justify-center gap-1.5 border border-white/5 cursor-not-allowed opacity-40'
+                                  >
+                                    <Lock size={12} /> Contrato Firmado (Sin Postulaciones Disponibles)
+                                  </button>
+                                ) : isThisApplied ? (
+                                  <div className='w-full bg-sky-950/60 text-sky-300 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest flex items-center justify-center gap-2 border border-sky-500/40'>
+                                    <span className='w-2 h-2 rounded-full bg-sky-400 animate-ping' />
+                                    Candidatura en Revisión ({career.activeApplication.weeksRemaining} sem)
+                                  </div>
+                                ) : isLocked ? (
+                                  <button
+                                    disabled
+                                    className='w-full bg-slate-900/60 text-slate-500 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest flex items-center justify-center gap-1.5 border border-white/5 cursor-not-allowed opacity-40'
+                                  >
+                                    <Lock size={12} /> Postulación Bloqueada (1 Activa en Curso)
+                                  </button>
+                                ) : isMarketClosed ? (
+                                  <button
+                                    disabled
+                                    className='w-full bg-slate-900/60 text-slate-500 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest flex items-center justify-center gap-1.5 border border-white/5 cursor-not-allowed opacity-40'
+                                  >
+                                    <Lock size={12} /> Mercado Cerrado (Apertura en Semanas de Verano e Invierno)
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => handleApplyToJob(v)}
+                                    className='w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-sky-600/20'
+                                  >
+                                    <Briefcase size={13} /> Postularse al Club (Evaluación 3 Semanas)
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className='text-center py-8 bg-black/20 rounded-2xl border border-white/5'>
+                          <Briefcase size={28} className='text-slate-600 mx-auto mb-2' />
+                          <p className='text-[10px] font-bold text-slate-300'>No hay vacantes abiertas afines a tu jerarquía en este momento.</p>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </Panel>
+                </div>
+              )}
+
+              {/* BUZÓN Y PROPUESTAS DE CONTRATO */}
+              {marketSubTab === 'inbox' && (
+                <>
+              {/* BUZÓN DE PROPUESTAS FORMALES */}
+              <Panel className='p-5 space-y-4'>
+                <div className='flex items-center justify-between gap-2 flex-wrap'>
+                  <div>
+                    <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
+                      {career.fired ? 'Buzón del Técnico · Redención' : 'Buzón del Técnico'}
+                    </p>
+                    <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                      {career.fired ? '🛟 Ofertas de Rescate y Nuevo Proyecto' : 'Propuestas de Contrato'}
+                    </h3>
+                  </div>
+                  <div className='flex items-center gap-2'>
+                    <div className='hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[8.5px] font-bold'>
+                      <Clock size={11} className='text-amber-400' />
+                      <span>Caducidad a 2 semanas</span>
+                    </div>
+                    <div className='w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center'>
+                      <Sparkles size={20} />
+                    </div>
+                  </div>
+                </div>
+
+                {(() => {
+                  const allOffers = career.offers || [];
+                  const expiredOffers = allOffers.filter(o => typeof o.weeksRemaining === 'number' && o.weeksRemaining <= 0);
+
+                  return allOffers.length > 0 ? (
+                    <div className='space-y-3 mt-3'>
+                      {expiredOffers.length > 0 && (
+                        <div className='bg-rose-500/15 border border-rose-500/30 rounded-2xl p-3 flex items-center gap-2.5 text-rose-200'>
+                          <AlertOctagon size={16} className='text-rose-400 shrink-0' />
+                          <div className='text-[9px] font-bold leading-tight'>
+                            <span className='font-black uppercase tracking-wider text-rose-300 block'>Aviso de Caducidad:</span>
+                            Tienes {expiredOffers.length} propuesta(s) cuyo plazo de respuesta (2 semanas) ha expirado y han sido retiradas por el club.
+                          </div>
+                        </div>
+                      )}
+
+                      <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+
+                      {allOffers.map((o, oIdx) => {
+                        const weeksLeft = o.weeksRemaining !== undefined && o.weeksRemaining !== null ? o.weeksRemaining : 2;
+                        const isExpired = weeksLeft <= 0 || o.expired;
+
+                        return (
+                          <div
+                            key={o.id ? `offer-${o.id}-${oIdx}` : `offer-${oIdx}`}
+                            className={`rounded-2xl p-4 border space-y-3 transition-all ${
+                              isExpired
+                                ? 'bg-gradient-to-br from-rose-950/20 via-black/40 to-slate-900/60 border-rose-500/30 opacity-90'
+                                : 'bg-gradient-to-br from-black/40 to-slate-900/60 border-white/10'
+                            }`}
+                          >
+                            <div className='flex items-center justify-between gap-3'>
+                              <div className='flex items-center gap-3'>
+                                <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='md' isFlag={o.isFlag} />
+                                <div>
+                                  <h4 className='text-xs font-black uppercase italic text-white'>{o.teamName}</h4>
+                                  <p className='text-[9px] font-bold uppercase text-slate-400'>
+                                    {o.compName} · {o.div === 2 ? '2ª División' : '1ª División'} · Tier {o.tier}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className='text-right space-y-1'>
+                                <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                                  isExpired
+                                    ? 'bg-slate-900 text-slate-400 border-white/10'
+                                    : 'bg-slate-800 text-amber-300 border-white/10'
+                                }`}>
+                                  {o.profile}
+                                </span>
+                                <div>
+                                  {isExpired ? (
+                                    <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 inline-flex items-center gap-1'>
+                                      <AlertOctagon size={10} className='text-rose-400' />
+                                      Oferta Expirada
+                                    </span>
+                                  ) : weeksLeft > 1 ? (
+                                    <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 inline-flex items-center gap-1'>
+                                      <Clock size={10} className='text-emerald-400' />
+                                      Expira en {weeksLeft} sem.
+                                    </span>
+                                  ) : (
+                                    <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-flex items-center gap-1'>
+                                      <AlertTriangle size={10} className='text-amber-400' />
+                                      ¡Última semana!
+                                    </span>
+                                  )}
+                                </div>
+                                {o.position && (
+                                  <p className='text-[8px] font-bold text-slate-400 mt-0.5'>
+                                    Posición: {o.position}º ({o.pts} pts)
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Alerta explícita de caducidad si está expirada */}
+                            {isExpired && (
+                              <div className='bg-rose-500/10 rounded-xl p-2.5 border border-rose-500/20 text-[8.5px] font-bold text-rose-300 flex items-start gap-2'>
+                                <Clock size={13} className='text-rose-400 shrink-0 mt-0.5' />
+                                <div>
+                                  <p className='font-black uppercase tracking-wider text-rose-300'>Propuesta Retirada por Vencimiento de Plazo</p>
+                                  <p className='text-rose-200/80 text-[8px] mt-0.5'>
+                                    El plazo reglamentario de 2 semanas de negociación ha concluido sin firma. La junta directiva de {o.teamName} ha retirado la propuesta formal de la mesa.
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Insignia de estado competitivo & Objetivo */}
+                            <div className='bg-black/30 rounded-xl p-2.5 border border-white/5 space-y-1.5'>
+                              {o.standingStatus && (
+                                <div className='flex items-center justify-between text-[8px] font-black uppercase'>
+                                  <span className='text-slate-400'>Estado:</span>
+                                  <span className={isExpired ? 'text-slate-400' : 'text-amber-300'}>{o.standingStatus}</span>
+                                </div>
+                              )}
+                              {o.requiredObjective && (
+                                <div className='flex items-center justify-between text-[8px] font-bold'>
+                                  <span className='text-slate-400 uppercase'>Exigencia:</span>
+                                  <span className='text-slate-200'>{o.requiredObjective}</span>
+                                </div>
+                              )}
+
+                              {/* Lista de objetivos de temporada exigidos por el club oferente */}
+                              {o.contractObjectives?.length > 0 && (
+                                <div className='mt-2 space-y-1 bg-black/40 rounded-xl p-2 border border-white/5'>
+                                  <p className={`text-[7px] font-black uppercase tracking-wider flex items-center gap-1 ${
+                                    isExpired ? 'text-slate-400' : 'text-amber-400'
+                                  }`}>
+                                    <Target size={10} /> Objetivos del Proyecto Deportivo:
+                                  </p>
+                                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-1'>
+                                    {o.contractObjectives.map((obj, oi) => (
+                                      <div key={oi} className='text-[8px] font-bold text-slate-300 flex items-center justify-between bg-slate-900/80 px-2 py-1 rounded border border-white/5'>
+                                        <span className='truncate mr-1 text-slate-200'>{obj.label}</span>
+                                        <span className={`font-black shrink-0 ${isExpired ? 'text-slate-400' : 'text-amber-400'}`}>{obj.targetValue}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+
+                            <p className='text-[9px] font-bold text-slate-300 leading-snug italic'>
+                              "{o.reason}"
+                            </p>
+
+                            <div className='flex items-center gap-2 pt-1'>
+                              {isExpired ? (
+                                <>
+                                  <div className='flex-grow bg-slate-800/80 text-slate-500 py-2.5 rounded-xl text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 border border-white/5 cursor-not-allowed'>
+                                    <XCircle size={13} /> Oferta Caducada (No Disponible)
+                                  </div>
+                                  {onRejectOffer && (
+                                    <button
+                                      onClick={() => onRejectOffer(o.id)}
+                                      className='px-3.5 py-2.5 rounded-xl bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 border border-rose-500/40 text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center gap-1.5 shrink-0'
+                                    >
+                                      <Trash2 size={12} /> Retirar del Buzón
+                                    </button>
+                                  )}
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    onClick={() => setPendingSigningOffer(o)}
+                                    className='flex-grow bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2.5 rounded-xl text-[9px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-md'
+                                  >
+                                    <FileSignature size={13} /> Firmar Contrato ({CONTRACT_SEASONS} Temporadas)
+                                  </button>
+                                  {onRejectOffer && (
+                                    <button
+                                      onClick={() => onRejectOffer(o.id)}
+                                      className='px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-red-950/60 text-slate-400 hover:text-red-300 border border-white/10 text-[9px] font-black uppercase active:scale-95 transition-all'
+                                    >
+                                      Rechazar
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className='text-center py-6 bg-black/20 rounded-2xl border border-white/5'>
+                      <Sparkles size={24} className='text-slate-600 mx-auto mb-2' />
+                      <p className='text-[10px] font-bold text-slate-300'>El buzón está vacío en este momento.</p>
+                      <p className='text-[8px] font-bold text-slate-500 mt-0.5'>Las ofertas recibidas permanecen 2 semanas oficiales antes de expirar si no se firman.</p>
+                    </div>
+                  );
+                })()}
+              </Panel>
+
+              {/* CARTAS DE RESOLUCIÓN DE CANDIDATURAS RECIENTES */}
+              {career.applicationHistory?.length > 0 && (
+                <Panel className='p-5 space-y-3'>
+                  <p className='text-[9px] font-black uppercase tracking-widest text-slate-300 flex items-center gap-2'>
+                    <Mail size={13} /> Resoluciones de Candidatura
+                  </p>
+                  <div className='space-y-2.5'>
+                    {career.applicationHistory.map((res, resIdx) => (
+                      <div
+                        key={res.id ? `appres-${res.id}-${resIdx}` : `appres-${resIdx}`}
+                        className={`rounded-2xl p-3.5 border space-y-1.5 ${
+                          res.accepted
+                            ? 'bg-emerald-950/30 border-emerald-500/30'
+                            : 'bg-red-950/20 border-red-500/20'
+                        }`}
+                      >
+                        <div className='flex items-center justify-between'>
+                          <h4 className={`text-[10px] font-black uppercase italic ${res.accepted ? 'text-emerald-300' : 'text-red-300'}`}>
+                            {res.teamName} ({res.compName})
+                          </h4>
+                          <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full ${
+                            res.accepted ? 'bg-emerald-900/50 text-emerald-200' : 'bg-red-900/50 text-red-200'
+                          }`}>
+                            {res.accepted ? 'Aceptada' : 'No Seleccionado'}
+                          </span>
+                        </div>
+                        <p className='text-[9px] font-bold text-slate-300 leading-relaxed'>
+                          {res.message}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </Panel>
+              )}
+
+              {/* DIAGNÓSTICO Y TRAYECTORIA EN 2 COLUMNAS */}
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+                <Panel className='p-4 space-y-2.5'>
+                  <p className='text-[9.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-2'>
+                    <AlertTriangle size={13} /> Diagnóstico de Candidaturas
+                  </p>
+                  <div className='bg-red-950/20 border border-red-500/20 rounded-xl p-3 space-y-1.5'>
+                    <div className='flex items-center gap-2'>
+                      <Lock size={14} className='text-red-400 shrink-0' />
+                      <h4 className='text-[10.5px] font-black uppercase italic text-red-300'>
+                        {rejectionDiagnostic.title}
+                      </h4>
+                    </div>
+                    <p className='text-[10px] font-bold text-slate-300 leading-relaxed'>
+                      {rejectionDiagnostic.message}
+                    </p>
+                  </div>
+                </Panel>
+
+                <Panel className='p-4'>
+                  <p className='text-[9.5px] font-black uppercase tracking-widest text-slate-300 flex items-center gap-2'><History size={13} /> Trayectoria de Clubes</p>
+                  {spells.length ? (
+                    <div className='space-y-2 mt-2.5'>
+                      {spells.map((s, i) => (
+                        <div key={i} className='bg-black/25 rounded-xl px-3 py-2'>
+                          <p className='text-[10.5px] font-black uppercase italic text-white'>
+                            {s.from === s.to ? `T${s.from}` : `T${s.from}–T${s.to}`} · {s.teamName}
+                          </p>
+                          <p className='text-[9.5px] font-bold text-slate-300'>
+                            {s.compName || '—'} · {s.seasons} temporada{s.seasons === 1 ? '' : 's'} · mejor {s.bestPosition}º
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className='text-[10px] font-bold text-slate-300 mt-2'>Tu primera etapa aún está en marcha.</p>
+                  )}
+                </Panel>
+              </div>
+                </>
+              )}
+            </div>
+          )}
+            </div>
+          </GameModal>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL DE HISTORIAL DE LEYENDA (POPUP DESDE CABECERA) */}
+      <AnimatePresence>
+        {showLegendModal && (
+          <CareerLegendProfile
+            career={career}
+            team={team}
+            onClose={() => setShowLegendModal(false)}
+            ui={ui}
+            isModal={true}
+            onOpenArchiveModal={() => {
+              setShowLegendModal(false);
+              setShowArchiveModal(true);
+            }}
+            onOpenDeleteCareerModal={() => {
+              setShowLegendModal(false);
+              setShowDeleteCareerModal(true);
+            }}
+            pastCareersCount={pastCareers?.length || 0}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* MODAL DE LIGA TERMINADA */}
+      <EndSeasonModal
+        isOpen={showEndSeasonModal}
+        onClose={() => setShowEndSeasonModal(false)}
+        onGoToInbox={() => setTab('market')}
+        onOpenReview={onOpenReview}
+        onOpenUel={() => {
+          setShowEndSeasonModal(false);
+          if (onOpenUel) onOpenUel();
+          setTab('main');
+        }}
+        onNewSeason={onNewSeason}
+        isClQualified={isClQualified}
+        championsFinished={championsFinished}
+        isUelQualified={isUelQualified && !!uelInfo?.alive}
+        uelFinished={uelFinished || !!uelInfo?.eliminated}
+        allLeaguesFinished={allLeaguesFinished}
+        team={team}
+        position={position}
+        totalTeams={standings?.length || 20}
+        objectivesMet={coreMet}
+        objectivesTotal={coreObjectives.length}
+        season={season}
+        isChampion={position === 1}
+        isPromoted={career.div === 2 && position <= 3}
+        offersCount={career.offers?.length || 0}
+        ui={ui}
+      />
+
+      {/* CONFIRMACIÓN DE FIRMA DESDE BUZÓN */}
+      <AnimatePresence>
+        {pendingSigningOffer && (
+          <ConfirmSignModal
+            title='¿Firmar nuevo contrato?'
+            teamName={pendingSigningOffer.teamName}
+            detail={`${pendingSigningOffer.compName} · ${pendingSigningOffer.div === 2 ? '2ª' : '1ª'} División · Tier ${pendingSigningOffer.tier}`}
+            contractObjectives={pendingSigningOffer.contractObjectives || []}
+            note={(() => {
+              const bonus = signingRepBonus({ fromTier: career.tier || 1, toTier: pendingSigningOffer.tier || 1 });
+              const baseNote = `Firmarás ${CONTRACT_SEASONS} temporadas y dejarás ${team?.name}. Tu reputación viaja contigo; los PE del club actual no.`;
+              return bonus > 0 ? `${baseNote} Plus por dar el salto: +${bonus} de reputación.` : baseNote;
+            })()}
+            onCancel={() => setPendingSigningOffer(null)}
+            onConfirm={() => {
+              const o = pendingSigningOffer;
+              setPendingSigningOffer(null);
+              onAcceptOffer && onAcceptOffer(o);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* MODAL DE ALERTA EMERGENTE DE RESOLUCIÓN DE CANDIDATURA */}
+      <ApplicationResolutionModal
+        isOpen={!!career.pendingAppResolutionModal}
+        resolution={career.pendingAppResolutionModal}
+        career={career}
+        onAccept={(offer) => {
+          if (onDismissAppResolutionModal) onDismissAppResolutionModal();
+          if (onAcceptOffer) {
+            onAcceptOffer(offer);
+          }
+        }}
+        onReject={(offer) => {
+          if (onDismissAppResolutionModal) onDismissAppResolutionModal();
+          if (onRejectAppResolution) {
+            onRejectAppResolution(offer);
+          }
+        }}
+        onDecideLater={(offer) => {
+          if (onDismissAppResolutionModal) onDismissAppResolutionModal();
+          if (onDecideLaterAppOffer) {
+            onDecideLaterAppOffer(offer);
+          }
+          setToastMessage(`Propuesta de ${offer.teamName} guardada en tu buzón (vigencia: 2 semanas).`);
+        }}
+        onDismiss={() => {
+          if (onDismissAppResolutionModal) {
+            onDismissAppResolutionModal();
+          }
+        }}
+        ui={ui}
+      />
+
+      {/* MODAL DE CONFIRMACIÓN DE ENVÍO DE CANDIDATURA */}
+      <AnimatePresence>
+        {submissionModal && (
+          <div className='fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-4'>
+            <motion.div
+              initial={{ scale: 0.9, y: 20, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className='w-full max-w-sm bg-gradient-to-b from-slate-900 via-slate-950 to-black rounded-[2.25rem] border border-sky-500/40 p-6 text-center shadow-2xl space-y-4'
+            >
+              <div className='w-14 h-14 rounded-2xl bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center mx-auto shadow-lg'>
+                <Briefcase size={28} />
+              </div>
+              <div>
+                <span className='px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[8px] font-black uppercase tracking-wider'>
+                  Candidatura Registrada
+                </span>
+                <h3 className='text-base font-black uppercase italic text-white mt-2'>
+                  {submissionModal.teamName}
+                </h3>
+                <p className='text-[9px] font-bold text-slate-300 mt-0.5 uppercase'>
+                  {submissionModal.compName} · Tier {submissionModal.tier}
+                </p>
+              </div>
+
+              <div className='bg-black/40 rounded-2xl p-3.5 border border-white/5 space-y-2 text-left'>
+                <div className='flex items-center gap-2 text-sky-300 text-[9px] font-black uppercase'>
+                  <Clock size={13} /> Proceso de Evaluación: 3 Semanas
+                </div>
+                <p className='text-[9px] font-bold text-slate-300 leading-relaxed'>
+                  La junta directiva de <strong>{submissionModal.teamName}</strong> evaluará tu trayectoria y rendimiento durante las próximas <strong>3 semanas de juego</strong>.
+                </p>
+                <p className='text-[8.5px] font-bold text-slate-400 leading-snug'>
+                  Recibirás una alerta emergente formal en pantalla con la resolución de la directiva y opciones para aceptar, rechazar o decidir más tarde.
+                </p>
+              </div>
+
+              <button
+                onClick={() => setSubmissionModal(null)}
+                className='w-full bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-lg shadow-sky-500/25'
+              >
+                Entendido
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* MODALES DE ENTRENAMIENTO */}
+      <TrainingModal
+        isOpen={showTrainingModal}
+        onClose={() => setShowTrainingModal(false)}
+        team={team}
+        career={career}
+        maxLeagueStrength={maxLeagueStrength}
+        onApplyStats={onApplyTrainingStats || onSpendPE}
+        ui={ui}
+      />
+
+      <TrainingDrillModal
+        isOpen={showDrillModal}
+        onClose={() => setShowDrillModal(false)}
+        career={career}
+        team={team}
+        onApplyDrillResult={onApplyDrillResult}
+        ui={ui}
+      />
+
+      {/* MODAL DE HISTORIAL DE CARRERAS FINALIZADAS */}
+      <CareerHistoryArchiveModal
+        isOpen={showArchiveModal}
+        onClose={() => setShowArchiveModal(false)}
+        pastCareers={pastCareers}
+        onDeletePastCareer={onDeletePastCareer}
+        ui={ui}
+      />
+
+      {/* MODAL DE ELIMINACIÓN / REINICIO DE PROYECTO */}
+      <DeleteCareerModal
+        isOpen={showDeleteCareerModal}
+        onClose={() => setShowDeleteCareerModal(false)}
+        career={career}
+        team={team}
+        onArchiveAndReset={() => {
+          setShowDeleteCareerModal(false);
+          onArchiveAndResetCareer && onArchiveAndResetCareer();
+        }}
+        onHardDelete={() => {
+          setShowDeleteCareerModal(false);
+          onDeleteCareer && onDeleteCareer();
+        }}
+        ui={ui}
+      />
+    </div>
+  );
+};
+
+/* ========================== BALANCE DE TEMPORADA ========================== */
+export const CareerSeasonReviewModal = ({ review, onAcceptOffer, onRenew, onStay, pendingNewSeason = false, onProceedNewSeason, ui }: { review: any; onAcceptOffer: any; onRenew: any; onStay: any; pendingNewSeason?: boolean; onProceedNewSeason?: () => void; ui: any }) => {
+  const { Shield } = ui || {};
+  const [pendingOffer, setPendingOffer] = useState(null);
+  const [confirmRenew, setConfirmRenew] = useState(false);
+  useBackHandler(!!pendingOffer, () => setPendingOffer(null));
+  useBackHandler(confirmRenew, () => setConfirmRenew(false));
+  if (!review) return null;
+
+  const marketTitle = review.fired
+    ? '🛟 Banquillos de Rescate Disponibles'
+    : review.contractEnd
+      ? 'Fin de contrato: renovar o cambiar de aires'
+      : 'Mercado de entrenadores';
+
+  return (
+    <div className='fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4'>
+      <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} className='w-full max-w-2xl bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl border border-amber-500/30 overflow-hidden max-h-[88vh] overflow-y-auto custom-scrollbar relative'>
+        {/* CABECERA CON BOTONES DE RETORNO / ATRÁS */}
+        <div className='px-5 py-3.5 bg-gradient-to-r from-amber-900/50 to-transparent border-b border-white/10 relative flex items-center justify-between gap-3'>
+          <div className='min-w-0'>
+            <p className='text-[9.5px] font-black uppercase tracking-widest text-amber-400'>Balance de temporada {review.season}</p>
+            <h3 className='text-base font-black uppercase italic text-white truncate'>{review.teamName} — {review.position}º</h3>
+            <p className='text-[9.5px] font-bold uppercase text-slate-300'>{review.performance} · esperado {review.expected}º</p>
+          </div>
+          <div className='flex items-center gap-2 shrink-0'>
+            <button
+              onClick={onStay}
+              className='px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 flex items-center gap-1 text-[9.5px] font-black uppercase tracking-wider'
+              title='Volver a la vista del club sin perder nada'
+            >
+              <ChevronLeft size={14} /> Atrás
+            </button>
+            <button
+              onClick={onStay}
+              className='p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10'
+              title='Cerrar balance'
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+        <div className='p-4 sm:p-5 space-y-3'>
+          <div className='flex gap-2'>
+            <Stat label='Reputación' value={review.repAfter} hint={`${review.repDelta > 0 ? '+' : ''}${review.repDelta}`} accent='amber' />
+            <Stat
+              label='PE ganados'
+              value={`+${review.peGain}`}
+              hint={review.peRoom === 0 ? 'Sin margen de mejora' : review.peGain === 0 ? 'Club al máximo' : 'Del club'}
+            />
+          </div>
+          <div className='bg-black/40 rounded-2xl px-4 py-3 border border-white/5'>
+            <p className='text-[9px] font-black uppercase tracking-widest text-slate-400'>Veredicto</p>
+            <p className='text-[11px] font-bold text-white mt-1'>{review.note}</p>
+            {typeof review.objectivesMet === 'number' && (
+              <p className={`text-[10px] font-black uppercase italic mt-2 ${review.objectivesMet === 0 ? 'text-red-400' : review.objectivesMet === review.objectivesTotal ? 'text-emerald-400' : 'text-amber-300'}`}>
+                Objetivos cumplidos: {review.objectivesMet}/{review.objectivesTotal}
+              </p>
+            )}
+            {review.clResult && <p className='text-[10px] font-black uppercase italic text-blue-300 mt-2'>{review.clResult}</p>}
+            {review.clQualified && <p className='text-[10px] font-black uppercase italic text-blue-400 mt-2'>Clasificado a la Champions global</p>}
+            {review.uelQualified && !review.clQualified && <p className='text-[10px] font-black uppercase italic text-amber-400 mt-2'>Clasificado a la UEFA Europa League</p>}
+            {review.promote && <p className='text-[10px] font-black uppercase italic text-emerald-400 mt-2'>Ascenso a Tier {review.newTier}</p>}
+            {review.fired && <p className='text-[10px] font-black uppercase italic text-red-400 mt-2 flex items-center gap-1'><AlertTriangle size={12} /> Has sido despedido</p>}
+            {review.fired && (
+              <p className='text-[10px] font-bold text-slate-300 mt-1'>
+                Pierdes los PE del club anterior, pero clubes modestos te ofrecen un proyecto de rescate para relanzar tu carrera.
+              </p>
+            )}
+            {review.unemployed && <p className='text-[10px] font-black uppercase italic text-red-300 mt-2'>Ningún club te ofrece banquillo: te quedas sin equipo.</p>}
+            {!review.fired && review.contractEnd && (
+              <p className='text-[10px] font-black uppercase italic text-amber-300 mt-2 flex items-center gap-1'>
+                <FileSignature size={12} /> Contrato cumplido ({CONTRACT_SEASONS} temporadas)
+              </p>
+            )}
+          </div>
+
+          {!review.fired && review.contractEnd && (
+            <button onClick={() => setConfirmRenew(true)} className='w-full bg-gradient-to-r from-emerald-500 to-green-600 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>
+              Renovar {CONTRACT_SEASONS} temporadas en {review.teamName}
+            </button>
+          )}
+
+          {review.offers?.length > 0 && (
+            <div>
+              <div className='flex items-center justify-between mb-2'>
+                <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>{marketTitle}</p>
+                {review.fired && (
+                  <span className='text-[8px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20'>
+                    {review.offers.length} proyectos listos
+                  </span>
+                )}
+              </div>
+              <div className='space-y-2'>
+                {review.offers.map((o, oIdx) => (
+                  <button
+                    key={o.id ? `renew-${o.id}-${oIdx}` : `renew-${oIdx}`}
+                    onClick={() => setPendingOffer(o)}
+                    className='w-full flex items-center gap-3 bg-black/40 hover:bg-amber-600/20 rounded-2xl p-3 border border-white/10 text-left active:scale-95 transition-all'
+                  >
+                    <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='sm' isFlag={o.isFlag} />
+                    <div className='flex-grow min-w-0'>
+                      <div className='flex items-center gap-1.5'>
+                        <p className='text-[10px] font-black uppercase italic text-white truncate'>{o.teamName}</p>
+                        {o.isRescue && (
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30'>
+                            Rescate
+                          </span>
+                        )}
+                      </div>
+                      <p className='text-[8px] font-bold uppercase text-slate-300 truncate'>
+                        {o.compName} · {o.div === 2 ? '2ª' : '1ª'} · Tier {o.tier} {o.standingStatus ? `· ${o.standingStatus}` : ''}
+                      </p>
+                    </div>
+                    <Check size={14} className='text-emerald-400 shrink-0' />
+                  </button>
+                ))}
+              </div>
+              <p className='text-[8px] font-bold uppercase text-slate-400 tracking-wider mt-2'>
+                {review.fired
+                  ? 'Toca cualquier club de rescate para firmar tu nuevo contrato y continuar la carrera.'
+                  : 'Se te pedirá confirmación antes de firmar.'}
+              </p>
+            </div>
+          )}
+
+          {/* ACCIONES PRINCIPALES Y BOTÓN ATRÁS GARANTIZADO */}
+          <div className='space-y-2 pt-2'>
+            {pendingNewSeason && !review.fired && onProceedNewSeason && (
+              <button
+                onClick={onProceedNewSeason}
+                className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+              >
+                <RotateCcw size={14} /> {review.contractEnd ? `Decidir más tarde · Iniciar Temporada ${review.season + 1}` : `Iniciar Temporada ${review.season + 1}`}
+              </button>
+            )}
+            {review.fired ? (
+              <button
+                onClick={onStay}
+                className='w-full bg-slate-800 hover:bg-slate-700 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5'
+              >
+                <Briefcase size={14} className='text-amber-400' />
+                {review.offers?.length > 0 ? 'Ver Buzón / Buscar Nuevo Club' : 'Buscar otro proyecto desde cero'}
+              </button>
+            ) : (
+              !pendingNewSeason && (
+                <button onClick={onStay} className='w-full bg-slate-800 hover:bg-slate-700 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>
+                  {review.contractEnd ? 'Decidir más tarde' : 'Continuar en el club'}
+                </button>
+              )
+            )}
+
+            <button
+              onClick={onStay}
+              className='w-full bg-black/40 hover:bg-black/60 text-slate-400 hover:text-white border border-white/5 py-2.5 rounded-2xl text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5'
+            >
+              <ChevronLeft size={13} /> Volver a la vista del club / tablas
+            </button>
+          </div>
+        </div>
+      </motion.div>
+
+      <AnimatePresence>
+        {pendingOffer && (
+          <ConfirmSignModal
+            title='¿Estás seguro?'
+            teamName={pendingOffer.teamName}
+            detail={`${pendingOffer.compName} · ${pendingOffer.div === 2 ? '2ª' : '1ª'} División · Tier ${pendingOffer.tier}`}
+            contractObjectives={pendingOffer.contractObjectives || []}
+            note={(() => {
+              const bonus = signingRepBonus({ fromTier: review.currentTier || 1, toTier: pendingOffer.tier || 1 });
+              const base = `Firmarás ${CONTRACT_SEASONS} temporadas y dejarás ${review.teamName}. Tu reputación viaja contigo; los PE del club actual no.`;
+              return bonus > 0 ? `${base} Plus por dar el salto: +${bonus} de reputación.` : base;
+            })()}
+            onCancel={() => setPendingOffer(null)}
+            onConfirm={() => { const o = pendingOffer; setPendingOffer(null); onAcceptOffer(o); }}
+          />
+        )}
+        {confirmRenew && (
+          <ConfirmSignModal
+            title='¿Renovar contrato?'
+            teamName={review.teamName}
+            detail={`Nuevo contrato de ${CONTRACT_SEASONS} temporadas`}
+            onCancel={() => setConfirmRenew(false)}
+            onConfirm={() => { setConfirmRenew(false); onRenew && onRenew(); }}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+/* ============================ PARTIDO DE CARRERA ============================ */
+export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack, ui }) => {
+  const { Shield, DieIcon, PenaltyDots } = ui || {};
+  if (!matchState) return null;
+
+  const isChampions = matchState.isChampions || matchState.careerChampionsMatch;
+  const isEuropaLeague = matchState.isEuropaLeague || matchState.careerUelMatch;
+
+  return (
+    <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 sm:py-2 gap-1.5 sm:gap-2 overflow-hidden'>
+      <div className='flex justify-between items-center shrink-0'>
+        {onBack ? (
+          <button
+            type='button'
+            onClick={onBack}
+            aria-label='Atrás'
+            className='min-h-[34px] px-2.5 py-1 bg-[#0E1730]/85 hover:bg-slate-800 backdrop-blur-md border border-sky-400/25 rounded-xl text-slate-100 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider cursor-pointer'
+          >
+            <ChevronLeft size={14} />
+            <span>Atrás</span>
+          </button>
+        ) : (
+          <div className='w-14' />
+        )}
+        <div className='flex items-center gap-2 min-w-0'>
+          <div className={`px-2.5 py-0.5 backdrop-blur-md rounded-full text-[9px] font-black uppercase italic shadow-sm shrink-0 ${
+            isChampions
+              ? 'bg-blue-900/60 text-white border border-blue-400/30'
+              : isEuropaLeague
+                ? 'bg-amber-900/60 text-amber-100 border border-amber-400/30'
+                : 'bg-red-900/60 text-white border border-red-500/30'
+          }`}>
+            {isChampions ? '⭐ UEFA Champions League' : isEuropaLeague ? '🟠 UEFA Europa League' : 'En Directo'}
+          </div>
+          <span className='text-[9.5px] font-black uppercase italic text-slate-300 tracking-wider hidden sm:inline truncate'>
+            {isChampions
+              ? `${matchState.championsPhase ? clPhaseLabel(matchState.championsPhase) : 'Noche Europea'}${
+                  matchState.isVuelta ? ' · Vuelta' : matchState.championsPhase === 'Final' ? ' · Final' : ' · Ida'
+                }`
+              : isEuropaLeague
+                ? `${matchState.uelPhase ? uelPhaseLabel(matchState.uelPhase) : 'Europa League'}${
+                    matchState.isVuelta ? ' · Vuelta' : matchState.uelPhase === 'Final' ? ' · Final' : ' · Ida'
+                  }`
+                : 'Jornada de Liga'}
+          </span>
+        </div>
+        <div className='w-14 shrink-0' />
+      </div>
+
+      {/* MARCADOR COMPACTO HORIZONTAL */}
+      <div className={`backdrop-blur-md rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2.5 border-b-4 relative shadow-xl shrink-0 ${
+        isChampions
+          ? 'bg-gradient-to-br from-blue-950/60 via-slate-900/60 to-indigo-950/60 border-blue-700/60 shadow-blue-500/10'
+          : isEuropaLeague
+            ? 'bg-gradient-to-br from-amber-950/60 via-slate-900/60 to-orange-950/60 border-amber-700/60 shadow-amber-500/10'
+            : 'bg-slate-900/55 border-slate-800'
+      }`}>
+        <div className='flex items-center'>
+          <div className='flex-1 flex items-center justify-end gap-2 text-right min-w-0'>
+            <div className='min-w-0'>
+              {matchState.phase === 'penalties' && PenaltyDots && <div className='flex justify-end mb-0.5'><PenaltyDots history={matchState.penalties?.historyH} /></div>}
+              <p className='text-xs sm:text-sm font-black uppercase italic truncate text-white drop-shadow-md'>{matchState.home?.name}</p>
+              <p className='text-[8.5px] font-bold text-slate-300 bg-black/40 inline-block px-1.5 rounded mt-0.5 tabular-nums'>{(matchState.home?.att ?? 3) + '/' + (matchState.home?.opp ?? 3) + '/' + (matchState.home?.def ?? 3)}</p>
+            </div>
+            <Shield color1={matchState.home?.color1} color2={matchState.home?.color2} initial={matchState.home?.name} size='sm' isFlag={matchState.home?.isFlag} />
+          </div>
+
+          <div className='px-2.5 sm:px-5 flex flex-col items-center shrink-0 min-w-[96px] sm:min-w-[120px]'>
+            {matchState.aggregate && (
+              <div className='mb-0.5 bg-gradient-to-r from-blue-600/50 via-indigo-600/60 to-blue-600/50 border border-blue-400/50 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-lg'>
+                <span className='text-[8px] font-black uppercase italic text-amber-300 tracking-wider whitespace-nowrap'>
+                  Global: {matchState.aggregate.sh + matchState.scoreH}-{matchState.aggregate.sa + matchState.scoreA}
+                </span>
+              </div>
+            )}
+            <div className='text-2xl sm:text-3xl font-black italic tracking-tighter flex gap-2 tabular-nums drop-shadow-[0_0_15px_rgba(0,0,0,0.8)] text-white leading-none'>
+              <span>{matchState.scoreH}</span>
+              <span className='text-slate-400'>-</span>
+              <span>{matchState.scoreA}</span>
+            </div>
+            {!matchState.finished && (
+              <div className='text-[8.5px] font-black text-white/80 uppercase italic mt-0.5 bg-black/40 px-2 py-0.5 rounded backdrop-blur-sm tabular-nums whitespace-nowrap'>
+                {matchState.oppH} vs {matchState.oppA} tiros
+              </div>
+            )}
+          </div>
+
+          <div className='flex-1 flex items-center justify-start gap-2 text-left min-w-0'>
+            <Shield color1={matchState.away?.color1} color2={matchState.away?.color2} initial={matchState.away?.name} size='sm' isFlag={matchState.away?.isFlag} />
+            <div className='min-w-0'>
+              {matchState.phase === 'penalties' && PenaltyDots && <div className='flex justify-start mb-0.5'><PenaltyDots history={matchState.penalties?.historyA} /></div>}
+              <p className='text-xs sm:text-sm font-black uppercase italic truncate text-white drop-shadow-md'>{matchState.away?.name}</p>
+              <p className='text-[8.5px] font-bold text-slate-300 bg-black/40 inline-block px-1.5 rounded mt-0.5 tabular-nums'>{(matchState.away?.att ?? 3) + '/' + (matchState.away?.opp ?? 3) + '/' + (matchState.away?.def ?? 3)}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* COCKPIT 2 COLUMNAS: TERRENO + DADO IZQUIERDA | CRÓNICA EN VIVO DERECHA */}
+      <div className='flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-2 overflow-hidden'>
+        <div className='flex-1 min-h-[160px] md:col-span-7 bg-[#2e7d32]/60 backdrop-blur-md rounded-2xl border-4 border-slate-900/50 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] md:min-h-0 p-3'>
+          <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/20 -translate-y-1/2'></div>
+          <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
+          <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
+
+          {!matchState.finished ? (
+            <div className='z-10 flex flex-col items-center gap-2 sm:gap-3'>
+              <div className={'transition-all duration-300 transform ' + (rolling ? 'scale-125 rotate-45' : 'scale-100')}>
+                <DieIcon value={matchState.lastDie} className='w-14 h-14 sm:w-16 sm:h-16 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
+              </div>
+              <button
+                onClick={onRoll}
+                disabled={rolling}
+                className='bg-white/95 hover:bg-white backdrop-blur-sm text-emerald-950 px-6 sm:px-8 py-2 sm:py-2.5 rounded-2xl text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 cursor-pointer'
+              >
+                {rolling ? 'Lanzando...' : 'Lanzar Dado'}
+              </button>
+            </div>
+          ) : (
+            <div className='z-10 text-center p-4 bg-black/55 backdrop-blur-md rounded-2xl border border-white/20 max-w-xs w-full shadow-2xl'>
+              <Trophy size={30} className='text-yellow-400 mx-auto mb-1.5 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]' />
+              <h3 className='text-sm sm:text-base font-black uppercase italic mb-2.5 text-white drop-shadow-md'>¡Fin del Partido!</h3>
+              <button
+                onClick={onFinish}
+                className='w-full bg-white/95 hover:bg-white text-slate-950 py-2.5 rounded-xl text-xs font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md cursor-pointer'
+              >
+                Finalizar
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className='shrink-0 h-[140px] md:h-auto md:col-span-5 bg-slate-900/55 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 md:min-h-0 border border-white/10 shadow-lg flex flex-col overflow-hidden'>
+          <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 border-b border-white/10 pb-1 mb-1.5 shrink-0'>Minuto a Minuto</p>
+          <div className='space-y-1.5 overflow-y-auto custom-scrollbar pr-1 flex-1 min-h-0'>
+            {matchState.logs?.map((log, i) => (
+              <div key={i} className={'text-[10px] font-bold italic flex gap-2 leading-snug ' + (i === 0 ? 'text-white drop-shadow-md' : 'text-slate-300')}>
+                <span className='opacity-60 shrink-0'>⚽</span>
+                <p>{log}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
