@@ -1,5 +1,5 @@
 // Application Resolution Modal
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   CheckCircle, XCircle, Sparkles, AlertTriangle, FileSignature,
@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { CONTRACT_SEASONS, signingRepBonus } from '../lib/career';
 import { useBackHandler } from '@/lib/backNavigation';
+import { playBoardNotification } from '@/lib/audio';
 
 interface ApplicationResolutionModalProps {
   isOpen: boolean;
@@ -48,6 +49,19 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
 
   useBackHandler(isOpen && confirmAccept, () => setConfirmAccept(false));
   useBackHandler(isOpen && confirmReject, () => setConfirmReject(false));
+  const lastSoundKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !resolution) {
+      lastSoundKeyRef.current = null;
+      return;
+    }
+    const key = `${resolution.teamName}:${resolution.accepted ? 'accepted' : 'rejected'}:${resolution.compName}`;
+    if (lastSoundKeyRef.current !== key) {
+      lastSoundKeyRef.current = key;
+      playBoardNotification();
+    }
+  }, [isOpen, resolution]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -287,6 +301,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                 </button>
                 <button
                   type="button"
+                  data-sfx="signing"
                   onClick={() => {
                     setConfirmAccept(false);
                     onAccept(offer);
@@ -323,6 +338,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
+                  data-sfx="back"
                   onClick={() => setConfirmReject(false)}
                   className="py-2 rounded-sm bg-slate-800 text-slate-200 border border-white/10 text-[9.5px] font-black uppercase active:scale-95 cursor-pointer"
                 >

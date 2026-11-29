@@ -8,6 +8,7 @@ import {
   X, Zap, Sparkles, Award, ArrowRight, ShieldAlert, Activity, RotateCcw,
   UserX, Stethoscope, Coins
 } from 'lucide-react';
+import { playInjuryAlert } from '@/lib/audio';
 
 export interface TrainingDrillModalProps {
   isOpen: boolean;
@@ -167,6 +168,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
         });
       } else {
         // Sin inmunidad: Se abre el Modal de Decisión médica con 2 opciones
+        playInjuryAlert();
         setPendingDecision({
           die,
           affectedAttr: affected,
@@ -461,6 +463,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
             {diceValue === null ? (
               <button
                 type="button"
+                data-sfx="action"
                 onClick={handleRollDrill}
                 disabled={rolling}
                 className="w-full cn-primary-cta py-2.5 shortland:py-1.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"

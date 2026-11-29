@@ -1,8 +1,9 @@
 // Career Dismissal Alert Modal
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { AlertOctagon, Briefcase, FileText, X, TrendingDown, ShieldAlert } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
+import { playBoardNotification } from '@/lib/audio';
 
 export interface CareerDismissalData {
   id?: string;
@@ -48,6 +49,19 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
   ui
 }) => {
   useBackHandler(isOpen, onDismiss);
+  const lastSoundKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !dismissal) {
+      lastSoundKeyRef.current = null;
+      return;
+    }
+    const key = `${dismissal.id || ''}:${dismissal.teamName}:${dismissal.season}:${dismissal.matchday ?? 'eos'}`;
+    if (lastSoundKeyRef.current !== key) {
+      lastSoundKeyRef.current = key;
+      playBoardNotification();
+    }
+  }, [isOpen, dismissal]);
 
   useEffect(() => {
     if (!isOpen) return;

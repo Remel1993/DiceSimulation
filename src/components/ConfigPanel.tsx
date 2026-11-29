@@ -327,7 +327,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       {!embedded && (
         <div className='flex items-center justify-between gap-2 mb-4 bg-slate-900/50 backdrop-blur-md p-3 rounded-2xl border border-white/10'>
           <div className='flex items-center gap-2.5 min-w-0'>
-            <button onClick={onCancel} className='p-2 bg-slate-900/80 hover:bg-slate-800 rounded-xl active:scale-95 transition-all border border-white/10 shrink-0 text-slate-300 hover:text-white'><ChevronLeft size={20} /></button>
+            <button data-sfx='back' onClick={onCancel} className='p-2 bg-slate-900/80 hover:bg-slate-800 rounded-xl active:scale-95 transition-all border border-white/10 shrink-0 text-slate-300 hover:text-white'><ChevronLeft size={20} /></button>
             <div className='min-w-0'>
               <div className='flex items-center gap-2'>
                 <h2 className='text-base sm:text-lg font-black italic uppercase drop-shadow-md text-white truncate'>

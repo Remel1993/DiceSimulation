@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 
-import { playClick } from '@/lib/audio';
+import { playClick, playBackClick, playActionClick, playSigningSound, initAudioLifecycle, resolveButtonSfxKind, resumeAudioEngine } from '@/lib/audio';
 import { 
   getPresetStatsForTeam, getAuthenticTeamStats, restoreClubOriginalStatsInComps 
 } from '@/lib/teamStats';
@@ -147,9 +147,33 @@ function DiceFootballApp() {
   const [selectedArchiveEntry, setSelectedArchiveEntry] = useState(null);
 
   useEffect(() => {
-    const handler = (e) => { if (e.target.closest('button')) playClick(); };
-    window.addEventListener('mousedown', handler);
-    return () => window.removeEventListener('mousedown', handler);
+    const cleanupAudioLifecycle = initAudioLifecycle();
+    const handlePointerDown = () => {
+      // Only wake AudioContext silently on touch/pointerdown; SFX plays only on actual click activation
+      resumeAudioEngine();
+    };
+    const handleClick = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      const kind = resolveButtonSfxKind(e.target);
+      if (kind === 'action') {
+        playActionClick();
+      } else if (kind === 'back') {
+        playBackClick();
+      } else if (kind === 'signing') {
+        playSigningSound();
+      } else if (kind === 'click') {
+        playClick();
+      } else {
+        resumeAudioEngine();
+      }
+    };
+    window.addEventListener('pointerdown', handlePointerDown, { capture: true, passive: true });
+    window.addEventListener('click', handleClick, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      window.removeEventListener('click', handleClick, { capture: true });
+      cleanupAudioLifecycle();
+    };
   }, []);
 
   const [comps, setComps] = useState(() => {
@@ -2035,6 +2059,7 @@ function DiceFootballApp() {
     const targetCompId = compId || CAREER_LEAGUE_ID;
     const team = (comps[targetCompId]?.teams2 || []).find(t => t.id === teamId);
     if (!team) return;
+    playSigningSound();
 
     // Si ya había un club previo con estadísticas modificadas, restaurar el club anterior
     if (career.originalTeamStats || careerTeam) {
@@ -6295,6 +6320,7 @@ function DiceFootballApp() {
   // La reputación viaja contigo y da un plus si el club es mayor.
   // El club previo recupera sus estadísticas de fuerza originales.
   const acceptCareerOffer = (offer: any) => {
+    playSigningSound();
     const teams = offer.div === 2 ? comps[offer.compId]?.teams2 : comps[offer.compId]?.teams;
     const team = (teams || []).find((t: any) => t.id === offer.teamId || t.name === offer.teamName);
     const newTeamName = team?.name || offer.teamName;
@@ -6412,6 +6438,7 @@ function DiceFootballApp() {
 
   // Renovar contrato en el club actual
   const renewCareerContract = () => {
+    playSigningSound();
     const season = seasonState.season || 1;
     setCareer(c => ({
       ...c,
@@ -6494,6 +6521,9 @@ function DiceFootballApp() {
     const currentWk = seasonState.currentWeek || 1;
     if (!isTransferMarketOpen(currentWk)) return;
     const season = seasonState.season || 1;
+    if (!career.activeApplication && career.transferredInSeason !== season && career.signedForSeason !== season) {
+      playSigningSound();
+    }
     setCareer(c => {
       if (c.activeApplication) return c; // Límite: máximo 1 postulación activa a la vez
       if (c.transferredInSeason === season || c.signedForSeason === season) return c; // Ya firmó en esta temporada
@@ -7713,7 +7743,7 @@ function DiceFootballApp() {
           </div>
           <h2 className='text-xl font-black italic uppercase mb-2 text-white'>Competición no disponible</h2>
           <p className='text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-6'>Vuelve al menú principal para seleccionar una competición.</p>
-          <button onClick={() => setView('hub')} className='w-full max-w-xs bg-slate-900/60 border border-white/15 text-slate-100 py-3.5 rounded-2xl text-[11px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>
+          <button data-sfx='back' onClick={() => setView('hub')} className='w-full max-w-xs bg-slate-900/60 border border-white/15 text-slate-100 py-3.5 rounded-2xl text-[11px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>
             Volver al Inicio
           </button>
         </div>
@@ -7762,6 +7792,7 @@ function DiceFootballApp() {
               <div className='flex items-center gap-2 min-w-0'>
                 <button
                   type='button'
+                  data-sfx='back'
                   onClick={() => setView('hub')}
                   aria-label='Volver al Inicio'
                   className='p-1.5 bg-[#041109]/90 hover:bg-slate-800 rounded-sm text-amber-300 hover:text-white active:scale-95 transition-all border border-amber-400/35 shrink-0 cursor-pointer'
@@ -7837,6 +7868,7 @@ function DiceFootballApp() {
               <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-2 gap-1.5 pt-0.5'>
                 <button
                   type='button'
+                  data-sfx='back'
                   onClick={() => setView('hub')}
                   className='order-2 sm:order-1 land:order-1 bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-slate-200 py-2.5 shortland:py-2 px-3 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer'
                 >
@@ -7934,6 +7966,7 @@ function DiceFootballApp() {
         <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
           <div className='flex justify-between items-center shrink-0'>
             <button
+              data-sfx='back'
               onClick={cancelActiveMatch}
               aria-label='Atrás'
               className='min-h-[32px] px-2.5 py-1 bg-[#082012]/90 hover:bg-slate-800 backdrop-blur-md border border-amber-400/35 rounded-md text-amber-200 hover:text-white active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider'
@@ -8001,7 +8034,7 @@ function DiceFootballApp() {
                   <div className={'transition-all duration-300 transform ' + (rolling ? 'scale-125 rotate-45' : 'scale-100')}>
                     <DieIcon value={matchState.lastDie} className='w-14 h-14 shortland:w-10 shortland:h-10 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
                   </div>
-                  <button onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 border border-emerald-200'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
+                  <button data-sfx='action' onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 border border-emerald-200'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
                 </div>
               ) : (
                 <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>
@@ -8353,7 +8386,7 @@ function DiceFootballApp() {
         {/* HEADER COMPACTO HORIZONTAL */}
         <header className='flex items-center justify-between gap-2 cn-stadium-panel backdrop-blur-xl px-2.5 py-1.5 shortland:px-2 shortland:py-1 rounded-lg shrink-0'>
           <div className='flex items-center gap-2 min-w-0'>
-            <button onClick={() => setView('hub')} aria-label='Volver al menú principal' className='p-1.5 bg-[#041109]/85 hover:bg-slate-800 rounded-md text-amber-300 hover:text-white border border-amber-400/35 active:scale-95 transition-all shrink-0' title='Volver al Menú Principal'><ChevronLeft size={15} /></button>
+            <button data-sfx='back' onClick={() => setView('hub')} aria-label='Volver al menú principal' className='p-1.5 bg-[#041109]/85 hover:bg-slate-800 rounded-md text-amber-300 hover:text-white border border-amber-400/35 active:scale-95 transition-all shrink-0' title='Volver al Menú Principal'><ChevronLeft size={15} /></button>
             {activeCompId && (
               <div className='w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-white border border-slate-200/90 shadow-md p-0.5 flex items-center justify-center shrink-0'>
                 <CompetitionLogo compId={activeCompId} size={22} showBackground={false} />
@@ -8455,7 +8488,7 @@ function DiceFootballApp() {
                     </p>
                   </div>
                   {leaguePendingNow && (
-                    <button onClick={() => simulateLeagueToGlobal(activeCompId)} className='bg-slate-800/80 hover:bg-slate-700/80 px-2.5 py-1 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 border border-white/15 text-slate-200 shrink-0'>
+                    <button data-sfx='action' onClick={() => simulateLeagueToGlobal(activeCompId)} className='bg-slate-800/80 hover:bg-slate-700/80 px-2.5 py-1 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 border border-white/15 text-slate-200 shrink-0'>
                       <Dices size={12} className='text-slate-300' /> Simular
                     </button>
                   )}
@@ -8730,6 +8763,7 @@ function DiceFootballApp() {
 
                         <div className='flex gap-1.5'>
                           <button
+                            data-sfx='back'
                             onClick={() => setView('hub')}
                             className='flex-1 bg-slate-800 hover:bg-slate-700 text-white py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all flex items-center justify-center gap-1'
                           >
@@ -8764,7 +8798,7 @@ function DiceFootballApp() {
                         </button>
 
                         {isLeague && leaguePendingNow && (
-                          <button onClick={() => simulateLeagueToGlobal(activeCompId)} className='bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'>
+                          <button data-sfx='action' onClick={() => simulateLeagueToGlobal(activeCompId)} className='bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'>
                             <Dices size={13} className='text-slate-300' /> Simular J.{currentMatchday + 1}
                           </button>
                         )}
@@ -8774,6 +8808,7 @@ function DiceFootballApp() {
                             {activeCompId === 'C2' || activeComp.isWorldCup ? (
                               <>
                                 <button
+                                  data-sfx='action'
                                   onClick={() => processCupRound(null)}
                                   disabled={cupAutoSim}
                                   className='flex-1 bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1 disabled:opacity-40'
@@ -8781,6 +8816,7 @@ function DiceFootballApp() {
                                   <Dices size={12} className='text-slate-300' /> Simular
                                 </button>
                                 <button
+                                  data-sfx='action'
                                   onClick={() => setCupAutoSim(v => !v)}
                                   className={'flex-1 py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1 border ' + (cupAutoSim ? 'bg-red-900/80 border-red-500/40 text-red-200' : 'bg-slate-800/90 hover:bg-slate-700/90 border-white/15 text-slate-200')}
                                 >
@@ -8789,6 +8825,7 @@ function DiceFootballApp() {
                               </>
                             ) : (
                               <button
+                                data-sfx='action'
                                 onClick={() => processCupRound(null)}
                                 className='w-full bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'
                               >
@@ -9812,6 +9849,7 @@ function DiceFootballApp() {
                 <div className='flex-1 flex flex-col items-center justify-center text-center p-8 space-y-4'>
                   <p className='text-xs font-black uppercase italic text-slate-300'>No hay ningún partido activo en curso.</p>
                   <button
+                    data-sfx='back'
                     onClick={() => setView('career')}
                     className='px-6 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-white text-xs font-black uppercase italic tracking-wider active:scale-95 transition-all'
                   >

@@ -40,7 +40,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
     {!embedded && (
       <header className='flex items-center justify-between gap-3 mb-3 fm-panel rounded-xl px-3 py-2'>
         <div className='flex items-center gap-2.5'>
-          <button onClick={() => selectedArchiveEntry ? setSelectedArchiveEntry(null) : setView('hub')} className='p-1.5 bg-[#082012]/85 hover:bg-[#0e311d] rounded-lg text-slate-200 hover:text-amber-200 active:scale-95 transition-all border border-emerald-400/25'>
+          <button data-sfx='back' onClick={() => selectedArchiveEntry ? setSelectedArchiveEntry(null) : setView('hub')} className='p-1.5 bg-[#082012]/85 hover:bg-[#0e311d] rounded-lg text-slate-200 hover:text-amber-200 active:scale-95 transition-all border border-emerald-400/25'>
             <ChevronLeft size={16} />
           </button>
           <div>
@@ -56,7 +56,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
     )}
     {embedded && selectedArchiveEntry && (
       <div className='flex items-center justify-between'>
-        <button onClick={() => setSelectedArchiveEntry(null)} className='px-2.5 py-1 bg-slate-800/80 hover:bg-slate-700 rounded-lg text-slate-200 hover:text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1 border border-white/10 active:scale-95 transition-all'>
+        <button data-sfx='back' onClick={() => setSelectedArchiveEntry(null)} className='px-2.5 py-1 bg-slate-800/80 hover:bg-slate-700 rounded-lg text-slate-200 hover:text-white text-[10px] font-black uppercase tracking-wider flex items-center gap-1 border border-white/10 active:scale-95 transition-all'>
           <ChevronLeft size={14} /> Volver al listado
         </button>
       </div>

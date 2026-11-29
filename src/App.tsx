@@ -59,6 +59,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
               </button>
               <button
                 type='button'
+                data-sfx='back'
                 onClick={() => {
                   try {
                     if (window.location.hash) window.location.hash = '';

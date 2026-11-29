@@ -390,6 +390,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
           <div className='flex items-center gap-3 min-w-0'>
             {onBackToCareer && (
               <button
+                data-sfx='back'
                 onClick={onBackToCareer}
                 className='p-2 bg-slate-900/60 hover:bg-slate-800 rounded-2xl border border-white/10 text-amber-300 active:scale-95 transition-all'
                 title='Volver a la vista general de Carrera'
@@ -489,6 +490,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 </p>
                 {onBackToCareer && (
                   <button
+                    data-sfx='back'
                     onClick={onBackToCareer}
                     className='w-full py-2.5 bg-slate-800/80 hover:bg-slate-700 text-slate-200 rounded-xl text-[9px] font-black uppercase italic tracking-wider transition-all border border-white/10'
                   >
@@ -515,6 +517,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                   </button>
                 ) : onBackToCareer ? (
                   <button
+                    data-sfx='back'
                     onClick={onBackToCareer}
                     className='w-full py-3 bg-slate-800/90 hover:bg-slate-700 text-amber-200 font-black uppercase italic text-[10px] tracking-widest rounded-2xl border border-amber-400/30 active:scale-95 transition-all'
                   >
@@ -534,6 +537,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 </p>
                 {onBackToCareer && (
                   <button
+                    data-sfx='back'
                     onClick={onBackToCareer}
                     className='w-full py-2.5 bg-slate-800/80 hover:bg-slate-700 text-slate-200 rounded-xl text-[9px] font-black uppercase italic tracking-wider transition-all border border-white/10'
                   >
@@ -682,6 +686,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                         </p>
                         {onBackToCareer && (
                           <button
+                            data-sfx='back'
                             onClick={onBackToCareer}
                             className='w-full py-3 mt-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black uppercase italic text-[10px] tracking-widest active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer'
                           >

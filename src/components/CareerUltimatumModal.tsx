@@ -1,8 +1,9 @@
 // Career Board Ultimatum Modal
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { Flame, ShieldCheck, Target, X } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
+import { playBoardNotification } from '@/lib/audio';
 import type { UltimatumModalData } from '@/lib/career';
 
 interface CareerUltimatumModalProps {
@@ -21,6 +22,19 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
   ui
 }) => {
   useBackHandler(isOpen, onDismiss);
+  const lastSoundKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !ultimatum) {
+      lastSoundKeyRef.current = null;
+      return;
+    }
+    const key = `${ultimatum.id || ''}:${ultimatum.kind}:${ultimatum.season}:${ultimatum.matchday}`;
+    if (lastSoundKeyRef.current !== key) {
+      lastSoundKeyRef.current = key;
+      playBoardNotification();
+    }
+  }, [isOpen, ultimatum]);
 
   useEffect(() => {
     if (!isOpen) return;

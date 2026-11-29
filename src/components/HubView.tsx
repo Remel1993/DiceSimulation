@@ -376,6 +376,7 @@ export const HubView = ({
               {isCareerSeasonDoneForClub ? (
                 <>
                   <button
+                    data-sfx='action'
                     onClick={onSimulateWeek || onSimulateAll}
                     className='cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
                   >
@@ -384,6 +385,7 @@ export const HubView = ({
                   </button>
                   {onSimulateUntilNextMatch && (
                     <button
+                      data-sfx='action'
                       onClick={onSimulateUntilNextMatch}
                       className='w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-orange-950/65 hover:bg-orange-900/75 text-orange-100 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-orange-400/40 cursor-pointer'
                     >
@@ -395,6 +397,7 @@ export const HubView = ({
               ) : (
                 <>
                   <button
+                    data-sfx='action'
                     onClick={onSimulateWeek || onSimulateAll}
                     className='cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
                   >
@@ -403,6 +406,7 @@ export const HubView = ({
                   </button>
                   {onSimulateUntilNextMatch && (
                     <button
+                      data-sfx='action'
                       onClick={onSimulateUntilNextMatch}
                       className='w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-cyan-950/65 hover:bg-cyan-900/75 text-cyan-100 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-cyan-400/35 cursor-pointer'
                     >
@@ -561,6 +565,7 @@ export const HubView = ({
                   {isCareerSeasonDoneForClub ? (
                     <div className='grid grid-cols-1 gap-1'>
                       <button
+                        data-sfx='action'
                         onClick={onSimulateWeek || onSimulateAll}
                         className='cn-primary-cta w-full py-2 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
@@ -569,6 +574,7 @@ export const HubView = ({
                       </button>
                       {onSimulateUntilNextMatch && (
                         <button
+                          data-sfx='action'
                           onClick={onSimulateUntilNextMatch}
                           className='w-full py-1.5 px-2.5 bg-orange-950/65 hover:bg-orange-900/75 text-orange-100 hover:text-white rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-orange-400/35 cursor-pointer'
                         >
@@ -580,6 +586,7 @@ export const HubView = ({
                   ) : (
                     <div className='grid grid-cols-1 gap-1'>
                       <button
+                        data-sfx='action'
                         onClick={onSimulateWeek || onSimulateAll}
                         className='cn-primary-cta w-full py-2 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
@@ -589,6 +596,7 @@ export const HubView = ({
 
                       {onSimulateUntilNextMatch && (
                         <button
+                          data-sfx='action'
                           onClick={onSimulateUntilNextMatch}
                           className='w-full py-1.5 px-2.5 bg-cyan-950/65 hover:bg-cyan-900/75 text-cyan-100 hover:text-white rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-cyan-400/35 cursor-pointer'
                         >

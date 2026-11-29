@@ -1,11 +1,12 @@
 // @ts-nocheck
 // Simulation Injury Alert Modal
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   AlertTriangle, HeartPulse, ShieldCheck, Stethoscope, Coins,
   Zap, UserX, Check, ArrowRight, ShieldAlert, Sparkles, Dices
 } from 'lucide-react';
+import { playInjuryAlert } from '@/lib/audio';
 
 export interface SimulationInjuryAlertModalProps {
   isOpen: boolean;
@@ -36,6 +37,19 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
   ui
 }) => {
   const { DieIcon, Shield } = ui;
+  const lastSoundKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      lastSoundKeyRef.current = null;
+      return;
+    }
+    const key = `${affectedAttr}:${die}`;
+    if (lastSoundKeyRef.current !== key) {
+      lastSoundKeyRef.current = key;
+      playInjuryAlert();
+    }
+  }, [isOpen, affectedAttr, die]);
 
   useEffect(() => {
     if (!isOpen) return;

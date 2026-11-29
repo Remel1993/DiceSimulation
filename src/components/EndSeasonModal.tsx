@@ -321,6 +321,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
 
                   <button
                     type="button"
+                    data-sfx="back"
                     onClick={onClose}
                     className="w-full bg-black/50 hover:bg-black/70 text-slate-300 hover:text-white border border-white/15 py-2 px-2 rounded-sm text-[9.5px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer"
                   >

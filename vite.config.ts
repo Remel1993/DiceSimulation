@@ -101,6 +101,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
           'backgrounds/*.svg',
           'music/*.mp3',
+          'sfx/*.mp3',
         ],
         manifest: {
           id: '/',

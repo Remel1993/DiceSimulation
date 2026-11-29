@@ -251,6 +251,7 @@ export const GameModal = ({
         <div className='flex items-center gap-2 min-w-0'>
           <button
             type='button'
+            data-sfx='back'
             onClick={onClose}
             aria-label='Cerrar ventana'
             className='p-1.5 bg-[#041109]/90 hover:bg-slate-800 rounded-md text-amber-300 hover:text-white active:scale-95 transition-all border border-amber-400/35 shrink-0 cursor-pointer'

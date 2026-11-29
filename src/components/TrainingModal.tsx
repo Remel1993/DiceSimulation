@@ -327,6 +327,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
 
                       <button
                         type="button"
+                        data-sfx="action"
                         onClick={() => handleIncrement(stat.key)}
                         disabled={!canAdd}
                         aria-label={`Subir ${stat.short}`}
@@ -381,6 +382,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
           </button>
           <button
             type="button"
+            data-sfx="action"
             onClick={handleApply}
             disabled={!hasChanges || !canAfford}
             className="flex-[2] py-2 shortland:py-1.5 rounded-sm cn-primary-cta font-black text-[10px] uppercase italic tracking-wider shadow-lg active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center gap-1.5 cursor-pointer"

@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Career Mode view
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ChevronLeft, ChevronRight, Trophy, Dices, Star, TrendingUp, Users, BarChart3, Swords,
@@ -41,6 +41,7 @@ import { SimulationFeedbackBanner } from './SimulationFeedbackBanner';
 import { CareerLegendProfile } from './CareerLegendProfile';
 import { EndSeasonModal } from './EndSeasonModal';
 import { ApplicationResolutionModal } from './ApplicationResolutionModal';
+import { playBoardNotification } from '@/lib/audio';
 import { CareerChampionsHub } from './CareerChampionsHub';
 import { CareerUELHub } from './CareerUELHub';
 import { DeleteCareerModal } from './DeleteCareerModal';
@@ -181,7 +182,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
     <div className='h-full min-h-0 flex flex-col px-2.5 sm:px-4 py-1.5 gap-1.5 overflow-hidden'>
       <div className='flex items-center justify-between py-1 border-b border-emerald-400/20 shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
-          <button onClick={onBack} aria-label='Volver al menú principal' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
+          <button data-sfx='back' onClick={onBack} aria-label='Volver al menú principal' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0'>
             <h2 className='text-sm sm:text-base font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-tight truncate'>Modo Carrera</h2>
             <p className='text-[8.5px] font-bold uppercase tracking-widest text-cyan-300 truncate'>
@@ -349,6 +350,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
           {!drawnCandidate || isRolling ? (
             <button
               type='button'
+              data-sfx='action'
               onClick={handleDrawClub}
               disabled={isRolling || starterPool.length === 0}
               className='shrink-0 w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer border border-amber-300/60'
@@ -360,6 +362,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
             <div className='shrink-0 flex items-center gap-1.5'>
               <button
                 type='button'
+                data-sfx='action'
                 onClick={handleDrawClub}
                 className='px-3 py-2 bg-[#0b2817] hover:bg-slate-800 text-amber-200 hover:text-white rounded-md text-[10px] font-black uppercase italic tracking-wider border border-amber-400/35 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0'
                 title='Realizar un nuevo sorteo aleatorio'
@@ -538,7 +541,7 @@ const ConfirmSignModal = ({ title, teamName, detail, note, contractObjectives = 
         <button onClick={onCancel} className='bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer border border-white/10'>
           Cancelar
         </button>
-        <button onClick={onConfirm} className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-lg cursor-pointer border border-amber-300/60'>
+        <button data-sfx='signing' onClick={onConfirm} className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-lg cursor-pointer border border-amber-300/60'>
           Sí, firmar
         </button>
       </div>
@@ -1580,7 +1583,7 @@ export const CareerView = ({
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
       <header className='flex items-center justify-between gap-2 py-1 shortland:py-0.5 border-b border-emerald-400/20 shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
-          <button onClick={onBack} aria-label='Volver al hub' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
+          <button data-sfx='back' onClick={onBack} aria-label='Volver al hub' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0 flex items-center gap-2 flex-wrap'>
             <div className='flex items-center gap-1.5'>
               <h1 className='text-sm sm:text-base font-black uppercase italic tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-none'>Modo Carrera</h1>
@@ -2161,6 +2164,7 @@ export const CareerView = ({
                             </button>
                             {onSimulateChampionsMatch && (
                               <button
+                                data-sfx='action'
                                 onClick={onSimulateChampionsMatch}
                                 className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-blue-700 hover:bg-blue-600 text-white border-blue-400/30 active:scale-95 shadow-md cursor-pointer'
                               >
@@ -2214,6 +2218,7 @@ export const CareerView = ({
                               </button>
                               {onSimulateUelMatch && (
                                 <button
+                                  data-sfx='action'
                                   onClick={onSimulateUelMatch}
                                   className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-slate-800 hover:bg-slate-700 text-amber-300 border-amber-500/30 active:scale-95 shadow-md cursor-pointer'
                                 >
@@ -2350,6 +2355,7 @@ export const CareerView = ({
                       </div>
                     )}
                     <button
+                      data-sfx='action'
                       onClick={() => {
                         if (onAdvanceOfficeWeek) {
                           onAdvanceOfficeWeek(careerCurrentWeek);
@@ -2409,6 +2415,7 @@ export const CareerView = ({
                           <Swords size={12} /> Jugar UCL
                         </button>
                         <button
+                          data-sfx='action'
                           onClick={onSimulateChampionsMatch}
                           className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
@@ -2467,6 +2474,7 @@ export const CareerView = ({
                           <Swords size={12} /> Jugar UEL
                         </button>
                         <button
+                          data-sfx='action'
                           onClick={onSimulateUelMatch}
                           className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
@@ -2661,6 +2669,7 @@ export const CareerView = ({
                             <Swords size={13} /> Jugar Partido
                           </button>
                           <button
+                            data-sfx='action'
                             onClick={onSimulateMatch}
                             className='bg-slate-800/85 hover:bg-slate-700 text-slate-100 py-2 shortland:py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-sky-400/25 cursor-pointer'
                           >
@@ -2724,6 +2733,7 @@ export const CareerView = ({
                     {!allLeaguesFinished && (onSimulateGlobalMatchday || onSimulateWorld) && (
                       <div className='grid grid-cols-2 gap-1.5'>
                         <button
+                          data-sfx='action'
                           onClick={onSimulateGlobalMatchday || onSimulateWorld}
                           className='cn-primary-cta py-2 px-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
@@ -2731,6 +2741,7 @@ export const CareerView = ({
                         </button>
                         {onSimulateAllRemainingLeagues && (
                           <button
+                            data-sfx='action'
                             onClick={onSimulateAllRemainingLeagues}
                             className='bg-slate-800 hover:bg-slate-700 text-slate-100 py-2 px-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                           >
@@ -2741,6 +2752,7 @@ export const CareerView = ({
                     )}
                     {allLeaguesFinished && !isGlobalSeasonOver && careerCurrentWeek <= 42 && (onSimulateGlobalMatchday || onSimulateWorld) && (
                       <button
+                        data-sfx='action'
                         onClick={onSimulateGlobalMatchday || onSimulateWorld}
                         className='cn-primary-cta w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
@@ -2779,6 +2791,7 @@ export const CareerView = ({
                     Has completado todos tus partidos oficiales asignados para esta fecha. Avanza al siguiente bloque del calendario para continuar.
                   </p>
                   <button
+                    data-sfx='action'
                     onClick={onSimulateMatch}
                     className='cn-primary-cta w-full py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                   >
@@ -2812,6 +2825,7 @@ export const CareerView = ({
 
                   <div className='grid grid-cols-3 gap-1.5'>
                     <button
+                      data-sfx='action'
                       onClick={onSimulateMatch}
                       className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 border border-blue-400/30 cursor-pointer'
                     >
@@ -4397,6 +4411,7 @@ export const CareerView = ({
                                   </button>
                                 ) : (
                                   <button
+                                    data-sfx='signing'
                                     onClick={() => handleApplyToJob(v)}
                                     className='w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-sky-600/20'
                                   >
@@ -5125,6 +5140,20 @@ export const CareerSeasonReviewModal = ({
   const [reviewTab, setReviewTab] = useState<'summary' | 'table'>('summary');
   useBackHandler(!!pendingOffer, () => setPendingOffer(null));
   useBackHandler(confirmRenew, () => setConfirmRenew(false));
+  const lastSoundKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!review) {
+      lastSoundKeyRef.current = null;
+      return;
+    }
+    const key = `${review.season}:${review.teamName}:${review.position}:${review.fired ? 'fired' : 'ok'}`;
+    if (lastSoundKeyRef.current !== key) {
+      lastSoundKeyRef.current = key;
+      playBoardNotification();
+    }
+  }, [review]);
+
   if (!review) return null;
 
   const hasStandings = Array.isArray(standings) && standings.length > 0;
@@ -5197,6 +5226,7 @@ export const CareerSeasonReviewModal = ({
 
             <button
               type='button'
+              data-sfx='back'
               onClick={review.fired ? (onDeclineFired || onStay) : onStay}
               className='hidden sm:flex px-2 py-1 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 items-center gap-1 text-[9px] font-black uppercase tracking-wider cursor-pointer'
               title={review.fired ? 'Salir sin aceptar ofertas y archivar carrera' : 'Volver a la vista del club sin perder nada'}
@@ -5463,6 +5493,7 @@ export const CareerSeasonReviewModal = ({
                 )}
                 <button
                   type='button'
+                  data-sfx='back'
                   onClick={onStay}
                   className='w-full bg-black/50 hover:bg-black/70 text-slate-300 hover:text-white border border-white/10 py-2 px-3 rounded-sm text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                 >
@@ -5518,6 +5549,7 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
         {onBack ? (
           <button
             type='button'
+            data-sfx='back'
             onClick={onBack}
             aria-label='Atrás'
             className='min-h-[32px] px-2.5 py-1 bg-[#082012]/90 hover:bg-[#0e311d] backdrop-blur-md border border-emerald-400/25 rounded-md text-slate-100 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider cursor-pointer'
@@ -5615,6 +5647,7 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
                 <DieIcon value={matchState.lastDie} className='w-14 h-14 shortland:w-10 shortland:h-10 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
               </div>
               <button
+                data-sfx='action'
                 onClick={onRoll}
                 disabled={rolling}
                 className='bg-white/95 hover:bg-white backdrop-blur-sm text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 cursor-pointer border border-emerald-200'

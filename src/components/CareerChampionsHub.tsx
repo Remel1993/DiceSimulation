@@ -712,6 +712,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   </button>
                 ) : onBackToCareer ? (
                   <button
+                    data-sfx='back'
                     onClick={onBackToCareer}
                     className='w-full bg-slate-800 hover:bg-slate-700 text-slate-100 py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
                   >
@@ -945,6 +946,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                       </p>
                       {onBackToCareer && (
                         <button
+                          data-sfx='back'
                           onClick={onBackToCareer}
                           className='w-full py-3 mt-1 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black uppercase italic text-[10px] tracking-widest active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer'
                         >
@@ -1008,6 +1010,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   )}
                   {onBackToCareer && (
                     <button
+                      data-sfx='back'
                       onClick={onBackToCareer}
                       className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
                     >
@@ -1051,6 +1054,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   )}
                   {onBackToCareer && (
                     <button
+                      data-sfx='back'
                       onClick={onBackToCareer}
                       className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
                     >
@@ -1087,6 +1091,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   )}
                   {onBackToCareer && (
                     <button
+                      data-sfx='back'
                       onClick={onBackToCareer}
                       className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
                     >

@@ -74,10 +74,20 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const audio = audioRef.current;
     if (!audio || !prefsRef.current.enabled) return;
     if (typeof document !== 'undefined' && document.hidden) return;
+
+    audio.volume = prefsRef.current.volume;
+    audio.muted = prefsRef.current.muted;
+
+    if (audio.error && loadedSrcRef.current) {
+      audio.src = loadedSrcRef.current;
+      audio.load();
+    }
+
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.then === 'function') {
       playPromise
         .then(() => {
+          pausedByBackgroundRef.current = false;
           setIsPlaying(true);
           setAwaitingGesture(false);
         })
@@ -126,47 +136,80 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     };
 
-    window.addEventListener('pointerdown', unlock, { passive: true });
-    window.addEventListener('keydown', unlock, { passive: true });
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('touchend', unlock, { capture: true, passive: true });
+    window.addEventListener('click', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true, passive: true });
     return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
+      window.removeEventListener('pointerdown', unlock, { capture: true });
+      window.removeEventListener('touchend', unlock, { capture: true });
+      window.removeEventListener('click', unlock, { capture: true });
+      window.removeEventListener('keydown', unlock, { capture: true });
     };
   }, [prefs.enabled, awaitingGesture, tryPlayAudio]);
 
-  // Pause when tab/app goes to background and resume when returning
+  // Pause when tab/app goes to background and resume reliably when returning
   useEffect(() => {
-    const handleVisibility = () => {
+    let resumeTimer: number | null = null;
+
+    const pauseForBackground = () => {
       const audio = audioRef.current;
-      if (!audio) return;
-      if (document.hidden) {
-        if (!audio.paused) {
-          pausedByBackgroundRef.current = true;
-          audio.pause();
-          setIsPlaying(false);
-        }
-      } else if (pausedByBackgroundRef.current && prefsRef.current.enabled) {
-        pausedByBackgroundRef.current = false;
+      if (resumeTimer !== null) {
+        window.clearTimeout(resumeTimer);
+        resumeTimer = null;
+      }
+      if (prefsRef.current.enabled) {
+        pausedByBackgroundRef.current = true;
+      }
+      if (audio && !audio.paused) {
+        audio.pause();
+      }
+      setIsPlaying(false);
+    };
+
+    const resumeFromBackground = () => {
+      const audio = audioRef.current;
+      if (!audio || !prefsRef.current.enabled) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (pausedByBackgroundRef.current || audio.paused) {
         tryPlayAudio();
+        if (resumeTimer !== null) {
+          window.clearTimeout(resumeTimer);
+        }
+        resumeTimer = window.setTimeout(() => {
+          resumeTimer = null;
+          const latestAudio = audioRef.current;
+          if (
+            latestAudio &&
+            latestAudio.paused &&
+            prefsRef.current.enabled &&
+            !(typeof document !== 'undefined' && document.hidden)
+          ) {
+            tryPlayAudio();
+          }
+        }, 180);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        pauseForBackground();
+      } else {
+        resumeFromBackground();
       }
     };
 
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pageshow', resumeFromBackground);
+    window.addEventListener('focus', resumeFromBackground);
 
     let capListener: { remove: () => Promise<void> } | null = null;
     if (Capacitor.isNativePlatform()) {
       CapacitorApp.addListener('appStateChange', ({ isActive }) => {
-        const audio = audioRef.current;
-        if (!audio) return;
         if (!isActive) {
-          if (!audio.paused) {
-            pausedByBackgroundRef.current = true;
-            audio.pause();
-            setIsPlaying(false);
-          }
-        } else if (pausedByBackgroundRef.current && prefsRef.current.enabled) {
-          pausedByBackgroundRef.current = false;
-          tryPlayAudio();
+          pauseForBackground();
+        } else {
+          resumeFromBackground();
         }
       })
         .then((handle) => {
@@ -176,7 +219,12 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     return () => {
+      if (resumeTimer !== null) {
+        window.clearTimeout(resumeTimer);
+      }
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pageshow', resumeFromBackground);
+      window.removeEventListener('focus', resumeFromBackground);
       capListener?.remove?.().catch?.(() => {});
     };
   }, [tryPlayAudio]);
@@ -308,6 +356,12 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         data-testid='game-music-audio'
         preload='auto'
         playsInline
+        onCanPlay={() => {
+          const audio = audioRef.current;
+          if (audio && audio.paused && prefsRef.current.enabled) {
+            tryPlayAudio();
+          }
+        }}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={handleTrackEnded}

@@ -158,6 +158,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
           <div className='flex items-center gap-2 min-w-0'>
             <button
               type='button'
+              data-sfx='back'
               onClick={() => closeChampionModal()}
               aria-label='Atrás'
               className='px-2 py-1.5 shortland:py-1 bg-[#041109]/90 hover:bg-slate-800 text-amber-300 hover:text-white rounded-sm border border-amber-400/35 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase tracking-wider shrink-0 cursor-pointer'
