@@ -2595,45 +2595,39 @@ export const CareerView = ({
                             Completa <ArrowRight size={9} />
                           </button>
                         </div>
-                        <div className='space-y-0.5'>
-                          <div className='grid grid-cols-[20px_1fr_24px_30px_30px] gap-1 px-1.5 pb-1 border-b border-white/10 text-[8px] font-black uppercase text-slate-400'>
+                        <div className='space-y-0.5 max-h-[210px] sm:max-h-[240px] shortland:max-h-[175px] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
+                          <div className='grid grid-cols-[20px_1fr_24px_30px_30px] gap-1 px-1.5 pb-1 border-b border-white/10 text-[8px] font-black uppercase text-slate-400 sticky top-0 bg-[#0A1328]/95 z-10'>
                             <span>#</span>
                             <span>Club</span>
                             <span className='text-center'>PJ</span>
                             <span className='text-center'>DG</span>
                             <span className='text-right text-emerald-400'>Pts</span>
                           </div>
-                          {(() => {
+                          {(standings || []).map((t, idx) => {
                             const rows = standings || [];
-                            const myIdx = rows.findIndex(t => t.id === career.teamId);
-                            const top5 = rows.slice(0, 5).map((t, i) => ({ t, rank: i + 1 }));
-                            if (myIdx >= 5 && rows[myIdx]) {
-                              top5.push({ t: rows[myIdx], rank: myIdx + 1 });
-                            }
-                            return top5.map(({ t, rank }, idx) => {
-                              const zone = getLeagueZoneMeta(rank, rows.length || 20, career.div === 2);
-                              const gd = (t.gf || 0) - (t.ga || 0);
-                              return (
-                                <div
-                                  key={t.id}
-                                  className={`grid grid-cols-[20px_1fr_24px_30px_30px] items-center gap-1 px-1.5 py-1 rounded-sm ${
-                                    t.id === career.teamId ? 'bg-sky-500/20 border border-sky-400/40' : idx % 2 ? 'bg-black/25' : ''
-                                  }`}
-                                >
-                                  <span className={`text-[9px] font-black tabular-nums ${zone.rankClass}`}>{rank}</span>
-                                  <div className='flex items-center gap-1.5 min-w-0'>
-                                    <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                    <span className={`text-[9.5px] font-black uppercase italic truncate ${t.id === career.teamId ? 'text-amber-300' : 'text-white'}`}>{t.name}</span>
-                                  </div>
-                                  <span className='text-[9px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
-                                  <span className={`text-[9px] font-bold tabular-nums text-center ${gd > 0 ? 'text-emerald-300' : gd < 0 ? 'text-rose-300' : 'text-slate-400'}`}>
-                                    {formatGoalDiff(t.gf, t.ga)}
-                                  </span>
-                                  <span className='text-[9.5px] font-black text-emerald-400 tabular-nums text-right'>{t.pts}</span>
+                            const rank = idx + 1;
+                            const zone = getLeagueZoneMeta(rank, rows.length || 20, career.div === 2);
+                            const gd = (t.gf || 0) - (t.ga || 0);
+                            return (
+                              <div
+                                key={t.id}
+                                className={`grid grid-cols-[20px_1fr_24px_30px_30px] items-center gap-1 px-1.5 py-1 rounded-sm ${
+                                  t.id === career.teamId ? 'bg-sky-500/20 border border-sky-400/40' : idx % 2 ? 'bg-black/25' : ''
+                                }`}
+                              >
+                                <span className={`text-[9px] font-black tabular-nums ${zone.rankClass}`}>{rank}</span>
+                                <div className='flex items-center gap-1.5 min-w-0'>
+                                  <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
+                                  <span className={`text-[9.5px] font-black uppercase italic truncate ${t.id === career.teamId ? 'text-amber-300' : 'text-white'}`}>{t.name}</span>
                                 </div>
-                              );
-                            });
-                          })()}
+                                <span className='text-[9px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
+                                <span className={`text-[9px] font-bold tabular-nums text-center ${gd > 0 ? 'text-emerald-300' : gd < 0 ? 'text-rose-300' : 'text-slate-400'}`}>
+                                  {formatGoalDiff(t.gf, t.ga)}
+                                </span>
+                                <span className='text-[9.5px] font-black text-emerald-400 tabular-nums text-right'>{t.pts}</span>
+                              </div>
+                            );
+                          })}
                         </div>
                       </Panel>
 

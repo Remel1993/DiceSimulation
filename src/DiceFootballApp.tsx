@@ -9133,7 +9133,7 @@ function DiceFootballApp() {
                     <span className='text-center'>DG</span>
                     <span className='text-right text-emerald-400'>PTS</span>
                   </div>
-                  {sortedTeams.slice(0, 12).map((t, i) => (
+                  {sortedTeams.map((t, i) => (
                     <div key={t.id} className={'grid grid-cols-[20px_1fr_28px_32px_36px] items-center gap-1.5 px-2 py-1 rounded-sm ' + (t.id === activeComp.userTeamId ? 'bg-blue-600/35 border border-blue-400/45' : (isDiv2 && i < 3 ? 'bg-emerald-900/25 border border-emerald-500/20' : 'bg-black/30'))}>
                       <span className={'text-[9.5px] font-black italic tabular-nums ' + (isDiv2 && i < 3 ? 'text-emerald-400' : 'text-slate-300')}>{i+1}</span>
                       <div className='flex items-center gap-1.5 min-w-0'>
