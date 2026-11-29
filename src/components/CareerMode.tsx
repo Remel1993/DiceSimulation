@@ -21,10 +21,16 @@ import {
 import {
   isChampionsWeek, isEuropaLeagueWeek, getNextChampionsWeek, getNextEuropaLeagueWeek,
   isChampionsDrawWeek, isChampionsMatchWeek, isEuropaLeagueDrawWeek, isEuropaLeagueMatchWeek,
-  getNextEuropaLeagueMatchWeek, getExpectedCupMatchdayForWeek, getLatestExpectedCupMatchdayUpToWeek,
+  getNextChampionsMatchWeek, getNextEuropaLeagueMatchWeek, getExpectedCupMatchdayForWeek, getLatestExpectedCupMatchdayUpToWeek,
   getLeagueMatchdayForWeek, getSemanaCalendario,
   isTransferMarketOpen, getTransferMarketWindow, getTransferMarketNotice, TRANSFER_WINDOWS
 } from '../lib/seasonCalendar';
+import {
+  canAutoOpenCareerEndSeasonModals,
+  isCupDateActiveForWeek,
+  isCupTournamentFinished,
+  isGlobalSeasonComplete
+} from '../lib/seasonSync';
 import { TrainingModal } from './TrainingModal';
 import { TrainingDrillModal } from './TrainingDrillModal';
 import { RumorsTicker } from './RumorsTicker';
@@ -501,12 +507,18 @@ export const CareerView = ({
   const isMarketOpen = isTransferMarketOpen(careerCurrentWeek);
   const isClDrawWeek = isChampionsDrawWeek(careerCurrentWeek);
   const isClMatchWeek = isChampionsMatchWeek(careerCurrentWeek);
-  const isChampionsDate = isClDrawWeek || isClMatchWeek || allLeaguesFinished || championsFinished || clComp?.phase === 'Terminado' || clComp?.showWinner;
-  const nextClWeek = getNextChampionsWeek(careerCurrentWeek);
+  const clTournamentFinished = championsFinished || isCupTournamentFinished(clComp);
+  const isChampionsDate = isCupDateActiveForWeek({
+    compId: 'C1',
+    currentWeek: careerCurrentWeek,
+    comp: clComp,
+    allComps
+  });
+  const nextClWeek = getNextChampionsMatchWeek(careerCurrentWeek) || getNextChampionsWeek(careerCurrentWeek);
 
   const isUelDrawWeek = isEuropaLeagueDrawWeek(careerCurrentWeek);
   const isUelMatchWeek = isEuropaLeagueMatchWeek(careerCurrentWeek);
-  const uelFinished = uelComp?.phase === 'Terminado' || !!uelComp?.showWinner || !!uelInfo?.champion;
+  const uelFinished = isCupTournamentFinished(uelComp) || !!uelInfo?.champion;
   const isUelAlive = isUelQualified && !uelInfo?.notQualified && !!uelInfo?.alive && !uelInfo?.eliminated && !uelFinished;
 
   // Verificación cronológica de Champions League y Europa League
@@ -536,11 +548,13 @@ export const CareerView = ({
   const isUelPendingThisWeek = (uelMd < expUelMd);
 
   // Solo es fecha activa para jugar/simular UEL si el club está clasificado, con vida, el torneo no finalizó,
-  // la ronda es cronológicamente válida y es semana oficial de partido con partido pendiente
-  const isEuropaDate = !uelFinished && isUelAlive && isRoundChronologicallyEligible && (
-    (allLeaguesFinished && (uelPhase === 'Dieciseisavos' || isClGroupsFinished)) ||
-    (isUelMatchWeek && isUelPendingThisWeek)
-  );
+  // la ronda es cronológicamente válida y tiene fecha oficial o atrasada pendiente
+  const isEuropaDate = !uelFinished && isUelAlive && isRoundChronologicallyEligible && isCupDateActiveForWeek({
+    compId: 'C3',
+    currentWeek: careerCurrentWeek,
+    comp: uelComp,
+    allComps: allComps || { C1: clComp, C3: uelComp }
+  });
   const nextUelWeek = expectedUelWeekForCurrentRound > careerCurrentWeek 
     ? expectedUelWeekForCurrentRound 
     : (getNextEuropaLeagueMatchWeek(careerCurrentWeek) || getNextEuropaLeagueWeek(careerCurrentWeek));
@@ -1174,16 +1188,30 @@ export const CareerView = ({
     });
   };
 
-  const isClActiveForMe = Boolean(isClQualified && !championsFinished && clInfo?.alive);
+  const isClActiveForMe = Boolean(isClQualified && !clTournamentFinished && clInfo?.alive);
   const isUelActiveForMe = Boolean(isUelQualified && !uelFinished && uelInfo?.alive);
   const hasPendingEuropeanMatches = isClActiveForMe || isUelActiveForMe;
+  const isGlobalSeasonOver = isGlobalSeasonComplete({
+    currentWeek: careerCurrentWeek,
+    comps: allComps || { C1: clComp, C3: uelComp },
+    allLeaguesFinished
+  });
 
-  // Si la liga finaliza y no quedan partidos europeos pendientes ni se ha firmado, ofrecer el aviso modal
+  // El aviso modal de fin de temporada solo aparece cuando la temporada global (ligas + finales europeas) concluye
   useEffect(() => {
-    if (divisionFinished && (allLeaguesFinished || careerCurrentWeek >= 40) && !hasPendingEuropeanMatches && !reviewDone && !contractSigned) {
+    if (canAutoOpenCareerEndSeasonModals({
+      careerActive: Boolean(career?.active),
+      careerDivisionFinished: divisionFinished,
+      allLeaguesFinished,
+      currentWeek: careerCurrentWeek,
+      hasPendingUserEuropeanMatches: hasPendingEuropeanMatches,
+      comps: allComps || { C1: clComp, C3: uelComp },
+      reviewDone,
+      contractSigned
+    })) {
       setShowEndSeasonModal(true);
     }
-  }, [divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, reviewDone, contractSigned]);
+  }, [career?.active, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned]);
 
   const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel), [log]);
   const leagueWins = team?.w ?? leagueOnlyLog.filter(l => l.result === 'W').length;
@@ -1666,17 +1694,29 @@ export const CareerView = ({
                   <div className='flex items-center justify-center gap-2'>
                     <Trophy size={20} className='text-yellow-400 shrink-0' />
                     <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>
-                      {career.fired ? 'Has sido cesado del club' : 'Temporada de tu club finalizada'}
+                      {career.fired
+                        ? 'Has sido cesado del club'
+                        : isGlobalSeasonOver
+                          ? `Temporada ${season} Finalizada`
+                          : hasPendingEuropeanMatches
+                            ? 'Liga Finalizada · Europa en Curso'
+                            : 'Liga Finalizada · Temporada Global en Curso'}
                     </h3>
                   </div>
                   <p className='text-[9.5px] font-bold text-slate-300 shortland:hidden'>
                     {career.fired
                       ? 'La directiva ha rescindido tu contrato. Revisa tu Buzón de ofertas o el Balance Completo para firmar con tu próximo equipo.'
-                      : contractSigned
-                        ? 'Contrato firmado: el balance de esta temporada está cerrado.'
-                        : reviewDone
-                          ? 'El balance de esta temporada ya está resuelto.'
-                          : 'Dirígete a tu Buzón para revisar ofertas o abre el Balance Completo.'}
+                      : !isGlobalSeasonOver
+                        ? (isClPending || isUelPending
+                            ? 'Tienes un compromiso continental oficial pendiente en esta semana.'
+                            : isClActiveForMe || isUelActiveForMe
+                              ? `Tu liga doméstica concluyó. Avanza hasta tu próxima cita europea (${isClActiveForMe ? `UCL Sem. ${nextClWeek}` : `UEL Sem. ${nextUelWeek}`}).`
+                              : `Calendario global en Semana ${displayCareerWeek}/42${!uelFinished ? ' · UEL Final Sem. 39' : ''}${!clTournamentFinished ? ' · UCL Final Sem. 41' : ''}.`)
+                        : contractSigned
+                          ? 'Contrato firmado: el balance de esta temporada está cerrado.'
+                          : reviewDone
+                            ? 'El balance de esta temporada ya está resuelto.'
+                            : 'Todas las competiciones y finales han concluido. Abre el Balance Completo o inicia la siguiente temporada.'}
                   </p>
 
                   {/* Panel de sincronización de Temporada Global si otras ligas europeas aún tienen jornadas pendientes */}
@@ -1689,7 +1729,7 @@ export const CareerView = ({
                           </div>
                           <div className='min-w-0'>
                             <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400 truncate'>
-                              Temporada Global · J.{currentGlobalMd}/{maxLeagueRounds}
+                              Temporada Global · Sem. {displayCareerWeek}/42 (J.{currentGlobalMd}/{maxLeagueRounds})
                             </p>
                             <p className='text-[9.5px] font-bold text-slate-200 truncate'>
                               Otras ligas europeas continúan en juego
@@ -1701,14 +1741,14 @@ export const CareerView = ({
                         </span>
                       </div>
                       <p className='text-[8.5px] font-bold text-slate-300 leading-snug shortland:hidden'>
-                        Tu liga ha completado sus {totalRoundsCount} jornadas. Puedes simular el resto de ligas europeas jornada a jornada o completarlas todas de golpe.
+                        Tu liga ha completado sus {totalRoundsCount} jornadas. Avanza semana a semana para respetar las fechas de UEL y UCL o simula las jornadas restantes.
                       </p>
                       <div className='grid grid-cols-2 gap-1.5'>
                         <button
                           onClick={onSimulateGlobalMatchday || onSimulateWorld}
                           className='w-full bg-slate-800/70 hover:bg-slate-700/80 text-slate-200 py-2 px-2 rounded-md text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
-                          <Dices size={12} className='text-slate-300 shrink-0' /> Sim. Sem. Global {currentGlobalMd}
+                          <Dices size={12} className='text-slate-300 shrink-0' /> Sim. Semana {displayCareerWeek}
                         </button>
                         <button
                           onClick={onSimulateAllRemainingLeagues}
@@ -1720,8 +1760,34 @@ export const CareerView = ({
                     </div>
                   )}
 
+                  {/* Avance semanal tras concluir ligas mientras queden finales europeas (p. ej. Semana 40 -> 41 Gran Final UCL) */}
+                  {allLeaguesFinished && !isGlobalSeasonOver && !isClPending && !isUelPending && careerCurrentWeek < 42 && (onSimulateGlobalMatchday || onSimulateWorld) && (
+                    <div className='p-2.5 bg-slate-950/60 rounded-md border border-sky-400/35 space-y-2 text-left'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <div className='min-w-0'>
+                          <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-300 truncate'>
+                            Calendario Oficial · Semana {displayCareerWeek}/42
+                          </p>
+                          <p className='text-[9.5px] font-bold text-slate-200 truncate'>
+                            {!clTournamentFinished
+                              ? 'Pendiente: Gran Final UEFA Champions League (Sem. 41)'
+                              : !uelFinished
+                                ? 'Pendiente: Gran Final UEFA Europa League (Sem. 39)'
+                                : 'Pendiente: Cierre Oficial de Temporada (Sem. 42)'}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={onSimulateGlobalMatchday || onSimulateWorld}
+                        className='cn-primary-cta w-full py-2 px-3 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                      >
+                        <FastForward size={13} /> Avanzar Semana {displayCareerWeek} → {Math.min(42, displayCareerWeek + 1)}
+                      </button>
+                    </div>
+                  )}
+
                   <div className='space-y-1.5'>
-                    {isClDrawWeek && isClQualified && !championsFinished && careerCurrentWeek < 40 && (
+                    {isClDrawWeek && isClQualified && !clTournamentFinished && careerCurrentWeek < 40 && (
                       <div className='w-full bg-blue-950/60 text-blue-100 px-2.5 py-1.5 rounded-md text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-between gap-2 border border-blue-400/35'>
                         <span className='flex items-center gap-1.5 truncate'>
                           <Calendar size={12} className='text-amber-300 shrink-0' />
@@ -1737,9 +1803,9 @@ export const CareerView = ({
                       </div>
                     )}
 
-                    {isClQualified && !championsFinished && careerCurrentWeek <= 42 && clInfo?.alive && (
+                    {isClQualified && !clTournamentFinished && careerCurrentWeek <= 42 && clInfo?.alive && (
                       <div className='space-y-1.5'>
-                        {(isChampionsDate || isClPending) ? (
+                        {isClPending ? (
                           <div className='grid grid-cols-2 gap-1.5'>
                             <button
                               onClick={() => {
@@ -1765,7 +1831,11 @@ export const CareerView = ({
                               </button>
                             )}
                           </div>
-                        ) : null}
+                        ) : (
+                          <div className='px-2.5 py-1.5 rounded-md bg-blue-950/50 border border-blue-400/30 text-[8.5px] font-black uppercase tracking-wider text-blue-200'>
+                            Próxima ronda UCL ({clInfo?.phaseLabel || 'Eliminatoria'}) · Semana {nextClWeek}
+                          </div>
+                        )}
                         <button
                           onClick={() => setTab('cl')}
                           className='w-full py-1.5 rounded-md text-[8.5px] font-black uppercase tracking-wider bg-blue-950/40 hover:bg-blue-900/50 text-blue-300 border border-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
@@ -1775,19 +1845,19 @@ export const CareerView = ({
                       </div>
                     )}
 
-                    {isClQualified && (championsFinished || careerCurrentWeek > 42 || !clInfo?.alive) && (
+                    {isClQualified && (clTournamentFinished || careerCurrentWeek > 42 || !clInfo?.alive) && (
                       <button
                         onClick={() => setTab('cl')}
                         className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 border border-blue-400/20 cursor-pointer'
                       >
                         <Trophy size={13} className='text-blue-300' />
-                        <span>Ver Hub UCL {championsFinished ? '(Finalizada)' : ''}</span>
+                        <span>Ver Hub UCL {clTournamentFinished ? '(Finalizada)' : ''}</span>
                       </button>
                     )}
 
                     {isUelQualified && (
                       <div>
-                        {!uelFinished && (isEuropaDate || isUelPending) && careerCurrentWeek <= 42 && uelInfo?.alive ? (
+                        {!uelFinished && isUelPending && careerCurrentWeek <= 42 && uelInfo?.alive ? (
                           <div className='space-y-1.5'>
                             <div className='grid grid-cols-2 gap-1.5'>
                               <button
@@ -1822,23 +1892,35 @@ export const CareerView = ({
                             </button>
                           </div>
                         ) : (
-                          <button
-                            onClick={() => setTab('uel')}
-                            className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 border border-amber-500/20 cursor-pointer'
-                          >
-                            <Flame size={13} className='text-amber-400' />
-                            <span>Ver Hub UEL {uelFinished ? '(Finalizada)' : ''}</span>
-                          </button>
+                          <div className='space-y-1'>
+                            {!uelFinished && uelInfo?.alive && (
+                              <div className='px-2.5 py-1 rounded-md bg-amber-950/40 border border-amber-500/25 text-[8.5px] font-black uppercase tracking-wider text-amber-200'>
+                                Próxima ronda UEL ({uelPhaseLabel(uelComp?.phase)}) · Semana {nextUelWeek}
+                              </div>
+                            )}
+                            <button
+                              onClick={() => setTab('uel')}
+                              className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 border border-amber-500/20 cursor-pointer'
+                            >
+                              <Flame size={13} className='text-amber-400' />
+                              <span>Ver Hub UEL {uelFinished ? '(Finalizada)' : ''}</span>
+                            </button>
+                          </div>
                         )}
                       </div>
                     )}
 
-                    {onNewSeason && (careerCurrentWeek > 40 || divisionFinished) && (!isClActiveForMe && !isUelActiveForMe) && (
+                    {onNewSeason && (!isClActiveForMe && !isUelActiveForMe) && (
                       <button
                         onClick={onNewSeason}
-                        className='w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-amber-300/60 cursor-pointer'
+                        className={`w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                          isGlobalSeasonOver
+                            ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md border border-amber-300/60'
+                            : 'bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-amber-500/30'
+                        }`}
                       >
-                        <RotateCcw size={13} className='text-slate-950 stroke-[2.5]' /> Iniciar Nueva Temporada Global
+                        <RotateCcw size={13} className={isGlobalSeasonOver ? 'text-slate-950 stroke-[2.5]' : 'text-amber-400'} />
+                        <span>{isGlobalSeasonOver ? 'Iniciar Nueva Temporada Global' : `Cerrar Temp. e Iniciar T.${season + 1}`}</span>
                       </button>
                     )}
 
@@ -2233,7 +2315,7 @@ export const CareerView = ({
                     </Panel>
                   )}
                 </div>
-              ) : (careerCurrentWeek >= 42 || (allLeaguesFinished && championsFinished) || (divisionFinished && championsFinished) || (divisionFinished && (!isClQualified || clInfo?.eliminated) && (!isUelQualified || uelInfo?.eliminated || uelFinished))) ? (
+              ) : isGlobalSeasonOver ? (
                 <Panel className='p-2.5 sm:p-3 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-2.5'>
                   <div className='flex items-center justify-center gap-2'>
                     <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0'>

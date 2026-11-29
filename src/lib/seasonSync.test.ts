@@ -1,0 +1,239 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CHAMPIONS_MATCH_WEEKS,
+  EUROPA_LEAGUE_MATCH_WEEKS,
+  getCompetitionWeekStatus,
+  getLatestExpectedCupMatchdayUpToWeek,
+  getLeagueMatchdayForWeek
+} from './seasonCalendar';
+import {
+  canAutoOpenCareerEndSeasonModals,
+  computeNextWeekAfterCupRound,
+  computePostRemainingLeaguesPlan,
+  isCupDateActiveForWeek,
+  isCupTournamentFinished,
+  isGlobalSeasonComplete
+} from './seasonSync';
+
+const makeCup = (id: string, matchday: number, phase: string, opts: any = {}) => ({
+  id,
+  type: 'cup',
+  teams: Array.from({ length: id === 'C1' ? 32 : 24 }, (_, i) => ({ id: i + 1, name: `Team ${i + 1}` })),
+  matchday,
+  phase,
+  showWinner: Boolean(opts.showWinner),
+  bracket: opts.bracket || {}
+});
+
+test('getCompetitionWeekStatus allows catch-up when C1, C3 or league is behind currentWeek', () => {
+  const c1Behind = makeCup('C1', 0, 'groups');
+  const st1 = getCompetitionWeekStatus(c1Behind, 9, false, { C1: c1Behind });
+  assert.equal(st1.canPlayOrSimulate, true);
+  assert.equal(st1.reason, 'IN_WEEK');
+  assert.equal(st1.targetWeek, 7);
+
+  // UEL Dieciseisavos (target Week 22) behind at Week 24 should be playable
+  const c3Behind = makeCup('C3', 0, 'Dieciseisavos');
+  const st3 = getCompetitionWeekStatus(c3Behind, 24, false, { C1: makeCup('C1', 6, 'Octavos'), C3: c3Behind });
+  assert.equal(st3.canPlayOrSimulate, true);
+  assert.equal(st3.reason, 'IN_WEEK');
+  assert.equal(st3.targetWeek, 22);
+
+  // UEL Octavos+ must STILL wait if C1 groups are not done (<6)
+  const c3Octavos = makeCup('C3', 2, 'Octavos');
+  const c1GroupsOpen = makeCup('C1', 5, 'groups');
+  const st3Blocked = getCompetitionWeekStatus(c3Octavos, 25, false, { C1: c1GroupsOpen, C3: c3Octavos });
+  assert.equal(st3Blocked.canPlayOrSimulate, false);
+  assert.equal(st3Blocked.reason, 'WAITING_REPESCADOS');
+
+  // Overdue league at Week 41 (J38 was Week 40) must remain playable
+  const leagueBehind = {
+    id: 'L1',
+    type: 'league',
+    teams: Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: `T${i + 1}` })),
+    matchday: 37
+  };
+  const stL = getCompetitionWeekStatus(leagueBehind, 41, false, { L1: leagueBehind });
+  assert.equal(stL.canPlayOrSimulate, true);
+  assert.equal(stL.reason, 'IN_WEEK');
+});
+
+test('isGlobalSeasonComplete never completes season at Week 40 before Week 41 UCL Final or Week 39 UEL Final', () => {
+  const c1PreFinal = makeCup('C1', 12, 'Final', { bracket: { Final: [{ hId: 1, aId: 2, sh: null, sa: null }] } });
+  const c3Done = makeCup('C3', 9, 'Terminado', {
+    showWinner: true,
+    bracket: { Final: [{ hId: 3, aId: 4, sh: 2, sa: 1 }] }
+  });
+
+  // Week 40 after J38: leagues done, UEL done, UCL Final NOT played -> season NOT complete
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 40,
+      comps: { C1: c1PreFinal, C3: c3Done },
+      allLeaguesFinished: true
+    }),
+    false
+  );
+
+  // Even if someone fast-finished C1 earlier at Week 40 -> still Week 40 (< 42)
+  const c1Done = makeCup('C1', 13, 'Terminado', {
+    showWinner: true,
+    bracket: { Final: [{ hId: 1, aId: 2, sh: 1, sa: 0 }] }
+  });
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 40,
+      comps: { C1: c1Done, C3: c3Done },
+      allLeaguesFinished: true
+    }),
+    false
+  );
+
+  // Week 42 with C1 done, leagues done, BUT UEL Final NOT done -> season NOT complete
+  const c3PreFinal = makeCup('C3', 8, 'Final', { bracket: { Final: [{ hId: 3, aId: 4, sh: null, sa: null }] } });
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 42,
+      comps: { C1: c1Done, C3: c3PreFinal },
+      allLeaguesFinished: true
+    }),
+    false
+  );
+
+  // Week 42 with leagues + C1 + C3 done and no active World Cup -> complete!
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 42,
+      comps: { C1: c1Done, C3: c3Done },
+      allLeaguesFinished: true
+    }),
+    true
+  );
+
+  // Week 42 with active World Cup unfinished -> wait for WC Final (Week 42 -> 43)
+  const c2Active = makeCup('C2', 6, 'Final', { bracket: { Final: [{ hId: 1, aId: 2, sh: null, sa: null }] } });
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 42,
+      comps: { C1: c1Done, C3: c3Done, C2: c2Active },
+      allLeaguesFinished: true
+    }),
+    false
+  );
+});
+
+test('isCupDateActiveForWeek does not prematurely unlock Week 41 UCL Final on Week 40 or Week 36', () => {
+  const c1AtSemisDone = makeCup('C1', 12, 'Final');
+  assert.equal(isCupDateActiveForWeek({ compId: 'C1', currentWeek: 36, comp: c1AtSemisDone }), false);
+  assert.equal(isCupDateActiveForWeek({ compId: 'C1', currentWeek: 40, comp: c1AtSemisDone }), false);
+  assert.equal(isCupDateActiveForWeek({ compId: 'C1', currentWeek: 41, comp: c1AtSemisDone }), true);
+
+  // Catch-up: if C1 is still at md=11 on Week 40, it IS active to catch up Semis Vuelta
+  const c1Behind = makeCup('C1', 11, 'Semis');
+  assert.equal(isCupDateActiveForWeek({ compId: 'C1', currentWeek: 40, comp: c1Behind }), true);
+
+  // UEL Final is Week 39, not unlocked on Week 37/38 even if leagues finished
+  const c3AtSemisDone = makeCup('C3', 8, 'Final');
+  assert.equal(isCupDateActiveForWeek({ compId: 'C3', currentWeek: 37, comp: c3AtSemisDone, allComps: { C1: c1AtSemisDone } }), false);
+  assert.equal(isCupDateActiveForWeek({ compId: 'C3', currentWeek: 39, comp: c3AtSemisDone, allComps: { C1: c1AtSemisDone } }), true);
+});
+
+test('canAutoOpenCareerEndSeasonModals waits until global season & cup finals finish', () => {
+  const c1PreFinal = makeCup('C1', 12, 'Final');
+  const c3Done = makeCup('C3', 9, 'Terminado', { showWinner: true });
+  const c1Done = makeCup('C1', 13, 'Terminado', { showWinner: true });
+
+  // Eliminated user at Week 40 must NOT get auto end-season modal before Week 41 UCL Final
+  assert.equal(
+    canAutoOpenCareerEndSeasonModals({
+      careerActive: true,
+      careerDivisionFinished: true,
+      allLeaguesFinished: true,
+      currentWeek: 40,
+      hasPendingUserEuropeanMatches: false,
+      comps: { C1: c1PreFinal, C3: c3Done },
+      reviewDone: false,
+      contractSigned: false
+    }),
+    false
+  );
+
+  // Once Week 42 is reached with all leagues + C1 + C3 finished, modal opens
+  assert.equal(
+    canAutoOpenCareerEndSeasonModals({
+      careerActive: true,
+      careerDivisionFinished: true,
+      allLeaguesFinished: true,
+      currentWeek: 42,
+      hasPendingUserEuropeanMatches: false,
+      comps: { C1: c1Done, C3: c3Done },
+      reviewDone: false,
+      contractSigned: false
+    }),
+    true
+  );
+});
+
+test('computePostRemainingLeaguesPlan stops before user UEL Final (Week 39) or lands on Week 41 UCL Final', () => {
+  const c1AtSemisDone = makeCup('C1', 12, 'Final');
+  const c3PreFinal = makeCup('C3', 8, 'Final');
+
+  // Case 1: 18-team league finished at Week 36, user is alive in UEL Final (Week 39) -> stop at Week 39
+  const planUel = computePostRemainingLeaguesPlan({
+    currentWeek: 37,
+    comps: { C1: c1AtSemisDone, C3: c3PreFinal },
+    careerActive: true,
+    careerPlaysCl: false,
+    careerPlaysUel: true
+  });
+  assert.equal(planUel.stopWeek, 39);
+  assert.equal(planUel.nextCurrentWeek, 39);
+  assert.equal(planUel.targetLeagueMatchday, 36); // pre-Week 39 (Week 39 is J37)
+  assert.equal(planUel.targetCupWeekCeiling, 38);
+
+  // Case 2: User is NOT in Europe or only in UCL Final (Week 41) -> finishes leagues (J38, Wk 40) & UEL Final (Wk 39), lands at Week 41
+  const planUcl = computePostRemainingLeaguesPlan({
+    currentWeek: 37,
+    comps: { C1: c1AtSemisDone, C3: c3PreFinal },
+    careerActive: true,
+    careerPlaysCl: true,
+    careerPlaysUel: false
+  });
+  assert.equal(planUcl.stopWeek, null);
+  assert.equal(planUcl.targetLeagueMatchday, 38);
+  assert.equal(planUcl.targetCupWeekCeiling, 40);
+  assert.equal(planUcl.nextCurrentWeek, 41);
+  assert.equal(planUcl.nextGlobalMatchday, 38);
+});
+
+test('computeNextWeekAfterCupRound holds week during catch-up and advances once caught up', () => {
+  // Week 30 expects C1 matchday 9; playing md 7->8 is still < 9, so keep Week 30
+  const catchingUp = computeNextWeekAfterCupRound({
+    cupId: 'C1',
+    currentWeek: 30,
+    nextCupMatchday: 8
+  });
+  assert.equal(catchingUp.shouldAdvanceWeek, false);
+  assert.equal(catchingUp.nextWeek, 30);
+
+  // Playing md 8->9 meets expected 9 for Week 30 -> advance to Week 31
+  const caughtUp = computeNextWeekAfterCupRound({
+    cupId: 'C1',
+    currentWeek: 30,
+    nextCupMatchday: 9
+  });
+  assert.equal(caughtUp.shouldAdvanceWeek, true);
+  assert.equal(caughtUp.nextWeek, 31);
+  assert.equal(caughtUp.nextGlobalMatchday, getLeagueMatchdayForWeek(31));
+});
+
+test('42-week calendar invariants: leagues finish by W40, UEL Final W39, UCL Final W41', () => {
+  assert.equal(EUROPA_LEAGUE_MATCH_WEEKS[EUROPA_LEAGUE_MATCH_WEEKS.length - 1], 39);
+  assert.equal(CHAMPIONS_MATCH_WEEKS[CHAMPIONS_MATCH_WEEKS.length - 1], 41);
+  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C3', 39), 9);
+  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C1', 40), 12);
+  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C1', 41), 13);
+  assert.equal(getLeagueMatchdayForWeek(40), 38);
+  assert.equal(getLeagueMatchdayForWeek(41), null);
+});

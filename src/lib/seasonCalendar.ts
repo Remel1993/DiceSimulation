@@ -1376,6 +1376,22 @@ export const getCompetitionWeekStatus = (
       };
     }
 
+    if (currentWeek > targetWeekForNextMd && nextMd <= totalMatchdays) {
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `Jornada ${nextMd} (Pendiente · Sem. ${targetWeekForNextMd})`,
+        badge: `🟡 JORNADA ATRASADA · SEM. ${targetWeekForNextMd}`,
+        badgeColor: 'amber',
+        message: `La Jornada ${nextMd} estaba programada para la Semana ${targetWeekForNextMd} y sigue pendiente en la Semana ${currentWeek}. Juégala o simúlala para poner al día la liga.`,
+        scheduledRoundName: `Jornada ${nextMd}`,
+        currentWeek,
+        targetWeek: targetWeekForNextMd,
+        compType: 'league'
+      };
+    }
+
     return {
       isScheduledThisWeek: false,
       canPlayOrSimulate: false,
@@ -1392,7 +1408,8 @@ export const getCompetitionWeekStatus = (
   }
 
   if (isCL) {
-    const isFinished = actualComp?.phase === 'Terminado' || (actualComp?.bracket?.Final && actualComp?.bracket?.Final?.sh !== null && actualComp?.bracket?.Final?.sh !== undefined);
+    const clFinal = Array.isArray(actualComp?.bracket?.Final) ? actualComp.bracket.Final[0] : actualComp?.bracket?.Final;
+    const isFinished = actualComp?.phase === 'Terminado' || Boolean(actualComp?.showWinner) || (clFinal && clFinal.sh !== null && clFinal.sh !== undefined);
     if (isFinished) {
       return {
         isScheduledThisWeek: false,
@@ -1429,6 +1446,22 @@ export const getCompetitionWeekStatus = (
       };
     }
 
+    if (currentWeek > targetWeek) {
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `UEFA Champions League · ${roundName} (Pendiente)`,
+        badge: `🟡 RONDA ATRASADA · SEM. ${targetWeek}`,
+        badgeColor: 'amber',
+        message: `La ${roundName} estaba programada para la Semana ${targetWeek} y sigue pendiente en la Semana ${currentWeek}. Juégala o simúlala para sincronizar el calendario europeo.`,
+        scheduledRoundName: roundName,
+        currentWeek,
+        targetWeek,
+        compType: 'champions'
+      };
+    }
+
     return {
       isScheduledThisWeek: false,
       canPlayOrSimulate: false,
@@ -1445,7 +1478,8 @@ export const getCompetitionWeekStatus = (
   }
 
   if (isUEL) {
-    const isFinished = actualComp?.phase === 'Terminado' || (actualComp?.bracket?.Final && actualComp?.bracket?.Final?.sh !== null && actualComp?.bracket?.Final?.sh !== undefined);
+    const uelFinal = Array.isArray(actualComp?.bracket?.Final) ? actualComp.bracket.Final[0] : actualComp?.bracket?.Final;
+    const isFinished = actualComp?.phase === 'Terminado' || Boolean(actualComp?.showWinner) || (uelFinal && uelFinal.sh !== null && uelFinal.sh !== undefined);
     if (isFinished) {
       return {
         isScheduledThisWeek: false,
@@ -1500,6 +1534,22 @@ export const getCompetitionWeekStatus = (
       };
     }
 
+    if (currentWeek > targetWeek) {
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `UEFA Europa League · ${roundName} (Pendiente)`,
+        badge: `🟡 RONDA ATRASADA · SEM. ${targetWeek}`,
+        badgeColor: 'amber',
+        message: `La ${roundName} estaba programada para la Semana ${targetWeek} y sigue pendiente en la Semana ${currentWeek}. Juégala o simúlala para sincronizar el calendario europeo.`,
+        scheduledRoundName: roundName,
+        currentWeek,
+        targetWeek,
+        compType: 'europa'
+      };
+    }
+
     return {
       isScheduledThisWeek: false,
       canPlayOrSimulate: false,
@@ -1516,7 +1566,8 @@ export const getCompetitionWeekStatus = (
   }
 
   if (isWC) {
-    const isFinished = actualComp?.phase === 'Terminado' || (actualComp?.bracket?.Final && actualComp?.bracket?.Final?.sh !== null && actualComp?.bracket?.Final?.sh !== undefined) || actualComp?.showWinner;
+    const wcFinal = Array.isArray(actualComp?.bracket?.Final) ? actualComp.bracket.Final[0] : actualComp?.bracket?.Final;
+    const isFinished = actualComp?.phase === 'Terminado' || (wcFinal && wcFinal.sh !== null && wcFinal.sh !== undefined) || actualComp?.showWinner;
     if (isFinished) {
       return {
         isScheduledThisWeek: false,

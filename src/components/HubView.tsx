@@ -18,6 +18,12 @@ import {
   getWeekForLeagueMatchday, getExpectedCupMatchdayForWeek,
   getTransferMarketWindow, findNextPlayableWeek
 } from '@/lib/seasonCalendar';
+import {
+  isCupDateActiveForWeek,
+  isCupTournamentFinished,
+  isGlobalSeasonComplete,
+  isWorldCupActive
+} from '@/lib/seasonSync';
 import { divTotalRounds, leagueTotalRounds, leagueSeasonOver, leagueProgressLabel } from '@/lib/leagueEngine';
 
 export const HubView = ({ 
@@ -58,23 +64,20 @@ export const HubView = ({
     return () => window.clearTimeout(timer);
   }, [milestoneToast?.week, milestoneToast?.title, milestoneToast?.desc]);
 
-  // Sincronización robusta de la semana actual con el calendario oficial
+  // Sincronización fiel de la semana actual con el calendario oficial
   const currentWeek = useMemo(() => {
-    if (allLeaguesFinished && championsFinished && rawCurrentWeek >= 41) {
-      return 42;
-    }
     return Math.min(42, Math.max(1, rawCurrentWeek));
-  }, [allLeaguesFinished, championsFinished, rawCurrentWeek]);
+  }, [rawCurrentWeek]);
 
   const weekData = useMemo(() => getSemanaCalendario(currentWeek) || SEASON_CALENDAR_42_WEEKS[0], [currentWeek]);
-  const isChampionsDate = isChampionsMatchWeek(currentWeek) || (allLeaguesFinished && currentWeek <= 41 && !comps['C1']?.showWinner && comps['C1']?.phase !== 'Terminado');
+  const clFinished = championsFinished || isCupTournamentFinished(comps?.['C1']);
+  const uelFinished = isCupTournamentFinished(comps?.['C3']);
+  const isChampionsDate = isCupDateActiveForWeek({ compId: 'C1', currentWeek, comp: comps?.['C1'], allComps: comps });
   const nextClWeek = getNextChampionsWeek(currentWeek);
-  const isEuropaDate = isEuropaLeagueMatchWeek(currentWeek) || (allLeaguesFinished && currentWeek <= 39 && !comps['C3']?.showWinner && comps['C3']?.phase !== 'Terminado');
+  const isEuropaDate = isCupDateActiveForWeek({ compId: 'C3', currentWeek, comp: comps?.['C3'], allComps: comps });
   const nextUelWeek = getNextEuropaLeagueWeek(currentWeek);
-  const isWcDate = isWorldCupMatchWeek(currentWeek) || (allLeaguesFinished && currentWeek >= 41 && !comps['C2']?.showWinner && comps['C2']?.phase !== 'Terminado');
-  const nextWcWeek = getNextWorldCupWeek(currentWeek);
   const marketWindow = useMemo(() => getTransferMarketWindow(currentWeek), [currentWeek]);
-  const hasWorldCupActive = Boolean(comps?.['C2']?.teams?.length && !comps?.['C2']?.showWinner && comps?.['C2']?.phase !== 'Terminado');
+  const hasWorldCupActive = isWorldCupActive(comps?.['C2']);
   const nextPlayableWeek = useMemo(() => findNextPlayableWeek(currentWeek, {
     careerActive: Boolean(career?.active),
     careerDivisionFinished: Boolean(careerDivisionFinished),
@@ -83,7 +86,11 @@ export const HubView = ({
     hasWorldCupActive
   }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, hasWorldCupActive]);
   const isCareerSeasonDoneForClub = Boolean(career?.active && careerDivisionFinished && !careerPlaysCl && !careerPlaysUel);
-  const isGlobalSeasonOver = rawCurrentWeek > 42 || (allLeaguesFinished && championsFinished) || (currentWeek >= 42 && allLeaguesFinished);
+  const isGlobalSeasonOver = isGlobalSeasonComplete({
+    currentWeek: rawCurrentWeek,
+    comps,
+    allLeaguesFinished
+  });
   const pending = pendingLeagueIds || [];
   const leagues = [
     { id: 'L1', name: 'LaLiga', flag: '🇪🇸', country: 'España' },
@@ -656,13 +663,15 @@ export const HubView = ({
                         ? 'bg-blue-500/25 text-blue-300 border-blue-400/30'
                         : 'bg-blue-950/60 text-blue-300/85 border-blue-500/30'
                   }`}>
-                    {career?.active
-                      ? (careerPlaysCl
-                          ? `Tu Club · ${isChampionsDate ? (comps['C1']?.phase === 'groups' ? 'Grupos' : (comps['C1']?.phase || 'Fecha')) : `Sem. ${nextClWeek}`}`
-                          : `Global · ${isChampionsDate ? (comps['C1']?.phase === 'groups' ? 'Grupos' : (comps['C1']?.phase || 'Fecha')) : `Sem. ${nextClWeek}`}`)
-                      : isChampionsDate
-                        ? (comps['C1']?.phase === 'groups' ? 'Grupos' : (comps['C1']?.phase || 'Jugar'))
-                        : `Sem. ${nextClWeek}`}
+                    {clFinished
+                      ? 'Finalizada'
+                      : career?.active
+                        ? (careerPlaysCl
+                            ? `Tu Club · ${isChampionsDate ? (comps['C1']?.phase === 'groups' ? 'Grupos' : (comps['C1']?.phase || 'Fecha')) : `Sem. ${nextClWeek}`}`
+                            : `Global · ${isChampionsDate ? (comps['C1']?.phase === 'groups' ? 'Grupos' : (comps['C1']?.phase || 'Fecha')) : `Sem. ${nextClWeek}`}`)
+                        : isChampionsDate
+                          ? (comps['C1']?.phase === 'groups' ? 'Grupos' : (comps['C1']?.phase || 'Jugar'))
+                          : `Sem. ${nextClWeek}`}
                   </span>
                 </div>
               </button>
@@ -672,7 +681,7 @@ export const HubView = ({
                   setActiveCompId('C3'); setCompView('main'); setView('competition'); 
                 }}
                 className='p-1.5 rounded-md border transition-all flex items-center gap-1.5 text-left group bg-gradient-to-r from-amber-950/65 to-slate-900/90 border-amber-500/35 hover:border-amber-400/75 active:scale-[0.98] cursor-pointer min-w-0'
-                title={isEuropaDate ? 'Europa League: Ronda disponible' : `Europa League: Próxima eliminatoria en Semana ${nextUelWeek}`}
+                title={uelFinished ? 'Europa League finalizada' : isEuropaDate ? 'Europa League: Ronda disponible' : `Europa League: Próxima eliminatoria en Semana ${nextUelWeek}`}
               >
                 <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
                   <CompetitionLogo compId="C3" size={18} showBackground={false} />
@@ -688,13 +697,15 @@ export const HubView = ({
                         ? 'bg-amber-500/25 text-amber-300 border-amber-400/30'
                         : 'bg-amber-950/60 text-amber-300/85 border-amber-500/30'
                   }`}>
-                    {career?.active
-                      ? (careerPlaysUel
-                          ? `Tu Club · ${isEuropaDate ? (comps['C3']?.phase === 'Dieciseisavos' ? '1/16' : (comps['C3']?.phase || 'Fecha')) : `Sem. ${nextUelWeek}`}`
-                          : `Global · ${isEuropaDate ? (comps['C3']?.phase === 'Dieciseisavos' ? '1/16' : (comps['C3']?.phase || 'Fecha')) : `Sem. ${nextUelWeek}`}`)
-                      : isEuropaDate
-                        ? (comps['C3']?.phase === 'Dieciseisavos' ? '1/16 Final' : (comps['C3']?.phase || 'Jugar'))
-                        : `Sem. ${nextUelWeek}`}
+                    {uelFinished
+                      ? 'Finalizada'
+                      : career?.active
+                        ? (careerPlaysUel
+                            ? `Tu Club · ${isEuropaDate ? (comps['C3']?.phase === 'Dieciseisavos' ? '1/16' : (comps['C3']?.phase || 'Fecha')) : `Sem. ${nextUelWeek}`}`
+                            : `Global · ${isEuropaDate ? (comps['C3']?.phase === 'Dieciseisavos' ? '1/16' : (comps['C3']?.phase || 'Fecha')) : `Sem. ${nextUelWeek}`}`)
+                        : isEuropaDate
+                          ? (comps['C3']?.phase === 'Dieciseisavos' ? '1/16 Final' : (comps['C3']?.phase || 'Jugar'))
+                          : `Sem. ${nextUelWeek}`}
                   </span>
                 </div>
               </button>

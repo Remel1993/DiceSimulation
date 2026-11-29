@@ -1,12 +1,10 @@
 // @ts-nocheck
 // Training Modal
-import React, { useState, useMemo, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect } from 'react';
 import {
-  X, Dumbbell, Award, Zap, HeartPulse, Check, RotateCcw,
-  Plus, Minus, ShieldCheck, TrendingUp, Sparkles, AlertCircle
+  X, Dumbbell, Zap, Check, RotateCcw, Plus, Minus, HeartPulse
 } from 'lucide-react';
-import { peCostFor, strengthOf, isSquadMaxed, MAX_SQUAD_CAPS } from '../lib/career';
+import { peCostFor, MAX_SQUAD_CAPS } from '../lib/career';
 
 export interface TrainingModalProps {
   isOpen: boolean;
@@ -34,18 +32,15 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
   const tier = career?.tier || 1;
   const currentPE = career?.pe || 0;
 
-  // Estadísticas base del equipo
   const currentAtt = team?.att || 1;
   const currentOpp = team?.opp || 1;
   const currentDef = team?.def || 1;
   const currentStrength = currentAtt + currentOpp + currentDef;
 
-  // Estadísticas en borrador / preparación en el modal
   const [stagedAtt, setStagedAtt] = useState(currentAtt);
   const [stagedOpp, setStagedOpp] = useState(currentOpp);
   const [stagedDef, setStagedDef] = useState(currentDef);
 
-  // Sincronizar al abrir o cambiar de equipo
   useEffect(() => {
     if (isOpen) {
       setStagedAtt(team?.att || 1);
@@ -63,11 +58,9 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Techos máximos respetando 5-5-4
   const caps = MAX_SQUAD_CAPS; // { att: 5, opp: 5, def: 4 }
   const effectiveMaxStrength = Math.max(14, maxLeagueStrength);
 
-  // Calcular costo de PE por cada incremento
   const calculateTotalCost = (fromVal: number, toVal: number) => {
     let cost = 0;
     for (let v = fromVal; v < toVal; v++) {
@@ -85,26 +78,20 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
   const stagedStrength = stagedAtt + stagedOpp + stagedDef;
   const hasChanges = stagedAtt !== currentAtt || stagedOpp !== currentOpp || stagedDef !== currentDef;
   const canAfford = remainingPE >= 0;
-  const maxed = isSquadMaxed(team, tier);
+  const leagueCeilingHit = stagedStrength >= effectiveMaxStrength;
 
   const handleIncrement = (attr: 'att' | 'opp' | 'def') => {
     if (stagedStrength >= effectiveMaxStrength) return;
 
     if (attr === 'att' && stagedAtt < caps.att) {
       const nextCost = peCostFor(stagedAtt);
-      if (remainingPE >= nextCost) {
-        setStagedAtt(prev => prev + 1);
-      }
+      if (remainingPE >= nextCost) setStagedAtt(prev => prev + 1);
     } else if (attr === 'opp' && stagedOpp < caps.opp) {
       const nextCost = peCostFor(stagedOpp);
-      if (remainingPE >= nextCost) {
-        setStagedOpp(prev => prev + 1);
-      }
+      if (remainingPE >= nextCost) setStagedOpp(prev => prev + 1);
     } else if (attr === 'def' && stagedDef < caps.def) {
       const nextCost = peCostFor(stagedDef);
-      if (remainingPE >= nextCost) {
-        setStagedDef(prev => prev + 1);
-      }
+      if (remainingPE >= nextCost) setStagedDef(prev => prev + 1);
     }
   };
 
@@ -128,308 +115,283 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.92, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.92, y: 20 }}
-          className="relative w-full max-w-lg bg-slate-900/95 border border-white/10 rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
-        >
-          {/* Barra superior de acento */}
-          <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-amber-400 to-blue-500 shrink-0" />
+  const statConfigs = [
+    {
+      key: 'att' as const,
+      short: 'ATT',
+      label: 'Ataque (ATT)',
+      val: stagedAtt,
+      cur: currentAtt,
+      cap: caps.att,
+      accentText: 'text-rose-300',
+      barColor: 'bg-rose-400',
+    },
+    {
+      key: 'opp' as const,
+      short: 'OPP',
+      label: 'Ocasiones (OPP)',
+      val: stagedOpp,
+      cur: currentOpp,
+      cap: caps.opp,
+      accentText: 'text-sky-300',
+      barColor: 'bg-sky-400',
+    },
+    {
+      key: 'def' as const,
+      short: 'DEF',
+      label: 'Defensa (DEF)',
+      val: stagedDef,
+      cur: currentDef,
+      cap: caps.def,
+      accentText: 'text-emerald-300',
+      barColor: 'bg-emerald-400',
+    },
+  ];
 
-          {/* CABECERA: Logo del equipo con Tier correspondiente */}
-          <div className="p-5 sm:p-6 pb-4 border-b border-white/10 flex items-center justify-between shrink-0 bg-slate-950/40">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="shrink-0 p-1 rounded-2xl bg-black/40 border border-white/10 shadow-inner">
-                <Shield
-                  color1={team?.color1}
-                  color2={team?.color2}
-                  initial={team?.name}
-                  size="md"
-                  isFlag={team?.isFlag}
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                    <Award size={11} className="text-amber-400" /> Tier {tier} · {career?.div === 2 ? '2ª División' : '1ª División'}
-                  </span>
-                  {career?.medicalImmunityWeeks > 0 && (
-                    <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                      <HeartPulse size={10} /> Inmunidad {career.medicalImmunityWeeks} sem.
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5 bg-slate-950/85 backdrop-blur-md">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Centro de Entrenamiento"
+        className="relative w-full max-w-md shortland:max-w-2xl bg-[#0B1426] border border-white/15 rounded-2xl shortland:rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] shortland:max-h-[96dvh]"
+      >
+        {/* Cabecera compacta */}
+        <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 shortland:px-3 shortland:py-1.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0 bg-[#070E1C]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Shield
+              color1={team?.color1}
+              color2={team?.color2}
+              initial={team?.name}
+              size="sm"
+              isFlag={team?.isFlag}
+            />
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base shortland:text-xs font-black uppercase italic text-white leading-tight truncate">
+                Centro de Entrenamiento
+              </h2>
+              <p className="text-[9.5px] shortland:text-[8.5px] font-semibold text-slate-300 flex items-center gap-1.5 truncate">
+                <span className="truncate">{team?.name}</span>
+                <span aria-hidden="true" className="text-slate-500">·</span>
+                <span className="text-amber-300 shrink-0">Tier {tier}</span>
+                <span aria-hidden="true" className="text-slate-500">·</span>
+                <span className="shrink-0">{career?.div === 2 ? '2ª Div.' : '1ª Div.'}</span>
+                {career?.medicalImmunityWeeks > 0 && (
+                  <>
+                    <span aria-hidden="true" className="text-slate-500">·</span>
+                    <span className="text-emerald-300 inline-flex items-center gap-0.5 shrink-0">
+                      <HeartPulse size={10} /> {career.medicalImmunityWeeks}s
                     </span>
-                  )}
-                </div>
-                <h2 className="text-lg font-black uppercase italic text-white tracking-tight truncate mt-1">
-                  Centro de Entrenamiento
-                </h2>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 truncate">
-                  {team?.name} · Gestión y Evolución de Atributos
-                </p>
-              </div>
+                  </>
+                )}
+              </p>
             </div>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 active:scale-95 transition-all shrink-0 ml-2"
-            >
-              <X size={18} />
-            </button>
           </div>
 
-          {/* CUERPO DEL MODAL */}
-          <div className="p-5 sm:p-6 space-y-4 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex-1 min-h-0">
-            
-            {/* PANEL DE MÉTRICAS: PUNTOS DE FUERZA Y PE DISPONIBLES */}
-            <div className="grid grid-cols-2 gap-3">
-              {/* Puntos de Fuerza Actuales y Totales */}
-              <div className="bg-black/40 rounded-2xl p-4 border border-white/5 flex flex-col justify-between">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1">
-                    <Dumbbell size={12} className="text-blue-400" /> Puntos de Fuerza
-                  </span>
-                  <span className="text-[8px] font-bold text-slate-400">
-                    Techo Liga: <strong className="text-white">{effectiveMaxStrength}</strong>
-                  </span>
-                </div>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-3xl font-black italic text-white tabular-nums">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="w-8 h-8 shortland:w-7 shortland:h-7 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 flex items-center justify-center active:scale-95 transition-all shrink-0 cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Cuerpo compacto y scrolleable */}
+        <div className="p-3 sm:p-4 shortland:p-2 space-y-2.5 sm:space-y-3 shortland:space-y-1.5 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex-1 min-h-0">
+          {/* Resumen compacto de Fuerza y PE */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="bg-[#070E1C] rounded-xl px-3 py-2 shortland:px-2.5 shortland:py-1.5 border border-white/10">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                  <Dumbbell size={11} className="text-sky-400 shrink-0" /> Fuerza
+                </span>
+                <span className="text-[9px] font-bold text-slate-400 tabular-nums">
+                  Techo {effectiveMaxStrength}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-1.5 mt-0.5">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-xl sm:text-2xl shortland:text-lg font-black italic text-white tabular-nums leading-none">
                     {stagedStrength}
                   </span>
                   {stagedStrength > currentStrength && (
-                    <span className="text-xs font-black text-emerald-400 italic">
-                      (+{stagedStrength - currentStrength})
+                    <span className="text-[11px] font-black text-emerald-400 tabular-nums">
+                      +{stagedStrength - currentStrength}
                     </span>
                   )}
-                  <span className="text-[9px] font-bold text-slate-400 ml-auto">
-                    {stagedAtt}-{stagedOpp}-{stagedDef}
-                  </span>
                 </div>
-                <p className="text-[8px] font-bold text-slate-400 mt-1">
-                  Total distribuible: <strong className="text-slate-200">{stagedAtt} + {stagedOpp} + {stagedDef} = {stagedStrength} pts</strong>
-                </p>
-                {/* Barra de progreso visual hacia el techo de fuerza */}
-                <div className="w-full bg-slate-800/80 h-2 rounded-full overflow-hidden mt-2 p-0.5 border border-white/5">
-                  <div
-                    className="bg-gradient-to-r from-blue-500 via-teal-400 to-emerald-400 h-full rounded-full transition-all duration-300"
-                    style={{ width: `${Math.min(100, (stagedStrength / effectiveMaxStrength) * 100)}%` }}
-                  />
-                </div>
+                <span className="text-[10px] font-black text-slate-300 tabular-nums">
+                  {stagedAtt}-{stagedOpp}-{stagedDef}
+                </span>
               </div>
-
-              {/* Banco de Puntos de Evolución (PE) */}
-              <div className="bg-black/40 rounded-2xl p-4 border border-white/5 flex flex-col justify-between">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-[8px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1">
-                    <Zap size={12} className="text-amber-400" /> Banco de PE
-                  </span>
-                  {totalCost > 0 && (
-                    <span className="text-[9px] font-black text-amber-400 tabular-nums">
-                      -{totalCost} PE
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-baseline gap-1 mt-1">
-                  <span
-                    className={`text-3xl font-black italic tabular-nums ${
-                      remainingPE < 0 ? 'text-red-400' : remainingPE === 0 && totalCost > 0 ? 'text-amber-300' : 'text-emerald-400'
-                    }`}
-                  >
-                    {remainingPE}
-                  </span>
-                  <span className="text-[10px] font-bold text-slate-400">
-                    / {currentPE} PE
-                  </span>
-                </div>
-                <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400 mt-1">
-                  Aplica tus PE cuando desees
-                </p>
-                <div className="mt-2 text-[8px] font-bold text-slate-400 flex items-center gap-1">
-                  <Sparkles size={10} className="text-amber-300" /> Sin tope de acumulación
-                </div>
+              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1.5 shortland:mt-1">
+                <div
+                  className="bg-gradient-to-r from-sky-500 to-emerald-400 h-full rounded-full transition-all duration-300"
+                  style={{ width: `${Math.min(100, (stagedStrength / effectiveMaxStrength) * 100)}%` }}
+                />
               </div>
             </div>
 
-            {/* TABLA DE INFORMACIÓN Y PRECIOS DE PE */}
-            <div className="bg-black/40 rounded-2xl p-3.5 border border-white/5 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5">
-                  <Sparkles size={12} className="text-amber-400" /> Tabla Oficial de Precios de PE
+            <div className="bg-[#070E1C] rounded-xl px-3 py-2 shortland:px-2.5 shortland:py-1.5 border border-white/10 flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[9px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+                  <Zap size={11} className="text-amber-400 shrink-0" /> Banco PE
                 </span>
-                <span className="text-[8px] font-bold text-slate-400">
-                  Límites: ATT (5) · OPP (5) · DEF (4)
+                {totalCost > 0 && (
+                  <span className="text-[9.5px] font-black text-amber-300 tabular-nums">
+                    -{totalCost} PE
+                  </span>
+                )}
+              </div>
+              <div className="flex items-baseline gap-1 mt-0.5">
+                <span
+                  className={`text-xl sm:text-2xl shortland:text-lg font-black italic tabular-nums leading-none ${
+                    remainingPE < 0 ? 'text-rose-400' : remainingPE === 0 && totalCost > 0 ? 'text-amber-300' : 'text-emerald-400'
+                  }`}
+                >
+                  {remainingPE}
+                </span>
+                <span className="text-[10px] font-bold text-slate-400 tabular-nums">
+                  / {currentPE} PE
                 </span>
               </div>
-              <div className="grid grid-cols-4 gap-1.5 pt-0.5">
-                <div className="bg-slate-950/60 rounded-xl p-2 border border-white/5 text-center">
-                  <span className="text-[8px] font-bold uppercase text-slate-400 block">Nivel 1 → 2</span>
-                  <span className="text-xs font-black italic text-emerald-400 tabular-nums">15 PE</span>
-                </div>
-                <div className="bg-slate-950/60 rounded-xl p-2 border border-white/5 text-center">
-                  <span className="text-[8px] font-bold uppercase text-slate-400 block">Nivel 2 → 3</span>
-                  <span className="text-xs font-black italic text-emerald-400 tabular-nums">35 PE</span>
-                </div>
-                <div className="bg-slate-950/60 rounded-xl p-2 border border-white/5 text-center">
-                  <span className="text-[8px] font-bold uppercase text-slate-400 block">Nivel 3 → 4</span>
-                  <span className="text-xs font-black italic text-emerald-400 tabular-nums">70 PE</span>
-                </div>
-                <div className="bg-slate-950/60 rounded-xl p-2 border border-white/5 text-center">
-                  <span className="text-[8px] font-bold uppercase text-slate-400 block">Nivel 4 → 5</span>
-                  <span className="text-xs font-black italic text-emerald-400 tabular-nums">120 PE</span>
-                </div>
-              </div>
-              <p className="text-[8px] font-bold text-slate-400 leading-tight pt-0.5">
-                Ganancias de PE: Victoria en partido oficial (+3 PE / +5 PE en Finales), Empate (+2 PE), Entrenamientos semanales 1D6 (+1 o +2 PE).
+              <p className="text-[8.5px] font-semibold text-slate-400 truncate mt-1 shortland:hidden">
+                {leagueCeilingHit ? 'Techo máximo de liga alcanzado' : 'Sube ATT, OPP o DEF con tus PE'}
               </p>
             </div>
+          </div>
 
-            {/* TABLA DE CONTROLES: BOTONES DE SUBIR Y BAJAR (+) Y (-) */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-[9px] font-black uppercase tracking-widest text-slate-300">
-                  Ajuste de Estadísticas (Máximo 5-5-4)
-                </span>
-                <span className="text-[8px] font-bold uppercase tracking-wider text-emerald-300">
-                  Precios: 1→2 (15) · 2→3 (35) · 3→4 (70) · 4→5 (120)
-                </span>
-              </div>
+          {/* Referencia de precios en 1 sola línea limpia */}
+          <div className="flex items-center justify-between gap-2 px-1 text-[9px] font-semibold text-slate-400">
+            <span>Tarifa por mejora: <strong className="text-slate-200 tabular-nums">1→2 (15) · 2→3 (35) · 3→4 (70) · 4→5 (120) PE</strong></span>
+          </div>
 
-              {[
-                { key: 'att', label: 'Ataque (ATT)', val: stagedAtt, cur: currentAtt, cap: caps.att, badgeColor: 'bg-red-500/20 text-red-300 border-red-500/30' },
-                { key: 'opp', label: 'Ocasiones (OPP)', val: stagedOpp, cur: currentOpp, cap: caps.opp, badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
-                { key: 'def', label: 'Defensa (DEF)', val: stagedDef, cur: currentDef, cap: caps.def, badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' }
-              ].map(stat => {
-                const isCapped = stat.val >= stat.cap;
-                const nextCost = !isCapped ? peCostFor(stat.val) : 0;
-                const canAdd = !isCapped && remainingPE >= nextCost && stagedStrength < effectiveMaxStrength;
-                const canSub = stat.val > stat.cur;
+          {/* Controles de atributos ATT / OPP / DEF */}
+          <div className="grid grid-cols-1 shortland:grid-cols-3 gap-2 shortland:gap-1.5">
+            {statConfigs.map(stat => {
+              const isCapped = stat.val >= stat.cap;
+              const nextCost = !isCapped ? peCostFor(stat.val) : 0;
+              const canAdd = !isCapped && remainingPE >= nextCost && !leagueCeilingHit;
+              const canSub = stat.val > stat.cur;
+              const diff = stat.val - stat.cur;
 
-                return (
-                  <div
-                    key={stat.key}
-                    className={`bg-slate-950/60 rounded-2xl p-4 border transition-all ${
-                      stat.val > stat.cur
-                        ? 'border-emerald-500/40 shadow-[0_0_15px_rgba(16,185,129,0.1)]'
-                        : 'border-white/5'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      {/* Información de la estadística */}
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-black uppercase italic text-white">
-                            {stat.label}
+              return (
+                <div
+                  key={stat.key}
+                  className={`bg-[#070E1C] rounded-xl px-3 py-2 sm:py-2.5 shortland:px-2.5 shortland:py-1.5 border transition-colors ${
+                    diff > 0 ? 'border-emerald-400/50 bg-emerald-950/20' : 'border-white/10'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 shortland:flex-col shortland:items-stretch shortland:gap-1.5">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`text-[11px] font-black uppercase italic truncate ${stat.accentText}`}>
+                          {stat.label}
+                        </span>
+                        {diff > 0 && (
+                          <span className="text-[9.5px] font-black text-emerald-300 tabular-nums shrink-0">
+                            +{diff}
                           </span>
-                          <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded border ${stat.badgeColor}`}>
-                            Máx {stat.cap}
+                        )}
+                      </div>
+                      <p className="text-[9px] font-semibold text-slate-400 mt-0.5 truncate">
+                        {isCapped ? (
+                          <span className="text-amber-300 font-bold">Nivel máximo ({stat.cap})</span>
+                        ) : leagueCeilingHit ? (
+                          <span className="text-amber-300 font-bold">Techo de liga alcanzado</span>
+                        ) : (
+                          <span>
+                            Subir a {stat.val + 1}: <strong className="text-emerald-300 tabular-nums">{nextCost} PE</strong>
                           </span>
-                          {stat.val > stat.cur && (
-                            <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                              +{stat.val - stat.cur}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[9px] font-bold text-slate-400 mt-1">
-                          {isCapped ? (
-                            <span className="text-amber-400 font-black">Límite alcanzado (Máx: {stat.cap})</span>
-                          ) : (
-                            <span>
-                              Subir a {stat.val + 1}: <strong className="text-emerald-300">+{nextCost} PE</strong>
-                            </span>
-                          )}
-                        </p>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end shortland:justify-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleDecrement(stat.key)}
+                        disabled={!canSub}
+                        aria-label={`Bajar ${stat.short}`}
+                        className="w-8 h-8 shortland:w-7 shortland:h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-25 disabled:pointer-events-none text-slate-200 border border-white/10 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                      >
+                        <Minus size={14} />
+                      </button>
+
+                      <div className="w-10 text-center tabular-nums">
+                        <span className={`text-lg sm:text-xl shortland:text-base font-black italic ${diff > 0 ? 'text-emerald-300' : 'text-white'}`}>
+                          {stat.val}
+                        </span>
+                        <span className="text-[9.5px] font-bold text-slate-500">/{stat.cap}</span>
                       </div>
 
-                      {/* Botones de Subir y Bajar (+ y -) */}
-                      <div className="flex items-center gap-2.5">
-                        {/* Botón Bajar (-) */}
-                        <button
-                          type="button"
-                          onClick={() => handleDecrement(stat.key as any)}
-                          disabled={!canSub}
-                          className="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-20 disabled:pointer-events-none text-slate-200 border border-white/10 flex items-center justify-center active:scale-95 transition-all shadow"
-                          title="Bajar atributo"
-                        >
-                          <Minus size={15} />
-                        </button>
-
-                        {/* Valor Actual y Máximo */}
-                        <div className="w-12 text-center">
-                          <span
-                            className={`text-2xl font-black italic tabular-nums ${
-                              stat.val > stat.cur ? 'text-emerald-400' : 'text-white'
-                            }`}
-                          >
-                            {stat.val}
-                          </span>
-                          <span className="text-[9px] font-bold text-slate-500 block -mt-1">
-                            /{stat.cap}
-                          </span>
-                        </div>
-
-                        {/* Botón Subir (+) */}
-                        <button
-                          type="button"
-                          onClick={() => handleIncrement(stat.key as any)}
-                          disabled={!canAdd}
-                          className="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-20 disabled:pointer-events-none text-white border border-emerald-400/30 flex items-center justify-center active:scale-95 transition-all shadow-md"
-                          title="Subir atributo con PE"
-                        >
-                          <Plus size={15} />
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleIncrement(stat.key)}
+                        disabled={!canAdd}
+                        aria-label={`Subir ${stat.short}`}
+                        className="w-8 h-8 shortland:w-7 shortland:h-7 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-25 disabled:pointer-events-none text-white border border-emerald-400/40 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                      >
+                        <Plus size={14} />
+                      </button>
                     </div>
                   </div>
-                );
-              })}
-            </div>
 
-            {/* Resumen de cambios en preparación */}
-            {hasChanges && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                className="bg-emerald-950/40 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center justify-between"
-              >
-                <div>
-                  <p className="text-[10px] font-black uppercase italic text-emerald-300">
-                    Cambios listos para aplicar:
-                  </p>
-                  <p className="text-[9px] font-bold text-slate-300 mt-0.5">
-                    {stagedAtt}/{stagedOpp}/{stagedDef} (Fuerza {stagedStrength}) · Inversión: <strong className="text-amber-300">{totalCost} PE</strong>
-                  </p>
+                  {/* Barra de segmentos del nivel */}
+                  <div className="flex items-center gap-1 mt-1.5 shortland:mt-1">
+                    {Array.from({ length: stat.cap }).map((_, idx) => (
+                      <span
+                        key={idx}
+                        className={`flex-1 h-1 rounded-full ${
+                          idx < stat.val ? stat.barColor : 'bg-slate-800'
+                        }`}
+                      />
+                    ))}
+                  </div>
                 </div>
-                <button
-                  onClick={handleReset}
-                  className="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-white/10 text-[9px] font-bold uppercase tracking-wider flex items-center gap-1 active:scale-95"
-                >
-                  <RotateCcw size={11} /> Descartar
-                </button>
-              </motion.div>
-            )}
+              );
+            })}
           </div>
 
-          {/* PIE DEL MODAL: APLICAR CAMBIOS */}
-          <div className="p-4 sm:p-5 border-t border-white/10 bg-slate-950/70 shrink-0 flex items-center gap-3">
-            <button
-              onClick={onClose}
-              className="flex-1 py-3.5 rounded-2xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-white/10 text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all"
-            >
-              Cerrar
-            </button>
-            <button
-              onClick={handleApply}
-              disabled={!hasChanges || !canAfford}
-              className="flex-[2] py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 text-slate-950 font-black text-[10px] uppercase italic tracking-widest shadow-xl active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center gap-2"
-            >
-              <Check size={16} /> Aplicar Entrenamiento {totalCost > 0 ? `(${totalCost} PE)` : ''}
-            </button>
-          </div>
-        </motion.div>
+          {/* Resumen de cambios preparados */}
+          {hasChanges && (
+            <div className="bg-emerald-950/40 border border-emerald-500/35 rounded-xl px-3 py-2 shortland:py-1 flex items-center justify-between gap-2">
+              <p className="text-[9.5px] font-bold text-slate-200 truncate">
+                Nuevo perfil: <strong className="text-white tabular-nums">{stagedAtt}/{stagedOpp}/{stagedDef}</strong> (Fuerza {stagedStrength}) · Coste: <strong className="text-amber-300 tabular-nums">{totalCost} PE</strong>
+              </p>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 shrink-0 cursor-pointer"
+              >
+                <RotateCcw size={10} /> Deshacer
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Pie del modal compacto */}
+        <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 shortland:px-3 shortland:py-1.5 border-t border-white/10 bg-[#070E1C] shrink-0 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 py-2.5 shortland:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer"
+          >
+            Cerrar
+          </button>
+          <button
+            type="button"
+            onClick={handleApply}
+            disabled={!hasChanges || !canAfford}
+            className="flex-[2] py-2.5 shortland:py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-slate-950 font-black text-[10px] uppercase italic tracking-wider shadow-lg active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Check size={14} /> Aplicar {totalCost > 0 ? `(${totalCost} PE)` : ''}
+          </button>
+        </div>
       </div>
-    </AnimatePresence>
+    </div>
   );
 };
 
