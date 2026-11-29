@@ -18,7 +18,9 @@ import {
   getEuropaLeagueScheduledWeeks,
   shouldInterceptNewSeasonForCareerBalance,
   repForMatch,
-  evaluateMidSeasonDismissal
+  evaluateMidSeasonDismissal,
+  buildCareerArchiveEntry,
+  mergeCareerSnapshotWithEndSummary
 } from './career';
 import {
   getLeagueMatchdayForWeek,
@@ -984,6 +986,268 @@ test('calculateBoardConfidence drops sharply on losing streaks & relegation zone
   assert.equal(safe.shouldFire, false);
 });
 
+test('winless streaks with draws lower confidence, boardStrictness scales severity, and ultimatum lifecycle resolves pass/fail', () => {
+  const mockComps = buildMockLeagues();
+  const leagueNames = Object.fromEntries(LEAGUE_IDS.map((id) => [id, mockComps[id].name]));
+  const teams = mockComps.L1.teams.map((t: any, idx: number) => ({
+    ...t,
+    att: idx === 12 ? 3 : 3,
+    opp: idx === 12 ? 3 : 3,
+    def: idx === 12 ? 3 : 3,
+    p: 10,
+    w: idx === 12 ? 1 : 4,
+    d: idx === 12 ? 5 : 3,
+    l: idx === 12 ? 4 : 3,
+    pts: idx === 12 ? 8 : 15
+  }));
+  const midClub = teams[12]; // 13th place, middling squad
 
+  // 7 winless matches alternating D and L (never 2+ consecutive L, yet 7 winless)
+  const winlessMixed = [
+    { matchday: 10, result: 'D' },
+    { matchday: 9, result: 'L' },
+    { matchday: 8, result: 'D' },
+    { matchday: 7, result: 'L' },
+    { matchday: 6, result: 'D' },
+    { matchday: 5, result: 'L' },
+    { matchday: 4, result: 'D' }
+  ];
 
+  const confNormal = calculateBoardConfidence({
+    objectives: [{ key: 'league', done: false, status: 'at_risk' }],
+    performanceScore: -1,
+    tier: 2,
+    seasonLog: winlessMixed,
+    position: 14,
+    expected: 9,
+    totalTeams: 20,
+    played: 10,
+    boardStrictness: 'normal'
+  });
+  const confExigente = calculateBoardConfidence({
+    objectives: [{ key: 'league', done: false, status: 'at_risk' }],
+    performanceScore: -1,
+    tier: 2,
+    seasonLog: winlessMixed,
+    position: 14,
+    expected: 9,
+    totalTeams: 20,
+    played: 10,
+    boardStrictness: 'exigente'
+  });
+  const confImplacable = calculateBoardConfidence({
+    objectives: [{ key: 'league', done: false, status: 'at_risk' }],
+    performanceScore: -1,
+    tier: 2,
+    seasonLog: winlessMixed,
+    position: 14,
+    expected: 9,
+    totalTeams: 20,
+    played: 10,
+    boardStrictness: 'implacable'
+  });
 
+  assert.ok(confNormal.score > confExigente.score, 'Normal should be more forgiving than Exigente');
+  assert.ok(confExigente.score > confImplacable.score, 'Exigente should be more forgiving than Implacable');
+
+  // Issue 3-match Ultimatum on winless run (does NOT fire immediately)
+  const careerBase = {
+    active: true,
+    fired: false,
+    compId: 'L1',
+    div: 1,
+    teamId: midClub.id,
+    tier: 2,
+    reputation: 45,
+    pe: 8,
+    badStreak: 0,
+    boardStrictness: 'exigente'
+  };
+  const issued = evaluateMidSeasonDismissal({
+    career: careerBase,
+    teams,
+    position: 14,
+    reputation: 45,
+    seasonLog: winlessMixed,
+    played: 10,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(issued.shouldFire, false);
+  assert.equal(issued.ultimatumOutcome, 'issued');
+  assert.ok(issued.nextUltimatum);
+  assert.equal(issued.nextUltimatum.matchesLeft, 3);
+  assert.equal(issued.nextUltimatum.targetPoints, 4);
+
+  // Match 1 of ultimatum: Win (+3 pts -> 3/4, 2 left) -> ongoing
+  const step1 = evaluateMidSeasonDismissal({
+    career: { ...careerBase, activeUltimatum: issued.nextUltimatum },
+    teams,
+    position: 13,
+    reputation: 45,
+    seasonLog: [{ matchday: 11, result: 'W' }, ...winlessMixed],
+    played: 11,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(step1.shouldFire, false);
+  assert.equal(step1.ultimatumOutcome, 'ongoing');
+  assert.equal(step1.nextUltimatum.pointsEarned, 3);
+  assert.equal(step1.nextUltimatum.matchesLeft, 2);
+
+  // Match 2 of ultimatum: Draw (+1 pt -> 4/4 reached!) -> passed with cooldown
+  const passed = evaluateMidSeasonDismissal({
+    career: { ...careerBase, activeUltimatum: step1.nextUltimatum },
+    teams,
+    position: 12,
+    reputation: 45,
+    seasonLog: [{ matchday: 12, result: 'D' }, { matchday: 11, result: 'W' }, ...winlessMixed],
+    played: 12,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(passed.shouldFire, false);
+  assert.equal(passed.ultimatumOutcome, 'passed');
+  assert.equal(passed.nextUltimatum, null);
+  assert.equal(passed.ultimatumModal?.kind, 'passed');
+  assert.ok((passed.ultimatumCooldownUntilMatchday || 0) >= 16);
+
+  // Failure path: 2 straight losses in ultimatum -> maxPossible = 0 + 1*3 = 3 < 4 -> immediate dismissal!
+  const loss1 = evaluateMidSeasonDismissal({
+    career: { ...careerBase, activeUltimatum: issued.nextUltimatum },
+    teams,
+    position: 15,
+    reputation: 45,
+    seasonLog: [{ matchday: 11, result: 'L' }, ...winlessMixed],
+    played: 11,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(loss1.shouldFire, false);
+  assert.equal(loss1.ultimatumOutcome, 'ongoing');
+
+  const failedEarly = evaluateMidSeasonDismissal({
+    career: { ...careerBase, activeUltimatum: loss1.nextUltimatum },
+    teams,
+    position: 16,
+    reputation: 45,
+    seasonLog: [{ matchday: 12, result: 'L' }, { matchday: 11, result: 'L' }, ...winlessMixed],
+    played: 12,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(failedEarly.shouldFire, true);
+  assert.match(failedEarly.reason || '', /ultimátum/i);
+  assert.ok((failedEarly.rescueOffers || []).length >= 2);
+});
+
+test('buildCareerArchiveEntry and mergeCareerSnapshotWithEndSummary preserve achievements on dismissal and new season', () => {
+  const archivedWithTrophy = buildCareerArchiveEntry({
+    career: {
+      active: true,
+      fired: true,
+      manager: 'Míster Remel',
+      teamId: 101,
+      teamName: 'Cádiz CF',
+      compId: 'L1',
+      div: 1,
+      reputation: 64,
+      tier: 3,
+      startedSeason: 1,
+      trophies: { leagues: 1, champions: 0, uel: 0, promotions: 1 },
+      stats: { matches: 92, wins: 50, draws: 20, losses: 22, gf: 145, ga: 88 },
+      seasonHistory: [
+        { season: 3, teamName: 'Cádiz CF', position: 17, fired: true, midSeasonFired: true },
+        { season: 2, teamName: 'Cádiz CF', position: 1, isLeagueChampion: true },
+        { season: 1, teamName: 'Cádiz CF', position: 2, promoted: true }
+      ]
+    },
+    careerTeam: { id: 101, name: 'Cádiz CF', color1: '#fde100', color2: '#0000ff' },
+    season: 3,
+    fired: true
+  });
+
+  assert.equal(archivedWithTrophy.fired, true);
+  assert.equal(archivedWithTrophy.seasonsCount, 3);
+  assert.equal(archivedWithTrophy.finalSeason, 3);
+  assert.equal(archivedWithTrophy.trophies.leagues, 1);
+  assert.equal(archivedWithTrophy.trophies.promotions, 1);
+  assert.equal(archivedWithTrophy.stats.wins, 50);
+  assert.equal(archivedWithTrophy.isChampion, true);
+  assert.equal(archivedWithTrophy.status, 'Campeón de Liga');
+
+  const archivedNoTrophy = buildCareerArchiveEntry({
+    career: {
+      active: true,
+      fired: true,
+      manager: 'Nuevo Técnico',
+      teamId: 102,
+      teamName: 'Albacete',
+      reputation: 4,
+      tier: 1,
+      trophies: { leagues: 0, champions: 0, uel: 0, promotions: 0 },
+      stats: { matches: 10, wins: 1, draws: 2, losses: 7, gf: 7, ga: 19 },
+      seasonHistory: [{ season: 1, teamName: 'Albacete', position: 19, fired: true }]
+    },
+    season: 1,
+    fired: true
+  });
+
+  assert.equal(archivedNoTrophy.fired, true);
+  assert.equal(archivedNoTrophy.seasonsCount, 1);
+  assert.equal(archivedNoTrophy.status, 'Despedido · Ciclo Cerrado');
+
+  // Mid-season fired career entering computeCareerSeasonEndSummary stays fired without double rep penalty
+  const mockComps = buildMockLeagues();
+  const comp = mockComps.L7;
+  const myTeam = comp.teams[0];
+  const endSummaryAfterMidSeasonFire = computeCareerSeasonEndSummary({
+    career: {
+      active: true,
+      fired: true,
+      compId: 'L7',
+      div: 1,
+      teamId: myTeam.id,
+      tier: 2,
+      reputation: 38,
+      pe: 0,
+      badStreak: 1,
+      trophies: { leagues: 0, champions: 0, uel: 0, promotions: 1 },
+      seasonHistory: [{ season: 1, teamName: 'Club', position: 2, promoted: true }]
+    },
+    careerTeam: myTeam,
+    comps: mockComps,
+    season: 2,
+    fireRoll: 0.99
+  });
+  assert.ok(endSummaryAfterMidSeasonFire);
+  assert.equal(endSummaryAfterMidSeasonFire!.review.fired, true);
+  assert.equal(endSummaryAfterMidSeasonFire!.review.repAfter, 38);
+  assert.equal(endSummaryAfterMidSeasonFire!.trophyDeltas.leagues, 0);
+
+  const merged = mergeCareerSnapshotWithEndSummary({
+    career: {
+      active: true,
+      fired: true,
+      reputation: 38,
+      tier: 2,
+      lastProcessedSeason: 1,
+      trophies: { leagues: 0, champions: 0, uel: 0, promotions: 1 },
+      seasonHistory: [{ season: 1, teamName: 'Club', position: 2, promoted: true }]
+    },
+    seasonEndSummary: endSummaryAfterMidSeasonFire,
+    season: 2
+  });
+  assert.equal(merged.lastProcessedSeason, 2);
+  assert.equal(merged.seasonHistory.length, 2);
+});

@@ -16,7 +16,8 @@ import {
   generateRumors, getRejectionReason, getMarketVacancies, SPECIAL_OFFICE_WEEKS,
   getSpecialOfficeWeeks, calculateCurrentSeasonWeek, getContractObjectivesForTeam,
   calculateBoardConfidence, clPhaseLabel, uelPhaseLabel, getChampionsScheduledWeeks,
-  getTierDisplayName, getEuropaLeagueScheduledWeeks
+  getTierDisplayName, getEuropaLeagueScheduledWeeks, BOARD_STRICTNESS_OPTIONS,
+  type BoardStrictness
 } from '../lib/career';
 import {
   isChampionsWeek, isEuropaLeagueWeek, getNextChampionsWeek, getNextEuropaLeagueWeek,
@@ -92,6 +93,7 @@ const strengthOf = t => (t?.att || 0) + (t?.opp || 0) + (t?.def || 0);
 export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStart, onSetupVillarrealScenario, pastCareers = [], onDeletePastCareer, ui }) => {
   const { Shield } = ui;
   const [manager, setManager] = useState('');
+  const [boardStrictness, setBoardStrictness] = useState<BoardStrictness>('exigente');
   const [drawnCandidate, setDrawnCandidate] = useState<LuckyStarterCandidate | null>(null);
   const [isRolling, setIsRolling] = useState(false);
   const [rollingCandidate, setRollingCandidate] = useState<LuckyStarterCandidate | null>(null);
@@ -226,6 +228,39 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
                 placeholder='Tu nombre'
                 className='w-full bg-[#041109]/85 border border-emerald-400/25 rounded-md px-2.5 py-1.5 shortland:py-1 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-amber-400'
               />
+              <div className='mt-2 pt-1.5 border-t border-emerald-400/15 space-y-1'>
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='text-[8px] font-black uppercase tracking-widest text-slate-300'>
+                    Exigencia de Directiva
+                  </span>
+                  <span className='text-[7.5px] font-bold text-amber-300/90 truncate'>
+                    {BOARD_STRICTNESS_OPTIONS.find(o => o.id === boardStrictness)?.shortDesc}
+                  </span>
+                </div>
+                <div className='grid grid-cols-3 gap-1'>
+                  {BOARD_STRICTNESS_OPTIONS.map(opt => {
+                    const active = boardStrictness === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type='button'
+                        onClick={() => setBoardStrictness(opt.id)}
+                        className={`py-1 px-1.5 rounded-sm text-[8.5px] font-black uppercase tracking-wider border transition-all cursor-pointer ${
+                          active
+                            ? opt.id === 'implacable'
+                              ? 'bg-rose-500 text-white border-rose-300 shadow-sm'
+                              : opt.id === 'exigente'
+                              ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-sm'
+                              : 'bg-emerald-400 text-slate-950 border-emerald-200 shadow-sm'
+                            : 'bg-[#041109]/80 text-slate-300 border-emerald-400/20 hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </Panel>
 
             {/* Tarjeta de club sorteado / invitación al sorteo */}
@@ -431,7 +466,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
             onCancel={() => setConfirming(false)}
             onConfirm={() => {
               setConfirming(false);
-              onStart(selected.id, manager.trim() || 'Nuevo Técnico', drawnCandidate.compId);
+              onStart(selected.id, manager.trim() || 'Nuevo Técnico', drawnCandidate.compId, boardStrictness);
             }}
           />
         )}
@@ -522,6 +557,7 @@ export const CareerView = ({
   onDismissSimulationFeedback, allComps, schedule, clComp, onPlayChampionsMatch,
   onSimulateChampionsMatch, onSimulateAllChampions, onDrawChampions, onPerformKnockoutDraw,
   onDeleteCareer, onArchiveAndResetCareer, onSetupVillarrealScenario,
+  onSetBoardStrictness,
   pastCareers = [], onDeletePastCareer, tab: externalTab, onTabChange: onExternalTabChange,
   currentMatchKey = '', ui
 }) => {
@@ -1397,7 +1433,7 @@ export const CareerView = ({
 
   // El aviso modal de fin de temporada solo aparece cuando la temporada global (ligas + finales europeas) concluye
   useEffect(() => {
-    if (career?.pendingDismissalModal) return;
+    if (career?.pendingDismissalModal || career?.pendingUltimatumModal) return;
     if (canAutoOpenCareerEndSeasonModals({
       careerActive: Boolean(career?.active),
       careerDivisionFinished: divisionFinished,
@@ -1410,7 +1446,7 @@ export const CareerView = ({
     })) {
       setShowEndSeasonModal(true);
     }
-  }, [career?.active, career?.pendingDismissalModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned]);
+  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned]);
 
   const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel), [log]);
   const leagueWins = team?.w ?? leagueOnlyLog.filter(l => l.result === 'W').length;
@@ -1462,9 +1498,10 @@ export const CareerView = ({
       position,
       expected,
       totalTeams: standings?.length || 20,
-      played: leaguePlayed
+      played: leaguePlayed,
+      boardStrictness: career.boardStrictness || 'exigente'
     });
-  }, [objectives, perf.score, career.badStreak, career.reputation, tier, log, position, expected, standings?.length, leaguePlayed]);
+  }, [objectives, perf.score, career.badStreak, career.reputation, tier, log, position, expected, standings?.length, leaguePlayed, career.boardStrictness]);
 
   const news: CareerNewsItem[] = useMemo(
     () => buildCareerNews({
@@ -1902,6 +1939,49 @@ export const CareerView = ({
                 </div>
               )}
 
+              {/* ULTIMÁTUM ACTIVO DE LA DIRECTIVA */}
+              {career.activeUltimatum && !career.fired && !divisionFinished && (
+                <div
+                  data-testid='active-ultimatum-banner'
+                  className='rounded-md px-2.5 py-2 border border-amber-500/55 bg-gradient-to-r from-amber-950/75 via-orange-950/55 to-[#06180d] flex items-center justify-between gap-2 shadow-lg'
+                >
+                  <div className='flex items-center gap-2 min-w-0'>
+                    <div className='w-6 h-6 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-400/40 flex items-center justify-center shrink-0'>
+                      <Flame size={13} />
+                    </div>
+                    <div className='min-w-0'>
+                      <p className='text-[8px] font-black uppercase tracking-wider text-amber-300 truncate'>
+                        Ultimátum Activo · {career.activeUltimatum.matchesLeft} {career.activeUltimatum.matchesLeft === 1 ? 'partido restante' : 'partidos restantes'}
+                      </p>
+                      <p className='text-[10px] font-black italic text-white truncate'>
+                        Meta: {career.activeUltimatum.pointsEarned}/{career.activeUltimatum.targetPoints} pts en Liga
+                      </p>
+                    </div>
+                  </div>
+                  <div className='flex items-center gap-1 shrink-0'>
+                    {Array.from({ length: career.activeUltimatum.matchesTotal || 3 }).map((_, idx) => {
+                      const r = career.activeUltimatum.results?.[idx];
+                      return (
+                        <span
+                          key={idx}
+                          className={`w-5 h-5 rounded-xs text-[8.5px] font-black flex items-center justify-center border ${
+                            r === 'W'
+                              ? 'bg-emerald-500/25 text-emerald-300 border-emerald-400/50'
+                              : r === 'D'
+                              ? 'bg-amber-500/25 text-amber-200 border-amber-400/50'
+                              : r === 'L'
+                              ? 'bg-rose-500/25 text-rose-300 border-rose-400/50'
+                              : 'bg-black/40 text-slate-400 border-white/15'
+                          }`}
+                        >
+                          {r || '·'}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {career.fired && !divisionFinished ? (
                 <Panel className='p-3 text-center relative overflow-hidden space-y-2.5 border-rose-500/45'>
                   <div className='flex items-center justify-center gap-2'>
@@ -1911,7 +1991,7 @@ export const CareerView = ({
                     </h3>
                   </div>
                   <p className='text-[9.5px] font-bold text-slate-300 leading-snug'>
-                    La directiva de {team?.name || 'tu club'} ha rescindido tu contrato en plena temporada. Revisa tu Buzón para firmar una oferta de rescate o avanza semanas en el calendario.
+                    La directiva de {team?.name || 'tu club'} ha rescindido tu contrato en plena temporada. Revisa tu Buzón para firmar una oferta de rescate o cierra y archiva tu trayectoria.
                   </p>
                   <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                     <button
@@ -1931,6 +2011,16 @@ export const CareerView = ({
                       </button>
                     )}
                   </div>
+                  {onArchiveAndResetCareer && (
+                    <button
+                      type='button'
+                      onClick={onArchiveAndResetCareer}
+                      className='w-full py-2 px-3 rounded-md bg-rose-950/65 hover:bg-rose-900/75 text-rose-200 border border-rose-500/40 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                    >
+                      <Trash2 size={12} />
+                      <span>No aceptar ofertas · Archivar Carrera y Salir</span>
+                    </button>
+                  )}
                 </Panel>
               ) : divisionFinished ? (
                 <Panel className='p-2.5 sm:p-3 text-center relative overflow-hidden space-y-2.5'>
@@ -2180,6 +2270,16 @@ export const CareerView = ({
                         {contractSigned ? 'Cerrado' : reviewDone ? 'Resuelto' : 'Ver balance'}
                       </button>
                     </div>
+                    {career.fired && onArchiveAndResetCareer && (
+                      <button
+                        type='button'
+                        onClick={onArchiveAndResetCareer}
+                        className='w-full py-2 px-3 rounded-md bg-rose-950/65 hover:bg-rose-900/75 text-rose-200 border border-rose-500/40 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                      >
+                        <Trash2 size={12} />
+                        <span>No aceptar ofertas · Archivar Carrera y Salir</span>
+                      </button>
+                    )}
                   </div>
                 </Panel>
 
@@ -2990,6 +3090,16 @@ export const CareerView = ({
                                   }`}
                                 />
                               </div>
+                              {career.activeUltimatum && !career.fired && (
+                                <div className='flex items-center justify-between gap-1.5 pt-1 border-t border-amber-500/20 text-[8.5px] font-black text-amber-300'>
+                                  <span className='flex items-center gap-1 truncate'>
+                                    <Flame size={10} className='shrink-0' /> Ultimátum: {career.activeUltimatum.pointsEarned}/{career.activeUltimatum.targetPoints} pts
+                                  </span>
+                                  <span className='shrink-0 text-slate-300'>
+                                    {career.activeUltimatum.matchesLeft} part.
+                                  </span>
+                                </div>
+                              )}
                             </div>
 
                             {/* TARJETAS VISUALES CON ICONOS DE ESTADO (SIN TEXTOS CORTADOS) */}
@@ -3235,6 +3345,42 @@ export const CareerView = ({
                   <p className='text-[9px] font-bold text-slate-300 leading-relaxed pt-1'>
                     La directiva evalúa el cumplimiento de los <strong>{coreObjectives.length} objetivos principales</strong> (Liga, Victorias, Desarrollo de Plantilla y Prestigio) para decidir tu continuidad y ofrecerte la renovación o mejores ofertas de mercado al término del contrato.
                   </p>
+
+                  {onSetBoardStrictness && (
+                    <div className='pt-2 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2'>
+                      <div>
+                        <p className='text-[8px] font-black uppercase tracking-widest text-amber-300'>
+                          Exigencia de Directiva
+                        </p>
+                        <p className='text-[8.5px] font-bold text-slate-300'>
+                          {BOARD_STRICTNESS_OPTIONS.find(o => o.id === (career.boardStrictness || 'exigente'))?.shortDesc}
+                        </p>
+                      </div>
+                      <div className='grid grid-cols-3 gap-1 shrink-0'>
+                        {BOARD_STRICTNESS_OPTIONS.map(opt => {
+                          const active = (career.boardStrictness || 'exigente') === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type='button'
+                              onClick={() => onSetBoardStrictness(opt.id)}
+                              className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider border transition-all cursor-pointer ${
+                                active
+                                  ? opt.id === 'implacable'
+                                    ? 'bg-rose-500 text-white border-rose-300'
+                                    : opt.id === 'exigente'
+                                    ? 'bg-amber-400 text-slate-950 border-amber-200'
+                                    : 'bg-emerald-400 text-slate-950 border-emerald-200'
+                                  : 'bg-black/45 text-slate-300 border-white/15 hover:text-white'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </Panel>
 
@@ -4286,6 +4432,16 @@ export const CareerView = ({
                     </h3>
                   </div>
                   <div className='flex items-center gap-2'>
+                    {career.fired && onArchiveAndResetCareer && (
+                      <button
+                        type='button'
+                        onClick={onArchiveAndResetCareer}
+                        className='px-2.5 py-1.5 rounded-sm bg-rose-950/75 hover:bg-rose-900/80 text-rose-200 border border-rose-500/45 text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 cursor-pointer'
+                      >
+                        <Trash2 size={11} />
+                        <span>No aceptar · Archivar Carrera</span>
+                      </button>
+                    )}
                     <div className='hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[8.5px] font-bold'>
                       <Clock size={11} className='text-amber-400' />
                       <span>Caducidad a 2 semanas</span>
@@ -4938,6 +5094,7 @@ export const CareerSeasonReviewModal = ({
   onAcceptOffer,
   onRenew,
   onStay,
+  onDeclineFired,
   pendingNewSeason = false,
   onProceedNewSeason,
   standings = [],
@@ -4950,6 +5107,7 @@ export const CareerSeasonReviewModal = ({
   onAcceptOffer: any;
   onRenew: any;
   onStay: any;
+  onDeclineFired?: () => void;
   pendingNewSeason?: boolean;
   onProceedNewSeason?: () => void;
   standings?: any[];
@@ -5036,18 +5194,18 @@ export const CareerSeasonReviewModal = ({
 
             <button
               type='button'
-              onClick={onStay}
+              onClick={review.fired ? (onDeclineFired || onStay) : onStay}
               className='hidden sm:flex px-2 py-1 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 items-center gap-1 text-[9px] font-black uppercase tracking-wider cursor-pointer'
-              title='Volver a la vista del club sin perder nada'
+              title={review.fired ? 'Salir sin aceptar ofertas y archivar carrera' : 'Volver a la vista del club sin perder nada'}
             >
-              <ChevronLeft size={13} /> Atrás
+              <ChevronLeft size={13} /> {review.fired ? 'Salir y Archivar' : 'Atrás'}
             </button>
             <button
               type='button'
-              onClick={onStay}
-              aria-label='Cerrar balance'
+              onClick={review.fired ? (onDeclineFired || onStay) : onStay}
+              aria-label={review.fired ? 'Salir sin aceptar y archivar carrera' : 'Cerrar balance'}
               className='p-1.5 shortland:p-1 rounded-sm bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/10 cursor-pointer'
-              title='Cerrar balance'
+              title={review.fired ? 'Salir sin aceptar ofertas y archivar carrera' : 'Cerrar balance'}
             >
               <X size={14} />
             </button>
@@ -5246,7 +5404,11 @@ export const CareerSeasonReviewModal = ({
 
         {/* FOOTER FIJO SIEMPRE VISIBLE SIN SCROLL */}
         <div className='shrink-0 px-3 py-2 shortland:py-1.5 bg-[#041109] border-t border-emerald-400/20'>
-          <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 gap-1.5'>
+          <div className={`grid gap-1.5 ${
+            review.fired && !(pendingNewSeason && onProceedNewSeason)
+              ? 'grid-cols-1'
+              : 'grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2'
+          }`}>
             {!review.fired && review.contractEnd && (
               <button
                 type='button'
@@ -5266,32 +5428,45 @@ export const CareerSeasonReviewModal = ({
               </button>
             )}
             {review.fired ? (
-              <button
-                type='button'
-                onClick={onStay}
-                className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
-              >
-                <Briefcase size={13} className='text-amber-400' />
-                {review.offers?.length > 0 ? 'Ver Buzón / Buscar Club' : 'Buscar otro proyecto'}
-              </button>
+              <>
+                {pendingNewSeason && onProceedNewSeason && (
+                  <button
+                    type='button'
+                    onClick={onProceedNewSeason}
+                    className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                  >
+                    <RotateCcw size={13} /> Archivar e Iniciar Temp. {review.season + 1}
+                  </button>
+                )}
+                <button
+                  type='button'
+                  onClick={onDeclineFired || onStay}
+                  className='w-full bg-rose-950/75 hover:bg-rose-900/80 text-rose-100 py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-rose-500/45 cursor-pointer'
+                >
+                  <Trash2 size={13} className='text-rose-300' />
+                  <span>{pendingNewSeason ? 'No aceptar · Archivar y Salir' : 'No aceptar ofertas · Archivar Carrera y Salir'}</span>
+                </button>
+              </>
             ) : (
-              !pendingNewSeason && (
+              <>
+                {!pendingNewSeason && (
+                  <button
+                    type='button'
+                    onClick={onStay}
+                    className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-white/10 cursor-pointer'
+                  >
+                    {review.contractEnd ? 'Decidir más tarde' : 'Continuar en el club'}
+                  </button>
+                )}
                 <button
                   type='button'
                   onClick={onStay}
-                  className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-white/10 cursor-pointer'
+                  className='w-full bg-black/50 hover:bg-black/70 text-slate-300 hover:text-white border border-white/10 py-2 px-3 rounded-sm text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                 >
-                  {review.contractEnd ? 'Decidir más tarde' : 'Continuar en el club'}
+                  <ChevronLeft size={12} /> Volver al club
                 </button>
-              )
+              </>
             )}
-            <button
-              type='button'
-              onClick={onStay}
-              className='w-full bg-black/50 hover:bg-black/70 text-slate-300 hover:text-white border border-white/10 py-2 px-3 rounded-sm text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
-            >
-              <ChevronLeft size={12} /> Volver al club
-            </button>
           </div>
         </div>
       </motion.div>

@@ -31,6 +31,7 @@ interface CareerDismissalModalProps {
   dismissal: CareerDismissalData | null;
   onViewRescueOffers: () => void;
   onViewSeasonReview?: () => void;
+  onDeclineAndArchive?: () => void;
   onDismiss: () => void;
   ui?: {
     Shield?: React.ComponentType<any>;
@@ -42,6 +43,7 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
   dismissal,
   onViewRescueOffers,
   onViewSeasonReview,
+  onDeclineAndArchive,
   onDismiss,
   ui
 }) => {
@@ -169,21 +171,36 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
               <span>Ver Ofertas de Rescate {offersCount > 0 ? `(${offersCount})` : ''}</span>
             </button>
 
-            <div className={`grid gap-1.5 ${dismissal.isEndOfSeason && onViewSeasonReview ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            <div className={`grid gap-1.5 ${
+              (dismissal.isEndOfSeason && onViewSeasonReview && onDeclineAndArchive)
+                ? 'grid-cols-3'
+                : ((dismissal.isEndOfSeason && onViewSeasonReview) || onDeclineAndArchive)
+                ? 'grid-cols-2'
+                : 'grid-cols-1'
+            }`}>
               {dismissal.isEndOfSeason && onViewSeasonReview && (
                 <button
                   type='button'
                   onClick={onViewSeasonReview}
-                  className='w-full py-2 rounded-sm bg-slate-800 hover:bg-slate-700 text-white border border-white/15 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                  className='w-full py-2 px-1.5 rounded-sm bg-slate-800 hover:bg-slate-700 text-white border border-white/15 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                 >
                   <FileText size={12} />
-                  <span>Ver Balance Final</span>
+                  <span>Ver Balance</span>
+                </button>
+              )}
+              {onDeclineAndArchive && (
+                <button
+                  type='button'
+                  onClick={onDeclineAndArchive}
+                  className='w-full py-2 px-1.5 rounded-sm bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-500/40 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer truncate'
+                >
+                  No aceptar · Archivar
                 </button>
               )}
               <button
                 type='button'
                 onClick={onDismiss}
-                className='w-full py-2 rounded-sm bg-black/50 hover:bg-slate-800 text-slate-200 border border-white/15 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+                className='w-full py-2 px-1.5 rounded-sm bg-black/50 hover:bg-slate-800 text-slate-200 border border-white/15 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
               >
                 Entendido
               </button>

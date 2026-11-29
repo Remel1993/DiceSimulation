@@ -78,7 +78,8 @@ import {
   getEuropaLeagueMatchKey, repForMatch, peForResult,
   getClSpots, normalizeCareerStats, accumulateCareerStats, resolveCareerApplicationAndOffers,
   resolveCupSummaryForTeam, computeCareerSeasonEndSummary, resolveSignedForSeasonOnOffer,
-  shouldInterceptNewSeasonForCareerBalance, evaluateMidSeasonDismissal
+  shouldInterceptNewSeasonForCareerBalance, evaluateMidSeasonDismissal,
+  buildCareerArchiveEntry, mergeCareerSnapshotWithEndSummary, type BoardStrictness
 } from '@/lib/career';
 import { registerTitle, registerTitles } from '@/lib/palmares';
 import { 
@@ -86,6 +87,7 @@ import {
 } from '@/components/CareerMode';
 import { SimulationInjuryAlertModal } from '@/components/SimulationInjuryAlertModal';
 import { CareerDismissalModal } from '@/components/CareerDismissalModal';
+import { CareerUltimatumModal } from '@/components/CareerUltimatumModal';
 import { SeasonCalendarModal } from '@/components/SeasonCalendarModal';
 import TopWinnersTable from '@/components/TopWinnersTable';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
@@ -823,8 +825,10 @@ function DiceFootballApp() {
         })
       : null;
 
+    const willArchiveFiredCareer = Boolean(career?.active && (career.fired || seasonEndSummary?.review?.fired));
+
     const leaguesForNewSeason =
-      seasonEndSummary?.review?.fired && (career.originalTeamStats || careerTeam)
+      willArchiveFiredCareer && (career.originalTeamStats || careerTeam)
         ? restoreClubOriginalStatsInComps(finishedLeaguesState, career.originalTeamStats, careerTeam?.name)
         : finishedLeaguesState;
 
@@ -925,11 +929,32 @@ function DiceFootballApp() {
       return next;
     });
 
+    if (willArchiveFiredCareer) {
+      const careerSnapshotForArchive = mergeCareerSnapshotWithEndSummary({
+        career,
+        seasonEndSummary,
+        season: seasonNow
+      });
+      const firedArchiveEntry = buildCareerArchiveEntry({
+        career: careerSnapshotForArchive,
+        careerTeam,
+        season: seasonNow,
+        fired: true
+      });
+      setPastCareers(prev => [firedArchiveEntry, ...prev]);
+      try {
+        window.localStorage.removeItem(CAREER_KEY);
+      } catch (e) {}
+    }
+
     setCareerReview(null);
     setSeasonState({ season: seasonNow + 1, globalMatchday: 1, currentWeek: 1, phase: 'leagues' });
     notifyWeekEntry(1);
     setCareer(c => {
       if (!c.active) return c;
+      if (willArchiveFiredCareer) {
+        return { ...DEFAULT_CAREER };
+      }
       let updatedDiv = c.div;
       let wonPromotion = false;
       let movedClubForTier: any = null;
@@ -1014,6 +1039,9 @@ function DiceFootballApp() {
         seasonStartReputation: resolvedRep,
         offers: shouldKeepOrFillOffers,
         pendingDismissalModal: endSeasonDismissalModal,
+        activeUltimatum: null,
+        ultimatumCooldownUntilMatchday: 0,
+        pendingUltimatumModal: null,
         lastProcessedSeason: summaryApplied ? seasonNow : (c.lastProcessedSeason || seasonNow),
         seasonHistory: nextHistory,
         trophies: {
@@ -1041,7 +1069,9 @@ function DiceFootballApp() {
     });
     setActiveCompId(null);
     setCompView('main');
-    if (targetView === 'career' || (targetView !== 'hub' && career.active && view === 'career')) {
+    if (willArchiveFiredCareer) {
+      setView(targetView === 'hub' ? 'hub' : 'careerSelect');
+    } else if (targetView === 'career' || (targetView !== 'hub' && career.active && view === 'career')) {
       setCareerTab('main');
       setView('career');
     } else {
@@ -1509,44 +1539,20 @@ function DiceFootballApp() {
   };
 
   const handleArchiveAndResetCareer = () => {
-    // Archivar carrera actual con fecha y datos del club
-    const archiveEntry = {
-      id: 'arch_' + Date.now(),
-      date: new Date().toISOString(),
-      archivedAt: new Date().toISOString(),
-      manager: career.manager || 'Entrenador',
-      teamName: careerTeam?.name || 'Club',
-      teamId: career.teamId,
-      compId: career.compId,
-      div: career.div,
-      color1: careerTeam?.color1 || '#1e3a8a',
-      color2: careerTeam?.color2 || '#3b82f6',
-      isFlag: careerTeam?.isFlag,
-      reputation: career.reputation || 10,
-      tier: career.tier || 1,
-      startedSeason: 1,
-      finalSeason: (career.seasonHistory || []).length + (career.seasonLog?.length ? 1 : 1),
-      seasonsCount: (career.seasonHistory || []).length + (career.seasonLog?.length ? 1 : 1),
-      stats: {
-        matches: career.stats?.matches || 0,
-        wins: career.stats?.wins || 0,
-        draws: career.stats?.draws || 0,
-        losses: career.stats?.losses || 0,
-        gf: career.stats?.gf || 0,
-        ga: career.stats?.ga || 0,
-      },
-      trophies: {
-        leagues: career.trophies?.leagues || 0,
-        champions: career.trophies?.champions || 0,
-        uel: career.trophies?.uel || 0,
-        promotions: career.trophies?.promotions || 0,
-      },
-      seasonHistory: [...(career.seasonHistory || [])],
-      clParticipations: career.clParticipations || 0,
-      hallOfFame: career.hallOfFame || false,
-      isChampion: (career.trophies?.leagues || 0) > 0 || (career.trophies?.champions || 0) > 0 || (career.trophies?.uel || 0) > 0,
-      status: (career.trophies?.champions || 0) > 0 ? 'Leyenda de Champions' : (career.trophies?.uel || 0) > 0 ? 'Campeón Continental (UEL)' : (career.trophies?.leagues || 0) > 0 ? 'Campeón de Liga' : 'Proyecto Finalizado'
-    };
+    setPendingNewSeasonAfterReview(false);
+    setCareerReview(null);
+
+    if (!career?.active) {
+      setView('careerSelect');
+      return;
+    }
+
+    const archiveEntry = buildCareerArchiveEntry({
+      career,
+      careerTeam,
+      season: seasonState?.season || 1,
+      fired: Boolean(career?.fired)
+    });
 
     setPastCareers(prev => [archiveEntry, ...prev]);
 
@@ -2024,7 +2030,7 @@ function DiceFootballApp() {
     (window as any).setupVillarrealScenario = setupVillarrealScenario;
   }, [comps, career]);
 
-  const startCareer = (teamId, manager, compId = CAREER_LEAGUE_ID) => {
+  const startCareer = (teamId, manager, compId = CAREER_LEAGUE_ID, boardStrictness: BoardStrictness = 'exigente') => {
     const targetCompId = compId || CAREER_LEAGUE_ID;
     const team = (comps[targetCompId]?.teams2 || []).find(t => t.id === teamId);
     if (!team) return;
@@ -2038,6 +2044,7 @@ function DiceFootballApp() {
       ...DEFAULT_CAREER,
       active: true,
       manager,
+      boardStrictness: boardStrictness || 'exigente',
       compId: targetCompId,
       div: CAREER_DIV,
       teamId,
@@ -2620,6 +2627,15 @@ function DiceFootballApp() {
         applicationHistory: resolvedAppState.applicationHistory,
         pendingAppResolutionModal: isFiredNow ? null : (resolvedAppState.appResolutionModal || c.pendingAppResolutionModal),
         pendingDismissalModal: isFiredNow ? midSeasonDismissal.dismissalModal : c.pendingDismissalModal,
+        activeUltimatum: isFiredNow
+          ? null
+          : (midSeasonDismissal?.nextUltimatum !== undefined ? midSeasonDismissal.nextUltimatum : c.activeUltimatum),
+        ultimatumCooldownUntilMatchday: isFiredNow
+          ? 0
+          : (midSeasonDismissal?.ultimatumCooldownUntilMatchday ?? c.ultimatumCooldownUntilMatchday ?? 0),
+        pendingUltimatumModal: isFiredNow
+          ? null
+          : (midSeasonDismissal?.ultimatumModal || c.pendingUltimatumModal),
         seasonHistory: isFiredNow && midSeasonDismissal.seasonHistoryEntry
           ? [midSeasonDismissal.seasonHistoryEntry, ...(c.seasonHistory || [])]
           : c.seasonHistory,
@@ -3672,6 +3688,15 @@ function DiceFootballApp() {
           applicationHistory: resolvedAppState.applicationHistory,
           pendingAppResolutionModal: isFiredNow ? null : (resolvedAppState.appResolutionModal || c.pendingAppResolutionModal),
           pendingDismissalModal: isFiredNow ? midSeasonDismissal.dismissalModal : c.pendingDismissalModal,
+          activeUltimatum: isFiredNow
+            ? null
+            : (midSeasonDismissal?.nextUltimatum !== undefined ? midSeasonDismissal.nextUltimatum : c.activeUltimatum),
+          ultimatumCooldownUntilMatchday: isFiredNow
+            ? 0
+            : (midSeasonDismissal?.ultimatumCooldownUntilMatchday ?? c.ultimatumCooldownUntilMatchday ?? 0),
+          pendingUltimatumModal: isFiredNow
+            ? null
+            : (midSeasonDismissal?.ultimatumModal || c.pendingUltimatumModal),
           seasonHistory: isFiredNow && midSeasonDismissal.seasonHistoryEntry
             ? [midSeasonDismissal.seasonHistoryEntry, ...(c.seasonHistory || [])]
             : c.seasonHistory,
@@ -6197,6 +6222,9 @@ function DiceFootballApp() {
               offersCount: review.offers?.length || 0
             }
           : c.pendingDismissalModal,
+        activeUltimatum: null,
+        ultimatumCooldownUntilMatchday: 0,
+        pendingUltimatumModal: null,
         seasonLog: [],
         clQualifiedFor: review.clQualified ? review.season + 1 : null,
         uelQualifiedFor: review.uelQualified ? review.season + 1 : null,
@@ -6338,6 +6366,9 @@ function DiceFootballApp() {
       activeApplication: null,
       pendingAppResolutionModal: null,
       pendingDismissalModal: null,
+      activeUltimatum: null,
+      ultimatumCooldownUntilMatchday: 0,
+      pendingUltimatumModal: null,
       transferredInSeason: contractMeta.transferredInSeason,
       reputation: clampRep(c.reputation + bonus),
       seasonStartReputation: clampRep(c.reputation + bonus),
@@ -6389,6 +6420,9 @@ function DiceFootballApp() {
       fired: false,
       offers: [],
       pendingDismissalModal: null,
+      activeUltimatum: null,
+      ultimatumCooldownUntilMatchday: 0,
+      pendingUltimatumModal: null,
       signedForSeason: season,
       activeApplication: null,
       completedOfficeWeeks: [],
@@ -9717,20 +9751,35 @@ function DiceFootballApp() {
                   schedule={careerSchedule}
                   onOpenChampions={openCareerChampions}
                   onAcceptOffer={acceptCareerOffer}
-                  onRejectOffer={(offerId) => setCareer(c => ({ ...c, offers: (c.offers || []).filter(o => o.id !== offerId) }))}
+                  onRejectOffer={(offerId) => {
+                    const remaining = (career.offers || []).filter(o => o.id !== offerId);
+                    if (career.fired && remaining.length === 0) {
+                      handleArchiveAndResetCareer();
+                      return;
+                    }
+                    setCareer(c => ({ ...c, offers: (c.offers || []).filter(o => o.id !== offerId) }));
+                  }}
                   onSubmitApplication={submitCareerApplication}
                   onAdvanceOfficeWeek={advanceCareerOfficeWeek}
-                  onRejectAppResolution={(offer) => setCareer(c => ({
-                    ...c,
-                    pendingAppResolutionModal: null,
-                    offers: (c.offers || []).filter(o => o.id !== offer?.id && o.teamId !== offer?.teamId)
-                  }))}
+                  onRejectAppResolution={(offer) => {
+                    const remaining = (career.offers || []).filter(o => o.id !== offer?.id && o.teamId !== offer?.teamId);
+                    if (career.fired && remaining.length === 0) {
+                      handleArchiveAndResetCareer();
+                      return;
+                    }
+                    setCareer(c => ({
+                      ...c,
+                      pendingAppResolutionModal: null,
+                      offers: (c.offers || []).filter(o => o.id !== offer?.id && o.teamId !== offer?.teamId)
+                    }));
+                  }}
                   onDecideLaterAppOffer={() => setCareer(c => ({ ...c, pendingAppResolutionModal: null }))}
                   onDismissAppResolutionModal={() => setCareer(c => ({ ...c, pendingAppResolutionModal: null }))}
                   onDismissSimulationFeedback={() => setCareer(c => ({ ...c, lastSimulationFeedback: null }))}
                   onDeleteCareer={handleDeleteCareerHard}
                   onArchiveAndResetCareer={handleArchiveAndResetCareer}
                   onSetupVillarrealScenario={setupVillarrealScenario}
+                  onSetBoardStrictness={(strictness: BoardStrictness) => setCareer(c => ({ ...c, boardStrictness: strictness }))}
                   pastCareers={pastCareers}
                   onDeletePastCareer={handleDeletePastCareer}
                   allComps={comps}
@@ -9824,6 +9873,7 @@ function DiceFootballApp() {
               onAcceptOffer={acceptCareerOffer}
               onRenew={renewCareerContract}
               onStay={closeCareerReview}
+              onDeclineFired={handleArchiveAndResetCareer}
               pendingNewSeason={pendingNewSeasonAfterReview}
               onProceedNewSeason={proceedNewSeasonAfterReview}
               standings={career?.compId && comps?.[career.compId] ? sortStandings((career.div === 2 ? comps[career.compId]?.teams2 : comps[career.compId]?.teams) || []) : []}
@@ -9852,6 +9902,16 @@ function DiceFootballApp() {
           )}
         </AnimatePresence>
         <AnimatePresence>
+          {career?.pendingUltimatumModal && !career?.pendingDismissalModal && (view === 'career' || view === 'hub') && (
+            <CareerUltimatumModal
+              isOpen={!!career?.pendingUltimatumModal && !career?.pendingDismissalModal && (view === 'career' || view === 'hub')}
+              ultimatum={career.pendingUltimatumModal}
+              onDismiss={() => setCareer(c => ({ ...c, pendingUltimatumModal: null }))}
+              ui={careerUi}
+            />
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
           {career?.pendingDismissalModal && (view === 'career' || view === 'hub') && (
             <CareerDismissalModal
               isOpen={!!career?.pendingDismissalModal && (view === 'career' || view === 'hub')}
@@ -9865,6 +9925,7 @@ function DiceFootballApp() {
               onViewSeasonReview={careerReview ? () => {
                 setCareer(c => ({ ...c, pendingDismissalModal: null }));
               } : undefined}
+              onDeclineAndArchive={handleArchiveAndResetCareer}
               onDismiss={() => setCareer(c => ({ ...c, pendingDismissalModal: null }))}
               ui={careerUi}
             />
