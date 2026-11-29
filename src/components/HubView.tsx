@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
 import { PWAInstallButton } from '@/components/PWAControls';
+import { MusicTriggerButton } from '@/components/MusicPlayer';
 import { 
   isChampionsMatchWeek, isEuropaLeagueMatchWeek, 
   getSemanaCalendario, getTotalCalendarWeeks,
@@ -315,6 +316,7 @@ export const HubView = ({
 
         {/* Botones en header para vertical; en horizontal pasan al rail lateral izquierdo */}
         <div className='flex items-center gap-1 shrink-0 land:hidden'>
+          <MusicTriggerButton compact />
           <PWAInstallButton />
           <button
             onClick={onOpenSeasonCalendar}
@@ -344,6 +346,7 @@ export const HubView = ({
           <span className='text-[9px] font-black uppercase tracking-widest text-emerald-300/95'>
             {weekData?.mes || 'Agosto'}
           </span>
+          <MusicTriggerButton />
           <PWAInstallButton />
         </div>
       </header>

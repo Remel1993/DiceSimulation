@@ -100,6 +100,7 @@ export default defineConfig(() => {
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
           'backgrounds/*.svg',
+          'music/*.mp3',
         ],
         manifest: {
           id: '/',
@@ -136,7 +137,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff,woff2,mp3}'],
           globIgnores: ['**/*.zip', '**/logos/B', '**/assets/aistudio/**'],
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
           navigateFallback: '/index.html',

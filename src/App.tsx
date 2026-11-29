@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import DiceFootballApp from './DiceFootballApp';
+import { MusicProvider } from './components/MusicPlayer';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -81,7 +82,9 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
 export default function App() {
   return (
     <ErrorBoundary>
-      <DiceFootballApp />
+      <MusicProvider>
+        <DiceFootballApp />
+      </MusicProvider>
     </ErrorBoundary>
   );
 }

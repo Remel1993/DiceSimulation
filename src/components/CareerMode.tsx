@@ -51,6 +51,7 @@ import { CareerStandingsTable } from './CareerStandingsTable';
 import { formatGoalDiff, getLeagueZoneMeta, computeClubTableStats, getLeagueZoneLegend } from '../lib/careerStandingsView';
 import { CompetitionLogo } from './CompetitionLogo';
 import { buildStarterDrawPool, drawLuckyStarterClub, getTeamStrength, type LuckyStarterCandidate } from '../lib/careerDraw';
+import { MusicTriggerButton } from './MusicPlayer';
 
 const Panel = ({ children, className = '' }) => (
   <div className={`cn-stadium-panel backdrop-blur-xl rounded-lg ${className}`}>
@@ -189,7 +190,8 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
           </div>
         </div>
 
-        <div className='flex items-center gap-2 shrink-0'>
+        <div className='flex items-center gap-1.5 shrink-0'>
+          <MusicTriggerButton compact />
           {pastCareers && pastCareers.length > 0 && (
             <button
               onClick={() => setShowArchiveModal(true)}
@@ -1636,6 +1638,7 @@ export const CareerView = ({
         </div>
 
         <div className='flex items-center gap-1.5 shrink-0'>
+          <MusicTriggerButton compact />
           <button
             onClick={() => setShowCareerNewsModal(true)}
             className='px-2 py-1 rounded-md bg-gradient-to-tr from-rose-500/20 via-amber-500/20 to-sky-500/15 border border-amber-400/40 flex items-center gap-1 text-amber-200 hover:text-white shrink-0 shadow-md active:scale-95 transition-all text-[9px] font-black uppercase cursor-pointer'
@@ -5547,7 +5550,7 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
                 : 'Jornada de Liga'}
           </span>
         </div>
-        <div className='w-14 shrink-0' />
+        <MusicTriggerButton compact />
       </div>
 
       {/* MARCADOR COMPACTO HORIZONTAL */}

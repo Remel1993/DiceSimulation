@@ -43,6 +43,7 @@ import { RulesView } from '@/components/RulesView';
 import { HubView } from '@/components/HubView';
 import { ConfigPanel } from '@/components/ConfigPanel';
 import { OfflineIndicator } from '@/components/PWAControls';
+import { MusicTriggerButton } from '@/components/MusicPlayer';
 
 import { 
   isChampionsMatchWeek, isEuropaLeagueMatchWeek, getSemanaCalendario, 
@@ -8375,6 +8376,7 @@ function DiceFootballApp() {
                 <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all ${isDiv2 ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-[#041109] shadow' : 'text-slate-300 hover:text-white'}`}>2ª Div</button>
               </div>
             )}
+            <MusicTriggerButton compact />
             <button
               onClick={() => setShowChampionsHistory(true)}
               className='flex items-center gap-1 px-2 py-1.5 bg-amber-400/15 text-amber-300 rounded-md border border-amber-300/35 text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all shadow shrink-0'
