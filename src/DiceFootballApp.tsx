@@ -8707,7 +8707,7 @@ function DiceFootballApp() {
         <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
 
           {/* RAIL DE NAVEGACIÓN LATERAL FTS */}
-          <nav className='order-last land:order-first land:w-[132px] shortland:w-[114px] lg:w-[152px] shrink-0 land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar cn-stadium-panel p-1 sm:p-1.5 shortland:p-1 rounded-lg'>
+          <nav className='order-last land:order-first land:w-[132px] shortland:w-[108px] lg:w-[152px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar cn-stadium-panel p-1 sm:p-1.5 shortland:p-1 rounded-lg'>
             <div className={`grid ${activeComp.type !== 'league' ? 'grid-cols-7' : 'grid-cols-6'} land:grid-cols-1 gap-1`}>
               <button onClick={() => setCompView('stats')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <BarChart3 size={13} className='text-emerald-400 shrink-0' />
@@ -8742,10 +8742,10 @@ function DiceFootballApp() {
             </div>
           </nav>
 
-          {/* ÁREA PRINCIPAL EN 2 COLUMNAS (EN MÓVIL HORIZONTAL SHORTLAND: SCROLL VERTICAL ÚNICO) */}
-          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden shortland:flex shortland:flex-col shortland:overflow-y-auto shortland:overflow-x-hidden shortland:overscroll-y-contain shortland:touch-pan-y shortland:pr-0.5 shortland:pb-1.5 custom-scrollbar'>
+          {/* ÁREA PRINCIPAL EN 2 COLUMNAS (3 ESCALAS VERTICALES EN HORIZONTAL CON SCROLL INDEPENDIENTE) */}
+          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
           {/* COLUMNA CENTRAL: PROGRESO Y PRÓXIMO PARTIDO / FIN DE TORNEO */}
-          <div className='shrink-0 max-h-[54dvh] overflow-y-auto overscroll-y-contain touch-pan-y land:max-h-none land:h-full land:min-h-0 custom-scrollbar land:col-span-6 space-y-1.5 pr-0.5 shortland:max-h-none shortland:h-auto shortland:overflow-visible shortland:pr-0'>
+          <div className='shrink-0 max-h-[54dvh] overflow-y-auto overscroll-y-contain touch-pan-y land:max-h-none land:h-full land:min-h-0 custom-scrollbar land:col-span-6 space-y-1.5 pr-0.5'>
             {isLeague && (
               <section className='cn-stadium-panel rounded-lg p-2 border-l-2 border-l-sky-400 shadow-lg'>
                 <div className='flex items-center justify-between gap-2'>
@@ -9115,9 +9115,9 @@ function DiceFootballApp() {
           </div>
 
           {/* COLUMNA DERECHA: CLASIFICACIÓN EN VIVO / GRUPOS / ELIMINATORIAS */}
-          <div className='flex-1 min-h-0 flex flex-col overflow-hidden land:col-span-6 land:h-full shortland:flex-none shortland:h-auto shortland:overflow-visible'>
+          <div className='flex-1 min-h-0 flex flex-col overflow-hidden land:col-span-6 land:h-full'>
             {isLeague && (
-              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden shortland:flex-none shortland:overflow-visible'>
+              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
                 <div className='flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-white/10 shrink-0'>
                   <h3 className='truncate text-[10px] font-black uppercase text-slate-100 flex items-center gap-1.5'><BarChart3 size={13} className='text-emerald-400' /> Clasificación {isDiv2 ? '2ª' : '1ª'} Div.</h3>
                   <button onClick={() => setCompView('stats')} className='shrink-0 rounded-sm border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[8.5px] font-black uppercase tracking-wider text-sky-300 active:scale-95'>
@@ -9125,7 +9125,7 @@ function DiceFootballApp() {
                   </button>
                 </div>
 
-                <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 shortland:flex-none shortland:overflow-visible'>
+                <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
                   <div className='grid grid-cols-[20px_1fr_28px_32px_36px] gap-1.5 px-2 pb-1 text-[8.5px] font-black uppercase text-slate-400 border-b border-white/5 sticky top-0 bg-slate-900/95 z-10'>
                     <span>#</span>
                     <span>Club</span>
@@ -9150,12 +9150,12 @@ function DiceFootballApp() {
             )}
 
             {activeComp.type !== 'league' && activeComp.phase === 'groups' && Array.isArray(activeComp.groups) && activeCompId !== 'C3' && (
-              <div className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden shortland:flex-none shortland:overflow-visible'>
+              <div className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
                 <div className='flex items-center justify-between mb-1.5 pb-1 border-b border-white/10 shrink-0'>
                   <h3 className='text-[10px] font-black uppercase text-blue-300 flex items-center gap-1.5'><ShieldIcon size={12} /> Grupos en Vivo</h3>
                   <button onClick={() => setCompView('stats')} className='text-[8.5px] font-black uppercase text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-sm border border-sky-400/30'>Detalle</button>
                 </div>
-                <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 shortland:sm:grid-cols-2 xl:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 shortland:flex-none shortland:overflow-visible'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 xl:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
                   {activeComp.groups.map((group, gi) => {
                     const isCL = activeCompId === 'C1';
                     const sortedGroupTeams = sortStandings((activeComp.teams || []).filter(t => Array.isArray(group?.teamIds) && group.teamIds.includes(t.id)));
@@ -9187,7 +9187,7 @@ function DiceFootballApp() {
             )}
 
             {activeComp.type !== 'league' && activeComp.phase !== 'groups' && activeComp.bracket && !cupTournamentEnded && (
-              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden shortland:flex-none shortland:overflow-visible'>
+              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
                 <div className='flex items-center justify-between mb-1.5 shrink-0'>
                   <div>
                     <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>
@@ -9211,7 +9211,7 @@ function DiceFootballApp() {
                 </div>
 
                 {activeComp.bracket[activeComp.phase] && (
-                  <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 shortland:flex-none shortland:overflow-visible'>
+                  <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
                     {(Array.isArray(activeComp.bracket[activeComp.phase]) ? activeComp.bracket[activeComp.phase] : [activeComp.bracket[activeComp.phase]]).map((m: any, mi: number) => {
                       if (!m) return null;
                       const h = activeComp.teams?.find(t => t.id === m.hId);

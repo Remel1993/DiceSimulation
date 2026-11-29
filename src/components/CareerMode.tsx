@@ -72,7 +72,7 @@ const TabButton = ({ active, onClick, icon, label, badge }) => (
   >
     <span className='flex flex-col land:flex-row items-center gap-0.5 land:gap-2 shortland:gap-1.5 min-w-0'>
       <span className='shrink-0'>{icon}</span>
-      <span className='text-[8px] land:text-[9.5px] shortland:text-[8.5px] font-black uppercase italic tracking-wider whitespace-nowrap truncate'>{label}</span>
+      <span className='text-[8px] land:text-[9.5px] shortland:text-[8.5px] font-black uppercase italic tracking-wider shortland:tracking-normal whitespace-nowrap truncate'>{label}</span>
     </span>
     {badge != null && badge !== 0 && badge !== '' && (
       <span className={`land:static absolute -top-0.5 right-0.5 px-1 py-0.5 rounded-sm text-[7px] font-black leading-none shadow-sm shrink-0 ${
@@ -1587,7 +1587,7 @@ export const CareerView = ({
 
       {/* WORKSPACE FIJO FTS / FM: RAIL IZQUIERDO (land:) / DOCK INFERIOR (portrait) + COCKPIT */}
       <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
-        <aside className='order-last land:order-first land:w-[138px] shortland:w-[114px] lg:w-[162px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
+        <aside className='order-last land:order-first land:w-[138px] shortland:w-[134px] lg:w-[162px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
           <Panel className='p-1 shortland:p-0.5 grid grid-cols-5 land:grid-cols-1 gap-1 shrink-0'>
             <TabButton active={tab === 'main'} onClick={() => setTab('main')} icon={<Swords size={13} />} label='Partido' />
             <TabButton
@@ -1622,9 +1622,9 @@ export const CareerView = ({
         </aside>
 
         <div className='flex-1 min-h-0 min-w-0 flex flex-col gap-1.5 overflow-hidden'>
-          {/* COCKPIT 2 COLUMNAS PARA VISTA PRINCIPAL (UNIFICADO EN PORTRAIT Y SHORTLAND, 2 SCROLLS INDEPENDIENTES EN TALL LANDSCAPE) */}
-          <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex flex-col gap-1.5 pr-0.5 pb-2 land:pb-0 land:overflow-hidden land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] land:pr-0 shortland:flex shortland:flex-col shortland:overflow-y-auto shortland:overflow-x-hidden shortland:overscroll-y-contain shortland:touch-pan-y shortland:pr-0.5 shortland:pb-2'>
-            <div className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-7 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-1.5 land:pr-0.5 shortland:shrink-0 shortland:h-auto shortland:overflow-visible shortland:pr-0'>
+          {/* COCKPIT EN 3 ESCALAS VERTICALES EN HORIZONTAL (2 COLUMNAS DE SCROLL INDEPENDIENTE + RAIL LATERAL) */}
+          <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex flex-col gap-1.5 pr-0.5 pb-2 land:pb-0 land:overflow-hidden land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] land:pr-0'>
+            <div className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-7 shortland:col-span-6 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-1.5 land:pr-0.5'>
               {/* BANNER COMPACTO DEL CLUB SOLO EN MÓVIL HORIZONTAL (SCROLLEABLE CON EL COCKPIT) */}
               <Panel className='hidden shortland:block px-2 py-1'>
                 <div className='flex items-center justify-between gap-2'>
@@ -2581,7 +2581,7 @@ export const CareerView = ({
               )}
             </div>
 
-                    <div className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-5 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-1.5 land:pr-0.5 shortland:shrink-0 shortland:h-auto shortland:overflow-visible shortland:pr-0'>
+                    <div className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-5 shortland:col-span-6 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-1.5 land:pr-0.5'>
                       {/* CLASIFICACIÓN EN VIVO MINI (ESTILO FTS / FM) */}
                       <Panel className='p-2 sm:p-2.5'>
                         <div className='flex items-center justify-between gap-1.5 mb-1.5'>

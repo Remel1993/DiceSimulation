@@ -103,6 +103,14 @@ export const HubView = ({
     { id: 'L8', name: 'Miscelánea B', flag: '🌍', country: 'Resto de Europa' }
   ];
 
+  const initializedLeagues = leagues.filter(({ id }) => (comps[id]?.teams?.length || 0) > 0);
+  const maxLeagueRounds = Math.max(...initializedLeagues.map(({ id }) => leagueTotalRounds(comps[id]) || 0), 38);
+  const leaguesMatchdayLabel = initializedLeagues.length === 0
+    ? 'Sin inicializar'
+    : allLeaguesFinished
+      ? 'Temporada finalizada'
+      : `Jornada ${Math.min(globalMatchday, maxLeagueRounds)}/${maxLeagueRounds}`;
+
   const playableFixtures = weekData?.fixtures?.filter(f => f.esPartido) || [];
   const milestones = weekData?.fixtures?.filter(f => !f.esPartido) || [];
 
@@ -291,7 +299,7 @@ export const HubView = ({
       {/* COCKPIT FTS: RAIL LATERAL IZQUIERDO (HORIZONTAL) + CONTENIDO PRINCIPAL */}
       <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
         {/* RAIL LATERAL DE BOTONES PRINCIPALES EN HORIZONTAL */}
-        <aside className='hidden land:flex land:w-[162px] shortland:w-[132px] lg:w-[196px] shrink-0 fm-panel rounded-lg p-1.5 shortland:p-1 flex-col gap-1.5 shortland:gap-1 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
+        <aside className='hidden land:flex land:w-[164px] shortland:w-[144px] lg:w-[196px] shrink-0 fm-panel rounded-lg p-1.5 shortland:p-1 flex-col gap-1.5 shortland:gap-1 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
           <button
             onClick={onOpenCareer}
             className='w-full px-2 py-2 shortland:px-1.5 shortland:py-1 bg-gradient-to-r from-[#0E1730] via-[#152852] to-sky-950/75 rounded-md border border-sky-400/45 border-l-2 border-l-sky-300 flex items-center justify-between hover:border-sky-300 active:scale-[0.98] transition-all text-left cursor-pointer shrink-0'
@@ -299,7 +307,7 @@ export const HubView = ({
             <div className='flex items-center gap-1.5 min-w-0'>
               <Briefcase size={14} className='text-sky-300 shrink-0' />
               <div className='min-w-0'>
-                <h3 className='text-[10px] shortland:text-[9px] font-black uppercase italic text-white leading-tight truncate'>Modo Carrera DT</h3>
+                <h3 className='text-[10px] shortland:text-[8.5px] font-black uppercase italic text-white leading-tight truncate'>Modo Carrera DT</h3>
                 <p className='shortland:hidden text-[8px] text-sky-200/85 font-bold uppercase truncate'>
                   {career?.active ? `${career.manager} · ${career.reputation} pts` : 'Asciende desde 2ª'}
                 </p>
@@ -441,9 +449,9 @@ export const HubView = ({
         </aside>
 
         {/* ÁREA CENTRAL / DERECHA */}
-        <div className='flex-1 min-h-0 grid grid-cols-1 land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden shortland:flex shortland:flex-col shortland:overflow-y-auto shortland:overflow-x-hidden shortland:overscroll-y-contain shortland:touch-pan-y shortland:pr-0.5 shortland:pb-1.5 custom-scrollbar'>
+        <div className='flex-1 min-h-0 grid grid-cols-1 land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
           {/* EN VERTICAL: MODO CARRERA + CENTRO DE JORNADA; EN HORIZONTAL: CENTRO DE JORNADA (5/12) */}
-          <div className='land:col-span-5 land:h-full flex flex-col gap-1.5 min-h-0 overflow-hidden shortland:h-auto shortland:flex-none shortland:overflow-visible'>
+          <div className='land:col-span-5 land:h-full flex flex-col gap-1.5 min-h-0 overflow-hidden'>
             <button
               onClick={onOpenCareer}
               className='land:hidden shrink-0 w-full px-2.5 py-2 bg-gradient-to-r from-[#0E1730]/95 via-[#132248]/90 to-sky-950/70 backdrop-blur-xl rounded-lg border border-sky-400/35 border-l-2 border-l-sky-300 flex items-center justify-between hover:border-sky-300/70 active:scale-[0.98] transition-all group text-left cursor-pointer'
@@ -469,7 +477,7 @@ export const HubView = ({
               </div>
             </button>
 
-            <section className='flex-1 min-h-0 fm-panel backdrop-blur-xl rounded-lg p-2 flex flex-col gap-1.5 overflow-hidden shortland:flex-none shortland:overflow-visible'>
+            <section className='flex-1 min-h-0 fm-panel backdrop-blur-xl rounded-lg p-2 flex flex-col gap-1.5 overflow-hidden'>
               <div className='shrink-0 flex items-center justify-between gap-2 min-w-0'>
                 <div className='min-w-0 flex-1'>
                   <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-300'>
@@ -617,7 +625,7 @@ export const HubView = ({
               </AnimatePresence>
 
               {/* EVENTOS DE LA SEMANA (SCROLL INTERNO COMPACTO) */}
-              <div className='flex-1 min-h-0 fm-subpanel rounded-md p-1.5 flex flex-col gap-1 overflow-hidden shortland:flex-none shortland:overflow-visible'>
+              <div className='flex-1 min-h-0 fm-subpanel rounded-md p-1.5 flex flex-col gap-1 overflow-hidden'>
                 <div className='shrink-0 flex items-center justify-between gap-2 text-[8.5px] font-black uppercase tracking-wider text-slate-400 px-0.5'>
                   <span className='truncate'>Eventos Semana {Math.min(42, currentWeek)}</span>
                   <button 
@@ -628,7 +636,7 @@ export const HubView = ({
                     <ArrowRight size={9} />
                   </button>
                 </div>
-                <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 space-y-1 shortland:flex-none shortland:max-h-[120px]'>
+                <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 space-y-1'>
                   {weekData?.fixtures?.map((fix, idx) => (
                     <div 
                       key={fix.id || idx}
@@ -691,7 +699,7 @@ export const HubView = ({
           </div>
 
           {/* COLUMNA DERECHA: COPAS INTERNACIONALES + 8 LIGAS NACIONALES */}
-          <div className='land:col-span-7 land:h-full flex flex-col gap-1.5 min-h-0 overflow-hidden shortland:h-auto shortland:flex-none shortland:overflow-visible'>
+          <div className='land:col-span-7 land:h-full flex flex-col gap-1.5 min-h-0 overflow-hidden'>
             <div className='shrink-0 fm-panel backdrop-blur-xl rounded-lg p-1.5 grid grid-cols-3 gap-1.5'>
               <button
                 onClick={() => { 
@@ -781,68 +789,65 @@ export const HubView = ({
               </button>
             </div>
 
-            <section className='flex-1 min-h-0 fm-panel backdrop-blur-xl rounded-lg p-2 flex flex-col gap-1.5 overflow-hidden shortland:flex-none shortland:overflow-visible'>
-              <div className='shrink-0 flex items-center justify-between px-0.5'>
-                <div className='flex items-center gap-1.5'>
-                  <ShieldIcon size={12} className='text-sky-300' />
-                  <h3 className='text-[10px] font-black uppercase italic text-white tracking-wide'>
-                    Ligas Nacionales (8 Ligas · 1ª y 2ª Div.)
+            <section className='flex-1 min-h-0 fm-panel backdrop-blur-xl rounded-lg p-2 flex flex-col gap-1.5 overflow-hidden'>
+              <div className='shrink-0 flex items-center justify-between gap-2 px-0.5 pb-1 border-b border-white/10'>
+                <div className='flex items-center gap-1.5 min-w-0'>
+                  <ShieldIcon size={12} className='text-sky-300 shrink-0' />
+                  <h3 className='text-[10px] font-black uppercase italic text-white tracking-wide truncate'>
+                    Ligas Nacionales
                   </h3>
+                </div>
+                <div className='flex items-center gap-1.5 shrink-0' data-testid='hub-leagues-matchday'>
+                  <span className={`text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wider tabular-nums ${
+                    initializedLeagues.length === 0
+                      ? 'text-slate-400'
+                      : allLeaguesFinished
+                        ? 'text-sky-300'
+                        : pending.length > 0 && pending.length < leagues.length
+                          ? 'text-amber-300'
+                          : 'text-emerald-300'
+                  }`}>
+                    {leaguesMatchdayLabel}
+                  </span>
+                  {!allLeaguesFinished && pending.length > 0 && pending.length < leagues.length && (
+                    <span className='text-[8.5px] font-bold text-amber-300/90 tabular-nums'>
+                      ({leagues.length - pending.length}/{leagues.length})
+                    </span>
+                  )}
                 </div>
               </div>
 
-              <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 grid grid-cols-2 gap-1 sm:gap-1.5 content-start shortland:flex-none shortland:overflow-visible'>
+              <div
+                data-testid='hub-leagues-logo-grid'
+                className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar grid grid-cols-4 grid-rows-2 gap-1.5 sm:gap-2'
+              >
                 {leagues.map(({ id, name }) => {
                   const comp = comps[id];
                   if (!comp) return null;
                   const isConf = comp.teams && comp.teams.length > 0;
                   const isPending = pending.includes(id);
                   const finished = leagueSeasonOver(comp);
+                  const compTitle = `${comp.name || name} · ${isConf ? leagueProgressLabel(comp, globalMatchday) : 'No Inicializada'}`;
 
                   return (
-                    <div
+                    <button
                       key={id}
-                      className={`p-1.5 rounded-md bg-slate-900/75 border flex items-center justify-between gap-1 transition-all ${
-                        isPending ? 'border-amber-500/45 bg-amber-950/15' : 'border-white/15 hover:border-sky-400/40'
+                      type='button'
+                      onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
+                      title={compTitle}
+                      aria-label={compTitle}
+                      className={`group relative h-full min-h-[54px] sm:min-h-[64px] shortland:min-h-[48px] p-1.5 rounded-lg border flex items-center justify-center active:scale-95 transition-all cursor-pointer ${
+                        isPending
+                          ? 'bg-gradient-to-b from-amber-950/35 to-slate-950/90 border-amber-400/50 hover:border-amber-300'
+                          : finished
+                            ? 'bg-gradient-to-b from-blue-950/35 to-slate-950/90 border-blue-400/35 hover:border-sky-300'
+                            : 'bg-gradient-to-b from-slate-800/80 to-slate-950/90 border-white/15 hover:border-sky-400/65'
                       }`}
                     >
-                      <button
-                        onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
-                        className='flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer'
-                      >
-                        <div className='shrink-0 flex items-center justify-center w-6 h-6 rounded-sm bg-white border border-slate-200/90 shadow-sm p-0.5'>
-                          <CompetitionLogo compId={id} size={16} showBackground={false} />
-                        </div>
-                        <div className='min-w-0'>
-                          <h4 className='text-[9px] sm:text-[10px] font-black uppercase italic text-white truncate leading-tight'>
-                            {comp.name || name}
-                          </h4>
-                          <p className={`text-[8px] font-bold uppercase tracking-wider truncate ${
-                            finished ? 'text-blue-400' : isPending ? 'text-amber-400' : 'text-slate-400'
-                          }`}>
-                            {isConf ? leagueProgressLabel(comp, globalMatchday) : 'No Inicializada'}
-                          </p>
-                        </div>
-                      </button>
-
-                      {isPending ? (
-                        <button
-                          onClick={() => onSimulateLeague && onSimulateLeague(id)}
-                          className='shrink-0 px-1.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center gap-0.5 border border-white/15 cursor-pointer'
-                        >
-                          <Dices size={10} className='text-sky-300 shrink-0' />
-                          <span>Sim</span>
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
-                          aria-label={`Entrar a ${comp.name || name}`}
-                          className='shrink-0 w-5 h-5 rounded-sm bg-white/10 hover:bg-sky-500/25 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer'
-                        >
-                          <ArrowRight size={11} />
-                        </button>
-                      )}
-                    </div>
+                      <div className='w-10 h-10 sm:w-12 sm:h-12 shortland:w-9 shortland:h-9 rounded-md bg-white border border-slate-200/90 shadow-md flex items-center justify-center p-1 group-hover:scale-105 transition-transform'>
+                        <CompetitionLogo compId={id} size={30} showBackground={false} />
+                      </div>
+                    </button>
                   );
                 })}
               </div>
