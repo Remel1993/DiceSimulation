@@ -7,7 +7,7 @@ import {
   Briefcase, Target, Sparkles, AlertTriangle, AlertOctagon, Trash2, Check, X, Globe, History, Newspaper, Play,
   FileSignature, ShieldCheck, Pencil, CalendarPlus, Dumbbell, Zap, HeartPulse,
   Calendar, Award, ArrowUp, ArrowDown, Minus, CheckCircle, XCircle, ArrowRight, Lock,
-  Plane, Mail, FastForward, Clock, RotateCcw, Flame
+  Plane, Mail, FastForward, Clock, RotateCcw, Flame, Megaphone, MessageCircle
 } from 'lucide-react';
 import {
   TIERS, CLASS_INFO, classOf, tierCaps, tacticalOptions, sameDist, peCostFor,
@@ -37,7 +37,8 @@ import { CareerChampionsHub } from './CareerChampionsHub';
 import { CareerUELHub } from './CareerUELHub';
 import { DeleteCareerModal } from './DeleteCareerModal';
 import { CareerHistoryArchiveModal } from './CareerHistoryArchiveModal';
-import { GameModal } from './ui/GameUI';
+import { GameModal, NewsIcon } from './ui/GameUI';
+import { buildCareerNews, CareerNewsItem } from '../lib/careerNews';
 
 const Panel = ({ children, className = '' }) => (
   <div className={`cn-stadium-panel backdrop-blur-xl rounded-lg ${className}`}>
@@ -75,106 +76,6 @@ const TabButton = ({ active, onClick, icon, label, badge }) => (
 );
 
 const strengthOf = t => (t?.att || 0) + (t?.opp || 0) + (t?.def || 0);
-
-/* Rumores y titulares del mundo del fútbol */
-const buildNews = ({
-  managerName, teamName, rivalName, position, expected, reputation, log, tier,
-  seasonsLeft, maxed, clQualified, clPhaseLabel, division, standingsSize, compId, career,
-  leaguePlayed = 0
-}: any = {}) => {
-  const items = [];
-  const hasLeagueStarted = (leaguePlayed || 0) > 0;
-  const last = log?.[0];
-  if (last) {
-    items.push({
-      tag: 'Crónica',
-      text: last.result === 'W'
-        ? `${teamName} se impone ${last.gf}-${last.ga} a ${last.rival} y el vestuario respira.`
-        : last.result === 'D'
-          ? `Reparto de puntos: ${teamName} ${last.gf}-${last.ga} ${last.rival}.`
-          : `Derrota ${last.gf}-${last.ga} ante ${last.rival}: la prensa pide reacción.`
-    });
-  }
-  if (rivalName) items.push({ tag: 'Previa', text: hasLeagueStarted ? `Ambiente de jornada grande: ${teamName} mide fuerzas con ${rivalName}.` : `Debut en el horizonte: ${teamName} prepara el estreno liguero ante ${rivalName}.` });
-  if (!hasLeagueStarted) {
-    items.push({
-      tag: 'Pretemporada',
-      text: expected
-        ? `Arranque de curso: las previsiones sitúan a ${teamName} en torno al ${expected}º puesto antes de la Jornada 1.`
-        : `Pretemporada en marcha: ${teamName} afina táctica y plantilla antes del debut.`
-    });
-  } else if (position && expected) {
-    items.push({
-      tag: 'Análisis',
-      text: position < expected
-        ? `Los analistas destacan que ${teamName} rinde por encima de su presupuesto (${position}º frente al ${expected}º previsto).`
-        : position > expected
-          ? `Crecen las dudas: se esperaba a ${teamName} en el ${expected}º y marcha ${position}º.`
-          : `${teamName} cumple el guion previsto en la clasificación.`
-    });
-  }
-
-  // Mercado: aspirar a un club mejor o riesgo real de despido
-  const overachieving = hasLeagueStarted && position && expected && expected - position >= 3;
-  const underachieving = hasLeagueStarted && position && expected && position - expected >= 3;
-  const recentLosses = log?.slice(0, 5).filter(l => l.result === 'L').length || 0;
-  if (underachieving || recentLosses >= 3) {
-    items.push({
-      tag: 'Mercado',
-      text: `La directiva empieza a sondear el mercado de entrenadores: si ${teamName} no reacciona, el puesto de ${managerName} peligra y el despido sería cuestión de semanas.`
-    });
-  } else if (overachieving && reputation >= 35) {
-    items.push({
-      tag: 'Mercado',
-      text: `Clubes de mayor entidad preguntan por ${managerName}: con este rendimiento podría aspirar a un banquillo Tier ${Math.min(4, tier + 1)} el próximo verano.`
-    });
-  } else if (reputation >= 55) {
-    items.push({
-      tag: 'Mercado',
-      text: `${managerName} entra en las quinielas de varios grandes; su nombre suena para proyectos de Champions.`
-    });
-  } else {
-    items.push({
-      tag: 'Mercado',
-      text: `Sin movimientos: el mercado ve a ${managerName} atado al proyecto de ${teamName} mientras cumpla los objetivos.`
-    });
-  }
-
-  if (clQualified) {
-    items.push({
-      tag: 'Champions',
-      text: `${teamName} está en la Champions global${clPhaseLabel ? ` (${clPhaseLabel})` : ''}: Europa marca la temporada.`
-    });
-  } else if (division === 1 && hasLeagueStarted && position && position <= getClSpots(compId || career?.compId) + 2) {
-    const clQuota = getClSpots(compId || career?.compId);
-    items.push({
-      tag: 'Champions',
-      text: `La pelea por las ${clQuota} plazas de Champions está viva: ${teamName} marcha ${position}º de ${standingsSize || 20}.`
-    });
-  } else if (division === 1 && !hasLeagueStarted) {
-    const clQuota = getClSpots(compId || career?.compId);
-    items.push({
-      tag: 'Objetivo',
-      text: `Las ${clQuota} primeras plazas de la 1ª División otorgarán billete directo a la próxima Champions League.`
-    });
-  }
-
-  items.push({
-    tag: 'Contrato',
-    text: seasonsLeft <= 1
-      ? `Última temporada de contrato de ${managerName}: renovación o salida al final del curso.`
-      : `A ${managerName} le quedan ${seasonsLeft} temporadas de contrato en ${teamName}.`
-  });
-
-  if (maxed) {
-    items.push({
-      tag: 'Club',
-      text: `${teamName} ha tocado su techo institucional: el entrenamiento ya no aporta y sólo un club mayor puede dar más margen.`
-    });
-  }
-
-  return items.slice(0, 6);
-};
 
 /* ============================ SELECCIÓN DE CLUB ============================ */
 export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSetupVillarrealScenario, pastCareers = [], onDeletePastCareer, ui }) => {
@@ -223,10 +124,10 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
         </div>
       </div>
 
-      <div className='flex-1 min-h-0 grid grid-cols-1 land:grid-cols-12 gap-2 overflow-hidden'>
+      <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-2 overflow-hidden'>
         {/* COLUMNA IZQUIERDA CON FOOTER FIJO PARA QUE "FIRMAR CONTRATO" NUNCA TAPE LOS OBJETIVOS */}
-        <div className='land:col-span-5 shrink-0 max-h-[45dvh] land:max-h-none min-h-0 flex flex-col gap-1.5 overflow-hidden'>
-          <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5 pb-0.5'>
+        <div className='land:col-span-5 shrink-0 max-h-[44dvh] land:max-h-none land:h-full min-h-0 flex flex-col gap-1.5 overflow-hidden'>
+          <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar space-y-1.5 pr-0.5 pb-0.5'>
             <Panel className='p-2.5 shortland:hidden'>
               <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-400'>{leagueName} · 2ª División · Clase C</p>
               <h3 className='text-xs sm:text-sm font-black italic uppercase text-white mt-0.5'>Elige tu equipo</h3>
@@ -294,12 +195,12 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
           </button>
         </div>
 
-        <Panel className='land:col-span-7 flex-1 min-h-0 flex flex-col p-2.5 overflow-hidden'>
+        <Panel className='land:col-span-7 flex-1 min-h-0 land:h-full flex flex-col p-2.5 overflow-hidden'>
           <div className='flex items-center justify-between mb-1.5 px-0.5 shrink-0'>
             <p className='text-[9px] font-black uppercase tracking-widest text-sky-300'>Clubes Disponibles ({(candidates || []).filter(Boolean).length})</p>
             <span className='text-[8.5px] font-bold uppercase text-slate-400'>2ª División · Tier 1</span>
           </div>
-          <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1'>
+          <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-1'>
             {(candidates || []).filter(Boolean).map(t => (
               <button
                 key={t.id}
@@ -465,6 +366,8 @@ export const CareerView = ({
   const [showEndSeasonModal, setShowEndSeasonModal] = useState(false);
   const [showDeleteCareerModal, setShowDeleteCareerModal] = useState(false);
   const [showArchiveModal, setShowArchiveModal] = useState(false);
+  const [showCareerNewsModal, setShowCareerNewsModal] = useState(false);
+  const [newsFilter, setNewsFilter] = useState<'ALL' | 'PRIMICIA' | 'PREVIA' | 'LO QUE PASÓ' | 'EUROPA' | 'RESTO'>('ALL');
   const [pendingSigningOffer, setPendingSigningOffer] = useState(null);
   const [submissionModal, setSubmissionModal] = useState(null);
   const [calendarFilter, setCalendarFilter] = useState('TODOS');
@@ -476,6 +379,7 @@ export const CareerView = ({
   useBackHandler(showTrainingModal, () => setShowTrainingModal(false));
   useBackHandler(showDrillModal, () => setShowDrillModal(false));
   useBackHandler(showArchiveModal, () => setShowArchiveModal(false));
+  useBackHandler(showCareerNewsModal, () => setShowCareerNewsModal(false));
   useBackHandler(showDeleteCareerModal, () => setShowDeleteCareerModal(false));
   useBackHandler(!!submissionModal, () => setSubmissionModal(null));
   useBackHandler(!!pendingSigningOffer, () => setPendingSigningOffer(null));
@@ -1328,16 +1232,42 @@ export const CareerView = ({
     });
   }, [objectives, perf.score, career.badStreak, career.reputation, tier]);
 
-  const news = useMemo(
-    () => buildNews({
-      managerName: career.manager, teamName: team?.name, rivalName: rival?.name,
-      position, expected, reputation: career.reputation, log: career.seasonLog, tier,
-      seasonsLeft, maxed, clQualified: !!cl, clPhaseLabel: cl?.phaseLabel,
-      division: career.div, standingsSize: standings?.length,
-      compId: career.compId, career, leaguePlayed
+  const news: CareerNewsItem[] = useMemo(
+    () => buildCareerNews({
+      managerName: career.manager,
+      team,
+      comp,
+      standings,
+      position,
+      expected,
+      rival,
+      isHome,
+      career,
+      seasonState,
+      clInfo,
+      clComp,
+      uelInfo,
+      uelComp,
+      divisionFinished,
+      isPreseasonWeek,
+      leaguePlayed,
+      activeInjury,
+      allComps
     }),
-    [career.manager, team?.name, rival?.name, position, expected, career.reputation, career.seasonLog, tier, seasonsLeft, maxed, cl, career.div, standings?.length, career.compId, career, leaguePlayed]
+    [career, team, comp, standings, position, expected, rival, isHome, seasonState, clInfo, clComp, uelInfo, uelComp, divisionFinished, isPreseasonWeek, leaguePlayed, activeInjury, allComps]
   );
+
+  const inlineNews: CareerNewsItem[] = useMemo(() => {
+    const local = news.filter(n => n.section !== 'EUROPA' || !n.leagueName);
+    const euro = news.filter(n => n.section === 'EUROPA' && !!n.leagueName);
+    if (euro.length === 0) return news.slice(0, 5);
+    const picked = [...local.slice(0, 3), ...euro.slice(0, 2)];
+    for (const item of news) {
+      if (picked.length >= 5) break;
+      if (!picked.some(p => p.id === item.id)) picked.push(item);
+    }
+    return picked;
+  }, [news]);
 
   const spells = useMemo(() => careerSpells(career.seasonHistory || []), [career.seasonHistory]);
 
@@ -1427,8 +1357,21 @@ export const CareerView = ({
 
         <div className='flex items-center gap-1.5 shrink-0'>
           <button
+            onClick={() => setShowCareerNewsModal(true)}
+            className='px-2 py-1 rounded-md bg-gradient-to-tr from-rose-500/20 via-amber-500/20 to-sky-500/15 border border-amber-400/40 flex items-center gap-1 text-amber-200 hover:text-white shrink-0 shadow-md active:scale-95 transition-all text-[9px] font-black uppercase cursor-pointer'
+            title='Abrir Prensa, Primicias y Crónicas'
+          >
+            <Megaphone size={13} className='text-amber-400' />
+            <span className='hidden sm:inline'>Prensa</span>
+            {news.length > 0 && (
+              <span className='px-1 py-0.2 rounded-sm bg-amber-400 text-slate-950 text-[7.5px] font-black leading-none'>
+                {news.length}
+              </span>
+            )}
+          </button>
+          <button
             onClick={() => setShowLegendModal(true)}
-            className='px-2 py-1 rounded-md bg-gradient-to-tr from-sky-500/20 to-amber-400/15 border border-sky-400/35 flex items-center gap-1 text-amber-300 shrink-0 shadow-md active:scale-95 transition-all text-[9px] font-black uppercase'
+            className='px-2 py-1 rounded-md bg-gradient-to-tr from-sky-500/20 to-amber-400/15 border border-sky-400/35 flex items-center gap-1 text-amber-300 shrink-0 shadow-md active:scale-95 transition-all text-[9px] font-black uppercase cursor-pointer'
             title='Ver Perfil e Historial de Leyenda'
           >
             <Trophy size={13} />
@@ -1613,7 +1556,7 @@ export const CareerView = ({
 
       {/* WORKSPACE FIJO FTS / FM: RAIL IZQUIERDO (land:) / DOCK INFERIOR (portrait) + COCKPIT */}
       <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
-        <aside className='order-last land:order-first land:w-[138px] lg:w-[162px] shrink-0 land:min-h-0 land:overflow-y-auto custom-scrollbar'>
+        <aside className='order-last land:order-first land:w-[138px] lg:w-[162px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain custom-scrollbar'>
           <Panel className='p-1 grid grid-cols-5 land:grid-cols-1 gap-1 shrink-0'>
             <TabButton active={tab === 'main'} onClick={() => setTab('main')} icon={<Swords size={13} />} label='Partido' />
             <TabButton
@@ -1648,49 +1591,49 @@ export const CareerView = ({
         </aside>
 
         <div className='flex-1 min-h-0 min-w-0 flex flex-col gap-1.5 overflow-hidden'>
-          {/* AVISO DE VENTANA DE MERCADO DE TRASPASOS (VERANO SEM 1-2 · INVIERNO SEM 21-24) */}
-          {!career.fired && !isPreseasonWeek && (marketNotice || marketWindow.windowId === 'WINTER') && (
-            <div className='bg-gradient-to-r from-cyan-950/90 via-slate-900/95 to-emerald-950/85 border border-cyan-400/45 rounded-lg px-2.5 py-1 shadow-lg flex items-center justify-between gap-2 shrink-0'>
-              <div className='flex items-center gap-2 min-w-0'>
-                <div className='w-6 h-6 rounded-sm bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center shrink-0'>
-                  <Briefcase size={12} />
+          {/* COCKPIT 2 COLUMNAS PARA VISTA PRINCIPAL (UNIFICADO EN PORTRAIT, 2 SCROLLS INDEPENDIENTES EN LANDSCAPE) */}
+          <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex flex-col gap-1.5 pr-0.5 pb-2 land:pb-0 land:overflow-hidden land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] land:pr-0'>
+            <div className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-7 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-1.5 land:pr-0.5'>
+              {/* AVISO DE VENTANA DE MERCADO DE TRASPASOS (VERANO SEM 1-2 · INVIERNO SEM 21-24) */}
+              {!career.fired && !isPreseasonWeek && (marketNotice || marketWindow.windowId === 'WINTER') && (
+                <div className='bg-gradient-to-r from-cyan-950/90 via-slate-900/95 to-emerald-950/85 border border-cyan-400/45 rounded-lg px-2.5 py-1 shadow-lg flex items-center justify-between gap-2'>
+                  <div className='flex items-center gap-2 min-w-0'>
+                    <div className='w-6 h-6 rounded-sm bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center shrink-0'>
+                      <Briefcase size={12} />
+                    </div>
+                    <div className='min-w-0'>
+                      <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300 block'>
+                        {marketNotice?.type === 'OPENING'
+                          ? `Apertura de Mercado · Sem. ${careerCurrentWeek}`
+                          : marketNotice?.type === 'CLOSING'
+                            ? `Cierre de Mercado · Sem. ${careerCurrentWeek}`
+                            : `Mercado Activo · Quedan ${marketWindow.weeksRemaining} sem.`}
+                      </span>
+                      <p className='text-[9.5px] font-black uppercase italic text-white truncate'>
+                        {marketNotice?.title || `${marketWindow.label} (${marketWindow.rangeLabel})`}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type='button'
+                    onClick={() => setTab('market')}
+                    className='px-2 py-1 rounded-sm bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all cursor-pointer'
+                  >
+                    Mercado
+                  </button>
                 </div>
-                <div className='min-w-0'>
-                  <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300 block'>
-                    {marketNotice?.type === 'OPENING'
-                      ? `Apertura de Mercado · Sem. ${careerCurrentWeek}`
-                      : marketNotice?.type === 'CLOSING'
-                        ? `Cierre de Mercado · Sem. ${careerCurrentWeek}`
-                        : `Mercado Activo · Quedan ${marketWindow.weeksRemaining} sem.`}
-                  </span>
-                  <p className='text-[9.5px] font-black uppercase italic text-white truncate'>
-                    {marketNotice?.title || `${marketWindow.label} (${marketWindow.rangeLabel})`}
-                  </p>
+              )}
+
+              {/* FEEDBACK INLINE DE SIMULACIÓN / RESULTADO */}
+              {career.lastSimulationFeedback && (
+                <div>
+                  <SimulationFeedbackBanner
+                    feedback={career.lastSimulationFeedback}
+                    onDismiss={onDismissSimulationFeedback}
+                  />
                 </div>
-              </div>
-              <button
-                type='button'
-                onClick={() => setTab('market')}
-                className='px-2 py-1 rounded-sm bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all cursor-pointer'
-              >
-                Mercado
-              </button>
-            </div>
-          )}
+              )}
 
-          {/* FEEDBACK INLINE DE SIMULACIÓN / RESULTADO */}
-          {career.lastSimulationFeedback && (
-            <div className='shrink-0'>
-              <SimulationFeedbackBanner
-                feedback={career.lastSimulationFeedback}
-                onDismiss={onDismissSimulationFeedback}
-              />
-            </div>
-          )}
-
-          {/* COCKPIT 2 COLUMNAS PARA VISTA PRINCIPAL */}
-          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 gap-1.5 overflow-hidden'>
-            <div className='shrink-0 max-h-[58dvh] overflow-y-auto land:max-h-none land:min-h-0 land:col-span-7 custom-scrollbar space-y-1.5 pr-0.5'>
               {divisionFinished ? (
                 <Panel className='p-2.5 sm:p-3 text-center relative overflow-hidden space-y-2.5'>
                   <div className='flex items-center justify-center gap-2'>
@@ -2506,7 +2449,7 @@ export const CareerView = ({
               )}
             </div>
 
-                    <div className='flex-1 min-h-0 land:col-span-5 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5'>
+                    <div className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-5 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-1.5 land:pr-0.5'>
                       {/* CLASIFICACIÓN EN VIVO MINI (ESTILO FTS / FM) */}
                       <Panel className='p-2 sm:p-2.5'>
                         <div className='flex items-center justify-between gap-1.5 mb-1.5'>
@@ -2609,20 +2552,62 @@ export const CareerView = ({
                         </div>
                       </Panel>
 
-                      {/* TITULARES Y PRENSA */}
-                      <Panel className='p-2 sm:p-2.5'>
-                        <p className='text-[9px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1 mb-1.5'>
-                          <Newspaper size={11} /> Titulares y Prensa
-                        </p>
-                        <div className='space-y-1'>
-                          {news.map((item, i) => (
-                            <div key={i} className='bg-black/25 rounded-md p-1.5 border border-white/5'>
-                              <span className='text-[7.5px] font-black uppercase px-1.5 py-0.2 rounded-sm bg-slate-800 text-amber-300 border border-white/10'>
-                                {item.tag}
-                              </span>
-                              <p className='text-[9.5px] font-bold text-slate-200 mt-0.5 leading-snug'>{item.text}</p>
-                            </div>
-                          ))}
+                      {/* TITULARES Y PRENSA (PRIMICIAS, LA PREVIA, LO QUE PASÓ Y DIÁLOGOS) */}
+                      <Panel className='p-2 sm:p-2.5 border-amber-500/20'>
+                        <div className='flex items-center justify-between gap-2 mb-1.5'>
+                          <p className='text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
+                            <Megaphone size={11} /> Titulares y Prensa
+                          </p>
+                          <button
+                            type='button'
+                            onClick={() => setShowCareerNewsModal(true)}
+                            className='px-2 py-0.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
+                          >
+                            Edición ({news.length}) <ArrowRight size={9} />
+                          </button>
+                        </div>
+                        <div className='space-y-1.5'>
+                          {inlineNews.map((item) => {
+                            const sectionStyle =
+                              item.section === 'PRIMICIA' ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' :
+                              item.section === 'PREVIA' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' :
+                              item.section === 'LO QUE PASÓ' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
+                              item.section === 'EUROPA' ? 'bg-blue-500/20 text-blue-300 border-blue-500/40' :
+                              item.section === 'MERCADO' ? 'bg-purple-500/20 text-purple-300 border-purple-500/40' :
+                              'bg-amber-500/20 text-amber-300 border-amber-500/40';
+                            const leadDialogue = item.dialogues?.[0];
+                            return (
+                              <button
+                                type='button'
+                                key={item.id}
+                                onClick={() => setShowCareerNewsModal(true)}
+                                className='w-full text-left bg-black/35 hover:bg-black/50 rounded-md p-2 border border-white/10 transition-all cursor-pointer block'
+                                style={{ borderLeftColor: item.team?.color1 || '#f59e0b', borderLeftWidth: '3px' }}
+                              >
+                                <div className='flex items-center justify-between gap-1.5 flex-wrap mb-1'>
+                                  <div className='flex items-center gap-1 flex-wrap'>
+                                    <span className={`text-[7px] font-black uppercase px-1.5 py-0.2 rounded-sm border ${sectionStyle}`}>
+                                      {item.section}
+                                    </span>
+                                    <span className='text-[7px] font-black uppercase px-1.5 py-0.2 rounded-sm bg-slate-800/90 text-slate-200 border border-white/10'>
+                                      {item.tag}
+                                    </span>
+                                  </div>
+                                  <NewsIcon type={item.type} />
+                                </div>
+                                <p className='text-[10px] font-black italic text-white leading-snug'>{item.title}</p>
+                                <p className='text-[9px] font-semibold text-slate-300 mt-0.5 leading-snug'>{item.desc}</p>
+                                {leadDialogue && (
+                                  <div className='mt-1.5 bg-[#060B19]/80 rounded px-2 py-1 border-l-2 border-amber-400/60'>
+                                    <p className='text-[8px] font-black uppercase text-amber-300 flex items-center gap-1'>
+                                      <MessageCircle size={9} /> {leadDialogue.speaker} · <span className='text-slate-400'>{leadDialogue.role}</span>
+                                    </p>
+                                    <p className='text-[8.5px] italic font-semibold text-slate-200 leading-snug mt-0.5'>{leadDialogue.quote}</p>
+                                  </div>
+                                )}
+                              </button>
+                            );
+                          })}
                         </div>
                       </Panel>
                     </div>
@@ -4101,6 +4086,173 @@ export const CareerView = ({
         )}
       </AnimatePresence>
 
+      {/* MODAL COMPLETO DE PRENSA DE CARRERA (PRIMICIAS, LA PREVIA, LO QUE PASÓ Y DIÁLOGOS) */}
+      <AnimatePresence>
+        {showCareerNewsModal && (() => {
+          const filteredNews = news.filter((item) => {
+            if (newsFilter === 'ALL') return true;
+            if (newsFilter === 'RESTO') return item.section === 'VESTUARIO' || item.section === 'MERCADO';
+            return item.section === newsFilter;
+          });
+          return (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className='fixed inset-0 z-[72] flex items-end sm:items-center justify-center bg-black/90 backdrop-blur-md'
+              onClick={() => setShowCareerNewsModal(false)}
+            >
+              <motion.div
+                initial={{ y: 80, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 80, opacity: 0 }}
+                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                onClick={(e) => e.stopPropagation()}
+                role='dialog'
+                aria-modal='true'
+                aria-label='Prensa de Carrera'
+                className='bg-slate-900/95 backdrop-blur-xl w-full max-w-3xl rounded-t-3xl sm:rounded-3xl border border-amber-500/30 shadow-2xl relative overflow-hidden max-h-[90dvh] flex flex-col'
+              >
+                <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 via-amber-400 to-sky-400' />
+                <div className='p-3.5 sm:p-5 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
+                  <div className='flex items-center justify-between gap-2 mb-3 shortland:mb-1.5 shrink-0'>
+                    <div className='flex items-center gap-2.5 min-w-0'>
+                      <div className='w-8 h-8 bg-amber-500/20 border border-amber-400/35 rounded-xl flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(245,158,11,0.25)]'>
+                        <Megaphone size={16} className='text-amber-400' />
+                      </div>
+                      <div className='min-w-0'>
+                        <h2 className='text-sm sm:text-base font-black italic uppercase text-white drop-shadow-md truncate'>
+                          Prensa y Primicias · {team?.name}
+                        </h2>
+                        <p className='text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate'>
+                          T{season} Sem. {displayCareerWeek}/42 · {comp?.name} · Jornada {leaguePlayed}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type='button'
+                      onClick={() => setShowCareerNewsModal(false)}
+                      aria-label='Cerrar prensa'
+                      className='p-2 bg-slate-800/80 hover:bg-slate-700 rounded-xl border border-white/10 active:scale-95 transition-all cursor-pointer shrink-0'
+                    >
+                      <X size={15} className='text-slate-300' />
+                    </button>
+                  </div>
+
+                  {/* FILTROS POR SECCIÓN */}
+                  <div className='flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-2 mb-2 shortland:pb-1 shortland:mb-1.5 shrink-0'>
+                    {[
+                      { id: 'ALL', label: `Todas (${news.length})` },
+                      { id: 'PRIMICIA', label: '🔥 Primicias' },
+                      { id: 'PREVIA', label: '⚡ La Previa' },
+                      { id: 'LO QUE PASÓ', label: '🎙️ Lo Que Pasó' },
+                      { id: 'EUROPA', label: `🌍 Europa y Ligas (${news.filter(n => n.section === 'EUROPA').length})` },
+                      { id: 'RESTO', label: '🏟️ Vestuario y Mercado' }
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type='button'
+                        onClick={() => setNewsFilter(f.id as any)}
+                        className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-wider whitespace-nowrap border transition-all cursor-pointer shrink-0 ${
+                          newsFilter === f.id
+                            ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md'
+                            : 'bg-black/40 text-slate-300 border-white/10 hover:border-amber-400/40'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* LISTA SCROLLEABLE */}
+                  <div className='grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-y-auto overscroll-y-contain touch-pan-y flex-1 min-h-0 pr-1 custom-scrollbar'>
+                    {filteredNews.length === 0 ? (
+                      <div className='md:col-span-2 text-center py-8'>
+                        <Newspaper size={28} className='text-slate-600 mx-auto mb-2' />
+                        <p className='text-[11px] font-bold text-slate-400 uppercase italic'>
+                          No hay noticias en esta sección todavía. ¡Simula o juega la próxima jornada!
+                        </p>
+                      </div>
+                    ) : (
+                      filteredNews.map((item) => {
+                        const badgeClass =
+                          item.section === 'PRIMICIA' ? 'bg-rose-500/25 text-rose-200 border-rose-500/45' :
+                          item.section === 'PREVIA' ? 'bg-cyan-500/25 text-cyan-200 border-cyan-500/45' :
+                          item.section === 'LO QUE PASÓ' ? 'bg-emerald-500/25 text-emerald-200 border-emerald-500/45' :
+                          item.section === 'EUROPA' ? 'bg-blue-500/25 text-blue-200 border-blue-500/45' :
+                          item.section === 'MERCADO' ? 'bg-purple-500/25 text-purple-200 border-purple-500/45' :
+                          'bg-amber-500/25 text-amber-200 border-amber-500/45';
+                        return (
+                          <div
+                            key={item.id}
+                            className='bg-black/45 backdrop-blur-md rounded-xl p-3 border transition-all flex flex-col justify-between gap-2'
+                            style={{ borderColor: item.team?.color1 || '#f59e0b', borderWidth: '1px', borderLeftWidth: '4px' }}
+                          >
+                            <div>
+                              <div className='flex items-start justify-between gap-2 mb-1.5'>
+                                <div className='flex items-center gap-1.5 flex-wrap'>
+                                  <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm border ${badgeClass}`}>
+                                    {item.section}
+                                  </span>
+                                  <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-slate-800 text-slate-200 border border-white/10'>
+                                    {item.tag}
+                                  </span>
+                                </div>
+                                <div className='shrink-0'>
+                                  <NewsIcon type={item.type} />
+                                </div>
+                              </div>
+                              <h3 className='text-[11.5px] font-black italic text-white leading-snug mb-1 drop-shadow-sm'>
+                                {item.title}
+                              </h3>
+                              <p className='text-[10px] font-semibold text-slate-300 leading-snug'>
+                                {item.desc}
+                              </p>
+                            </div>
+
+                            {item.dialogues && item.dialogues.length > 0 && (
+                              <div className='space-y-1.5 pt-1 border-t border-white/10'>
+                                {item.dialogues.map((d, dIdx) => (
+                                  <div key={dIdx} className='bg-[#060B19]/85 rounded-lg px-2.5 py-1.5 border-l-2 border-amber-400/70'>
+                                    <p className='text-[8.5px] font-black uppercase text-amber-300 flex items-center gap-1'>
+                                      <MessageCircle size={10} className='shrink-0' />
+                                      <span className='truncate'>{d.speaker}</span>
+                                      <span className='text-slate-400 font-bold'>· {d.role}</span>
+                                    </p>
+                                    <p className='text-[9.5px] italic font-semibold text-slate-100 leading-snug mt-0.5'>
+                                      {d.quote}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {item.team && (
+                              <div className='flex items-center gap-1.5 pt-0.5'>
+                                <div className='w-2.5 h-2.5 rounded-full shrink-0' style={{ background: `linear-gradient(135deg, ${item.team.color1 || '#38bdf8'}, ${item.team.color2 || '#0284c7'})` }} />
+                                <span className='text-[8.5px] font-black text-slate-400 uppercase tracking-wider truncate'>{item.team.name}</span>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <button
+                    type='button'
+                    onClick={() => setShowCareerNewsModal(false)}
+                    className='w-full mt-3 shortland:hidden shrink-0 bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-100 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'
+                  >
+                    Cerrar Prensa
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
+
       {/* MODAL DE LIGA TERMINADA */}
       <EndSeasonModal
         isOpen={showEndSeasonModal}
@@ -4299,7 +4451,7 @@ export const CareerSeasonReviewModal = ({ review, onAcceptOffer, onRenew, onStay
 
   return (
     <div className='fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4'>
-      <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} className='w-full max-w-2xl bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl border border-amber-500/30 overflow-hidden max-h-[88vh] overflow-y-auto custom-scrollbar relative'>
+      <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} className='w-full max-w-2xl bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl border border-amber-500/30 max-h-[90dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar relative'>
         {/* CABECERA CON BOTONES DE RETORNO / ATRÁS */}
         <div className='px-5 py-3.5 bg-gradient-to-r from-amber-900/50 to-transparent border-b border-white/10 relative flex items-center justify-between gap-3'>
           <div className='min-w-0'>
@@ -4573,8 +4725,8 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
       </div>
 
       {/* COCKPIT 2 COLUMNAS: TERRENO + DADO IZQUIERDA | CRÓNICA EN VIVO DERECHA */}
-      <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 gap-1.5 overflow-hidden'>
-        <div className='flex-1 min-h-[150px] land:col-span-7 bg-[#2e7d32]/65 backdrop-blur-md rounded-lg border-2 border-slate-900/70 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] land:min-h-0 p-2.5'>
+      <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
+        <div className='flex-1 min-h-[150px] land:h-full land:col-span-7 bg-[#2e7d32]/65 backdrop-blur-md rounded-lg border-2 border-slate-900/70 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] land:min-h-0 p-2.5'>
           <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/20 -translate-y-1/2'></div>
           <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
           <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
@@ -4606,9 +4758,9 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
           )}
         </div>
 
-        <div className='shrink-0 h-[135px] land:h-auto land:col-span-5 cn-stadium-panel rounded-lg p-2.5 land:min-h-0 shadow-lg flex flex-col overflow-hidden'>
+        <div className='shrink-0 h-[135px] land:h-full land:col-span-5 cn-stadium-panel rounded-lg p-2.5 land:min-h-0 shadow-lg flex flex-col overflow-hidden'>
           <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 border-b border-white/10 pb-1 mb-1.5 shrink-0'>Minuto a Minuto</p>
-          <div className='space-y-1.5 overflow-y-auto custom-scrollbar pr-1 flex-1 min-h-0'>
+          <div className='space-y-1.5 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-1 flex-1 min-h-0'>
             {matchState.logs?.map((log, i) => (
               <div key={i} className={'text-[10px] font-bold italic flex gap-2 leading-snug ' + (i === 0 ? 'text-white drop-shadow-md' : 'text-slate-300')}>
                 <span className='opacity-60 shrink-0'>⚽</span>

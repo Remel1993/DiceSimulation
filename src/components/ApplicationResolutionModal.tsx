@@ -93,7 +93,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
         initial={{ scale: 0.88, y: 24, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
-        className={`w-full max-w-sm rounded-[2.25rem] border overflow-hidden relative max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl ${
+        className={`w-full max-w-sm rounded-[2.25rem] border relative max-h-[90dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar shadow-2xl ${
           isAccepted
             ? 'bg-gradient-to-b from-slate-900 via-slate-950 to-black border-emerald-500/40 shadow-[0_0_50px_rgba(16,185,129,0.2)]'
             : 'bg-gradient-to-b from-slate-900 via-slate-950 to-black border-red-500/40 shadow-[0_0_50px_rgba(239,68,68,0.2)]'

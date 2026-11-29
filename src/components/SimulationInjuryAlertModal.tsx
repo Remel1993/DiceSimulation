@@ -68,10 +68,10 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
         initial={{ scale: 0.92, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.92, opacity: 0, y: 20 }}
-        className='w-full max-w-md bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 rounded-[2.5rem] border border-red-500/40 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col'
+        className='w-full max-w-md bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 rounded-[2.5rem] border border-red-500/40 shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col'
       >
         {/* CABECERA DE ALERTA MÉDICA */}
-        <div className='px-6 py-5 bg-gradient-to-r from-red-950/80 via-red-900/50 to-slate-900 border-b border-red-500/30 flex items-center justify-between'>
+        <div className='shrink-0 px-6 py-4 bg-gradient-to-r from-red-950/80 via-red-900/50 to-slate-900 border-b border-red-500/30 flex items-center justify-between'>
           <div className='flex items-center gap-3'>
             <div className='w-11 h-11 rounded-2xl bg-red-500/20 text-red-400 border border-red-500/40 flex items-center justify-center shrink-0 shadow-lg'>
               <AlertTriangle size={22} />
@@ -88,7 +88,7 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
         </div>
 
         {/* CONTENIDO DEL MODAL */}
-        <div className='p-6 space-y-4 overflow-y-auto custom-scrollbar'>
+        <div className='flex-1 min-h-0 p-5 sm:p-6 space-y-4 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
           {/* TARJETA DE INCIDENCIA */}
           <div className='bg-red-950/30 border border-red-500/30 rounded-2xl p-4 space-y-3'>
             <div className='flex items-center gap-3'>

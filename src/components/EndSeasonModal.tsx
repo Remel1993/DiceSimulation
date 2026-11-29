@@ -71,7 +71,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
         initial={{ scale: 0.88, y: 24, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
-        className="w-full max-w-sm bg-gradient-to-b from-slate-900 via-slate-950 to-black rounded-[2.25rem] border border-amber-500/40 p-6 text-center shadow-[0_0_50px_rgba(245,158,11,0.2)] overflow-hidden relative max-h-[90vh] overflow-y-auto custom-scrollbar"
+        className="w-full max-w-sm bg-gradient-to-b from-slate-900 via-slate-950 to-black rounded-[2.25rem] border border-amber-500/40 p-6 text-center shadow-[0_0_50px_rgba(245,158,11,0.2)] relative max-h-[90dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar"
       >
         {/* Botón de Atrás / Cerrar en la esquina superior */}
         <button

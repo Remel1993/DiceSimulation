@@ -332,7 +332,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
           initial={{ scale: 0.9, y: 20, opacity: 0 }}
           animate={{ scale: 1, y: 0, opacity: 1 }}
           exit={{ scale: 0.92, opacity: 0 }}
-          className="w-full max-w-sm max-h-[88vh] overflow-y-auto custom-scrollbar"
+          className="w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar"
         >
           {content}
         </motion.div>

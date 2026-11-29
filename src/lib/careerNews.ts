@@ -1,0 +1,1322 @@
+import { findDerby } from '@/lib/presets';
+import { getClSpots, expectedPosition, tierOf } from '@/lib/career';
+
+export type CareerNewsSection =
+  | 'PRIMICIA'
+  | 'PREVIA'
+  | 'LO QUE PASÓ'
+  | 'VESTUARIO'
+  | 'MERCADO'
+  | 'EUROPA';
+
+export interface CareerNewsDialogue {
+  speaker: string;
+  role: string;
+  quote: string;
+}
+
+export interface CareerNewsItem {
+  id: string;
+  section: CareerNewsSection;
+  type: string;
+  tag: string;
+  leagueName?: string;
+  title: string;
+  desc: string;
+  dialogues: CareerNewsDialogue[];
+  team?: any;
+  priority: number;
+}
+
+export interface CareerNewsInput {
+  managerName?: string;
+  team?: any;
+  comp?: any;
+  allComps?: Record<string, any>;
+  standings?: any[];
+  position?: number;
+  expected?: number;
+  rival?: any;
+  isHome?: boolean;
+  career?: any;
+  seasonState?: any;
+  clInfo?: any;
+  clComp?: any;
+  uelInfo?: any;
+  uelComp?: any;
+  divisionFinished?: boolean;
+  isPreseasonWeek?: boolean;
+  leaguePlayed?: number;
+  activeInjury?: any;
+}
+
+function pickSeeded<T>(arr: T[], seed: number): T {
+  if (!arr || arr.length === 0) return arr[0];
+  const idx = Math.abs(Math.floor(seed)) % arr.length;
+  return arr[idx];
+}
+
+function getLeagueStreak(teamId: number, history: any[] = []): { type: 'W' | 'D' | 'L' | 'none'; count: number; results: string } {
+  if (!Array.isArray(history) || history.length === 0 || !teamId) {
+    return { type: 'none', count: 0, results: '' };
+  }
+  const seq: string[] = [];
+  for (let i = 0; i < history.length; i++) {
+    const res = history[i]?.results?.find((r: any) => r && (r.hId === teamId || r.aId === teamId));
+    if (!res || res.sh === null || res.sh === undefined || res.sa === null || res.sa === undefined) continue;
+    const isHome = res.hId === teamId;
+    const gf = isHome ? res.sh : res.sa;
+    const ga = isHome ? res.sa : res.sh;
+    seq.push(gf > ga ? 'W' : gf === ga ? 'D' : 'L');
+  }
+  if (!seq.length) return { type: 'none', count: 0, results: '' };
+  const type = seq[0] as 'W' | 'D' | 'L';
+  let count = 1;
+  while (count < seq.length && seq[count] === type) count++;
+  return { type, count, results: seq.slice(0, 5).reverse().join('') };
+}
+
+function buildPreviousTable(teams: any[], lastDay: any) {
+  if (!lastDay?.results || !Array.isArray(teams) || teams.length === 0) return null;
+  const map = new Map<number, any>();
+  teams.forEach(t => {
+    if (!t) return;
+    map.set(t.id, {
+      id: t.id,
+      name: t.name,
+      pts: t.pts || 0,
+      gf: t.gf || 0,
+      ga: t.ga || 0,
+      w: t.w || 0,
+      d: t.d || 0,
+      l: t.l || 0
+    });
+  });
+  let touched = false;
+  for (const r of lastDay.results) {
+    const h = map.get(r.hId);
+    const a = map.get(r.aId);
+    if (!h || !a || r.sh === null || r.sh === undefined || r.sa === null || r.sa === undefined) continue;
+    touched = true;
+    h.gf -= r.sh;
+    h.ga -= r.sa;
+    a.gf -= r.sa;
+    a.ga -= r.sh;
+    if (r.sh > r.sa) {
+      h.pts -= 3;
+      h.w -= 1;
+      a.l -= 1;
+    } else if (r.sa > r.sh) {
+      a.pts -= 3;
+      a.w -= 1;
+      h.l -= 1;
+    } else {
+      h.pts -= 1;
+      a.pts -= 1;
+      h.d -= 1;
+      a.d -= 1;
+    }
+  }
+  if (!touched) return null;
+  return [...map.values()].sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf);
+}
+
+export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
+  const {
+    managerName = 'Míster',
+    team,
+    comp,
+    allComps,
+    standings = [],
+    position = 0,
+    expected = 0,
+    rival,
+    isHome = true,
+    career = {},
+    seasonState = {},
+    clInfo,
+    clComp,
+    uelInfo,
+    uelComp,
+    divisionFinished = false,
+    isPreseasonWeek = false,
+    leaguePlayed = 0,
+    activeInjury
+  } = input;
+
+  const teamName = team?.name || 'Tu Club';
+  const div = career?.div || 1;
+  const compName = comp?.name || 'Liga';
+  const compId = career?.compId || comp?.id;
+  const sorted = (standings && standings.length > 0)
+    ? standings
+    : [...((div === 2 ? comp?.teams2 : comp?.teams) || [])].sort((a, b) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)));
+  const totalTeams = sorted.length || 20;
+  const history = (div === 2 ? comp?.history2 : comp?.history) || [];
+  const matchday = div === 2 ? (comp?.matchday2 || leaguePlayed || 0) : (comp?.matchday || leaguePlayed || 0);
+  const totalRounds = Math.max(1, (totalTeams - 1) * 2);
+  const progress = matchday / totalRounds;
+  const phase = progress < 0.25 ? 'early' : progress < 0.55 ? 'mid' : progress < 0.8 ? 'late' : 'final';
+  const jLeft = Math.max(0, totalRounds - matchday);
+  const week = seasonState?.currentWeek || 1;
+  const season = seasonState?.season || career?.season || 1;
+  const log = career?.seasonLog || [];
+  const lastMatch = log[0];
+  const hasLeagueStarted = (leaguePlayed || matchday || 0) > 0;
+  const tier = career?.tier || 1;
+  const reputation = career?.reputation || 10;
+  const seasonsLeft = Math.max(0, (career?.contractStart || season) + (career?.contractSeasons || 3) - season);
+
+  const seedBase = season * 97 + week * 31 + matchday * 17 + (team?.id || 1) * 7 + log.length * 13;
+  const items: CareerNewsItem[] = [];
+  const usedTeamIds = new Set<number>();
+
+  const pushItem = (item: CareerNewsItem, trackTeam = true) => {
+    items.push(item);
+    if (trackTeam && item.team?.id) usedTeamIds.add(item.team.id);
+  };
+
+  // ------------------------------------------------------------------
+  // 1. LO QUE PASÓ — CRÓNICA PICANTE DEL ÚLTIMO PARTIDO DEL MÁNAGER
+  // ------------------------------------------------------------------
+  if (lastMatch) {
+    const score = `${lastMatch.gf}-${lastMatch.ga}`;
+    const rivalStr = lastMatch.rival || 'el rival';
+    const diff = (lastMatch.gf || 0) - (lastMatch.ga || 0);
+    const derbyPlayed = findDerby(teamName, rivalStr);
+    const isCup = Boolean(lastMatch.isChampions || lastMatch.isEuropaLeague || lastMatch.isUel);
+    const cupName = lastMatch.isChampions ? 'Champions League' : (lastMatch.isEuropaLeague || lastMatch.isUel) ? 'Europa League' : compName;
+    const isWin = lastMatch.result === 'W';
+    const isDraw = lastMatch.result === 'D';
+
+    if (derbyPlayed) {
+      if (isWin) {
+        pushItem({
+          id: `last-derby-win-${log.length}`,
+          section: 'LO QUE PASÓ',
+          type: 'derby',
+          tag: `LO QUE PASÓ · ${derbyPlayed.name.toUpperCase()}`,
+          title: `${derbyPlayed.emoji} ¡${teamName.toUpperCase()} ARDE DE GLORIA! Triunfo ${score} ante ${rivalStr}`,
+          desc: `Locura total tras el ${derbyPlayed.name}. ${teamName} tumbó a ${rivalStr} (${score}) y dejó el orgullo de la ciudad teñido con sus colores. En los pasillos del estadio todavía retumban los gritos.`,
+          dialogues: [
+            {
+              speaker: managerName,
+              role: 'Zona mixta',
+              quote: `«Hoy no se jugó con el manual, se jugó con el corazón en la mano. Que lo celebren hasta que se queden sin voz.»`
+            },
+            {
+              speaker: `Vestuario de ${rivalStr}`,
+              role: 'Filtración caliente',
+              quote: `«Nos duele en el alma perder este clásico así. La revancha ya la tenemos marcada en rojo.»`
+            }
+          ],
+          team,
+          priority: 1
+        }, false);
+      } else if (isDraw) {
+        pushItem({
+          id: `last-derby-draw-${log.length}`,
+          section: 'LO QUE PASÓ',
+          type: 'derby',
+          tag: `LO QUE PASÓ · ${derbyPlayed.name.toUpperCase()}`,
+          title: `${derbyPlayed.emoji} ¡CHISPAS Y EMPATE ${score}! Nadie cedió en el ${derbyPlayed.name}`,
+          desc: `Batalla sin tregua entre ${teamName} y ${rivalStr}. Un ${score} que dejó los nervios de punta, roces hasta el último segundo y cuentas pendientes para la vuelta.`,
+          dialogues: [
+            {
+              speaker: managerName,
+              role: 'Rueda de prensa',
+              quote: `«Fue una guerra deportiva. Nos vamos con rabia porque merecimos el golpe final, pero aquí nadie agacha la cabeza.»`
+            },
+            {
+              speaker: `Prensa local`,
+              role: 'Tertulia postpartido',
+              quote: `«Si un empate en el clásico deja este incendio en las gradas, imaginen cuando vuelvan a cruzarse.»`
+            }
+          ],
+          team,
+          priority: 1
+        }, false);
+      } else {
+        pushItem({
+          id: `last-derby-loss-${log.length}`,
+          section: 'LO QUE PASÓ',
+          type: 'derby',
+          tag: `LO QUE PASÓ · ${derbyPlayed.name.toUpperCase()}`,
+          title: `${derbyPlayed.emoji} ¡GOLPE EN EL CLÁSICO! ${rivalStr} se lleva el ${derbyPlayed.name} (${score})`,
+          desc: `Noche amarga para ${teamName}. Caer ${score} ante el eterno rival deja heridas abiertas en la grada y presión máxima sobre la pizarra de ${managerName}.`,
+          dialogues: [
+            {
+              speaker: managerName,
+              role: 'Sala de prensa',
+              quote: `«No me escondo: duele muchísimo perder un clásico. El que quiera bajarse del barco que lo diga hoy; los demás, a dar la cara.»`
+            },
+            {
+              speaker: `Afición de ${teamName}`,
+              role: 'Radio en vivo',
+              quote: `«¡Al rival de toda la vida no se le puede regalar ni el saludo! Exigimos respuesta inmediata.»`
+            }
+          ],
+          team,
+          priority: 1
+        }, false);
+      }
+    } else if (isWin) {
+      const headline = diff >= 3
+        ? `💣 ¡PALIZA Y SHOW! ${teamName} aplasta ${score} a ${rivalStr} en ${cupName}`
+        : `🔥 ¡GOLPE SOBRE LA MESA! ${teamName} tumba ${score} a ${rivalStr}`;
+      const body = diff >= 3
+        ? `Exhibición sin piedad en ${cupName}. ${teamName} destrozó ${score} a ${rivalStr} con los dados al rojo vivo y dejó a medio campeonato tomando nota.`
+        : `Triunfo de peso para ${teamName} frente a ${rivalStr} (${score}) en ${cupName}. Tres puntos que saben a gasolina pura para el vestuario.`;
+      const winDialogues = pickSeeded([
+        [
+          { speaker: managerName, role: 'Rueda de prensa', quote: `«Cuando el equipo sale con esta hambre, no hay dado que nos frene. ¡Que venga el siguiente!»` },
+          { speaker: `Vestuario de ${teamName}`, role: 'Tras el pitido final', quote: `«El míster nos pidió mordida desde el minuto uno y salimos a comernos la cancha.»` }
+        ],
+        [
+          { speaker: managerName, role: 'Zona mixta', quote: `«Dijeron que ${rivalStr} nos iba a pasar por encima... bueno, aquí está el ${score} para el que lo quiera leer.»` },
+          { speaker: `DT de ${rivalStr}`, role: 'Autocrítica', quote: `«Nos sorprendieron en cada cruce. Hoy fueron más listos y mucho más contundentes.»` }
+        ]
+      ], seedBase);
+      pushItem({
+        id: `last-win-${log.length}`,
+        section: 'LO QUE PASÓ',
+        type: isCup ? 'cupRound' : 'momentum',
+        tag: isCup ? `LO QUE PASÓ · ${cupName.toUpperCase()}` : 'LO QUE PASÓ · CRÓNICA',
+        title: headline,
+        desc: body,
+        dialogues: winDialogues,
+        team,
+        priority: 1
+      }, false);
+    } else if (isDraw) {
+      pushItem({
+        id: `last-draw-${log.length}`,
+        section: 'LO QUE PASÓ',
+        type: isCup ? 'cupRound' : 'rivalry',
+        tag: isCup ? `LO QUE PASÓ · ${cupName.toUpperCase()}` : 'LO QUE PASÓ · TABLAS',
+        title: `⚡ ¡TENSIÓN AL LÍMITE! ${teamName} y ${rivalStr} firman un ${score} que deja chispas`,
+        desc: `Partido eléctrico en ${cupName}. ${teamName} y ${rivalStr} empataron ${score} en un duelo que dejó sensaciones encontradas y debate caliente en la tertulia.`,
+        dialogues: [
+          {
+            speaker: managerName,
+            role: 'Zona mixta',
+            quote: `«Nos vamos con la espina clavada: tuvimos la última para liquidarlos y el dado nos cerró la puerta en la cara.»`
+          },
+          {
+            speaker: `Analista de radio`,
+            role: 'Postpartido',
+            quote: `«Un punto que suma, sí, pero a ${teamName} se le notaron ganas de llevarse el botín completo.»`
+          }
+        ],
+        team,
+        priority: 1
+      }, false);
+    } else {
+      const heavy = diff <= -3;
+      pushItem({
+        id: `last-loss-${log.length}`,
+        section: 'LO QUE PASÓ',
+        type: isCup ? 'cupRound' : 'crisis',
+        tag: isCup ? `LO QUE PASÓ · ${cupName.toUpperCase()}` : 'LO QUE PASÓ · ALARMA',
+        title: heavy
+          ? `🚨 ¡TERREMOTO! ${rivalStr} golea ${lastMatch.ga}-${lastMatch.gf} a un ${teamName} irreconocible`
+          : `💥 ¡TROPIEZO QUE DUELE! ${teamName} cae ${score} ante ${rivalStr}`,
+        desc: heavy
+          ? `Duro mazazo en ${cupName}. El ${lastMatch.ga}-${lastMatch.gf} frente a ${rivalStr} encendió todas las alarmas y la prensa ya pide explicaciones urgentes a ${managerName}.`
+          : `Derrota amarga por ${score} contra ${rivalStr}. El vestuario salió cabizbajo y la afición exige un cambio de chip inmediato en la próxima cita.`,
+        dialogues: [
+          {
+            speaker: managerName,
+            role: 'Rueda de prensa',
+            quote: heavy
+              ? `«Asumo toda la culpa. Hoy no estuvimos a la altura de esta camiseta, pero el que nos dé por muertos se equivoca.»`
+              : `«Perdimos por detalles y por falta de colmillo. Esto no se arregla llorando, se arregla en el próximo partido.»`
+          },
+          {
+            speaker: `Prensa deportiva`,
+            role: 'Edición nocturna',
+            quote: `«¿Falta de puntería o aviso serio para ${managerName}? La semana va a ser larguísima en ${teamName}.»`
+          }
+        ],
+        team,
+        priority: 1
+      }, false);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // 2. LA PREVIA — DUELO QUE VIENE (UCL / UEL / LIGA / DERBY)
+  // ------------------------------------------------------------------
+  const clActiveRival = clInfo?.alive && clInfo?.rivalTeam ? clInfo.rivalTeam : null;
+  const uelActiveRival = uelInfo?.alive && uelInfo?.rivalTeam ? uelInfo.rivalTeam : null;
+  const previewRival = clInfo?.pendingThisWeek && clActiveRival
+    ? { team: clActiveRival, compLabel: `Champions League · ${clInfo.phaseLabel || 'Europa'}`, isCup: true, cupType: 'UCL' }
+    : uelInfo?.pendingThisWeek && uelActiveRival
+      ? { team: uelActiveRival, compLabel: `Europa League · ${uelInfo.phaseLabel || 'Europa'}`, isCup: true, cupType: 'UEL' }
+      : rival
+        ? { team: rival, compLabel: `${compName} · Jornada ${(matchday || 0) + 1}`, isCup: false, cupType: 'LIGA' }
+        : null;
+
+  if (!divisionFinished && previewRival?.team) {
+    const rTeam = previewRival.team;
+    const derbyNext = findDerby(teamName, rTeam.name);
+    const rPos = sorted.findIndex(t => t.id === rTeam.id) + 1;
+    const myStreak = getLeagueStreak(team?.id, history);
+    const rivalStreak = getLeagueStreak(rTeam?.id, history);
+    const injuryHook = activeInjury
+      ? ` Ojo: ${teamName} llega tocado con baja de -1 en ${activeInjury.label}.`
+      : '';
+
+    if (derbyNext) {
+      pushItem({
+        id: `prev-derby-${matchday}-${rTeam.id}`,
+        section: 'PREVIA',
+        type: 'derby',
+        tag: `LA PREVIA · ${derbyNext.name.toUpperCase()}`,
+        title: `${derbyNext.emoji} ¡LA CIUDAD HIERVE! ${teamName} vs ${rTeam.name} en el ${derbyNext.name}`,
+        desc: `Se paraliza el calendario en ${previewRival.compLabel}. ${teamName} (${position || '?'}º) ${isHome ? 'recibe en su caldera a' : 'visita el infierno de'} ${rTeam.name} (${rPos || '?'}º).${injuryHook}`,
+        dialogues: [
+          {
+            speaker: `DT de ${rTeam.name}`,
+            role: 'Calentando la previa',
+            quote: `«Vamos a su cancha sin miedo. Sabemos cómo hacerles daño y no pensamos regalarles ni el aire.»`
+          },
+          {
+            speaker: managerName,
+            role: 'Respuesta tajante',
+            quote: `«Que hablen todo lo que quieran en los micrófonos. En la cancha hablamos nosotros con fútbol y dados.»`
+          }
+        ],
+        team: rTeam,
+        priority: 2
+      }, false);
+    } else if (previewRival.isCup) {
+      pushItem({
+        id: `prev-cup-${previewRival.cupType}-${week}`,
+        section: 'PREVIA',
+        type: 'cupNext',
+        tag: `LA PREVIA · ${previewRival.cupType}`,
+        title: `✨ ¡NOCHE EUROPEA DE INFARTO! ${teamName} se mide ante ${rTeam.name}`,
+        desc: `Cita continental en ${previewRival.compLabel}. ${rTeam.name} (${rTeam.att || '?'}/${rTeam.opp || '?'}/${rTeam.def || '?'}) pone a prueba las ambiciones de ${managerName} en Europa.${injuryHook}`,
+        dialogues: [
+          {
+            speaker: managerName,
+            role: 'Previa UEFA',
+            quote: `«Estas noches son las que separan a los equipos buenos de los inolvidables. Salimos a morder desde el saque inicial.»`
+          },
+          {
+            speaker: `Prensa continental`,
+            role: 'Análisis',
+            quote: `«${rTeam.name} ya avisó que no viene de turista. Duelo de pizarra y nervios de acero.»`
+          }
+        ],
+        team: rTeam,
+        priority: 2
+      }, false);
+    } else {
+      const topClash = position > 0 && rPos > 0 && position <= 4 && rPos <= 4;
+      const vsTitle = !hasLeagueStarted
+        ? `🎬 ¡ESTRENAMOS LIGA! ${teamName} abre fuego frente a ${rTeam.name}`
+        : topClash
+          ? `⚡ ¡CHOQUE DE TRENES! ${teamName} (${position}º) vs ${rTeam.name} (${rPos}º)`
+          : `🔜 LA PREVIA J${matchday + 1}: ${teamName} ${isHome ? 'recibe a' : 'visita a'} ${rTeam.name}`;
+      const streakNote = myStreak.count >= 2 && myStreak.type === 'W'
+        ? ` ${teamName} llega embalado con ${myStreak.count} victorias al hilo.`
+        : rivalStreak.count >= 2 && rivalStreak.type === 'W'
+          ? ` Ojo: ${rTeam.name} suma ${rivalStreak.count} triunfos seguidos.`
+          : '';
+      const previewQuotes = pickSeeded([
+        [
+          { speaker: managerName, role: 'Previa del partido', quote: isHome ? `«En nuestra casa mandamos nosotros. El que quiera llevarse algo que sude sangre.»` : `«Salimos de visita sin complejos: vamos a buscar los tres puntos desde el primer dado.»` },
+          { speaker: `Entorno de ${rTeam.name}`, role: 'Desde el vestuario rival', quote: `«Tenemos estudiada la táctica de ${managerName}. Si caen en nuestra trampa, no salen vivos.»` }
+        ],
+        [
+          { speaker: `Periodista`, role: 'Rueda de prensa', quote: `«Míster, ${rTeam.name} dice que su ataque (${rTeam.att}/${rTeam.opp}/${rTeam.def}) les va a hacer mucho daño...»` },
+          { speaker: managerName, role: 'Réplica con sonrisa', quote: `«Perfecto, que ataquen. Nosotros también sabemos dónde les duele y no vamos a perdonar.»` }
+        ]
+      ], seedBase + 3);
+      pushItem({
+        id: `prev-league-${matchday}-${rTeam.id}`,
+        section: 'PREVIA',
+        type: topClash ? 'rivalry' : 'preview',
+        tag: `LA PREVIA · J${matchday + 1}`,
+        title: vsTitle,
+        desc: `${previewRival.compLabel}. ${isHome ? 'Factor cancha a favor' : 'Salida brava a domicilio'} frente a un rival de fuerza ${rTeam.att || 3}/${rTeam.opp || 3}/${rTeam.def || 3}.${streakNote}${injuryHook}`,
+        dialogues: previewQuotes,
+        team: rTeam,
+        priority: 2
+      }, false);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // 3. PRIMICIAS — BOMBAZOS EXCLUSIVOS DE TU BANQUILLO Y MERCADO
+  // ------------------------------------------------------------------
+  const overachieving = hasLeagueStarted && position > 0 && expected > 0 && expected - position >= 3;
+  const underachieving = hasLeagueStarted && position > 0 && expected > 0 && position - expected >= 3;
+  const recentLosses = log.slice(0, 5).filter((l: any) => l.result === 'L').length;
+  const recentWins = log.slice(0, 5).filter((l: any) => l.result === 'W').length;
+
+  if (career?.fired) {
+    pushItem({
+      id: `scoop-fired-${season}-${week}`,
+      section: 'PRIMICIA',
+      type: 'crisis',
+      tag: '🚨 PRIMICIA · ÚLTIMA HORA',
+      title: `💣 ¡BOMBAZO! ${teamName} fulmina a ${managerName} y el teléfono echa humo`,
+      desc: `Terremoto en los despachos: la directiva ha roto el contrato de ${managerName}. Sin embargo, su agente ya filtra ${(career?.offers || []).length} propuestas de rescate sobre la mesa.`,
+      dialogues: [
+        { speaker: `Agente de ${managerName}`, role: 'Exclusiva en directo', quote: `«El fútbol da mil vueltas. Ya tengo tres presidentes llamándome para firmar esta misma semana.»` },
+        { speaker: managerName, role: 'Primeras palabras', quote: `«Me voy con la cabeza alta. El que crea que esto es el final, que espere a verme en el próximo banquillo.»` }
+      ],
+      team,
+      priority: 0
+    }, false);
+  } else if (career?.activeApplication) {
+    pushItem({
+      id: `scoop-app-${career.activeApplication.teamId}`,
+      section: 'PRIMICIA',
+      type: 'scoop',
+      tag: '🚨 PRIMICIA · DESPACHOS',
+      title: `🕵️ ¡FILTRACIÓN BOMBA! ${career.activeApplication.teamName} espía a ${managerName}`,
+      desc: `Fuentes internas confirman que la junta de ${career.activeApplication.teamName} evalúa en secreto el expediente de ${managerName} (${career.activeApplication.weeksRemaining ?? 3} sem. restantes).`,
+      dialogues: [
+        { speaker: `Directivo anónimo`, role: 'Filtración de despacho', quote: `«Su nombre está subrayado en rojo en la pizarra. Si mantiene el pulso estas semanas, hay fumata blanca.»` },
+        { speaker: managerName, role: 'Esquivando micrófonos', quote: `«Yo solo pienso en ${teamName} hoy... aunque en el fútbol nadie puede cerrar la puerta al futuro.»` }
+      ],
+      team,
+      priority: 1
+    }, false);
+  } else if (underachieving || recentLosses >= 3 || (career?.badStreak || 0) >= 2) {
+    pushItem({
+      id: `scoop-ultimatum-${matchday}`,
+      section: 'PRIMICIA',
+      type: 'crisis',
+      tag: '🚨 PRIMICIA · TENSIÓN',
+      title: `🔥 ¡ULTIMÁTUM EN EL PALCO! El banquillo de ${managerName} arde en ${teamName}`,
+      desc: `Con el equipo ${position}º (se esperaba ${expected}º), los rumores de despacho crecen. Directivos y referentes del vestuario mantuvieron una cumbre de urgencia a puerta cerrada.`,
+      dialogues: [
+        { speaker: `Fuente del palco`, role: 'Exclusiva', quote: `«La paciencia se agota. Aquí se exigen resultados ya, no excusas con la mala suerte de los dados.»` },
+        { speaker: managerName, role: 'Cara a cara', quote: `«Si la directiva quiere guerra, tendrá trabajo y puntos. No pienso dimitir ni un milímetro.»` }
+      ],
+      team,
+      priority: 1
+    }, false);
+  } else if (overachieving || recentWins >= 4 || reputation >= 50) {
+    const nextTier = Math.min(4, tier + 1);
+    pushItem({
+      id: `scoop-hot-coach-${matchday}`,
+      section: 'PRIMICIA',
+      type: 'promotion',
+      tag: '🚨 PRIMICIA · MERCADO',
+      title: `🌟 ¡COTIZACIÓN POR LAS NUBES! Gigantes Tier ${nextTier} siguen a ${managerName}`,
+      desc: `El milagro de ${teamName} (${position}º frente al ${expected}º previsto) ya cruzó fronteras. Ojeadores de clubes mayores anotaron el nombre de ${managerName} para la próxima ventana.`,
+      dialogues: [
+        { speaker: `Director Deportivo rival`, role: 'Off the record', quote: `«Lo que está haciendo ${managerName} con esa plantilla es de locos. En verano va a lloverle dinero.»` },
+        { speaker: `Capitán de ${teamName}`, role: 'Vestuario', quote: `«Sabemos que lo buscan de arriba, pero mientras esté aquí nos tiramos de cabeza con el míster.»` }
+      ],
+      team,
+      priority: 1
+    }, false);
+  } else if (!hasLeagueStarted || isPreseasonWeek) {
+    pushItem({
+      id: `scoop-preseason-${season}`,
+      section: 'PRIMICIA',
+      type: 'scoop',
+      tag: '🚨 PRIMICIA · PRETEMPORADA',
+      title: `📣 ¡PACTO DE VESTUARIO! ${managerName} avisa a toda la ${compName} antes del debut`,
+      desc: `Se filtra el discurso encendido de ${managerName} en el último entrenamiento de ${teamName}. Las apuestas los ubican cerca del ${expected || '?'}º puesto, pero el grupo quiere dar la campanada.`,
+      dialogues: [
+        { speaker: managerName, role: 'Charla filtrada', quote: `«Nos ponen ${expected || '?'}º en los papeles. Vamos a agarrar esas previsiones y romperlas desde la Jornada 1.»` },
+        { speaker: `Referente del plantel`, role: 'Zona mixta', quote: `«El ambiente está eléctrico. Este equipo va a incomodar a más de un grande.»` }
+      ],
+      team,
+      priority: 1
+    }, false);
+  } else {
+    pushItem({
+      id: `scoop-locker-${matchday}`,
+      section: 'PRIMICIA',
+      type: 'scoop',
+      tag: '🚨 PRIMICIA · VESTUARIO',
+      title: `🎙️ ¡CHARLA CALIENTE! Lo que pasó puertas adentro en ${teamName}`,
+      desc: `Tras ${matchday} jornadas en la ${compName}, ${teamName} marcha ${position}º. Un periodista cazó parte de la reunión táctica previa de ${managerName}.`,
+      dialogues: [
+        { speaker: managerName, role: 'Pizarra táctica', quote: `«Aquí no se regala un metro ni se especula. Cada partido vale media temporada y quiero hambre en cada duelo.»` },
+        { speaker: `Segundo entrenador`, role: 'Apunte técnico', quote: `«La plantilla captó el mensaje. Se nota otra chispa en los entrenamientos semanales.»` }
+      ],
+      team,
+      priority: 2
+    }, false);
+  }
+
+  // Alerta médica si hay lesión activa
+  if (activeInjury) {
+    pushItem({
+      id: `scoop-injury-${week}`,
+      section: 'VESTUARIO',
+      type: 'crisis',
+      tag: '🏥 PARTE MÉDICO',
+      title: `🩹 ¡BAJA SENSIBLE! ${teamName} pierde 1 punto de ${activeInjury.label} para esta cita`,
+      desc: `Susto en el entrenamiento semanal de 1D6. El parte médico confirma la baja temporal (-1 ${activeInjury.label}) justo antes de un choque clave.`,
+      dialogues: [
+        { speaker: `Jefe médico`, role: 'Parte oficial', quote: `«Solo será por este partido, pero toca apretar los dientes y ajustar la táctica.»` },
+        { speaker: managerName, role: 'Pizarra de emergencia', quote: `«Sin excusas. Si falta uno, los demás corremos el doble.»` }
+      ],
+      team,
+      priority: 3
+    }, false);
+  }
+
+  // ------------------------------------------------------------------
+  // 4. LO QUE PASÓ EN LA LIGA INTERNA (LÍDER CAE, CAMBIO DE LÍDER, BATACAZOS)
+  // ------------------------------------------------------------------
+  const lastDay = history && history.length > 0 ? history[0] : null;
+  const teamById = (id: number) => sorted.find(t => t && t.id === id);
+  const prevTable = lastDay ? buildPreviousTable(sorted, lastDay) : null;
+  const prevPos = (id: number) => (prevTable ? prevTable.findIndex(t => t.id === id) + 1 : 0);
+
+  if (lastDay?.results && hasLeagueStarted) {
+    const rows = lastDay.results.filter((r: any) => r && r.sh !== null && r.sh !== undefined && r.sa !== null && r.sa !== undefined);
+
+    // Cambio de líder
+    if (prevTable && prevTable[0] && sorted[0] && prevTable[0].id !== sorted[0].id) {
+      const oldLeader = teamById(prevTable[0].id);
+      const newLeader = sorted[0];
+      if (oldLeader && newLeader) {
+        pushItem({
+          id: `league-lead-change-${matchday}`,
+          section: 'LO QUE PASÓ',
+          type: 'leadChange',
+          tag: '👑 CAMBIO DE LÍDER',
+          title: `🚨 ¡TERREMOTO EN LA CIMA! ${newLeader.name} destrona al ${oldLeader.name}`,
+          desc: `La ${compName} cambia de dueño tras la última fecha. ${newLeader.name} (${newLeader.pts} pts) asalta el trono mientras ${oldLeader.name} cae al ${sorted.findIndex(t => t.id === oldLeader.id) + 1}º puesto.`,
+          dialogues: [
+            { speaker: `DT de ${newLeader.name}`, role: 'Euforia total', quote: `«Nos decían que no nos iba a dar la gasolina... ¡miren quién manda ahora en la tabla!»` },
+            { speaker: `Vestuario de ${oldLeader.name}`, role: 'Tensión máxima', quote: `«Regalamos la punta como novatos. Esto no se queda así.»` }
+          ],
+          team: newLeader,
+          priority: 2
+        });
+      }
+    } else if (sorted[0]) {
+      // ¿Perdió el líder aunque siga primero?
+      const leaderRes = rows.find((r: any) => r.hId === sorted[0].id || r.aId === sorted[0].id);
+      if (leaderRes) {
+        const isLHome = leaderRes.hId === sorted[0].id;
+        const lgf = isLHome ? leaderRes.sh : leaderRes.sa;
+        const lga = isLHome ? leaderRes.sa : leaderRes.sh;
+        if (lgf < lga) {
+          const killer = teamById(isLHome ? leaderRes.aId : leaderRes.hId);
+          const gap = sorted[1] ? sorted[0].pts - sorted[1].pts : 0;
+          pushItem({
+            id: `league-leader-fall-${matchday}`,
+            section: 'LO QUE PASÓ',
+            type: 'leaderFall',
+            tag: '💥 EL LÍDER CAE',
+            title: `💥 ¡EL PUNTERO TROPIEZA! ${sorted[0].name} cae ${lgf}-${lga}${killer ? ` ante ${killer.name}` : ''}`,
+            desc: `Sustazo arriba en ${compName}. ${sorted[1] ? `${sorted[1].name} queda a ${gap} punto(s) y huele sangre en la pelea por el título.` : 'Aviso serio para el líder.'}`,
+            dialogues: [
+              { speaker: `DT de ${killer?.name || 'Rival'}`, role: 'Sarcasmo en zona mixta', quote: `«Decían que eran invencibles... pues parece que los dados también saben pinchar globos.»` },
+              { speaker: `DT de ${sorted[0].name}`, role: 'Cara seria', quote: `«Un accidente y punto. Seguimos líderes y el que quiera la corona tendrá que sudarla.»` }
+            ],
+            team: sorted[0],
+            priority: 3
+          });
+        }
+      }
+    }
+
+    // Batacazo o goleada ajena de la jornada
+    if (prevTable) {
+      const topCut = Math.max(4, Math.round(totalTeams * 0.3));
+      const upsets = rows.map((r: any) => {
+        if (r.sh === r.sa) return null;
+        const homeWon = r.sh > r.sa;
+        const winner = teamById(homeWon ? r.hId : r.aId);
+        const loser = teamById(homeWon ? r.aId : r.hId);
+        if (!winner || !loser || winner.id === team?.id || loser.id === team?.id) return null;
+        const pw = prevPos(winner.id);
+        const pl = prevPos(loser.id);
+        const isUpset = pl > 0 && pw > 0 && pl <= topCut && pw > totalTeams - topCut;
+        const isThrash = Math.abs(r.sh - r.sa) >= 3;
+        if (!isUpset && !isThrash) return null;
+        return { winner, loser, pw, pl, isUpset, gf: homeWon ? r.sh : r.sa, ga: homeWon ? r.sa : r.sh };
+      }).filter(Boolean) as any[];
+
+      if (upsets.length > 0) {
+        const u = upsets[0];
+        pushItem({
+          id: `league-upset-${matchday}-${u.winner.id}`,
+          section: 'LO QUE PASÓ',
+          type: 'bigLoss',
+          tag: u.isUpset ? '😱 BATACAZO EN LA LIGA' : '💣 GOLEADA DE JORNADA',
+          title: u.isUpset
+            ? `😱 ¡CAMPANADA HISTÓRICA! ${u.winner.name} (${u.pw}º) tumba ${u.gf}-${u.ga} al ${u.loser.name}`
+            : `💣 ¡DEMOSTRACIÓN BRUTAL! ${u.winner.name} destroza ${u.gf}-${u.ga} a ${u.loser.name}`,
+          desc: `La jornada dejó boquiabierta a toda la ${compName}. ${u.loser.name} salió señalado tras un ${u.gf}-${u.ga} que ya es la comidilla de todos los vestuarios.`,
+          dialogues: [
+            { speaker: `Vestuario de ${u.winner.name}`, role: 'Celebración', quote: `«Decían que veníamos de relleno... ¡tomen ${u.gf}-${u.ga} para que nos respeten!»` },
+            { speaker: `Afición de ${u.loser.name}`, role: 'Indignación', quote: `«¿Esto fue un partido de fútbol o un simulacro? ¡Que alguien salga a pedir perdón!»` }
+          ],
+          team: u.winner,
+          priority: 4
+        });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // 5. VESTUARIO, EUROPA, CONTRATO Y TEMPERATURA DE LA TABLA
+  // ------------------------------------------------------------------
+  if (clInfo && !clInfo.notQualified) {
+    pushItem({
+      id: `europe-cl-${week}`,
+      section: 'EUROPA',
+      type: 'cupNext',
+      tag: '🏆 CHAMPIONS LEAGUE',
+      title: clInfo.champion
+        ? `👑 ¡REYES DE EUROPA! ${teamName} toca el cielo en la Champions League`
+        : clInfo.eliminated
+          ? `💔 Adiós amargo de ${teamName} a la Champions League (${clInfo.phaseLabel || 'Europa'})`
+          : `🌍 ${teamName} respira aire de Champions (${clInfo.phaseLabel || 'Fase Europea'})`,
+      desc: clInfo.champion
+        ? `Hazaña eterna de ${managerName}. La Orejona descansa en las vitrinas de ${teamName} y su nombre ya retumba en todo el continente.`
+        : clInfo.eliminated
+          ? `Se apagó el sueño europeo en ${clInfo.phaseLabel || 'eliminatoria'}. Toca lamerse las heridas y volcar toda la rabia en la liga.`
+          : `Europa exige máxima tensión. Con ${clComp?.phase === 'groups' ? 'la fase de grupos al rojo' : 'eliminatorias a todo o nada'}, cada cruce es historia viva.`,
+      dialogues: [
+        {
+          speaker: managerName,
+          role: 'Micrófonos UEFA',
+          quote: clInfo.champion
+            ? `«¡Lo prometimos y lo cumplimos! Esta copa es para toda la gente que creyó desde el primer día.»`
+            : clInfo.eliminated
+              ? `«Caímos peleando. Ahora el vestuario está herido y eso nos hace el doble de peligrosos en casa.»`
+              : `«Escuchar el himno de la Champions te enciende la sangre. Aquí no venimos a sacarnos fotos.»`
+        }
+      ],
+      team,
+      priority: 5
+    }, false);
+  } else if (uelInfo && !uelInfo.notQualified) {
+    pushItem({
+      id: `europe-uel-${week}`,
+      section: 'EUROPA',
+      type: 'cupNext',
+      tag: '🔥 EUROPA LEAGUE',
+      title: uelInfo.champion
+        ? `🏆 ¡CAMPEONES DE LA EUROPA LEAGUE! ${teamName} levanta el trofeo`
+        : uelInfo.eliminated
+          ? `🚪 Fin del viaje de ${teamName} en la Europa League`
+          : `🔥 ${teamName} pisa fuerte en la Europa League (${uelInfo.phaseLabel || 'Cruces'})`,
+      desc: uelInfo.champion
+        ? `Noche dorada para ${managerName} y ${teamName}. Un título europeo que dispara el prestigio del proyecto.`
+        : uelInfo.eliminated
+          ? `Eliminación dolorosa en ${uelInfo.phaseLabel || 'Europa'}. La directiva ahora exige cerrar la liga con orgullo.`
+          : `La Europa League no perdona pestañeos: eliminatorias calientes y gloria continental en juego.`,
+      dialogues: [
+        {
+          speaker: managerName,
+          role: 'Postpartido',
+          quote: `«La Europa League se gana con carácter y nervios fríos. Este grupo tiene hambre de plata.»`
+        }
+      ],
+      team,
+      priority: 5
+    }, false);
+  } else if (div === 1 && hasLeagueStarted) {
+    const clSpots = getClSpots(compId);
+    if (position > 0 && position <= clSpots + 2) {
+      pushItem({
+        id: `europe-race-${matchday}`,
+        section: 'EUROPA',
+        type: 'rivalry',
+        tag: '🎯 ZONA CHAMPIONS',
+        title: `✨ ${teamName} (${position}º) huele a Champions: quedan ${jLeft} jornadas de infarto`,
+        desc: `Las ${clSpots} primeras plazas dan billete directo a la próxima Champions League. ${teamName} está en plena batalla cuerpo a cuerpo con la élite.`,
+        dialogues: [
+          {
+            speaker: `Vestuario de ${teamName}`,
+            role: 'Declaración',
+            quote: `«Miramos la tabla todos los días al despertar. Queremos escuchar ese himno la próxima temporada.»`
+          }
+        ],
+        team,
+        priority: 6
+      }, false);
+    }
+  }
+
+  // Racha en llamas o caída libre en la liga (cualquier equipo si no es el usuario ya cubierto)
+  if (hasLeagueStarted && matchday >= 3) {
+    const hotClub = sorted.find(t => t && !usedTeamIds.has(t.id) && getLeagueStreak(t.id, history).type === 'W' && getLeagueStreak(t.id, history).count >= 3);
+    if (hotClub) {
+      const hs = getLeagueStreak(hotClub.id, history);
+      pushItem({
+        id: `league-hot-${hotClub.id}-${matchday}`,
+        section: 'VESTUARIO',
+        type: 'momentum',
+        tag: '🔥 RACHA IMPARABLE',
+        title: `🔥 ¡${hotClub.name} METE MIEDO! ${hs.count} victorias seguidas sin piedad`,
+        desc: `Los rivales ya miran el calendario con nervios cuando toca enfrentar a ${hotClub.name}. Suma ${hotClub.pts} pts y no suelta el acelerador.`,
+        dialogues: [
+          { speaker: `DT de ${hotClub.name}`, role: 'Sobra confianza', quote: `«El dado rueda para quien lo busca. Ahora mismo nos sentimos imparables.»` }
+        ],
+        team: hotClub,
+        priority: 6
+      });
+    }
+  }
+
+  // Pelea de descenso / ascenso
+  if (div === 2 && hasLeagueStarted && position > 0 && position <= 4) {
+    pushItem({
+      id: `career-promo-race-${matchday}`,
+      section: 'VESTUARIO',
+      type: 'promotion',
+      tag: '⬆️ SUEÑO DE PRIMERA',
+      title: `🚀 ¡${teamName} (${position}º) ROZA EL ASCENSO! La ciudad contiene el aliento`,
+      desc: `Con ${jLeft} jornadas por delante en 2ª División, ${teamName} pelea cara a cara por subir a la élite. Cada gol vale oro puro.`,
+      dialogues: [
+        { speaker: managerName, role: 'Mensaje a la grada', quote: `«El ascenso no se pide por favor, se arranca a mordiscos. ¡Todos juntos hasta el último pitido!»` },
+        { speaker: `Afición`, role: 'Bandera en mano', quote: `«¡Este año volvemos a Primera, cueste lo que cueste!»` }
+      ],
+      team,
+      priority: 5
+    }, false);
+  } else if (hasLeagueStarted && position >= Math.max(15, totalTeams - 2)) {
+    pushItem({
+      id: `career-releg-alarm-${matchday}`,
+      section: 'VESTUARIO',
+      type: 'relegation',
+      tag: '🆘 ZONA ROJA',
+      title: `⚠️ ¡ALARMA EN ${teamName.toUpperCase()}! Puesto ${position}º y el descenso respira en la nuca`,
+      desc: `Quedan ${jLeft} fechas y el margen desaparece. La prensa apunta al vestuario y la grada exige sangre fría para salir del pozo.`,
+      dialogues: [
+        { speaker: `Capitán de ${teamName}`, role: 'Vestuario cerrado', quote: `«Aquí nadie se esconde. Si hay que ganar feo y sufriendo, se gana, pero este club no desciende.»` }
+      ],
+      team,
+      priority: 4
+    }, false);
+  }
+
+  // Situación contractual y factor dado
+  if (seasonsLeft <= 1 || hasLeagueStarted) {
+    const expPos = expected || expectedPosition(sorted, team?.id);
+    const contractLine = seasonsLeft <= 1
+      ? `Último año de contrato para ${managerName} en ${teamName}. Renovación, gloria o portazo en verano.`
+      : `Contrato vigente (${seasonsLeft} temp. restantes), pero el teléfono del representante nunca deja de sonar.`;
+    pushItem({
+      id: `career-contract-${season}-${week}`,
+      section: 'MERCADO',
+      type: 'contract',
+      tag: seasonsLeft <= 1 ? '✍️ ÚLTIMO AÑO' : '📋 PULSO DIRECTIVO',
+      title: seasonsLeft <= 1
+        ? `✍️ ¡CUENTA REGRESIVA! Última temporada de ${managerName} bajo contrato`
+        : `📊 Radiografía de ${teamName}: ${hasLeagueStarted ? `${position}º (previsto ${expPos}º)` : 'Listos para la batalla'}`,
+      desc: `${contractLine} Reputación actual del técnico: ${reputation}/100.`,
+      dialogues: [
+        {
+          speaker: `Presidente de ${teamName}`,
+          role: 'En el palco',
+          quote: seasonsLeft <= 1
+            ? `«Cuando termine el curso nos sentamos a hablar. Los hechos en la tabla dictarán la oferta.»`
+            : `«Confiamos en el proyecto de ${managerName}, pero aquí la exigencia no descansa ni un lunes.»`
+        }
+      ],
+      team,
+      priority: 7
+    }, false);
+  }
+
+  // ------------------------------------------------------------------
+  // 6. PANORAMA DE LAS DEMÁS LIGAS DE EUROPA Y COPAS GLOBALES
+  // (Quién destrona, goleadas/golpeadas, batacazos, derbis y crisis)
+  // ------------------------------------------------------------------
+  const europeanLeagueItems: CareerNewsItem[] = [];
+  const otherLeagues = Object.entries(allComps || {})
+    .map(([key, c]: [string, any]) => ({ oKey: c?.id || key, other: c }))
+    .filter(({ oKey, other }) =>
+      other &&
+      other.type === 'league' &&
+      oKey !== compId &&
+      oKey !== 'C2' &&
+      oKey !== 'WC' &&
+      Array.isArray(other.teams) &&
+      other.teams.length > 0
+    );
+
+  const euroCandidates: Array<{ score: number; compKey: string; item: CareerNewsItem }> = [];
+  const leaguePriorityBonus: Record<string, number> = {
+    L1: 6, // Liga Española
+    L3: 5, // Liga Inglesa
+    L2: 4, // Liga Italiana
+    L4: 3, // Liga Alemana
+    L6: 2, // Liga Francesa
+    L5: 1  // Liga Holandesa
+  };
+
+  otherLeagues.forEach(({ oKey, other }) => {
+    const oId = oKey;
+    const oTeams: any[] = other.teams || [];
+    const oSorted = [...oTeams].sort((a, b) =>
+      (b.pts || 0) - (a.pts || 0) ||
+      ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)) ||
+      (b.gf || 0) - (a.gf || 0)
+    );
+    const oTotal = oSorted.length;
+    const oHistory: any[] = other.history || [];
+    const oMd = other.matchday || 0;
+    const oLastDay = oHistory[0];
+    const oName = other.name || oId || 'Europa';
+    const oTeamById = (id: number) => oTeams.find(t => t && t.id === id);
+    const oPrevTable = oLastDay ? buildPreviousTable(oTeams, oLastDay) : null;
+    const oPrevPos = (id: number) => (oPrevTable ? oPrevTable.findIndex(t => t.id === id) + 1 : 0);
+    const bonus = leaguePriorityBonus[oId] || 0;
+
+    if (oMd > 0 && oLastDay?.results) {
+      const oRows = oLastDay.results.filter((r: any) => r && r.sh !== null && r.sh !== undefined && r.sa !== null && r.sa !== undefined);
+
+      // A. Cambio de líder (quién destrona al puntero)
+      if (oPrevTable && oPrevTable[0] && oSorted[0] && oPrevTable[0].id !== oSorted[0].id) {
+        const oldLeader = oTeamById(oPrevTable[0].id);
+        const newLeader = oSorted[0];
+        if (oldLeader && newLeader) {
+          const oldRes = oRows.find((r: any) => r.hId === oldLeader.id || r.aId === oldLeader.id);
+          const oldPosNow = oSorted.findIndex(t => t.id === oldLeader.id) + 1;
+          const oldScoreTxt = oldRes
+            ? (oldRes.hId === oldLeader.id ? `${oldRes.sh}-${oldRes.sa}` : `${oldRes.sa}-${oldRes.sh}`)
+            : null;
+          euroCandidates.push({
+            score: 100 + bonus,
+            compKey: oId,
+            item: {
+              id: `euro-dethrone-${oId}-${oMd}-${newLeader.id}`,
+              section: 'EUROPA',
+              type: 'leadChange',
+              tag: `👑 DESTRONADO · ${oName.toUpperCase()}`,
+              leagueName: oName,
+              title: `🚨 ¡${newLeader.name.toUpperCase()} DESTRONA A ${oldLeader.name.toUpperCase()} EN ${oName.toUpperCase()}!`,
+              desc: `Vuelco en la cima de ${oName} (J${oMd}). ${newLeader.name} (${newLeader.pts} pts) asalta el liderato mientras ${oldLeader.name}${oldScoreTxt ? ` (${oldScoreTxt})` : ''} cae al ${oldPosNow}º puesto.`,
+              dialogues: [
+                {
+                  speaker: `DT de ${newLeader.name}`,
+                  role: `Nuevo líder en ${oName}`,
+                  quote: `«Nos decían que el trono tenía dueño fijo. Pues hoy ${newLeader.name} manda en la tabla.»`
+                },
+                {
+                  speaker: `Prensa de ${oName}`,
+                  role: 'Edición europea',
+                  quote: `«${oldLeader.name} perdió la corona por dormirse. La pelea por el título acaba de estallar.»`
+                }
+              ],
+              team: newLeader,
+              priority: 2
+            }
+          });
+        }
+      }
+
+      // B. Campeón vigente destronado en la lucha por el título
+      const reigningChamp = other.championsHistory?.[0]?.champion;
+      if (reigningChamp && oMd >= 3 && oSorted[0] && reigningChamp.name && reigningChamp.name !== oSorted[0].name) {
+        const champIdx = oSorted.findIndex(t => t.name === reigningChamp.name);
+        const champTeam = champIdx >= 0 ? oSorted[champIdx] : null;
+        if (champTeam && champIdx >= 2 && (oSorted[0].pts - (champTeam.pts || 0)) >= 3) {
+          euroCandidates.push({
+            score: 92 + bonus,
+            compKey: oId,
+            item: {
+              id: `euro-champ-dethroned-${oId}-${oMd}`,
+              section: 'EUROPA',
+              type: 'leaderFall',
+              tag: `👑 CAMPEÓN EN APRIETOS · ${oName.toUpperCase()}`,
+              leagueName: oName,
+              title: `👑 ¡TAMBALEA EL CAMPEÓN EN ${oName.toUpperCase()}! ${oSorted[0].name} destrona a ${champTeam.name}`,
+              desc: `El vigente campeón ${champTeam.name} marcha ${champIdx + 1}º (${champTeam.pts} pts), a ${oSorted[0].pts - (champTeam.pts || 0)} puntos del nuevo mandamás ${oSorted[0].name}.`,
+              dialogues: [
+                {
+                  speaker: `Analista de ${oName}`,
+                  role: 'Mesa europea',
+                  quote: `«A ${champTeam.name} le están pasando por encima. Si no reacciona ya, entrega la corona antes de tiempo.»`
+                },
+                {
+                  speaker: `Vestuario de ${oSorted[0].name}`,
+                  role: 'Confianza arriba',
+                  quote: `«Respetamos al campeón, pero esta liga ya tiene nuevo dueño.»`
+                }
+              ],
+              team: oSorted[0],
+              priority: 2
+            }
+          });
+        }
+      }
+
+      // C. Goleadas / "Golpeadas" brutales (diferencia >= 3)
+      const thrashings = oRows
+        .map((r: any) => {
+          const margin = Math.abs(r.sh - r.sa);
+          if (margin < 3) return null;
+          const homeWon = r.sh > r.sa;
+          const winner = oTeamById(homeWon ? r.hId : r.aId);
+          const loser = oTeamById(homeWon ? r.aId : r.hId);
+          if (!winner || !loser) return null;
+          const gf = homeWon ? r.sh : r.sa;
+          const ga = homeWon ? r.sa : r.sh;
+          return { winner, loser, gf, ga, margin };
+        })
+        .filter(Boolean)
+        .sort((a: any, b: any) => b.margin - a.margin || b.gf - a.gf);
+
+      if (thrashings.length > 0) {
+        const th: any = thrashings[0];
+        euroCandidates.push({
+          score: 86 + th.margin * 3 + bonus,
+          compKey: oId,
+          item: {
+            id: `euro-thrash-${oId}-${oMd}-${th.winner.id}`,
+            section: 'EUROPA',
+            type: 'bigLoss',
+            tag: `💣 GOLEADA · ${oName.toUpperCase()}`,
+            leagueName: oName,
+            title: `💣 ¡PALIZA EN ${oName.toUpperCase()}! ${th.winner.name} aplasta ${th.gf}-${th.ga} a ${th.loser.name}`,
+            desc: `Escándalo en la Jornada ${oMd} de ${oName}. ${th.winner.name} pasó por encima de ${th.loser.name} con un contundente ${th.gf}-${th.ga} que sacude Europa.`,
+            dialogues: [
+              {
+                speaker: `DT de ${th.winner.name}`,
+                role: `Tras el ${th.gf}-${th.ga}`,
+                quote: `«Cuando nos dejan espacios y el dado acompaña, somos una trituradora. Gran mensaje al continente.»`
+              },
+              {
+                speaker: `Afición de ${th.loser.name}`,
+                role: 'Grada furiosa',
+                quote: `«¡Nos pasaron por encima sin meter las manos! Ese ${th.gf}-${th.ga} es una vergüenza.»`
+              }
+            ],
+            team: th.winner,
+            priority: 2
+          }
+        });
+      }
+
+      // D. El líder cae en otra liga europea
+      if (oSorted[0]) {
+        const lRes = oRows.find((r: any) => r.hId === oSorted[0].id || r.aId === oSorted[0].id);
+        if (lRes) {
+          const isLH = lRes.hId === oSorted[0].id;
+          const lgf = isLH ? lRes.sh : lRes.sa;
+          const lga = isLH ? lRes.sa : lRes.sh;
+          if (lgf < lga) {
+            const killer = oTeamById(isLH ? lRes.aId : lRes.hId);
+            const gap = oSorted[1] ? oSorted[0].pts - oSorted[1].pts : 0;
+            euroCandidates.push({
+              score: 82 + bonus,
+              compKey: oId,
+              item: {
+                id: `euro-leaderfall-${oId}-${oMd}`,
+                section: 'EUROPA',
+                type: 'leaderFall',
+                tag: `💥 CAE EL LÍDER · ${oName.toUpperCase()}`,
+                leagueName: oName,
+                title: `💥 ¡GOLPE EN ${oName.toUpperCase()}! ${killer?.name || 'Un tapado'} tumba ${lga}-${lgf} al líder ${oSorted[0].name}`,
+                desc: `Saltan chispas en ${oName} (J${oMd}). El puntero ${oSorted[0].name} tropezó${oSorted[1] ? ` y ${oSorted[1].name} ya acecha a ${gap} pt(s)` : ''}.`,
+                dialogues: [
+                  {
+                    speaker: `DT de ${killer?.name || 'Rival'}`,
+                    role: 'Sorpresa europea',
+                    quote: `«Vinimos a mirarles a los ojos y les demostramos que nadie es invencible en ${oName}.»`
+                  },
+                  {
+                    speaker: `DT de ${oSorted[0].name}`,
+                    role: 'Tono serio',
+                    quote: `«Nos dieron un golpe duro, pero seguimos arriba y el vestuario sabe responder.»`
+                  }
+                ],
+                team: killer || oSorted[0],
+                priority: 3
+              }
+            });
+          }
+        }
+      }
+
+      // E. Batacazo / Upset en otra liga europea
+      if (oPrevTable) {
+        const oTopCut = Math.max(4, Math.round(oTotal * 0.3));
+        const upsetMatch = oRows.map((r: any) => {
+          if (r.sh === r.sa) return null;
+          const homeWon = r.sh > r.sa;
+          const winner = oTeamById(homeWon ? r.hId : r.aId);
+          const loser = oTeamById(homeWon ? r.aId : r.hId);
+          if (!winner || !loser) return null;
+          const pw = oPrevPos(winner.id);
+          const pl = oPrevPos(loser.id);
+          if (!(pl > 0 && pw > 0 && pl <= oTopCut && pw > oTotal - oTopCut)) return null;
+          return { winner, loser, pw, pl, gf: homeWon ? r.sh : r.sa, ga: homeWon ? r.sa : r.sh };
+        }).filter(Boolean)[0] as any;
+
+        if (upsetMatch) {
+          euroCandidates.push({
+            score: 78 + bonus,
+            compKey: oId,
+            item: {
+              id: `euro-upset-${oId}-${oMd}-${upsetMatch.winner.id}`,
+              section: 'EUROPA',
+              type: 'surprise',
+              tag: `😱 BATACAZO · ${oName.toUpperCase()}`,
+              leagueName: oName,
+              title: `😱 ¡BOMBARDERO EN ${oName.toUpperCase()}! ${upsetMatch.winner.name} (${upsetMatch.pw}º) derriba ${upsetMatch.gf}-${upsetMatch.ga} a ${upsetMatch.loser.name}`,
+              desc: `Nadie lo vio venir en ${oName}. Un equipo de zona baja sorprendió ${upsetMatch.gf}-${upsetMatch.ga} a ${upsetMatch.loser.name} (${upsetMatch.pl}º) y encendió todas las tertulias.`,
+              dialogues: [
+                {
+                  speaker: `Capitán de ${upsetMatch.winner.name}`,
+                  role: 'Euforia en vestuario',
+                  quote: `«Nos daban por muertos antes del pitido inicial... ¡pues aquí tienen la campanada de la semana!»`
+                }
+              ],
+              team: upsetMatch.winner,
+              priority: 3
+            }
+          });
+        }
+      }
+
+      // F. Derby jugado en otra liga europea
+      for (const r of oRows) {
+        const hT = oTeamById(r.hId);
+        const aT = oTeamById(r.aId);
+        if (!hT || !aT) continue;
+        const derbyEuro = findDerby(hT.name, aT.name);
+        if (derbyEuro) {
+          const w = r.sh > r.sa ? hT : r.sa > r.sh ? aT : null;
+          const l = r.sh > r.sa ? aT : r.sa > r.sh ? hT : null;
+          const sc = `${r.sh}-${r.sa}`;
+          euroCandidates.push({
+            score: 84 + bonus,
+            compKey: oId,
+            item: {
+              id: `euro-derby-${oId}-${oMd}-${hT.id}`,
+              section: 'EUROPA',
+              type: 'derby',
+              tag: `${derbyEuro.emoji} ${derbyEuro.name.toUpperCase()} · ${oName.toUpperCase()}`,
+              leagueName: oName,
+              title: w
+                ? `${derbyEuro.emoji} ¡${w.name.toUpperCase()} GANA EL ${derbyEuro.name.toUpperCase()} (${sc}) EN ${oName.toUpperCase()}!`
+                : `${derbyEuro.emoji} ¡EMPATE ARDIENTE (${sc}) EN EL ${derbyEuro.name.toUpperCase()}!`,
+              desc: w
+                ? `Clásico inolvidable en ${oName}: ${w.name} sometió ${sc} a ${l?.name} y se adueñó de la ciudad.`
+                : `Chispas y tensión máxima en ${oName}: ${hT.name} y ${aT.name} firmaron tablas (${sc}) en un duelo eléctrico.`,
+              dialogues: [
+                {
+                  speaker: `Prensa de ${oName}`,
+                  role: 'Crónica del clásico',
+                  quote: w
+                    ? `«${w.name} celebró como si fuera una final y dejó a ${l?.name} tocado en el orgullo.»`
+                    : `«Nadie regaló un centímetro. La vuelta promete ser dinamita pura.»`
+                }
+              ],
+              team: w || hT,
+              priority: 3
+            }
+          });
+          break;
+        }
+      }
+
+      // G. Racha imparable o gigante europeo en crisis
+      if (oMd >= 3) {
+        const hotEuro = oSorted.find(t => t && getLeagueStreak(t.id, oHistory).type === 'W' && getLeagueStreak(t.id, oHistory).count >= 4);
+        if (hotEuro) {
+          const hs = getLeagueStreak(hotEuro.id, oHistory);
+          euroCandidates.push({
+            score: 72 + hs.count + bonus,
+            compKey: oId,
+            item: {
+              id: `euro-hot-${oId}-${oMd}-${hotEuro.id}`,
+              section: 'EUROPA',
+              type: 'momentum',
+              tag: `🔥 RACHA EN ${oName.toUpperCase()}`,
+              leagueName: oName,
+              title: `🔥 ¡APISONADORA EN ${oName.toUpperCase()}! ${hotEuro.name} suma ${hs.count} victorias seguidas`,
+              desc: `${hotEuro.name} mete miedo en Europa con ${hs.count} triunfos al hilo y ${hotEuro.pts} pts acumulados en ${oName}.`,
+              dialogues: [
+                {
+                  speaker: `DT de ${hotEuro.name}`,
+                  role: 'En racha',
+                  quote: `«No miramos atrás. Mientras el dado siga respondiendo, vamos por todo.»`
+                }
+              ],
+              team: hotEuro,
+              priority: 4
+            }
+          });
+        }
+
+        const fallenGiant = oSorted.find((t, idx) => t && tierOf(t) >= 3 && idx >= Math.floor(oTotal * 0.6));
+        if (fallenGiant) {
+          const fgPos = oSorted.findIndex(t => t.id === fallenGiant.id) + 1;
+          euroCandidates.push({
+            score: 74 + bonus,
+            compKey: oId,
+            item: {
+              id: `euro-crisis-${oId}-${oMd}-${fallenGiant.id}`,
+              section: 'EUROPA',
+              type: 'crisis',
+              tag: `💀 CRISIS EN ${oName.toUpperCase()}`,
+              leagueName: oName,
+              title: `💀 ¡ESCÁNDALO EN ${oName.toUpperCase()}! El gigante ${fallenGiant.name} se hunde al ${fgPos}º puesto`,
+              desc: `Alarma roja en Europa: con plantilla de élite (${fallenGiant.att}/${fallenGiant.opp}/${fallenGiant.def}), ${fallenGiant.name} solo suma ${fallenGiant.pts} pts tras ${oMd} fechas.`,
+              dialogues: [
+                {
+                  speaker: `Directiva de ${fallenGiant.name}`,
+                  role: 'Rumores de cese',
+                  quote: `«Estar ${fgPos}º con este plantel es inaceptable. El banquillo está bajo lupa total.»`
+                }
+              ],
+              team: fallenGiant,
+              priority: 4
+            }
+          });
+        }
+      }
+
+      // H. Pulso general de la cima en esa liga si aún no tuvo otro suceso destacado
+      if (oSorted[0] && oSorted[1]) {
+        const gapTop = oSorted[0].pts - oSorted[1].pts;
+        euroCandidates.push({
+          score: 52 + bonus,
+          compKey: oId,
+          item: {
+            id: `euro-pulse-${oId}-${oMd}`,
+            section: 'EUROPA',
+            type: 'leadChange',
+            tag: `🌍 PULSO · ${oName.toUpperCase()}`,
+            leagueName: oName,
+            title: gapTop >= 4
+              ? `🚀 ¡${oSorted[0].name.toUpperCase()} SE ESCAPA EN ${oName.toUpperCase()}! (${oSorted[0].pts} pts)`
+              : `⚔️ ¡PELEA AL ROJO EN ${oName.toUpperCase()}! ${oSorted[0].name} y ${oSorted[1].name} en un puño`,
+            desc: gapTop >= 4
+              ? `Tras ${oMd} fechas de ${oName}, ${oSorted[0].name} manda con ${gapTop} puntos de ventaja sobre ${oSorted[1].name}.`
+              : `Codo a codo en ${oName} (J${oMd}): ${oSorted[0].name} (${oSorted[0].pts} pts) aguanta la presión de ${oSorted[1].name} (${oSorted[1].pts} pts).`,
+            dialogues: [
+              {
+                speaker: `Prensa de ${oName}`,
+                role: 'Resumen continental',
+                quote: gapTop >= 4
+                  ? `«Si nadie frena pronto a ${oSorted[0].name}, esta liga se rompe antes del invierno.»`
+                  : `«Cada jornada en ${oName} es una batalla directa por el trono.»`
+              }
+            ],
+            team: oSorted[0],
+            priority: 4
+          }
+        });
+      }
+    } else if (oSorted[0]) {
+      // Pretemporada europea (antes de J1)
+      const champPrev = other.championsHistory?.[0]?.champion;
+      const favorite = oSorted[0];
+      euroCandidates.push({
+        score: 40 + bonus,
+        compKey: oId,
+        item: {
+          id: `euro-pre-${oId}-${season}`,
+          section: 'EUROPA',
+          type: 'preview',
+          tag: `🌍 EUROPA · ${oName.toUpperCase()}`,
+          leagueName: oName,
+          title: champPrev
+            ? `🌍 ¡${oName.toUpperCase()} ARRANCA CALIENTE! Todos contra ${champPrev.name}`
+            : `🌍 ¡EXPECTACIÓN EN ${oName.toUpperCase()}! ${favorite.name} parte como gran amenaza`,
+          desc: champPrev
+            ? `${champPrev.name} defiende la corona en ${oName}, pero varios gigantes prometen destronarlo desde la Jornada 1.`
+            : `Arranca una nueva batalla en ${oName}. Los focos apuntan a ${favorite.name} y al pulso por los puestos de Champions.`,
+          dialogues: [
+            {
+              speaker: `Prensa de ${oName}`,
+              role: 'Previas de Europa',
+              quote: `«Esta temporada nadie regala la corona. Desde la fecha 1 habrá pólvora en cada estadio.»`
+            }
+          ],
+          team: champPrev || favorite,
+          priority: 5
+        }
+      });
+    }
+  });
+
+  // También cubrir resultados globales de Champions League / Europa League si ya jugaron
+  [
+    { c: clComp, label: 'Champions League', tag: '🏆 CHAMPIONS GLOBAL', idKey: 'cl' },
+    { c: uelComp, label: 'Europa League', tag: '🟠 EUROPA LEAGUE GLOBAL', idKey: 'uel' }
+  ].forEach(({ c, label, tag, idKey }) => {
+    if (!c || !Array.isArray(c.teams) || c.teams.length === 0) return;
+    const cHist = c.history?.[0];
+    if (cHist?.results && cHist.results.length > 0) {
+      const cRows = cHist.results.filter((r: any) => r && r.sh !== null && r.sh !== undefined && r.sa !== null && r.sa !== undefined);
+      const topThrash = [...cRows].sort((a: any, b: any) => Math.abs(b.sh - b.sa) - Math.abs(a.sh - a.sa))[0];
+      if (topThrash) {
+        const hw = topThrash.sh >= topThrash.sa;
+        const wT = c.teams.find((t: any) => t.id === (hw ? topThrash.hId : topThrash.aId));
+        const lT = c.teams.find((t: any) => t.id === (hw ? topThrash.aId : topThrash.hId));
+        const gf = hw ? topThrash.sh : topThrash.sa;
+        const ga = hw ? topThrash.sa : topThrash.sh;
+        const margin = gf - ga;
+        if (wT && lT) {
+          euroCandidates.push({
+            score: margin >= 3 ? 90 : 76,
+            compKey: idKey,
+            item: {
+              id: `euro-cup-global-${idKey}-${c.matchday || 1}-${wT.id}`,
+              section: 'EUROPA',
+              type: margin >= 3 ? 'bigLoss' : 'cupRound',
+              tag,
+              leagueName: label,
+              title: margin >= 3
+                ? `💣 ¡BAÑO EN ${label.toUpperCase()}! ${wT.name} golea ${gf}-${ga} a ${lT.name}`
+                : `🌍 ¡NOCHE GRANDE DE ${label.toUpperCase()}! ${wT.name} vence ${gf}-${ga} a ${lT.name}`,
+              desc: `Impacto continental en ${label} (${cHist.day || c.phase || 'Europa'}). ${wT.name} da un golpe de autoridad frente a ${lT.name}.`,
+              dialogues: [
+                {
+                  speaker: `DT de ${wT.name}`,
+                  role: `Sala UEFA`,
+                  quote: margin >= 3
+                    ? `«En Europa el que perdona muere. Hoy salimos a arrasar y el marcador lo dice todo.»`
+                    : `«Noches así son las que te acercan a la gloria continental.»`
+                }
+              ],
+              team: wT,
+              priority: 2
+            }
+          });
+        }
+      }
+    }
+  });
+
+  // Seleccionar lo mejor de Europa garantizando variedad de ligas (1 por competición primero)
+  euroCandidates.sort((a, b) => b.score - a.score);
+  const pickedEuroComps = new Set<string>();
+  for (const cand of euroCandidates) {
+    if (europeanLeagueItems.length >= 5) break;
+    if (!pickedEuroComps.has(cand.compKey)) {
+      pickedEuroComps.add(cand.compKey);
+      europeanLeagueItems.push(cand.item);
+    }
+  }
+  for (const cand of euroCandidates) {
+    if (europeanLeagueItems.length >= 5) break;
+    if (!europeanLeagueItems.some(i => i.id === cand.item.id)) {
+      europeanLeagueItems.push(cand.item);
+    }
+  }
+
+  // Combinar: mantener las noticias del club/liga propia + hasta 5 noticias de las demás ligas de Europa
+  const localTop = [...items].sort((a, b) => a.priority - b.priority).slice(0, 7);
+  const combined = [...localTop, ...europeanLeagueItems]
+    .sort((a, b) => a.priority - b.priority);
+
+  return combined.slice(0, 12);
+}

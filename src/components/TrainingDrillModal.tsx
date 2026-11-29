@@ -248,7 +248,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
           initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 20 }}
-          className="relative w-full max-w-lg bg-slate-900/95 border border-white/10 rounded-[2.25rem] shadow-2xl overflow-hidden flex flex-col max-h-[92vh] overflow-y-auto custom-scrollbar"
+          className="relative w-full max-w-lg bg-slate-900/95 border border-white/10 rounded-[2.25rem] shadow-2xl flex flex-col max-h-[90dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar"
         >
           {/* Barra superior de acento */}
           <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-emerald-400 to-blue-500 shrink-0" />

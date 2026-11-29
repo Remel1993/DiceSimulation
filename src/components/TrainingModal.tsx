@@ -135,7 +135,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
           initial={{ opacity: 0, scale: 0.92, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.92, y: 20 }}
-          className="relative w-full max-w-lg bg-slate-900/95 border border-white/10 rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+          className="relative w-full max-w-lg bg-slate-900/95 border border-white/10 rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
         >
           {/* Barra superior de acento */}
           <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-amber-400 to-blue-500 shrink-0" />
@@ -180,7 +180,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
           </div>
 
           {/* CUERPO DEL MODAL */}
-          <div className="p-5 sm:p-6 space-y-4 overflow-y-auto custom-scrollbar flex-grow">
+          <div className="p-5 sm:p-6 space-y-4 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex-1 min-h-0">
             
             {/* PANEL DE MÉTRICAS: PUNTOS DE FUERZA Y PE DISPONIBLES */}
             <div className="grid grid-cols-2 gap-3">
