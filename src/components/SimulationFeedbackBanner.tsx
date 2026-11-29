@@ -2,19 +2,13 @@
 import React from 'react';
 import {
   X,
-  TrendingUp,
-  TrendingDown,
-  Target,
   Sparkles,
-  Award,
   AlertTriangle,
   CheckCircle,
   Flame,
   Star,
   Eye,
-  ShieldCheck,
-  Trophy,
-  Globe
+  ShieldCheck
 } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -113,14 +107,9 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
   if (!feedback) return null;
 
   const result = feedback.result;
-  const peGained = feedback.peDelta ?? feedback.peGained ?? 0;
-  const repGained = feedback.repDelta ?? feedback.repGained ?? 0;
-  const posBefore = feedback.posBefore;
   const posAfter = feedback.posAfter;
-  const posDiff = (typeof posBefore === 'number' && typeof posAfter === 'number') ? posBefore - posAfter : 0;
 
   const isContinentalOnly = !feedback.isSimultaneous && Boolean(feedback.isChampions || feedback.isEuropaLeague || feedback.isUel);
-  const continentalName = feedback.isChampions ? 'UEFA Champions League' : 'UEFA Europa League';
 
   const targetPos = feedback.targetPos ?? 10;
   const expectedPos = feedback.expectedPos ?? 10;
@@ -482,87 +471,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
         </div>
       )}
 
-      {/* 2. Cuadrícula Compacta de 3 Columnas Fundamentales */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-        {/* Columna A: Efecto en Tabla / Torneo Continental */}
-        <div className="bg-black/40 rounded-xl p-2 border border-white/5 flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-slate-800/80 border border-white/10 shrink-0">
-            {isContinentalOnly ? (
-              <Trophy className="w-3.5 h-3.5 text-blue-400" />
-            ) : posDiff > 0 ? (
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-            ) : posDiff < 0 ? (
-              <TrendingDown className="w-3.5 h-3.5 text-rose-400" />
-            ) : (
-              <Target className="w-3.5 h-3.5 text-sky-400" />
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-              {isContinentalOnly ? 'Torneo Continental' : 'Efecto en Tabla'}
-            </p>
-            <p className="font-black text-[11px] leading-tight text-white truncate">
-              {isContinentalOnly ? (
-                <span className={feedback.isChampions ? 'text-blue-300' : 'text-amber-300'}>
-                  {feedback.phaseLabel || continentalName}
-                </span>
-              ) : (typeof posBefore === 'number' && typeof posAfter === 'number') ? (
-                posDiff > 0 ? (
-                  <span className="text-emerald-400">▲ +{posDiff} ({posBefore}º➔{posAfter}º)</span>
-                ) : posDiff < 0 ? (
-                  <span className="text-rose-400">▼ -{Math.abs(posDiff)} ({posBefore}º➔{posAfter}º)</span>
-                ) : (
-                  <span className="text-sky-300">= Mantiene {posAfter}º</span>
-                )
-              ) : typeof posAfter === 'number' ? (
-                <span className="text-sky-300">Posición: {posAfter}º</span>
-              ) : typeof posBefore === 'number' ? (
-                <span className="text-sky-300">Posición: {posBefore}º</span>
-              ) : (
-                <span className="text-slate-400">Sin variación</span>
-              )}
-            </p>
-          </div>
-        </div>
-
-        {/* Columna B: Estado del Objetivo Directivo */}
-        <div className="bg-black/40 rounded-xl p-2 border border-white/5 flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-slate-800/80 border border-white/10 shrink-0">
-            <Target className="w-3.5 h-3.5 text-amber-400" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-              {isContinentalOnly ? 'Objetivo Europeo' : 'Objetivo Temporada'}
-            </p>
-            <p className="font-black text-[11px] leading-tight text-slate-200 truncate">
-              {isContinentalOnly ? (
-                <span className="text-amber-300">Prestigio Continental</span>
-              ) : (
-                <span>{boardStatus.label}</span>
-              )}
-            </p>
-          </div>
-        </div>
-
-        {/* Columna C: Balance de PE y Reputación */}
-        <div className="bg-black/40 rounded-xl p-2 border border-white/5 flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-slate-800/80 border border-white/10 shrink-0">
-            <Award className="w-3.5 h-3.5 text-amber-400" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">Balance Obtenido</p>
-            <p className="font-black text-[11px] leading-tight flex items-center gap-1.5 truncate">
-              <span className="text-amber-300">+{peGained} PE</span>
-              <span className="text-slate-500">·</span>
-              <span className={repGained > 0 ? 'text-emerald-400' : repGained < 0 ? 'text-rose-400' : 'text-slate-300'}>
-                {repGained > 0 ? `+${repGained}` : `${repGained}`} Rep
-              </span>
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Diagnóstico Breve del Mánager (Completo, sin cortes) */}
+      {/* 2. Diagnóstico Breve del Mánager (Completo, sin cortes) */}
       {feedback.summary && (
         <div className="bg-black/30 rounded-xl p-2.5 border border-white/5">
           <p className="text-[11px] font-medium text-slate-200 leading-relaxed whitespace-pre-line">

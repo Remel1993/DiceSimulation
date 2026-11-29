@@ -16,7 +16,9 @@ import {
   resolveSignedForSeasonOnOffer,
   getTierDisplayName,
   getEuropaLeagueScheduledWeeks,
-  shouldInterceptNewSeasonForCareerBalance
+  shouldInterceptNewSeasonForCareerBalance,
+  repForMatch,
+  evaluateMidSeasonDismissal
 } from './career';
 import {
   getLeagueMatchdayForWeek,
@@ -871,6 +873,117 @@ test('shouldInterceptNewSeasonForCareerBalance only triggers inside Career Mode 
     false
   );
 });
+
+test('repForMatch punishes unexpected draws and losses against weaker rivals across reputation levels', () => {
+  // Loss against much weaker rival (ownStrength 13 vs rivalStrength 9 => gap = -4)
+  const lowRepUnexpectedLoss = repForMatch('L', 13, 9, 25);
+  assert.ok(lowRepUnexpectedLoss <= -2.5, `Expected harsh loss penalty <= -2.5, got ${lowRepUnexpectedLoss}`);
+
+  // Draw against weaker rival (gap = -3) at mid reputation (65) should be negative
+  const midRepUnexpectedDraw = repForMatch('D', 13, 10, 65);
+  assert.ok(midRepUnexpectedDraw < 0, `Expected negative rep on draw vs weaker rival, got ${midRepUnexpectedDraw}`);
+
+  // Draw against weaker rival even at low rep (< 60) should penalize when gap <= -2
+  const lowRepUnexpectedDraw = repForMatch('D', 13, 10, 30);
+  assert.ok(lowRepUnexpectedDraw < 0, `Expected negative rep on unexpected draw at low rep, got ${lowRepUnexpectedDraw}`);
+
+  // Win against stronger rival still rewards positive reputation
+  const upsetWin = repForMatch('W', 10, 14, 30);
+  assert.ok(upsetWin >= 1.0, `Expected strong positive rep on upset win, got ${upsetWin}`);
+});
+
+test('calculateBoardConfidence drops sharply on losing streaks & relegation zone, and evaluateMidSeasonDismissal fires immediately', () => {
+  const mockComps = buildMockLeagues();
+  const leagueNames = Object.fromEntries(LEAGUE_IDS.map((id) => [id, mockComps[id].name]));
+  const teams = mockComps.L1.teams.map((t: any, idx: number) => ({
+    ...t,
+    att: idx === 0 ? 5 : 4,
+    opp: idx === 0 ? 5 : 4,
+    def: idx === 0 ? 4 : 3,
+    p: 10,
+    w: idx === 18 ? 1 : 6,
+    d: idx === 18 ? 1 : 2,
+    l: idx === 18 ? 8 : 2,
+    pts: idx === 18 ? 4 : 20
+  }));
+
+  const failingTeam = teams[18]; // 19th place (relegation zone)
+  const losingStreak = Array.from({ length: 6 }, (_, i) => ({
+    matchday: 10 - i,
+    result: 'L'
+  }));
+
+  const confBad = calculateBoardConfidence({
+    objectives: [
+      { key: 'league', done: false, status: 'failed' },
+      { key: 'wins', done: false, status: 'failed' },
+      { key: 'rep', done: false, status: 'at_risk' }
+    ],
+    performanceScore: -3,
+    badStreak: 1,
+    reputation: 65,
+    tier: 3,
+    seasonLog: losingStreak,
+    position: 19,
+    expected: 6,
+    totalTeams: 20,
+    played: 10
+  });
+  assert.ok(confBad.score <= 22, `Expected collapsed confidence <= 22, got ${confBad.score}`);
+
+  // Grace period: played < 8 must NOT trigger mid-season dismissal
+  const tooEarly = evaluateMidSeasonDismissal({
+    career: { active: true, fired: false, compId: 'L1', div: 1, teamId: failingTeam.id, tier: 3, reputation: 65, pe: 18, badStreak: 0 },
+    teams,
+    position: 19,
+    reputation: 65,
+    seasonLog: losingStreak,
+    played: 7,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(tooEarly.shouldFire, false);
+
+  // At matchday 10 with 6 straight losses and relegation position, must trigger immediate mid-season dismissal
+  const dismissed = evaluateMidSeasonDismissal({
+    career: { active: true, fired: false, compId: 'L1', div: 1, teamId: failingTeam.id, tier: 3, reputation: 65, pe: 18, badStreak: 0 },
+    teams,
+    position: 19,
+    reputation: 65,
+    seasonLog: losingStreak,
+    played: 10,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(dismissed.shouldFire, true);
+  assert.ok(dismissed.repPenalty >= 8);
+  assert.ok(dismissed.repAfter < 65);
+  assert.ok((dismissed.rescueOffers || []).length >= 2, 'Mid-season dismissal should include rescue offers');
+  assert.equal(dismissed.dismissalModal?.isEndOfSeason, false);
+  assert.equal(dismissed.seasonHistoryEntry?.midSeasonFired, true);
+
+  // Strong top-of-table form must NOT trigger dismissal
+  const topTeam = teams[0];
+  const winningLog = Array.from({ length: 6 }, (_, i) => ({ matchday: 10 - i, result: 'W' }));
+  const safe = evaluateMidSeasonDismissal({
+    career: { active: true, fired: false, compId: 'L1', div: 1, teamId: topTeam.id, tier: 4, reputation: 85, pe: 25, badStreak: 0 },
+    teams,
+    position: 1,
+    reputation: 85,
+    seasonLog: winningLog,
+    played: 10,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(safe.shouldFire, false);
+});
+
 
 
 

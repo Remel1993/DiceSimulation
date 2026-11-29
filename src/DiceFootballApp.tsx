@@ -78,13 +78,14 @@ import {
   getEuropaLeagueMatchKey, repForMatch, peForResult,
   getClSpots, normalizeCareerStats, accumulateCareerStats, resolveCareerApplicationAndOffers,
   resolveCupSummaryForTeam, computeCareerSeasonEndSummary, resolveSignedForSeasonOnOffer,
-  shouldInterceptNewSeasonForCareerBalance
+  shouldInterceptNewSeasonForCareerBalance, evaluateMidSeasonDismissal
 } from '@/lib/career';
 import { registerTitle, registerTitles } from '@/lib/palmares';
 import { 
   CareerSelectView, CareerView, CareerSeasonReviewModal, CareerMatchView 
 } from '@/components/CareerMode';
 import { SimulationInjuryAlertModal } from '@/components/SimulationInjuryAlertModal';
+import { CareerDismissalModal } from '@/components/CareerDismissalModal';
 import { SeasonCalendarModal } from '@/components/SeasonCalendarModal';
 import TopWinnersTable from '@/components/TopWinnersTable';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
@@ -968,9 +969,32 @@ function DiceFootballApp() {
       const nextHistory = summaryApplied && seasonEndSummary?.seasonHistoryEntry
         ? [
             seasonEndSummary.seasonHistoryEntry,
-            ...(c.seasonHistory || []).filter((h: any) => h.season !== seasonNow)
+            ...(c.seasonHistory || []).filter((h: any) => h.season !== seasonNow || h.midSeasonFired)
           ]
         : (c.seasonHistory || []);
+
+      const endSeasonDismissalModal = summaryApplied && summaryReview?.fired
+        ? {
+            id: `dismiss-end-${seasonNow}-${c.teamId}`,
+            season: seasonNow,
+            isEndOfSeason: true,
+            teamName: summaryReview.teamName,
+            compName: summaryReview.compName,
+            div: c.div,
+            tier: c.tier || 1,
+            color1: careerTeam?.color1,
+            color2: careerTeam?.color2,
+            isFlag: careerTeam?.isFlag,
+            position: summaryReview.position,
+            expected: summaryReview.expected,
+            totalTeams: summaryReview.totalTeams,
+            boardConfidenceScore: summaryReview.boardConfidenceScore,
+            reason: summaryReview.note,
+            repPenalty: Math.max(0, Math.round(((c.reputation || 10) - summaryReview.repAfter) * 10) / 10),
+            repAfter: summaryReview.repAfter,
+            offersCount: summaryReview.offers?.length || 0
+          }
+        : null;
 
       return {
         ...c,
@@ -989,6 +1013,7 @@ function DiceFootballApp() {
         signingBonus: 0,
         seasonStartReputation: resolvedRep,
         offers: shouldKeepOrFillOffers,
+        pendingDismissalModal: endSeasonDismissalModal,
         lastProcessedSeason: summaryApplied ? seasonNow : (c.lastProcessedSeason || seasonNow),
         seasonHistory: nextHistory,
         trophies: {
@@ -2205,6 +2230,7 @@ function DiceFootballApp() {
 
   // Empieza el partido del técnico con su distribución táctica elegida
   const startCareerMatch = () => {
+    if (career?.fired) return;
     // Si hay un partido continental pendiente esta semana, NO se puede disputar la liga antes de Europa
     const currentWk = seasonState.currentWeek || 1;
     const expClMd = getExpectedCupMatchdayForWeek('C1', currentWk) ?? 99;
@@ -2496,6 +2522,48 @@ function DiceFootballApp() {
       }
     };
 
+    const newRepComputed = clampRep((career.reputation || 10) + rep);
+    const newMatchdayLogEntry = {
+      matchday: careerMd + 1,
+      rival: careerRival?.name,
+      homeName: homeTeamName,
+      awayName: awayTeamName,
+      scoreH,
+      scoreA,
+      isHome: careerIsHome,
+      gf: myGf,
+      ga: myGa,
+      result,
+      rep,
+      pe: totalPeGained,
+      bonus: bonusPE > 0
+    };
+    const nextSeasonLogSnapshot = [newMatchdayLogEntry, ...(career.seasonLog || [])].slice(0, 60);
+    const playedAfterMatch = sortedAfter.find(t => t.id === career.teamId)?.p ?? (careerMd + 1);
+    const totalRoundsForDiv = Math.max(0, ((updatedTeams.length || 20) - 1) * 2);
+    const leagueNamesMap = Object.fromEntries(LEAGUE_IDS.map(id => [id, comps[id]?.name]));
+
+    const midSeasonDismissal = !career.fired
+      ? evaluateMidSeasonDismissal({
+          career,
+          teams: updatedTeams,
+          position: posAfter,
+          reputation: newRepComputed,
+          seasonLog: nextSeasonLogSnapshot,
+          played: playedAfterMatch,
+          totalRounds: totalRoundsForDiv,
+          season: seasonState.season || 1,
+          comps,
+          leagueNames: leagueNamesMap,
+          clQualified: Boolean(careerClInfo && !careerClInfo.notQualified),
+          uelQualified: Boolean(careerUelInfo && !careerUelInfo.notQualified)
+        })
+      : { shouldFire: false };
+
+    if (midSeasonDismissal?.shouldFire && (career.originalTeamStats || careerTeam)) {
+      setComps(prev => restoreClubOriginalStatsInComps(prev, career.originalTeamStats, careerTeam?.name));
+    }
+
     setCareer(c => {
       const newStats = accumulateCareerStats(c.stats, {
         matches: 1,
@@ -2529,10 +2597,14 @@ function DiceFootballApp() {
         ? Math.max(0, nextImmunityWeeks - 1)
         : Math.max(0, (c.medicalImmunityWeeks || 0) - 1);
 
+      const isFiredNow = Boolean(midSeasonDismissal?.shouldFire);
+
       return {
         ...c,
-        pe: Math.max(0, (c.pe || 0) + totalPeGained),
-        reputation: newRep,
+        pe: isFiredNow ? 0 : Math.max(0, (c.pe || 0) + totalPeGained),
+        reputation: isFiredNow ? midSeasonDismissal.repAfter : newRep,
+        fired: isFiredNow ? true : c.fired,
+        badStreak: isFiredNow ? (c.badStreak || 0) + 1 : c.badStreak,
         medicalImmunityWeeks: finalImmunity,
         trainedMatchday: careerMd,
         trainedMatchKey: currentMatchKey,
@@ -2543,26 +2615,16 @@ function DiceFootballApp() {
         tactic: cleanBase,
         lastSimulationFeedback: simFeedback,
         stats: newStats,
-        activeApplication: resolvedAppState.activeApplication,
-        offers: resolvedAppState.offers,
+        activeApplication: isFiredNow ? null : resolvedAppState.activeApplication,
+        offers: isFiredNow ? midSeasonDismissal.rescueOffers : resolvedAppState.offers,
         applicationHistory: resolvedAppState.applicationHistory,
-        pendingAppResolutionModal: resolvedAppState.appResolutionModal || c.pendingAppResolutionModal,
+        pendingAppResolutionModal: isFiredNow ? null : (resolvedAppState.appResolutionModal || c.pendingAppResolutionModal),
+        pendingDismissalModal: isFiredNow ? midSeasonDismissal.dismissalModal : c.pendingDismissalModal,
+        seasonHistory: isFiredNow && midSeasonDismissal.seasonHistoryEntry
+          ? [midSeasonDismissal.seasonHistoryEntry, ...(c.seasonHistory || [])]
+          : c.seasonHistory,
         seasonLog: [
-          {
-            matchday: careerMd + 1,
-            rival: careerRival?.name,
-            homeName: homeTeamName,
-            awayName: awayTeamName,
-            scoreH,
-            scoreA,
-            isHome: careerIsHome,
-            gf: myGf,
-            ga: myGa,
-            result,
-            rep,
-            pe: totalPeGained,
-            bonus: bonusPE > 0
-          },
+          newMatchdayLogEntry,
           ...(c.seasonLog || [])
         ].slice(0, 60)
       };
@@ -2848,8 +2910,8 @@ function DiceFootballApp() {
     const currentWk = seasonState.currentWeek || 1;
     const weekData = getSemanaCalendario(currentWk);
 
-    const isCareerAliveInC1 = Boolean(careerClInfo?.alive && !careerClInfo?.champion && !comps['C1']?.showWinner && comps['C1']?.phase !== 'Terminado');
-    const isCareerAliveInC3 = Boolean(careerUelInfo?.alive && !careerUelInfo?.champion && !comps['C3']?.showWinner && comps['C3']?.phase !== 'Terminado');
+    const isCareerAliveInC1 = Boolean(!career?.fired && careerClInfo?.alive && !careerClInfo?.champion && !comps['C1']?.showWinner && comps['C1']?.phase !== 'Terminado');
+    const isCareerAliveInC3 = Boolean(!career?.fired && careerUelInfo?.alive && !careerUelInfo?.champion && !comps['C3']?.showWinner && comps['C3']?.phase !== 'Terminado');
 
     const hasChampions = weekData?.fixtures?.some(f => f.competicion === 'CHAMPIONS' && f.esPartido);
     const hasEuropa = weekData?.fixtures?.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido);
@@ -2889,7 +2951,7 @@ function DiceFootballApp() {
     }
 
     const careerMd = (career.div === 2 ? comps[career.compId]?.matchday2 : comps[career.compId]?.matchday) || 0;
-    const userPendingLeague = (hasLeague || !weekData) && career?.active && careerTeam && careerFixture && !careerDivisionFinished && (careerMd < (expLeagueMd ?? (careerMd + 1))) && currentWk >= 3 && currentWk <= 40;
+    const userPendingLeague = (hasLeague || !weekData) && career?.active && !career?.fired && careerTeam && careerFixture && !careerDivisionFinished && (careerMd < (expLeagueMd ?? (careerMd + 1))) && currentWk >= 3 && currentWk <= 40;
 
     // Preparación y resolución simultánea de los compromisos del mánager en esta semana
     let leagueMatchFeedback: any = null;
@@ -3505,6 +3567,34 @@ function DiceFootballApp() {
 
     // Aplicar al mánager las recompensas, estadísticas, postulaciones y ofertas de la semana
     if (matchesCount > 0) {
+      const newRepForCheck = clampRep((career.reputation || 10) + totalSimRep);
+      const nextSeasonLogForCheck = [...newLogs, ...(career.seasonLog || [])].slice(0, 60);
+      const leagueTeamsForCheck = managerUpdatedTeams || (comps[career.compId] ? (career.div === 2 ? comps[career.compId].teams2 : comps[career.compId].teams) || [] : []);
+      const playedForCheck = leagueTeamsForCheck.find((t: any) => t.id === career.teamId)?.p ?? (careerMd + 1);
+      const totalRoundsForCheck = Math.max(0, ((leagueTeamsForCheck.length || 20) - 1) * 2);
+      const leagueNamesForCheck = Object.fromEntries(LEAGUE_IDS.map(id => [id, comps[id]?.name]));
+
+      const midSeasonDismissal = (userPendingLeague && managerUpdatedTeams && leagueMatchFeedback && !career.fired)
+        ? evaluateMidSeasonDismissal({
+            career,
+            teams: leagueTeamsForCheck,
+            position: leagueMatchFeedback.posAfter,
+            reputation: newRepForCheck,
+            seasonLog: nextSeasonLogForCheck,
+            played: playedForCheck,
+            totalRounds: totalRoundsForCheck,
+            season: seasonState.season || 1,
+            comps,
+            leagueNames: leagueNamesForCheck,
+            clQualified: Boolean(careerClInfo && !careerClInfo.notQualified),
+            uelQualified: Boolean(careerUelInfo && !careerUelInfo.notQualified)
+          })
+        : { shouldFire: false };
+
+      if (midSeasonDismissal?.shouldFire && (career.originalTeamStats || careerTeam)) {
+        setComps(prev => restoreClubOriginalStatsInComps(prev, career.originalTeamStats, careerTeam?.name));
+      }
+
       setCareer(c => {
         if (!c.active) return c;
         const newStats = accumulateCareerStats(c.stats, {
@@ -3552,7 +3642,7 @@ function DiceFootballApp() {
           myGa: leagueMatchFeedback ? leagueMatchFeedback.myGa : (clMatchFeedback ? clMatchFeedback.myGa : uelMatchFeedback?.myGa),
           result: leagueMatchFeedback ? leagueMatchFeedback.result : (clMatchFeedback ? clMatchFeedback.result : uelMatchFeedback?.result),
           summary: isSimultaneous
-            ? `Semana ${currentWk} resuelta simultáneamente: ${leagueMatchFeedback ? 'Liga Regular (' + (leagueMatchFeedback.result === 'W' ? 'Victoria' : leagueMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${clMatchFeedback ? '+ Champions League (' + (clMatchFeedback.result === 'W' ? 'Victoria' : clMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${uelMatchFeedback ? '+ Europa League (' + (uelMatchFeedback.result === 'W' ? 'Victoria' : uelMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''}.`
+            ? `Semana ${currentWk} resuelta simultáneamente: ${leagueMatchFeedback ? 'Liga Regular (' + (leagueMatchFeedback.result === 'W' ? 'Victoria' : leagueMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${clMatchFeedback ? '+ Champions League (' + (clMatchFeedback.result === 'W' ? 'Victoria' : clMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${uelMatchFeedback ? '+ Europa League (' + (uelMatchFeedback.result === 'W' ? 'Victoria' : leagueMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''}.`
             : leagueMatchFeedback
             ? `Jornada de Liga ${careerMd + 1} resuelta: ${leagueMatchFeedback.result === 'W' ? 'Victoria' : leagueMatchFeedback.result === 'D' ? 'Empate' : 'Derrota'} ${leagueMatchFeedback.myGf}-${leagueMatchFeedback.myGa} ante ${leagueMatchFeedback.rivalName}.`
             : clMatchFeedback
@@ -3562,10 +3652,14 @@ function DiceFootballApp() {
             : `Semana ${currentWk} simulada con éxito.`
         };
 
+        const isFiredNow = Boolean(midSeasonDismissal?.shouldFire);
+
         return {
           ...c,
-          pe: Math.max(0, (c.pe || 0) + totalSimPe),
-          reputation: newRep,
+          pe: isFiredNow ? 0 : Math.max(0, (c.pe || 0) + totalSimPe),
+          reputation: isFiredNow ? midSeasonDismissal.repAfter : newRep,
+          fired: isFiredNow ? true : c.fired,
+          badStreak: isFiredNow ? (c.badStreak || 0) + 1 : c.badStreak,
           medicalImmunityWeeks: Math.max(0, (c.medicalImmunityWeeks || 0) - 1),
           activeInjury: null,
           trainedMatchKey: currentMatchKey,
@@ -3573,12 +3667,16 @@ function DiceFootballApp() {
           baseDist: c.baseDist || (careerTeam ? { att: careerTeam.att, opp: careerTeam.opp, def: careerTeam.def } : c.baseDist),
           tactic: c.baseDist || c.tactic,
           stats: newStats,
-          activeApplication: resolvedAppState.activeApplication,
-          offers: resolvedAppState.offers,
+          activeApplication: isFiredNow ? null : resolvedAppState.activeApplication,
+          offers: isFiredNow ? midSeasonDismissal.rescueOffers : resolvedAppState.offers,
           applicationHistory: resolvedAppState.applicationHistory,
-          pendingAppResolutionModal: resolvedAppState.appResolutionModal || c.pendingAppResolutionModal,
+          pendingAppResolutionModal: isFiredNow ? null : (resolvedAppState.appResolutionModal || c.pendingAppResolutionModal),
+          pendingDismissalModal: isFiredNow ? midSeasonDismissal.dismissalModal : c.pendingDismissalModal,
+          seasonHistory: isFiredNow && midSeasonDismissal.seasonHistoryEntry
+            ? [midSeasonDismissal.seasonHistoryEntry, ...(c.seasonHistory || [])]
+            : c.seasonHistory,
           lastSimulationFeedback: simFeedback,
-          seasonLog: [...newLogs, ...(c.seasonLog || [])].slice(0, 60)
+          seasonLog: nextSeasonLogForCheck
         };
       });
     } else if (career?.active && (career.activeApplication || (career.offers && career.offers.length > 0))) {
@@ -3635,12 +3733,12 @@ function DiceFootballApp() {
 
   const simulateUntilNextMatch = () => {
     const currentWk = seasonState.currentWeek || 1;
-    const isCareerAliveInC1 = Boolean(career?.active && careerClInfo?.alive && !careerClInfo?.champion && !comps['C1']?.showWinner && comps['C1']?.phase !== 'Terminado');
-    const isCareerAliveInC3 = Boolean(career?.active && careerUelInfo?.alive && !careerUelInfo?.champion && !comps['C3']?.showWinner && comps['C3']?.phase !== 'Terminado');
+    const isCareerAliveInC1 = Boolean(career?.active && !career?.fired && careerClInfo?.alive && !careerClInfo?.champion && !comps['C1']?.showWinner && comps['C1']?.phase !== 'Terminado');
+    const isCareerAliveInC3 = Boolean(career?.active && !career?.fired && careerUelInfo?.alive && !careerUelInfo?.champion && !comps['C3']?.showWinner && comps['C3']?.phase !== 'Terminado');
     const hasWcActive = Boolean(comps?.['C2']?.teams?.length && !comps['C2']?.showWinner && comps['C2']?.phase !== 'Terminado');
 
     const targetWk = findNextPlayableWeek(currentWk, {
-      careerActive: Boolean(career?.active),
+      careerActive: Boolean(career?.active && !career?.fired),
       careerDivisionFinished: Boolean(careerDivisionFinished),
       careerPlaysCl: isCareerAliveInC1,
       careerPlaysUel: isCareerAliveInC3,
@@ -6077,6 +6175,28 @@ function DiceFootballApp() {
         fired: review.fired,
         badStreak: review.badStreak,
         offers: review.offers,
+        pendingDismissalModal: review.fired
+          ? {
+              id: `dismiss-end-${review.season}-${c.teamId}`,
+              season: review.season,
+              isEndOfSeason: true,
+              teamName: review.teamName,
+              compName: review.compName,
+              div: c.div,
+              tier: c.tier || 1,
+              color1: resolvedTeam?.color1 || careerTeam?.color1,
+              color2: resolvedTeam?.color2 || careerTeam?.color2,
+              isFlag: resolvedTeam?.isFlag ?? careerTeam?.isFlag,
+              position: review.position,
+              expected: review.expected,
+              totalTeams: review.totalTeams,
+              boardConfidenceScore: review.boardConfidenceScore,
+              reason: review.note,
+              repPenalty: Math.max(0, Math.round(((c.reputation || 10) - review.repAfter) * 10) / 10),
+              repAfter: review.repAfter,
+              offersCount: review.offers?.length || 0
+            }
+          : c.pendingDismissalModal,
         seasonLog: [],
         clQualifiedFor: review.clQualified ? review.season + 1 : null,
         uelQualifiedFor: review.uelQualified ? review.season + 1 : null,
@@ -6089,7 +6209,7 @@ function DiceFootballApp() {
         },
         seasonHistory: [
           seasonHistoryEntry,
-          ...(c.seasonHistory || []).filter((h: any) => h.season !== review.season)
+          ...(c.seasonHistory || []).filter((h: any) => h.season !== review.season || h.midSeasonFired)
         ]
       }));
 
@@ -6217,6 +6337,7 @@ function DiceFootballApp() {
       tier: offer.tier, pe: 0, fired: false, offers: [], seasonLog: [],
       activeApplication: null,
       pendingAppResolutionModal: null,
+      pendingDismissalModal: null,
       transferredInSeason: contractMeta.transferredInSeason,
       reputation: clampRep(c.reputation + bonus),
       seasonStartReputation: clampRep(c.reputation + bonus),
@@ -6267,6 +6388,7 @@ function DiceFootballApp() {
       seasonStartReputation: clampRep(c.reputation || 10),
       fired: false,
       offers: [],
+      pendingDismissalModal: null,
       signedForSeason: season,
       activeApplication: null,
       completedOfficeWeeks: [],
@@ -9725,6 +9847,25 @@ function DiceFootballApp() {
               team={careerTeam}
               onSelectOption={handleSimulationInjuryChoice}
               onCancel={() => setSimulationInjuryAlert(null)}
+              ui={careerUi}
+            />
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {career?.pendingDismissalModal && (view === 'career' || view === 'hub') && (
+            <CareerDismissalModal
+              isOpen={!!career?.pendingDismissalModal && (view === 'career' || view === 'hub')}
+              dismissal={career.pendingDismissalModal}
+              onViewRescueOffers={() => {
+                setCareer(c => ({ ...c, pendingDismissalModal: null }));
+                setCareerReview(null);
+                setCareerTab('inbox');
+                setView('career');
+              }}
+              onViewSeasonReview={careerReview ? () => {
+                setCareer(c => ({ ...c, pendingDismissalModal: null }));
+              } : undefined}
+              onDismiss={() => setCareer(c => ({ ...c, pendingDismissalModal: null }))}
               ui={careerUi}
             />
           )}

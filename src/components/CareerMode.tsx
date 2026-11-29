@@ -3,7 +3,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  ChevronLeft, Trophy, Dices, Star, TrendingUp, Users, BarChart3, Swords,
+  ChevronLeft, ChevronRight, Trophy, Dices, Star, TrendingUp, Users, BarChart3, Swords,
   Briefcase, Target, Sparkles, AlertTriangle, AlertOctagon, Trash2, Check, X, Globe, History, Newspaper, Play,
   FileSignature, ShieldCheck, Pencil, CalendarPlus, Dumbbell, Zap, HeartPulse,
   Calendar, Award, ArrowUp, ArrowDown, Minus, CheckCircle, XCircle, ArrowRight, Lock,
@@ -536,11 +536,15 @@ export const CareerView = ({
     ? 'squad'
     : (rawTab === 'table' || rawTab === 'calendar' || rawTab === 'cl' || rawTab === 'uel')
       ? 'competitions'
-      : rawTab === 'jobs'
+      : (rawTab === 'jobs' || rawTab === 'inbox')
         ? 'market'
         : (rawTab === 'objectives' || rawTab === 'legend')
           ? 'career'
           : rawTab;
+  useEffect(() => {
+    if (rawTab === 'inbox') setMarketSubTab('inbox');
+    else if (rawTab === 'jobs') setMarketSubTab('jobs');
+  }, [rawTab]);
   const setTab = (newTab: string) => {
     let targetTop = newTab;
     if (newTab === 'tactic' || newTab === 'squad') {
@@ -1393,6 +1397,7 @@ export const CareerView = ({
 
   // El aviso modal de fin de temporada solo aparece cuando la temporada global (ligas + finales europeas) concluye
   useEffect(() => {
+    if (career?.pendingDismissalModal) return;
     if (canAutoOpenCareerEndSeasonModals({
       careerActive: Boolean(career?.active),
       careerDivisionFinished: divisionFinished,
@@ -1405,7 +1410,7 @@ export const CareerView = ({
     })) {
       setShowEndSeasonModal(true);
     }
-  }, [career?.active, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned]);
+  }, [career?.active, career?.pendingDismissalModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned]);
 
   const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel), [log]);
   const leagueWins = team?.w ?? leagueOnlyLog.filter(l => l.result === 'W').length;
@@ -1452,9 +1457,14 @@ export const CareerView = ({
       performanceScore: perf.score,
       badStreak: career.badStreak || 0,
       reputation: career.reputation,
-      tier
+      tier,
+      seasonLog: log,
+      position,
+      expected,
+      totalTeams: standings?.length || 20,
+      played: leaguePlayed
     });
-  }, [objectives, perf.score, career.badStreak, career.reputation, tier]);
+  }, [objectives, perf.score, career.badStreak, career.reputation, tier, log, position, expected, standings?.length, leaguePlayed]);
 
   const news: CareerNewsItem[] = useMemo(
     () => buildCareerNews({
@@ -1892,7 +1902,37 @@ export const CareerView = ({
                 </div>
               )}
 
-              {divisionFinished ? (
+              {career.fired && !divisionFinished ? (
+                <Panel className='p-3 text-center relative overflow-hidden space-y-2.5 border-rose-500/45'>
+                  <div className='flex items-center justify-center gap-2'>
+                    <AlertOctagon size={20} className='text-rose-400 shrink-0' />
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>
+                      Has sido cesado del club
+                    </h3>
+                  </div>
+                  <p className='text-[9.5px] font-bold text-slate-300 leading-snug'>
+                    La directiva de {team?.name || 'tu club'} ha rescindido tu contrato en plena temporada. Revisa tu Buzón para firmar una oferta de rescate o avanza semanas en el calendario.
+                  </p>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
+                    <button
+                      onClick={() => setTab('inbox')}
+                      className='w-full cn-primary-cta py-2 px-3 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer'
+                    >
+                      <Briefcase size={13} />
+                      <span>Ofertas de Rescate ({career.offers?.length || 0})</span>
+                    </button>
+                    {(onSimulateGlobalMatchday || onSimulateWorld) && (
+                      <button
+                        onClick={onSimulateGlobalMatchday || onSimulateWorld}
+                        className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-white/15 flex items-center justify-center gap-1.5 cursor-pointer'
+                      >
+                        <FastForward size={13} />
+                        <span>Avanzar Semana {displayCareerWeek}</span>
+                      </button>
+                    )}
+                  </div>
+                </Panel>
+              ) : divisionFinished ? (
                 <Panel className='p-2.5 sm:p-3 text-center relative overflow-hidden space-y-2.5'>
                   <div className='flex items-center justify-center gap-2'>
                     <Trophy size={20} className='text-yellow-400 shrink-0' />
@@ -2405,7 +2445,7 @@ export const CareerView = ({
                         </div>
                       </div>
 
-                      {/* Táctica rápida de 1 toque directamente en la tarjeta de partido */}
+                      {/* Táctica rápida de 1 toque deslizable horizontalmente */}
                       <div className='bg-[#041109]/70 rounded-md p-1.5 shortland:p-1 border border-emerald-400/20 space-y-1 shortland:space-y-0.5'>
                         <div className='flex items-center justify-between px-0.5'>
                           <span className='text-[7.5px] font-black uppercase tracking-widest text-cyan-300'>Táctica Rápida</span>
@@ -2416,23 +2456,35 @@ export const CareerView = ({
                             Plantilla & PE →
                           </button>
                         </div>
-                        <div className='flex flex-wrap items-center gap-1'>
-                          {options.map(o => {
-                            const active = sameDist(career.tactic || base, o);
-                            return (
-                              <button
-                                key={`qt-${o.att}-${o.opp}-${o.def}`}
-                                onClick={() => onSetTactic(o)}
-                                className={`px-2 py-0.5 rounded-sm border text-[9px] font-black italic tabular-nums shrink-0 transition-all active:scale-95 cursor-pointer ${
-                                  active
-                                    ? 'bg-cyan-400 text-[#041109] border-cyan-200'
-                                    : 'bg-[#082012]/85 hover:bg-[#0e311d] text-slate-200 border-emerald-400/20'
-                                }`}
-                              >
-                                {o.att}-{o.opp}-{o.def}
-                              </button>
-                            );
-                          })}
+                        <div className='relative'>
+                          <div
+                            data-testid='quick-tactics-strip'
+                            aria-label='Opciones de táctica rápida'
+                            className='flex flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain touch-pan-x no-scrollbar pr-6 scroll-smooth'
+                          >
+                            {options.map(o => {
+                              const active = sameDist(career.tactic || base, o);
+                              return (
+                                <button
+                                  key={`qt-${o.att}-${o.opp}-${o.def}`}
+                                  onClick={() => onSetTactic(o)}
+                                  className={`px-2 py-0.5 rounded-sm border text-[9px] font-black italic tabular-nums shrink-0 whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
+                                    active
+                                      ? 'bg-cyan-400 text-[#041109] border-cyan-200'
+                                      : 'bg-[#082012]/85 hover:bg-[#0e311d] text-slate-200 border-emerald-400/20'
+                                  }`}
+                                >
+                                  {o.att}-{o.opp}-{o.def}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div
+                            aria-hidden='true'
+                            className='pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#041109] via-[#041109]/85 to-transparent flex items-center justify-end pr-0.5'
+                          >
+                            <ChevronRight size={11} className='text-cyan-300/85' />
+                          </div>
                         </div>
                       </div>
 
