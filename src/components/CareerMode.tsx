@@ -40,33 +40,33 @@ import { CareerHistoryArchiveModal } from './CareerHistoryArchiveModal';
 import { GameModal } from './ui/GameUI';
 
 const Panel = ({ children, className = '' }) => (
-  <div className={`cn-stadium-panel backdrop-blur-xl rounded-2xl ${className}`}>
+  <div className={`cn-stadium-panel backdrop-blur-xl rounded-lg ${className}`}>
     {children}
   </div>
 );
 
 const Stat = ({ label, value, hint, accent = 'sky' }) => (
-  <div className='flex-1 bg-[#060B19]/65 rounded-xl px-2 py-1.5 border border-sky-300/10 min-w-0'>
-    <p className={`text-[8.5px] font-black uppercase tracking-wider text-${accent}-400 truncate`}>{label}</p>
-    <p className='text-sm sm:text-base font-black italic text-white tabular-nums leading-tight'>{value}</p>
-    {hint && <p className='text-[8.5px] font-bold uppercase text-slate-400 tracking-wide truncate'>{hint}</p>}
+  <div className='flex-1 bg-[#060B19]/75 rounded-md px-2 py-1 border border-sky-300/15 min-w-0'>
+    <p className={`text-[8px] font-black uppercase tracking-wider text-${accent}-400 truncate leading-tight`}>{label}</p>
+    <p className='text-xs sm:text-sm font-black italic text-white tabular-nums leading-tight'>{value}</p>
+    {hint && <p className='text-[8px] font-bold uppercase text-slate-400 tracking-wide truncate shortland:hidden'>{hint}</p>}
   </div>
 );
 
 const TabButton = ({ active, onClick, icon, label, badge }) => (
   <button
     onClick={onClick}
-    className={`px-1.5 py-1.5 lg:px-2.5 lg:py-2 flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-0.5 lg:gap-2 rounded-xl shrink-0 transition-all relative w-full ${
-      active ? 'cn-primary-cta scale-[1.01]' : 'text-slate-300 hover:text-white hover:bg-sky-400/10'
+    className={`px-1.5 py-1.5 land:px-2.5 land:py-1.5 flex flex-col land:flex-row items-center justify-center land:justify-between gap-0.5 land:gap-1.5 rounded-md shrink-0 transition-all relative w-full ${
+      active ? 'cn-primary-cta shadow-[0_0_12px_rgba(56,189,248,0.28)]' : 'text-slate-300 hover:text-white hover:bg-sky-400/10 border border-transparent hover:border-sky-400/20'
     }`}
   >
-    <span className='flex flex-col lg:flex-row items-center gap-0.5 lg:gap-2 min-w-0'>
-      {icon}
-      <span className='text-[8.5px] sm:text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap truncate'>{label}</span>
+    <span className='flex flex-col land:flex-row items-center gap-0.5 land:gap-2 min-w-0'>
+      <span className='shrink-0'>{icon}</span>
+      <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap truncate'>{label}</span>
     </span>
     {badge != null && badge !== 0 && badge !== '' && (
-      <span className={`lg:static absolute -top-1 -right-0.5 px-1 py-0.5 rounded-full text-[7.5px] font-black leading-none shadow-sm shrink-0 ${
-        active ? 'bg-[#060B19] text-sky-300 border border-sky-400/30' : 'bg-sky-400 text-[#060B19]'
+      <span className={`land:static absolute -top-0.5 right-0.5 px-1 py-0.5 rounded-sm text-[7px] font-black leading-none shadow-sm shrink-0 ${
+        active ? 'bg-[#060B19] text-sky-300 border border-sky-400/35' : 'bg-sky-400/90 text-[#060B19]'
       }`}>
         {badge}
       </span>
@@ -200,13 +200,13 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
   }, [selected, candidates?.length]);
 
   return (
-    <div className='h-full min-h-0 flex flex-col px-2.5 sm:px-4 py-1.5 sm:py-2 gap-2 overflow-hidden'>
-      <div className='flex items-center justify-between py-1.5 border-b border-sky-400/15 shrink-0'>
-        <div className='flex items-center gap-2.5 min-w-0'>
-          <button onClick={onBack} className='p-1.5 sm:p-2 bg-[#0E1730]/80 backdrop-blur-md rounded-xl active:scale-95 transition-all border border-sky-400/20 text-slate-200 hover:text-white shrink-0'><ChevronLeft size={16} /></button>
+    <div className='h-full min-h-0 flex flex-col px-2.5 sm:px-4 py-1.5 gap-1.5 overflow-hidden'>
+      <div className='flex items-center justify-between py-1 border-b border-sky-400/15 shrink-0'>
+        <div className='flex items-center gap-2 min-w-0'>
+          <button onClick={onBack} className='p-1.5 bg-[#0E1730]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-sky-400/25 text-slate-200 hover:text-white shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0'>
-            <h2 className='text-base sm:text-lg font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-sky-300 drop-shadow-md leading-tight truncate'>Modo Carrera</h2>
-            <p className='text-[9px] font-bold uppercase tracking-widest text-sky-400 truncate'>Elige tu proyecto · {leagueName}</p>
+            <h2 className='text-sm sm:text-base font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-sky-300 drop-shadow-md leading-tight truncate'>Modo Carrera</h2>
+            <p className='text-[8.5px] font-bold uppercase tracking-widest text-sky-400 truncate'>Elige tu proyecto · {leagueName}</p>
           </div>
         </div>
 
@@ -214,7 +214,7 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
           {pastCareers && pastCareers.length > 0 && (
             <button
               onClick={() => setShowArchiveModal(true)}
-              className='bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 rounded-xl px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-sky-200 flex items-center gap-1.5 active:scale-95 transition-all shadow-md'
+              className='bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 rounded-md px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-sky-200 flex items-center gap-1.5 active:scale-95 transition-all shadow-md'
             >
               <Trophy size={13} className='text-amber-300' />
               Historial ({pastCareers.length})
@@ -223,93 +223,99 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
         </div>
       </div>
 
-      <div className='flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2.5 overflow-hidden'>
-        <div className='md:col-span-5 shrink-0 max-h-[42dvh] md:max-h-none md:min-h-0 overflow-y-auto custom-scrollbar space-y-2 pr-0.5'>
-          <Panel className='p-3'>
-            <p className='text-[9px] font-black uppercase tracking-widest text-sky-400'>{leagueName} · 2ª División · Clase C</p>
-            <h3 className='text-xs sm:text-sm font-black italic uppercase text-white mt-0.5'>Elige tu equipo</h3>
-            <p className='text-[10px] font-bold text-slate-300 mt-1 leading-snug'>
-              Empiezas abajo, como Tier 1: sobrevivir, desarrollar y ascender. Contratos de {CONTRACT_SEASONS} temporadas.
-            </p>
-          </Panel>
+      <div className='flex-1 min-h-0 grid grid-cols-1 land:grid-cols-12 gap-2 overflow-hidden'>
+        {/* COLUMNA IZQUIERDA CON FOOTER FIJO PARA QUE "FIRMAR CONTRATO" NUNCA TAPE LOS OBJETIVOS */}
+        <div className='land:col-span-5 shrink-0 max-h-[45dvh] land:max-h-none min-h-0 flex flex-col gap-1.5 overflow-hidden'>
+          <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5 pb-0.5'>
+            <Panel className='p-2.5 shortland:hidden'>
+              <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-400'>{leagueName} · 2ª División · Clase C</p>
+              <h3 className='text-xs sm:text-sm font-black italic uppercase text-white mt-0.5'>Elige tu equipo</h3>
+              <p className='text-[9.5px] font-bold text-slate-300 mt-0.5 leading-snug'>
+                Empiezas abajo, como Tier 1: sobrevivir, desarrollar y ascender. Contratos de {CONTRACT_SEASONS} temporadas.
+              </p>
+            </Panel>
 
-          <Panel className='p-2.5 sm:p-3'>
-            <p className='text-[9px] font-black uppercase tracking-widest text-slate-300 mb-1'>Nombre del técnico</p>
-            <input
-              value={manager}
-              onChange={e => setManager(e.target.value)}
-              placeholder='Tu nombre'
-              className='w-full bg-[#060B19]/80 border border-sky-300/20 rounded-xl px-3 py-1.5 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-sky-400'
-            />
-          </Panel>
-
-          {/* Vista previa de objetivos de temporada del club seleccionado */}
-          {selected && selectedObjectives.length > 0 && (
-            <div className='bg-gradient-to-br from-slate-900/90 to-black/80 rounded-2xl p-2.5 sm:p-3 border border-amber-500/30 shadow-xl space-y-1.5'>
-              <div className='flex items-center justify-between gap-2'>
-                <p className='text-[9px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 truncate'>
-                  <Target size={12} /> Objetivos de {selected.name}
-                </p>
-                <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
-                  Contrato Inicial
-                </span>
+            <Panel className='p-2 shortland:p-1.5'>
+              <div className='flex items-center justify-between gap-2 mb-1 shortland:mb-0.5'>
+                <p className='text-[8.5px] font-black uppercase tracking-widest text-slate-300'>Nombre del técnico</p>
+                <span className='hidden shortland:inline text-[8px] font-black uppercase text-sky-400'>2ª Div · Tier 1</span>
               </div>
-              <div className='space-y-1'>
-                {selectedObjectives.map((obj, i) => (
-                  <div key={i} className='bg-black/40 rounded-xl p-1.5 sm:p-2 border border-white/5 flex items-center justify-between gap-2'>
-                    <div className='min-w-0'>
-                      <div className='flex items-center gap-1'>
-                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-800 text-amber-300'>
-                          {obj.category}
-                        </span>
-                        <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded ${
-                          obj.priority === 'Crítica' ? 'bg-red-500/20 text-red-300' : 'bg-blue-500/20 text-blue-300'
-                        }`}>
-                          {obj.priority}
-                        </span>
+              <input
+                value={manager}
+                onChange={e => setManager(e.target.value)}
+                placeholder='Tu nombre'
+                className='w-full bg-[#060B19]/85 border border-sky-300/25 rounded-md px-2.5 py-1.5 shortland:py-1 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-sky-400'
+              />
+            </Panel>
+
+            {/* Vista previa de objetivos de temporada del club seleccionado */}
+            {selected && selectedObjectives.length > 0 && (
+              <div className='bg-gradient-to-br from-slate-900/90 to-black/80 rounded-lg p-2 shortland:p-1.5 border border-amber-500/35 shadow-xl space-y-1.5 shortland:space-y-1'>
+                <div className='flex items-center justify-between gap-2'>
+                  <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 truncate'>
+                    <Target size={11} /> Objetivos · {selected.name}
+                  </p>
+                  <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
+                    Contrato Inicial
+                  </span>
+                </div>
+                <div className='space-y-1'>
+                  {selectedObjectives.map((obj, i) => (
+                    <div key={i} className='bg-black/45 rounded-md p-1.5 shortland:px-1.5 shortland:py-1 border border-white/10 flex items-center justify-between gap-2'>
+                      <div className='min-w-0'>
+                        <div className='flex items-center gap-1'>
+                          <span className='text-[7px] font-black uppercase px-1 py-0.2 rounded-sm bg-slate-800 text-amber-300'>
+                            {obj.category}
+                          </span>
+                          <span className={`text-[7px] font-black uppercase px-1 py-0.2 rounded-sm ${
+                            obj.priority === 'Crítica' ? 'bg-red-500/20 text-red-300' : 'bg-blue-500/20 text-blue-300'
+                          }`}>
+                            {obj.priority}
+                          </span>
+                        </div>
+                        <p className='text-[9px] shortland:text-[8.5px] font-black text-white mt-0.5 leading-tight'>{obj.label}</p>
                       </div>
-                      <p className='text-[9.5px] font-black text-white mt-0.5 leading-snug'>{obj.label}</p>
+                      <span className='text-[8.5px] font-black text-amber-400 shrink-0 bg-amber-500/10 px-1.5 py-0.5 rounded-sm border border-amber-500/20 tabular-nums'>
+                        {obj.targetValue}
+                      </span>
                     </div>
-                    <span className='text-[9px] font-black text-amber-400 shrink-0 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 tabular-nums'>
-                      {obj.targetValue}
-                    </span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           <button
             onClick={() => setConfirming(true)}
             disabled={!teamId}
-            className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2.5 rounded-xl text-[11px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all disabled:opacity-40 flex items-center justify-center gap-2 cursor-pointer sticky bottom-0'
+            className='shrink-0 w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all disabled:opacity-40 flex items-center justify-center gap-2 cursor-pointer border border-amber-300/60'
           >
             <Briefcase size={14} /> Firmar contrato
           </button>
         </div>
 
-        <Panel className='md:col-span-7 flex-1 min-h-0 flex flex-col p-2.5 sm:p-3 overflow-hidden'>
-          <div className='flex items-center justify-between mb-2 px-0.5 shrink-0'>
-            <p className='text-[9.5px] font-black uppercase tracking-widest text-sky-300'>Clubes Disponibles ({(candidates || []).filter(Boolean).length})</p>
-            <span className='text-[9px] font-bold uppercase text-slate-400'>2ª División · Tier 1</span>
+        <Panel className='land:col-span-7 flex-1 min-h-0 flex flex-col p-2.5 overflow-hidden'>
+          <div className='flex items-center justify-between mb-1.5 px-0.5 shrink-0'>
+            <p className='text-[9px] font-black uppercase tracking-widest text-sky-300'>Clubes Disponibles ({(candidates || []).filter(Boolean).length})</p>
+            <span className='text-[8.5px] font-bold uppercase text-slate-400'>2ª División · Tier 1</span>
           </div>
-          <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1'>
+          <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1'>
             {(candidates || []).filter(Boolean).map(t => (
               <button
                 key={t.id}
                 onClick={() => setTeamId(t.id)}
-                className={`w-full flex items-center gap-2.5 p-2 rounded-2xl border transition-all active:scale-95 backdrop-blur-md text-left ${
-                  t.id === teamId ? 'bg-sky-500/20 border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.25)]' : 'bg-[#060B19]/60 border-white/10 hover:border-sky-400/30'
+                className={`w-full flex items-center gap-2 p-2 rounded-md border transition-all active:scale-95 backdrop-blur-md text-left ${
+                  t.id === teamId ? 'bg-sky-500/20 border-sky-400 border-l-2 border-l-sky-300 shadow-[0_0_16px_rgba(56,189,248,0.25)]' : 'bg-[#060B19]/65 border-white/10 hover:border-sky-400/30'
                 }`}
               >
                 <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
                 <div className='flex-grow min-w-0'>
-                  <p className='text-[10.5px] font-black uppercase italic text-white drop-shadow-md truncate'>{t.name}</p>
-                  <p className='text-[8.5px] font-bold text-slate-200 uppercase bg-black/40 px-1.5 py-0.5 rounded inline-block mt-0.5 tabular-nums'>
+                  <p className='text-[10px] font-black uppercase italic text-white drop-shadow-md truncate'>{t.name}</p>
+                  <p className='text-[8px] font-bold text-slate-200 uppercase bg-black/45 px-1.5 py-0.5 rounded-sm inline-block mt-0.5 tabular-nums'>
                     {(t.att ?? 3)}/{(t.opp ?? 3)}/{(t.def ?? 3)} · Fuerza {strengthOf(t)}
                   </p>
                 </div>
-                {t.id === teamId && <div className='bg-sky-400/30 p-1 rounded-full shrink-0'><Check size={12} className='text-white' /></div>}
+                {t.id === teamId && <div className='bg-sky-400/30 p-1 rounded-sm shrink-0'><Check size={11} className='text-white' /></div>}
               </button>
             ))}
           </div>
@@ -344,9 +350,9 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
 const ConfirmSignModal = ({ title, teamName, detail, note, contractObjectives = [], onCancel, onConfirm }) => (
   <div className='fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-hidden'>
     <motion.div initial={{ scale: 0.92, y: 16, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ opacity: 0 }}
-      className='w-full max-w-md max-h-[92dvh] flex flex-col bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl border border-amber-500/40 p-3 sm:p-4 text-center shadow-2xl overflow-hidden'>
+      className='w-full max-w-md max-h-[92dvh] flex flex-col bg-gradient-to-b from-slate-900 to-slate-950 rounded-lg border border-amber-500/45 p-3 sm:p-4 text-center shadow-2xl overflow-hidden'>
       <div className='shrink-0 flex items-center justify-center gap-2.5 pb-2 border-b border-white/10'>
-        <div className='w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0'>
+        <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30'>
           <FileSignature size={16} />
         </div>
         <div className='text-left min-w-0'>
@@ -355,25 +361,25 @@ const ConfirmSignModal = ({ title, teamName, detail, note, contractObjectives = 
         </div>
       </div>
 
-      <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar py-2.5 space-y-2 pr-0.5'>
+      <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar py-2 space-y-2 pr-0.5'>
         <p className='text-[9.5px] font-bold uppercase tracking-wider text-slate-300'>{detail}</p>
         {note && <p className='text-[9.5px] font-bold text-slate-300 leading-relaxed'>{note}</p>}
 
         {/* Resumen de objetivos de contrato estilo FIFA / PES */}
         {contractObjectives?.length > 0 && (
-          <div className='bg-black/50 rounded-xl p-2.5 border border-white/10 text-left space-y-1.5'>
+          <div className='bg-black/50 rounded-md p-2 border border-white/10 text-left space-y-1.5'>
             <p className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
               <Target size={11} /> Objetivos Clave de la Temporada:
             </p>
             <div className='space-y-1'>
               {contractObjectives.map((obj, i) => (
-                <div key={i} className='bg-slate-900/80 rounded-lg p-1.5 sm:p-2 border border-white/5 flex items-center justify-between gap-2'>
+                <div key={i} className='bg-slate-900/80 rounded-sm p-1.5 sm:p-2 border border-white/10 flex items-center justify-between gap-2'>
                   <div className='min-w-0'>
                     <div className='flex items-center gap-1'>
-                      <span className='text-[7px] font-black uppercase px-1 py-0.2 rounded bg-slate-800 text-amber-300'>
+                      <span className='text-[7px] font-black uppercase px-1 py-0.2 rounded-sm bg-slate-800 text-amber-300'>
                         {obj.category}
                       </span>
-                      <span className='text-[7px] font-black uppercase px-1 py-0.2 rounded bg-amber-500/20 text-amber-200'>
+                      <span className='text-[7px] font-black uppercase px-1 py-0.2 rounded-sm bg-amber-500/20 text-amber-200'>
                         {obj.priority}
                       </span>
                     </div>
@@ -390,10 +396,10 @@ const ConfirmSignModal = ({ title, teamName, detail, note, contractObjectives = 
       </div>
 
       <div className='shrink-0 grid grid-cols-2 gap-2 pt-2 border-t border-white/10'>
-        <button onClick={onCancel} className='bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'>
+        <button onClick={onCancel} className='bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer border border-white/10'>
           Cancelar
         </button>
-        <button onClick={onConfirm} className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-lg cursor-pointer'>
+        <button onClick={onConfirm} className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-lg cursor-pointer border border-amber-300/60'>
           Sí, firmar
         </button>
       </div>
@@ -1368,19 +1374,19 @@ export const CareerView = ({
   const remainingGlobalMatchdays = Math.max(0, maxLeagueRounds - currentGlobalMd + 1);
 
   return (
-    <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 gap-1.5 overflow-hidden'>
-      <header className='flex items-center justify-between gap-2 py-1 border-b border-sky-400/15 shrink-0'>
+    <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
+      <header className='flex items-center justify-between gap-2 py-1 shortland:py-0.5 border-b border-sky-400/15 shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
-          <button onClick={onBack} className='p-1.5 bg-[#0E1730]/75 backdrop-blur-md rounded-xl active:scale-95 transition-all border border-sky-400/20 text-slate-200 hover:text-white shrink-0'><ChevronLeft size={16} /></button>
-          <div className='min-w-0'>
-            <div className='flex items-center gap-2 flex-wrap'>
+          <button onClick={onBack} className='p-1.5 bg-[#0E1730]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-sky-400/25 text-slate-200 hover:text-white shrink-0'><ChevronLeft size={15} /></button>
+          <div className='min-w-0 flex items-center gap-2 flex-wrap'>
+            <div className='flex items-center gap-1.5'>
               <h1 className='text-sm sm:text-base font-black uppercase italic tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-sky-300 drop-shadow-md leading-none'>Modo Carrera</h1>
-              <span className='text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30'>
+              <span className='text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-300 border border-amber-500/30'>
                 T{season} · Sem {displayCareerWeek}/42
               </span>
             </div>
             {editingName ? (
-              <div className='flex items-center gap-1.5 mt-0.5'>
+              <div className='flex items-center gap-1.5'>
                 <input
                   autoFocus
                   value={nameDraft}
@@ -1392,17 +1398,17 @@ export const CareerView = ({
                       setEditingName(false);
                     }
                   }}
-                  className='bg-[#0E1730] border border-sky-400/30 rounded-lg px-2 py-0.5 text-[10px] font-bold text-white outline-none focus:border-sky-400'
+                  className='bg-[#0E1730] border border-sky-400/30 rounded-md px-2 py-0.5 text-[10px] font-bold text-white outline-none focus:border-sky-400'
                 />
                 <button
                   onClick={() => { onRenameManager(nameDraft); setEditingName(false); }}
-                  className='p-1 rounded-lg bg-sky-400 text-[#060B19] active:scale-95 transition-all'
+                  className='p-1 rounded-md bg-sky-400 text-[#060B19] active:scale-95 transition-all'
                 >
                   <Check size={11} />
                 </button>
                 <button
                   onClick={() => { setNameDraft(career.manager || ''); setEditingName(false); }}
-                  className='p-1 rounded-lg bg-slate-800 text-slate-300 active:scale-95 transition-all'
+                  className='p-1 rounded-md bg-slate-800 text-slate-300 active:scale-95 transition-all'
                 >
                   <X size={11} />
                 </button>
@@ -1410,7 +1416,7 @@ export const CareerView = ({
             ) : (
               <button
                 onClick={() => { setNameDraft(career.manager || ''); setEditingName(true); }}
-                className='flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-slate-300 active:scale-95 transition-all mt-0.5'
+                className='flex items-center gap-1 text-[8.5px] font-bold uppercase tracking-widest text-slate-300 active:scale-95 transition-all'
               >
                 {career.manager} · {band.label}
                 <Pencil size={10} className='text-sky-400' />
@@ -1419,10 +1425,10 @@ export const CareerView = ({
           </div>
         </div>
 
-        <div className='flex items-center gap-2 shrink-0'>
+        <div className='flex items-center gap-1.5 shrink-0'>
           <button
             onClick={() => setShowLegendModal(true)}
-            className='px-2 py-1 rounded-xl bg-gradient-to-tr from-sky-500/20 to-amber-400/15 border border-sky-400/35 flex items-center gap-1 text-amber-300 shrink-0 shadow-md active:scale-95 transition-all text-[9px] font-black uppercase'
+            className='px-2 py-1 rounded-md bg-gradient-to-tr from-sky-500/20 to-amber-400/15 border border-sky-400/35 flex items-center gap-1 text-amber-300 shrink-0 shadow-md active:scale-95 transition-all text-[9px] font-black uppercase'
             title='Ver Perfil e Historial de Leyenda'
           >
             <Trophy size={13} />
@@ -1432,27 +1438,27 @@ export const CareerView = ({
       </header>
 
       {/* TICKER DINÁMICO DE RUMORES DE MERCADO (OCULTO EN ALTURA ULTRA CORTA PARA PRIORIZAR EL COCKPIT) */}
-      <div className='shrink-0 [@media(max-height:480px)]:hidden'>
+      <div className='shrink-0 shortland:hidden'>
         <RumorsTicker rumors={dynamicRumors} />
       </div>
 
       {/* HUD SUPERIOR HORIZONTAL COMPACTO: CLUB + PROGRESO DE LEYENDA */}
-      <div className='grid grid-cols-1 lg:grid-cols-12 gap-1.5 sm:gap-2 shrink-0'>
-        <Panel className='lg:col-span-8 p-1.5 sm:p-2'>
-          <div className='flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2'>
+      <div className='grid grid-cols-1 lg:grid-cols-12 gap-1.5 shrink-0'>
+        <Panel className='lg:col-span-8 p-1.5 shortland:py-1 shortland:px-2'>
+          <div className='flex flex-col sm:flex-row sm:items-center gap-1.5'>
             <div className='flex items-center gap-2 min-w-0 flex-1'>
               <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
               <div className='min-w-0 flex-grow'>
                 <div className='flex items-center gap-1.5 flex-wrap'>
-                  <p className='text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider text-amber-400 truncate'>{comp?.name} · {career.div === 2 ? '2ª' : '1ª'} Div · Clase {cls}</p>
+                  <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 truncate'>{comp?.name} · {career.div === 2 ? '2ª' : '1ª'} Div · Clase {cls}</p>
                   {career.medicalImmunityWeeks > 0 && (
-                    <span className='px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[8px] font-black uppercase flex items-center gap-1'>
+                    <span className='px-1.5 py-0.5 rounded-sm bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[7.5px] font-black uppercase flex items-center gap-1'>
                       <ShieldCheck size={9} className='text-emerald-400' />
-                      Inmunidad ({career.medicalImmunityWeeks}s)
+                      Inm. ({career.medicalImmunityWeeks}s)
                     </span>
                   )}
                   {activeInjury && (
-                    <span className='px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40 text-[8px] font-black uppercase flex items-center gap-1'>
+                    <span className='px-1.5 py-0.5 rounded-sm bg-red-500/20 text-red-300 border border-red-500/40 text-[7.5px] font-black uppercase flex items-center gap-1'>
                       <AlertTriangle size={9} className='text-red-400' />
                       Baja: -1 {activeInjury.label}
                     </span>
@@ -1460,7 +1466,7 @@ export const CareerView = ({
                 </div>
                 <div className='flex items-baseline gap-2 flex-wrap'>
                   <h2 className='text-xs sm:text-sm font-black uppercase italic text-white tracking-tight truncate'>{team?.name}</h2>
-                  <p className='text-[8.5px] sm:text-[9px] font-bold uppercase tracking-wider text-slate-300 truncate'>
+                  <p className='text-[8.5px] font-bold uppercase tracking-wider text-slate-300 truncate'>
                     Tier {tier} · {team?.att}/{team?.opp}/{team?.def}
                     {activeInjury && (
                       <span className='text-red-400 font-bold ml-1'>
@@ -1472,7 +1478,7 @@ export const CareerView = ({
               </div>
             </div>
 
-            <div className='grid grid-cols-3 gap-1 sm:w-[225px] shrink-0'>
+            <div className='grid grid-cols-3 gap-1 sm:w-[215px] shrink-0'>
               <Stat label='Rep.' value={career.reputation} hint={band.label} accent='amber' />
               <Stat label='PE' value={maxed ? 'Tope' : career.pe} hint={maxed ? 'Máximo' : 'Club'} />
               <Stat
@@ -1484,7 +1490,7 @@ export const CareerView = ({
             </div>
           </div>
 
-          <div className='mt-1 bg-black/30 rounded-xl px-2 py-0.5 border border-white/5 flex items-center justify-between gap-2 [@media(max-height:460px)]:hidden'>
+          <div className='mt-1 bg-black/30 rounded-md px-2 py-0.5 border border-white/5 flex items-center justify-between gap-2 shortland:hidden'>
             <p className='text-[8.5px] font-bold text-slate-200 truncate min-w-0'>
               <span className='text-slate-400 font-black uppercase mr-1'>Contrato: {seasonsLeft === 0 ? 'último año' : `${seasonsLeft} temp.`} ·</span>
               {hasLeagueStarted ? `${perf.label} — ${objective?.note}` : `Pretemporada — ${objective?.note || 'Preparar debut liguero'}`}
@@ -1492,7 +1498,7 @@ export const CareerView = ({
             {divisionFinished && (
               <button
                 onClick={() => setShowEndSeasonModal(true)}
-                className='px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all shadow-md'
+                className='px-2 py-0.5 rounded-sm bg-amber-500 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all shadow-md'
               >
                 Liga Finalizada
               </button>
@@ -1547,7 +1553,7 @@ export const CareerView = ({
 
       {/* AVISO DE FIN DE ETAPA / DESPIDO */}
       {career.fired && (
-        <div className='bg-gradient-to-r from-red-950/90 via-slate-900 to-amber-950/80 border border-red-500/50 rounded-2xl p-2.5 shrink-0 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-2'>
+        <div className='bg-gradient-to-r from-red-950/90 via-slate-900 to-amber-950/80 border border-red-500/50 rounded-lg p-2 shrink-0 shadow-xl flex flex-col land:flex-row land:items-center justify-between gap-2'>
           <div className='flex items-center gap-2.5 min-w-0'>
             <div className='w-8 h-8 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0 border border-red-500/40'>
               <AlertTriangle size={16} />
@@ -1605,10 +1611,10 @@ export const CareerView = ({
         )}
       </AnimatePresence>
 
-      {/* WORKSPACE FIJO FTS / FM: RAIL IZQUIERDO (>= MD HORIZONTAL) / DOCK INFERIOR (< MD VERTICAL) + COCKPIT */}
-      <div className='flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-1.5 sm:gap-2 overflow-hidden'>
-        <aside className='order-last md:order-first md:col-span-2 shrink-0 md:min-h-0 md:overflow-y-auto custom-scrollbar'>
-          <Panel className='p-1 grid grid-cols-5 md:grid-cols-1 gap-1 shrink-0'>
+      {/* WORKSPACE FIJO FTS / FM: RAIL IZQUIERDO (land:) / DOCK INFERIOR (portrait) + COCKPIT */}
+      <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
+        <aside className='order-last land:order-first land:w-[138px] lg:w-[162px] shrink-0 land:min-h-0 land:overflow-y-auto custom-scrollbar'>
+          <Panel className='p-1 grid grid-cols-5 land:grid-cols-1 gap-1 shrink-0'>
             <TabButton active={tab === 'main'} onClick={() => setTab('main')} icon={<Swords size={13} />} label='Partido' />
             <TabButton
               active={tab === 'squad'}
@@ -1641,12 +1647,12 @@ export const CareerView = ({
           </Panel>
         </aside>
 
-        <div className='flex-1 min-h-0 md:col-span-10 min-w-0 flex flex-col gap-1.5 overflow-hidden'>
+        <div className='flex-1 min-h-0 min-w-0 flex flex-col gap-1.5 overflow-hidden'>
           {/* AVISO DE VENTANA DE MERCADO DE TRASPASOS (VERANO SEM 1-2 · INVIERNO SEM 21-24) */}
           {!career.fired && !isPreseasonWeek && (marketNotice || marketWindow.windowId === 'WINTER') && (
-            <div className='bg-gradient-to-r from-cyan-950/90 via-slate-900/95 to-emerald-950/85 border border-cyan-400/45 rounded-2xl px-2.5 py-1.5 shadow-lg flex items-center justify-between gap-2 shrink-0'>
+            <div className='bg-gradient-to-r from-cyan-950/90 via-slate-900/95 to-emerald-950/85 border border-cyan-400/45 rounded-lg px-2.5 py-1 shadow-lg flex items-center justify-between gap-2 shrink-0'>
               <div className='flex items-center gap-2 min-w-0'>
-                <div className='w-6 h-6 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center shrink-0'>
+                <div className='w-6 h-6 rounded-sm bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center shrink-0'>
                   <Briefcase size={12} />
                 </div>
                 <div className='min-w-0'>
@@ -1657,15 +1663,15 @@ export const CareerView = ({
                         ? `Cierre de Mercado · Sem. ${careerCurrentWeek}`
                         : `Mercado Activo · Quedan ${marketWindow.weeksRemaining} sem.`}
                   </span>
-                  <p className='text-[10px] font-black uppercase italic text-white truncate'>
+                  <p className='text-[9.5px] font-black uppercase italic text-white truncate'>
                     {marketNotice?.title || `${marketWindow.label} (${marketWindow.rangeLabel})`}
                   </p>
                 </div>
               </div>
               <button
                 type='button'
-                onClick={() => setTab('jobs')}
-                className='px-2 py-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all cursor-pointer'
+                onClick={() => setTab('market')}
+                className='px-2 py-1 rounded-sm bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all cursor-pointer'
               >
                 Mercado
               </button>
@@ -1683,218 +1689,88 @@ export const CareerView = ({
           )}
 
           {/* COCKPIT 2 COLUMNAS PARA VISTA PRINCIPAL */}
-          <div className='flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-1.5 sm:gap-2 overflow-hidden'>
-            <div className='shrink-0 max-h-[55dvh] overflow-y-auto md:max-h-none md:min-h-0 md:col-span-7 custom-scrollbar space-y-1.5 pr-0.5'>
-                      {/* CARD(S) DE ÚLTIMO(S) PARTIDO(S) DISPUTADO(S) CON SU RESULTADO */}
-                      {lastPlayedMatchesOverall.length > 0 && (
-                        <div className='space-y-2.5'>
-                  {lastPlayedMatchesOverall.map((match: any, idx: number) => {
-                    const isWin = match.result === 'W';
-                    const isDraw = match.result === 'D';
-                    const isCl = Boolean(match.isChampions);
-                    const isUel = Boolean(match.isEuropaLeague);
-
-                    return (
-                      <div key={idx} className='bg-gradient-to-r from-slate-900/90 via-slate-900/60 to-slate-900/90 rounded-3xl p-4 border border-white/10 shadow-lg space-y-2.5'>
-                        <div className='flex items-center justify-between'>
-                          <div className='flex items-center gap-1.5 min-w-0'>
-                            <span className={`text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border shrink-0 ${
-                              isCl
-                                ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
-                                : isUel
-                                ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
-                                : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                            }`}>
-                              {isCl ? '⭐ Champions League' : isUel ? '🟠 Europa League' : '🏆 Liga Regular'}
-                            </span>
-                            <span className='text-[8px] font-bold text-slate-400 truncate'>
-                              {match.competitionLabel}
-                            </span>
-                          </div>
-                          <span className={`text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full shrink-0 ${
-                            isWin
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                              : isDraw
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                              : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                          }`}>
-                            {isWin ? 'Victoria 🏆' : isDraw ? 'Empate 🤝' : 'Derrota ❌'}
-                          </span>
-                        </div>
-
-                        <div className='bg-black/40 rounded-2xl p-3 border border-white/5 flex items-center justify-between gap-2'>
-                          <div className='flex items-center gap-2 min-w-0 flex-1'>
-                            <Shield
-                              color1={match.homeTeam?.color1}
-                              color2={match.homeTeam?.color2}
-                              initial={match.homeTeam?.name}
-                              size='sm'
-                              isFlag={match.homeTeam?.isFlag}
-                            />
-                            <div className='flex items-center gap-1 min-w-0'>
-                              <span className={`text-[10px] font-black uppercase truncate ${match.isHome ? 'text-amber-300' : 'text-white'}`}>
-                                {match.homeTeam?.name}
-                              </span>
-                              {match.isHome && (
-                                <span className='text-[7px] font-black text-amber-400/90 uppercase px-1 rounded bg-amber-400/15 shrink-0'>
-                                  Casa
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className='text-center shrink-0 px-3.5 py-1 bg-black/60 rounded-xl border border-white/10'>
-                            <span className='text-sm font-black italic tabular-nums tracking-wider'>
-                              <span className={match.scoreH > match.scoreA ? 'text-emerald-400' : match.scoreH < match.scoreA ? 'text-rose-400' : 'text-amber-400'}>
-                                {match.scoreH}
-                              </span>
-                              <span className='text-slate-500 mx-1.5'>-</span>
-                              <span className={match.scoreA > match.scoreH ? 'text-emerald-400' : match.scoreA < match.scoreH ? 'text-rose-400' : 'text-amber-400'}>
-                                {match.scoreA}
-                              </span>
-                            </span>
-                          </div>
-
-                          <div className='flex items-center justify-end gap-2 min-w-0 flex-1 text-right'>
-                            <div className='flex items-center justify-end gap-1 min-w-0'>
-                              {!match.isHome && (
-                                <span className='text-[7px] font-black text-amber-400/90 uppercase px-1 rounded bg-amber-400/15 shrink-0'>
-                                  Fuera
-                                </span>
-                              )}
-                              <span className={`text-[10px] font-black uppercase truncate ${!match.isHome ? 'text-amber-300' : 'text-white'}`}>
-                                {match.awayTeam?.name}
-                              </span>
-                            </div>
-                            <Shield
-                              color1={match.awayTeam?.color1}
-                              color2={match.awayTeam?.color2}
-                              initial={match.awayTeam?.name}
-                              size='sm'
-                              isFlag={match.awayTeam?.isFlag}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Resumen Global de Eliminatoria en Champions / Europa League */}
-                        {match.aggregateInfo && (
-                          <div className={`${isCl ? 'bg-blue-950/70 border-blue-400/30' : 'bg-orange-950/70 border-orange-400/30'} rounded-2xl p-2.5 border flex flex-wrap items-center justify-between gap-2 text-[8px] font-bold text-slate-200`}>
-                            <div className='flex items-center gap-2'>
-                              {match.aggregateInfo.globalScoreText ? (
-                                <span className={`${isCl ? 'bg-blue-600' : 'bg-orange-600'} px-3 py-1 rounded-xl font-black text-white text-[9.5px] shadow-sm tracking-wide`}>
-                                  RESULTADO GLOBAL: {match.aggregateInfo.globalScoreText} {match.aggregateInfo.penaltiesText || ''}
-                                </span>
-                              ) : (
-                                <span className={`${isCl ? 'bg-blue-600/80' : 'bg-orange-600/80'} px-2.5 py-1 rounded-xl font-black text-white text-[9px]`}>
-                                  GLOBAL: {match.aggregateInfo.leg1Score}
-                                </span>
-                              )}
-                            </div>
-                            {match.aggregateInfo.qualified !== null && (
-                              <span className={`text-[8.5px] font-black px-2 py-0.5 rounded-md uppercase ${match.aggregateInfo.qualified ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}`}>
-                                {match.aggregateInfo.qualified ? 'Clasificado a la siguiente ronda 🎉' : 'Eliminado del torneo'}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        <div className='flex items-center justify-between text-[8px] font-bold text-slate-400 px-1'>
-                          <span className='flex items-center gap-1'>
-                            Balance: <strong className={(match.pe || 0) > 0 ? 'text-emerald-400 font-black' : 'text-slate-400 font-bold'}>+{(match.pe || 0)} PE ganados</strong>
-                          </span>
-                          <span className={(match.rep || 0) > 0 ? 'text-emerald-400 font-black' : (match.rep || 0) < 0 ? 'text-rose-400 font-black' : 'text-slate-400 font-bold'}>
-                            {(match.rep || 0) > 0 ? `+${match.rep}` : (match.rep || 0)} Reputación
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
+          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 gap-1.5 overflow-hidden'>
+            <div className='shrink-0 max-h-[58dvh] overflow-y-auto land:max-h-none land:min-h-0 land:col-span-7 custom-scrollbar space-y-1.5 pr-0.5'>
               {divisionFinished ? (
-                <Panel className='p-5 text-center relative overflow-hidden space-y-4'>
-                  <div className='absolute -top-12 left-1/2 -translate-x-1/2 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl pointer-events-none' />
-                  <Trophy size={32} className='text-yellow-400 mx-auto animate-bounce' />
-                  <div>
-                    <h3 className='text-sm font-black uppercase italic text-white'>
+                <Panel className='p-2.5 sm:p-3 text-center relative overflow-hidden space-y-2.5'>
+                  <div className='flex items-center justify-center gap-2'>
+                    <Trophy size={20} className='text-yellow-400 shrink-0' />
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>
                       {career.fired ? 'Has sido cesado del club' : 'Temporada de tu club finalizada'}
                     </h3>
-                    <p className='text-[10px] font-bold text-slate-300 mt-1'>
-                      {career.fired
-                        ? 'La directiva ha rescindido tu contrato. Revisa tu Buzón de ofertas o el Balance Completo para firmar con tu próximo equipo.'
-                        : contractSigned
-                          ? 'Contrato firmado: el balance de esta temporada está cerrado.'
-                          : reviewDone
-                            ? 'El balance de esta temporada ya está resuelto.'
-                            : 'Dirígete a tu Buzón para revisar ofertas o abre el Balance Completo.'}
-                    </p>
                   </div>
+                  <p className='text-[9.5px] font-bold text-slate-300 shortland:hidden'>
+                    {career.fired
+                      ? 'La directiva ha rescindido tu contrato. Revisa tu Buzón de ofertas o el Balance Completo para firmar con tu próximo equipo.'
+                      : contractSigned
+                        ? 'Contrato firmado: el balance de esta temporada está cerrado.'
+                        : reviewDone
+                          ? 'El balance de esta temporada ya está resuelto.'
+                          : 'Dirígete a tu Buzón para revisar ofertas o abre el Balance Completo.'}
+                  </p>
 
                   {/* Panel de sincronización de Temporada Global si otras ligas europeas aún tienen jornadas pendientes */}
                   {!allLeaguesFinished && (
-                    <div className='p-4 bg-slate-950/60 rounded-2xl border border-amber-500/30 space-y-3 text-left shadow-inner'>
-                      <div className='flex items-center justify-between'>
-                        <div className='flex items-center gap-2'>
-                          <div className='w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shrink-0'>
-                            <Globe size={16} />
+                    <div className='p-2.5 bg-slate-950/60 rounded-md border border-amber-500/30 space-y-2 text-left'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <div className='flex items-center gap-2 min-w-0'>
+                          <div className='w-7 h-7 rounded-sm bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shrink-0'>
+                            <Globe size={14} />
                           </div>
-                          <div>
-                            <p className='text-[9px] font-black uppercase tracking-widest text-emerald-400'>
-                              Temporada Global · Jornada {currentGlobalMd} de {maxLeagueRounds}
+                          <div className='min-w-0'>
+                            <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400 truncate'>
+                              Temporada Global · J.{currentGlobalMd}/{maxLeagueRounds}
                             </p>
-                            <p className='text-[10px] font-bold text-slate-200'>
+                            <p className='text-[9.5px] font-bold text-slate-200 truncate'>
                               Otras ligas europeas continúan en juego
                             </p>
                           </div>
                         </div>
-                        <span className='px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[8px] font-black uppercase tracking-wider shrink-0'>
-                          {remainingGlobalMatchdays} J. restantes
+                        <span className='px-2 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[8px] font-black uppercase tracking-wider shrink-0'>
+                          {remainingGlobalMatchdays} J. rest.
                         </span>
                       </div>
-                      <p className='text-[9px] font-bold text-slate-300 leading-snug'>
-                        Tu liga ha completado sus {totalRoundsCount} jornadas. Puedes simular el resto de ligas europeas jornada a jornada o completarlas todas de golpe para definir clasificaciones, ascensos y clasificados a Champions.
+                      <p className='text-[8.5px] font-bold text-slate-300 leading-snug shortland:hidden'>
+                        Tu liga ha completado sus {totalRoundsCount} jornadas. Puedes simular el resto de ligas europeas jornada a jornada o completarlas todas de golpe.
                       </p>
-                      <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1'>
+                      <div className='grid grid-cols-2 gap-1.5'>
                         <button
                           onClick={onSimulateGlobalMatchday || onSimulateWorld}
-                          className='w-full bg-slate-800/50 hover:bg-slate-700/60 backdrop-blur-md text-slate-200 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10'
+                          className='w-full bg-slate-800/70 hover:bg-slate-700/80 text-slate-200 py-2 px-2 rounded-md text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
-                          <Dices size={14} className='text-slate-300' /> Simular Semana Global {currentGlobalMd}
+                          <Dices size={12} className='text-slate-300 shrink-0' /> Sim. Sem. Global {currentGlobalMd}
                         </button>
                         <button
                           onClick={onSimulateAllRemainingLeagues}
-                          className='w-full bg-slate-800/50 hover:bg-slate-700/60 backdrop-blur-md text-slate-200 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10'
+                          className='w-full bg-slate-800/70 hover:bg-slate-700/80 text-slate-200 py-2 px-2 rounded-md text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
-                          <FastForward size={14} className='text-slate-300' /> Simular Resto de Ligas ({remainingGlobalMatchdays} J)
+                          <FastForward size={12} className='text-slate-300 shrink-0' /> Sim. Resto ({remainingGlobalMatchdays} J)
                         </button>
                       </div>
                     </div>
                   )}
 
-                  <div className='space-y-2 pt-1'>
-                    {/* Aviso informativo de fecha oficial de Sorteo de Champions League (sin manipulación) */}
+                  <div className='space-y-1.5'>
                     {isClDrawWeek && isClQualified && !championsFinished && careerCurrentWeek < 40 && (
-                      <div className='w-full bg-blue-950/60 text-blue-100 px-4 py-3 rounded-2xl text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-between gap-2 border border-blue-400/35'>
-                        <span className='flex items-center gap-2'>
-                          <Calendar size={14} className='text-amber-300 shrink-0' />
-                          <span>
+                      <div className='w-full bg-blue-950/60 text-blue-100 px-2.5 py-1.5 rounded-md text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-between gap-2 border border-blue-400/35'>
+                        <span className='flex items-center gap-1.5 truncate'>
+                          <Calendar size={12} className='text-amber-300 shrink-0' />
+                          <span className='truncate'>
                             {careerCurrentWeek === 2
-                              ? 'Fecha Sorteo Fase de Grupos UEFA · Semana 2'
-                              : 'Fecha Sorteo Octavos de Final UEFA · Semana 20'}
+                              ? 'Fecha Sorteo Fase de Grupos UEFA · Sem. 2'
+                              : 'Fecha Sorteo Octavos de Final UEFA · Sem. 20'}
                           </span>
                         </span>
-                        <span className='text-[8px] font-black not-italic px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-200 border border-blue-400/30 shrink-0'>
+                        <span className='text-[7.5px] font-black not-italic px-1.5 py-0.5 rounded-sm bg-blue-500/20 text-blue-200 border border-blue-400/30 shrink-0'>
                           Automático
                         </span>
                       </div>
                     )}
 
-                    {/* Botón de Champions League cuando el equipo sigue vivo en eliminatorias activas */}
                     {isClQualified && !championsFinished && careerCurrentWeek <= 42 && clInfo?.alive && (
                       <div className='space-y-1.5'>
                         {(isChampionsDate || isClPending) ? (
-                          <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+                          <div className='grid grid-cols-2 gap-1.5'>
                             <button
                               onClick={() => {
                                 if (onPlayChampionsMatch) {
@@ -1904,48 +1780,46 @@ export const CareerView = ({
                                   setTab('cl');
                                 }
                               }}
-                              className='w-full py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest transition-all flex items-center justify-center gap-2 border bg-blue-600 hover:bg-blue-500 text-white border-blue-400/40 active:scale-95 shadow-md cursor-pointer'
+                              className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-blue-600 hover:bg-blue-500 text-white border-blue-400/40 active:scale-95 shadow-md cursor-pointer'
                             >
-                              <Swords size={16} className='text-amber-300' />
-                              <span>Jugar UCL (Dados)</span>
+                              <Swords size={13} className='text-amber-300' />
+                              <span>Jugar UCL</span>
                             </button>
                             {onSimulateChampionsMatch && (
                               <button
                                 onClick={onSimulateChampionsMatch}
-                                className='w-full py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest transition-all flex items-center justify-center gap-2 border bg-blue-700 hover:bg-blue-600 text-white border-blue-400/30 active:scale-95 shadow-md cursor-pointer'
+                                className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-blue-700 hover:bg-blue-600 text-white border-blue-400/30 active:scale-95 shadow-md cursor-pointer'
                               >
-                                <Dices size={16} className='text-blue-200' />
-                                <span>Simular UCL (Jornada)</span>
+                                <Dices size={13} className='text-blue-200' />
+                                <span>Simular UCL</span>
                               </button>
                             )}
                           </div>
                         ) : null}
                         <button
                           onClick={() => setTab('cl')}
-                          className='w-full py-2.5 rounded-xl text-[8.5px] font-black uppercase tracking-wider bg-blue-950/40 hover:bg-blue-900/50 text-blue-300 border border-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          className='w-full py-1.5 rounded-md text-[8.5px] font-black uppercase tracking-wider bg-blue-950/40 hover:bg-blue-900/50 text-blue-300 border border-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                         >
-                          <Trophy size={12} className='text-amber-400' /> Ver Hub de Champions League
+                          <Trophy size={11} className='text-amber-400' /> Ver Hub de Champions League
                         </button>
                       </div>
                     )}
 
-                    {/* Ver Champions ya finalizada o club no con vida europea */}
                     {isClQualified && (championsFinished || careerCurrentWeek > 42 || !clInfo?.alive) && (
                       <button
                         onClick={() => setTab('cl')}
-                        className='w-full bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-2xl text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 border border-blue-400/20'
+                        className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 border border-blue-400/20 cursor-pointer'
                       >
-                        <Trophy size={15} className='text-blue-300' />
-                        <span>Ver Hub de Champions League {championsFinished ? '(Finalizada)' : ''}</span>
+                        <Trophy size={13} className='text-blue-300' />
+                        <span>Ver Hub UCL {championsFinished ? '(Finalizada)' : ''}</span>
                       </button>
                     )}
 
-                    {/* Ver Europa League si está clasificado */}
                     {isUelQualified && (
-                      <div className='pt-1'>
+                      <div>
                         {!uelFinished && (isEuropaDate || isUelPending) && careerCurrentWeek <= 42 && uelInfo?.alive ? (
                           <div className='space-y-1.5'>
-                            <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+                            <div className='grid grid-cols-2 gap-1.5'>
                               <button
                                 onClick={() => {
                                   if (onPlayUelMatch) {
@@ -1955,61 +1829,60 @@ export const CareerView = ({
                                     setTab('uel');
                                   }
                                 }}
-                                className='w-full py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest transition-all flex items-center justify-center gap-2 border bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-500 hover:to-orange-600 text-white border-amber-400/40 active:scale-95 shadow-md cursor-pointer'
+                                className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-500 hover:to-orange-600 text-white border-amber-400/40 active:scale-95 shadow-md cursor-pointer'
                               >
-                                <Swords size={16} className='text-amber-300' />
-                                <span>Jugar UEL (Dados)</span>
+                                <Swords size={13} className='text-amber-300' />
+                                <span>Jugar UEL</span>
                               </button>
                               {onSimulateUelMatch && (
                                 <button
                                   onClick={onSimulateUelMatch}
-                                  className='w-full py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest transition-all flex items-center justify-center gap-2 border bg-slate-800 hover:bg-slate-700 text-amber-300 border-amber-500/30 active:scale-95 shadow-md cursor-pointer'
+                                  className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-slate-800 hover:bg-slate-700 text-amber-300 border-amber-500/30 active:scale-95 shadow-md cursor-pointer'
                                 >
-                                  <Dices size={16} className='text-amber-400' />
-                                  <span>Simular UEL (Jornada)</span>
+                                  <Dices size={13} className='text-amber-400' />
+                                  <span>Simular UEL</span>
                                 </button>
                               )}
                             </div>
                             <button
                               onClick={() => setTab('uel')}
-                              className='w-full py-2 rounded-xl text-[8.5px] font-black uppercase tracking-wider bg-amber-950/40 hover:bg-amber-900/50 text-amber-300 border border-amber-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                              className='w-full py-1.5 rounded-md text-[8.5px] font-black uppercase tracking-wider bg-amber-950/40 hover:bg-amber-900/50 text-amber-300 border border-amber-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                             >
-                              <Flame size={12} className='text-amber-400' /> Ver Hub de Europa League
+                              <Flame size={11} className='text-amber-400' /> Ver Hub de Europa League
                             </button>
                           </div>
                         ) : (
                           <button
                             onClick={() => setTab('uel')}
-                            className='w-full bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-2xl text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 border border-amber-500/20'
+                            className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 border border-amber-500/20 cursor-pointer'
                           >
-                            <Flame size={15} className='text-amber-400' />
-                            <span>Ver Hub de Europa League {uelFinished ? '(Finalizada)' : ''}</span>
+                            <Flame size={13} className='text-amber-400' />
+                            <span>Ver Hub UEL {uelFinished ? '(Finalizada)' : ''}</span>
                           </button>
                         )}
                       </div>
                     )}
 
-                    {/* Botón para iniciar nueva temporada global cuando todas las competiciones activas han concluido */}
                     {onNewSeason && (careerCurrentWeek > 40 || divisionFinished) && (!isClActiveForMe && !isUelActiveForMe) && (
                       <button
                         onClick={onNewSeason}
-                        className='w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 border border-amber-300/60'
+                        className='w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-amber-300/60 cursor-pointer'
                       >
-                        <RotateCcw size={15} className='text-slate-950 stroke-[2.5]' /> Iniciar Nueva Temporada Global
+                        <RotateCcw size={13} className='text-slate-950 stroke-[2.5]' /> Iniciar Nueva Temporada Global
                       </button>
                     )}
 
-                    <div className='grid grid-cols-2 gap-2'>
+                    <div className='grid grid-cols-2 gap-1.5'>
                       <button
                         onClick={() => setTab('market')}
-                        className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md'
+                        className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md cursor-pointer'
                       >
                         Buzón {career.offers?.length > 0 && `(${career.offers.length})`}
                       </button>
                       <button
                         onClick={onOpenReview}
                         disabled={reviewDone || contractSigned}
-                        className='w-full bg-slate-800 hover:bg-slate-700 text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all disabled:opacity-30 border border-white/10'
+                        className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all disabled:opacity-30 border border-white/10 cursor-pointer'
                       >
                         {contractSigned ? 'Cerrado' : reviewDone ? 'Resuelto' : 'Ver balance'}
                       </button>
@@ -2019,10 +1892,10 @@ export const CareerView = ({
 
               ) : isPreseasonWeek ? (
                 /* PRETEMPORADA NO BLOQUEANTE Y VENTANA DE MERCADO DE VERANO */
-                <Panel className='p-2.5 sm:p-3.5 space-y-2 border-sky-400/30 bg-gradient-to-br from-[#0E1730] via-[#111D3E] to-sky-950/45'>
-                  <div className='flex items-center justify-between gap-2.5'>
+                <Panel className='p-2.5 space-y-2 border-sky-400/30 bg-gradient-to-br from-[#0E1730] via-[#111D3E] to-sky-950/45'>
+                  <div className='flex items-center justify-between gap-2'>
                     <div className='min-w-0'>
-                      <span className='text-[8.5px] font-black uppercase tracking-wider text-sky-300 block'>
+                      <span className='text-[8px] font-black uppercase tracking-wider text-sky-300 block'>
                         Semana {displayCareerWeek} de 42 · Pretemporada
                       </span>
                       <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
@@ -2030,14 +1903,14 @@ export const CareerView = ({
                           ? 'Sorteo UEFA y Cierre de Mercado Verano'
                           : 'Apertura de Mercado de Verano (Sem. 1–2)'}
                       </h3>
-                      <p className='text-[9px] font-bold text-slate-300 mt-0.5 line-clamp-2'>
+                      <p className='text-[8.5px] font-bold text-slate-300 mt-0.5 line-clamp-2 shortland:hidden'>
                         {careerCurrentWeek === 2
                           ? 'Última semana de la ventana estival antes del debut en la Jornada 1 (Semana 3).'
                           : 'Primera ventana anual de traspasos abierta. Puedes explorar ofertas o saltar directo al debut liguero.'}
                       </p>
                     </div>
-                    <div className='w-9 h-9 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 border border-sky-400/35 shadow-lg'>
-                      <Briefcase size={17} />
+                    <div className='w-8 h-8 rounded-md bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 border border-sky-400/35'>
+                      <Briefcase size={15} />
                     </div>
                   </div>
 
@@ -2045,39 +1918,39 @@ export const CareerView = ({
                   <div className='grid grid-cols-3 gap-1.5'>
                     <button
                       onClick={() => setShowTrainingModal(true)}
-                      className='p-2 bg-[#060B19]/65 hover:bg-[#060B19]/85 rounded-xl border border-white/10 text-center active:scale-95 transition-all'
+                      className='p-1.5 bg-[#060B19]/65 hover:bg-[#060B19]/85 rounded-md border border-white/10 text-center active:scale-95 transition-all cursor-pointer'
                     >
-                      <Dumbbell size={14} className='text-emerald-400 mx-auto mb-0.5' />
+                      <Dumbbell size={13} className='text-emerald-400 mx-auto mb-0.5' />
                       <p className='text-[8px] font-black uppercase text-white'>Entreno</p>
                       <p className='text-[7px] font-bold text-emerald-400'>{career.pe} PE</p>
                     </button>
                     <button
                       onClick={() => setTab('squad')}
-                      className='p-2 bg-[#060B19]/65 hover:bg-[#060B19]/85 rounded-xl border border-white/10 text-center active:scale-95 transition-all'
+                      className='p-1.5 bg-[#060B19]/65 hover:bg-[#060B19]/85 rounded-md border border-white/10 text-center active:scale-95 transition-all cursor-pointer'
                     >
-                      <Target size={14} className='text-sky-400 mx-auto mb-0.5' />
+                      <Target size={13} className='text-sky-400 mx-auto mb-0.5' />
                       <p className='text-[8px] font-black uppercase text-white'>Táctica</p>
                       <p className='text-[7px] font-bold text-sky-300'>{(career.tactic || base).att}-{(career.tactic || base).opp}-{(career.tactic || base).def}</p>
                     </button>
                     <button
                       onClick={() => setTab('jobs')}
-                      className='p-2 rounded-xl border text-center active:scale-95 transition-all bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/40 text-sky-300'
+                      className='p-1.5 rounded-md border text-center active:scale-95 transition-all bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/40 text-sky-300 cursor-pointer'
                     >
-                      <Briefcase size={14} className='mx-auto mb-0.5 text-sky-300' />
+                      <Briefcase size={13} className='mx-auto mb-0.5 text-sky-300' />
                       <p className='text-[8px] font-black uppercase text-white'>Mercado</p>
                       <p className='text-[7px] font-black text-sky-300'>Verano Abierto</p>
                     </button>
                   </div>
 
                   {/* Botón ágil para avanzar (sin manipulación del sorteo UCL) */}
-                  <div className='space-y-1.5'>
+                  <div className='space-y-1'>
                     {isClDrawWeek && isClQualified && !championsFinished && (
-                      <div className='w-full bg-blue-950/60 text-blue-100 px-3 py-1.5 rounded-xl text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-between gap-2 border border-blue-400/35'>
-                        <span className='flex items-center gap-1.5'>
-                          <Calendar size={12} className='text-amber-300 shrink-0' />
-                          Fecha Oficial Sorteo UCL · Semana {careerCurrentWeek}
+                      <div className='w-full bg-blue-950/60 text-blue-100 px-2.5 py-1 rounded-sm text-[8px] font-black uppercase italic tracking-wider flex items-center justify-between gap-2 border border-blue-400/35'>
+                        <span className='flex items-center gap-1.5 truncate'>
+                          <Calendar size={11} className='text-amber-300 shrink-0' />
+                          Fecha Oficial Sorteo UCL · Sem. {careerCurrentWeek}
                         </span>
-                        <span className='text-[8px] font-black not-italic text-blue-300'>Automático</span>
+                        <span className='text-[7.5px] font-black not-italic text-blue-300 shrink-0'>Automático</span>
                       </div>
                     )}
                     <button
@@ -2088,71 +1961,68 @@ export const CareerView = ({
                           onSimulateWorld();
                         }
                       }}
-                      className='cn-primary-cta w-full py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                      className='cn-primary-cta w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <FastForward size={14} /> Avanzar Semana {careerCurrentWeek} → {careerCurrentWeek + 1}
+                      <FastForward size={13} /> Avanzar Semana {careerCurrentWeek} → {careerCurrentWeek + 1}
                     </button>
                   </div>
                 </Panel>
 
               ) : totalPendingMatchesThisWeek > 0 ? (
-                <div className='space-y-4'>
+                <div className='space-y-2'>
                   {/* COMPROMISO EUROPEO: UEFA CHAMPIONS LEAGUE (si está pendiente esta semana) */}
                   {isClPending && (
-                    <Panel className='p-5 border-blue-500/40 bg-gradient-to-br from-slate-900/95 via-blue-950/50 to-indigo-950/40 shadow-xl space-y-4'>
-                      <div className='flex items-center justify-between'>
-                        <p className='text-[9px] font-black uppercase tracking-widest text-blue-400 flex items-center gap-1.5'>
-                          <Trophy size={14} className='text-amber-400' /> UEFA Champions League · {clInfo?.phaseLabel || 'Fase Continental'}
+                    <Panel className='p-2.5 border-blue-500/40 border-l-2 border-l-blue-400 bg-gradient-to-br from-slate-900/95 via-blue-950/50 to-indigo-950/40 space-y-2'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-blue-400 flex items-center gap-1.5 truncate'>
+                          <Trophy size={12} className='text-amber-400 shrink-0' /> UCL · {clInfo?.phaseLabel || 'Fase Continental'}
                         </p>
-                        <span className='text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-900/60 text-blue-200 border border-blue-400/40'>
-                          Semana {displayCareerWeek} de 42
+                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-blue-900/60 text-blue-200 border border-blue-400/40 shrink-0'>
+                          Sem. {displayCareerWeek}/42
                         </span>
                       </div>
 
-                      <div className='bg-black/40 rounded-2xl p-4 border border-blue-500/20 text-center space-y-2'>
-                        <div className='flex items-center justify-between px-2'>
-                          <div className='flex-1 text-center'>
-                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='md' isFlag={team?.isFlag} />
-                            <p className='text-[9px] font-black uppercase italic mt-1.5 text-white truncate'>{team?.name}</p>
+                      <div className='bg-black/40 rounded-md px-2 py-1.5 border border-blue-500/25 space-y-1'>
+                        <div className='flex items-center justify-between gap-2'>
+                          <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
+                            <p className='text-[10px] font-black uppercase italic text-white truncate'>{team?.name}</p>
                           </div>
-                          <div className='px-3 text-center'>
-                            <p className='text-[8px] font-black uppercase text-blue-300'>Compromiso Europeo</p>
-                            <p className='text-xl font-black italic text-white'>VS</p>
-                          </div>
-                          <div className='flex-1 text-center'>
+                          <span className='text-xs font-black italic text-blue-200 px-1.5 py-0.5 bg-blue-950/80 rounded-sm border border-blue-400/30 shrink-0'>VS</span>
+                          <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
+                            <p className='text-[10px] font-black uppercase italic text-blue-200 truncate'>{clInfo?.rivalTeam?.name || clInfo?.rivalName || 'Rival Europeo'}</p>
                             <Shield
                               color1={clInfo?.rivalTeam?.color1 || '#1e3a8a'}
                               color2={clInfo?.rivalTeam?.color2 || '#3b82f6'}
                               initial={clInfo?.rivalTeam?.name || clInfo?.rivalName || 'Rival'}
-                              size='md'
+                              size='sm'
                               isFlag={clInfo?.rivalTeam?.isFlag}
                             />
-                            <p className='text-[9px] font-black uppercase italic mt-1.5 text-blue-200 truncate'>{clInfo?.rivalTeam?.name || clInfo?.rivalName || 'Rival Europeo'}</p>
                           </div>
                         </div>
-                        <p className='text-[8.5px] font-bold text-slate-300 pt-1 border-t border-white/5'>
+                        <p className='text-[8px] font-bold text-slate-300 text-center pt-1 border-t border-white/5'>
                           {clInfo?.groupName ? `Fase de Grupos · Grupo ${clInfo.groupName}` : `Eliminatoria Directa · ${clInfo?.phaseLabel}`}
                         </p>
                       </div>
 
-                      <div className='grid grid-cols-1 sm:grid-cols-3 gap-2'>
+                      <div className='grid grid-cols-3 gap-1.5'>
                         <button
                           onClick={onPlayChampionsMatch}
-                          className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <Swords size={14} /> Jugar UCL
+                          <Swords size={12} /> Jugar UCL
                         </button>
                         <button
                           onClick={onSimulateChampionsMatch}
-                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
+                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
-                          <FastForward size={14} className='text-blue-400' /> Simular UCL
+                          <FastForward size={12} className='text-blue-400' /> Simular
                         </button>
                         <button
                           onClick={() => setTab('cl')}
-                          className='bg-blue-950/60 hover:bg-blue-900/60 text-blue-300 hover:text-blue-100 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-500/30 cursor-pointer'
+                          className='bg-blue-950/60 hover:bg-blue-900/60 text-blue-300 hover:text-blue-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-blue-500/30 cursor-pointer'
                         >
-                          <Trophy size={14} /> Ver Hub UCL
+                          <Trophy size={12} /> Hub UCL
                         </button>
                       </div>
                     </Panel>
@@ -2160,60 +2030,57 @@ export const CareerView = ({
 
                   {/* COMPROMISO EUROPEO: UEFA EUROPA LEAGUE (si está pendiente esta semana) */}
                   {isUelPending && (
-                    <Panel className='p-5 border-amber-500/40 bg-gradient-to-br from-slate-900/95 via-amber-950/50 to-orange-950/40 shadow-xl space-y-4'>
-                      <div className='flex items-center justify-between'>
-                        <p className='text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5'>
-                          <Flame size={14} className='text-amber-400' /> UEFA Europa League · {uelPhaseLabel(uelComp?.phase)}
+                    <Panel className='p-2.5 border-amber-500/40 border-l-2 border-l-amber-400 bg-gradient-to-br from-slate-900/95 via-amber-950/50 to-orange-950/40 space-y-2'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5 truncate'>
+                          <Flame size={12} className='text-amber-400 shrink-0' /> UEL · {uelPhaseLabel(uelComp?.phase)}
                         </p>
-                        <span className='text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-900/60 text-amber-200 border border-amber-400/40'>
-                          Semana {displayCareerWeek} de 42
+                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-900/60 text-amber-200 border border-amber-400/40 shrink-0'>
+                          Sem. {displayCareerWeek}/42
                         </span>
                       </div>
 
-                      <div className='bg-black/40 rounded-2xl p-4 border border-amber-500/20 text-center space-y-2'>
-                        <div className='flex items-center justify-between px-2'>
-                          <div className='flex-1 text-center'>
-                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='md' isFlag={team?.isFlag} />
-                            <p className='text-[9px] font-black uppercase italic mt-1.5 text-white truncate'>{team?.name}</p>
+                      <div className='bg-black/40 rounded-md px-2 py-1.5 border border-amber-500/25 space-y-1'>
+                        <div className='flex items-center justify-between gap-2'>
+                          <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
+                            <p className='text-[10px] font-black uppercase italic text-white truncate'>{team?.name}</p>
                           </div>
-                          <div className='px-3 text-center'>
-                            <p className='text-[8px] font-black uppercase text-amber-300'>Europa League</p>
-                            <p className='text-xl font-black italic text-white'>VS</p>
-                          </div>
-                          <div className='flex-1 text-center'>
+                          <span className='text-xs font-black italic text-amber-200 px-1.5 py-0.5 bg-amber-950/80 rounded-sm border border-amber-400/30 shrink-0'>VS</span>
+                          <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
+                            <p className='text-[10px] font-black uppercase italic text-amber-200 truncate'>{uelInfo?.rivalTeam?.name || uelInfo?.rivalName || 'Rival Europeo'}</p>
                             <Shield
                               color1={uelInfo?.rivalTeam?.color1 || '#d97706'}
                               color2={uelInfo?.rivalTeam?.color2 || '#ea580c'}
                               initial={uelInfo?.rivalTeam?.name || uelInfo?.rivalName || 'Rival'}
-                              size='md'
+                              size='sm'
                               isFlag={uelInfo?.rivalTeam?.isFlag}
                             />
-                            <p className='text-[9px] font-black uppercase italic mt-1.5 text-amber-200 truncate'>{uelInfo?.rivalTeam?.name || uelInfo?.rivalName || 'Rival Europeo'}</p>
                           </div>
                         </div>
-                        <p className='text-[8.5px] font-bold text-slate-300 pt-1 border-t border-white/5'>
+                        <p className='text-[8px] font-bold text-slate-300 text-center pt-1 border-t border-white/5'>
                           Eliminatoria Directa · {uelPhaseLabel(uelComp?.phase)}
                         </p>
                       </div>
 
-                      <div className='grid grid-cols-1 sm:grid-cols-3 gap-2'>
+                      <div className='grid grid-cols-3 gap-1.5'>
                         <button
                           onClick={onPlayUelMatch || onOpenUel}
-                          className='bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          className='bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <Swords size={14} /> Jugar UEL
+                          <Swords size={12} /> Jugar UEL
                         </button>
                         <button
                           onClick={onSimulateUelMatch}
-                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
+                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
-                          <FastForward size={14} className='text-amber-400' /> Simular UEL
+                          <FastForward size={12} className='text-amber-400' /> Simular
                         </button>
                         <button
                           onClick={() => setTab('uel')}
-                          className='bg-amber-950/60 hover:bg-amber-900/60 text-amber-300 hover:text-amber-100 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-amber-500/30 cursor-pointer'
+                          className='bg-amber-950/60 hover:bg-amber-900/60 text-amber-300 hover:text-amber-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/30 cursor-pointer'
                         >
-                          <Flame size={14} /> Ver Hub UEL
+                          <Flame size={12} /> Hub UEL
                         </button>
                       </div>
                     </Panel>
@@ -2221,100 +2088,91 @@ export const CareerView = ({
 
                   {/* PARTIDO DE LIGA REGULAR (si está pendiente esta semana) */}
                   {isLeaguePending && (
-                    <Panel className='p-2.5 sm:p-3.5'>
-                      <div className='flex items-center justify-between mb-1.5'>
-                        <p className='text-[8.5px] sm:text-[9px] font-black uppercase tracking-widest text-emerald-400'>
+                    <Panel className='p-2 sm:p-2.5 border-l-2 border-l-emerald-400 space-y-1.5'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400 truncate'>
                           Próximo partido · J.{(career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0)) + 1}/{totalRoundsCount}
                         </p>
-                        <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10'>
+                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-slate-800 text-slate-300 border border-white/10 shrink-0'>
                           Sem. {displayCareerWeek}/42
                         </span>
                       </div>
 
                       {hasPendingEuropeanMatch && (
-                        <div className='mb-2 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2 flex items-start gap-2'>
-                          <div className='w-5 h-5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0 mt-0.5'>
+                        <div className='bg-amber-500/10 border border-amber-500/30 rounded-md p-1.5 flex items-center gap-2'>
+                          <div className='w-5 h-5 rounded-sm bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0'>
                             <Lock size={11} />
                           </div>
-                          <div className='text-left'>
-                            <p className='text-[8px] font-black uppercase tracking-wider text-amber-300'>
-                              Compromiso de Liga en Espera
-                            </p>
-                            <p className='text-[8px] font-semibold text-slate-300 leading-snug'>
-                              {isClPending
-                                ? 'Resuelve primero tu partido oficial de UEFA Champions League para proseguir.'
-                                : 'Resuelve primero tu partido oficial de UEFA Europa League para proseguir.'}
+                          <div className='text-left min-w-0'>
+                            <p className='text-[8px] font-black uppercase tracking-wider text-amber-300 truncate'>
+                              Liga en espera · Resuelve primero {isClPending ? 'Champions League' : 'Europa League'}
                             </p>
                           </div>
                         </div>
                       )}
-                      <div className='flex items-center justify-between mt-1.5'>
-                        <div className='flex-1 text-center min-w-0'>
-                          <div className='relative inline-block'>
-                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
-                            {hasLeagueStarted && position > 0 && (
-                              <span className='absolute -bottom-1 -right-1 bg-slate-950/90 text-amber-400 border border-amber-400/40 text-[7px] font-black px-1 py-0.2 rounded-full shadow-md'>
-                                {position}º
-                              </span>
-                            )}
-                          </div>
-                          <p className='text-[9px] font-black uppercase italic mt-1 text-white truncate'>{team?.name}</p>
-                          <p className='text-[7.5px] font-black uppercase text-amber-400'>{isHome ? 'Local' : 'Visitante'}</p>
-                        </div>
-                        <div className='px-2 text-center shrink-0'>
-                          <p className='text-[7.5px] font-black uppercase text-slate-400'>{isHome ? 'En casa' : 'Fuera'}</p>
-                          <p className='text-lg sm:text-xl font-black italic text-white leading-none'>VS</p>
-                        </div>
-                        <div className='flex-1 text-center min-w-0'>
-                          <div className='relative inline-block'>
-                            <Shield color1={rival?.color1} color2={rival?.color2} initial={rival?.name} size='sm' isFlag={rival?.isFlag} />
-                            {hasLeagueStarted && (() => {
-                              const rivalPos = (standings || []).findIndex((t: any) => t.id === rival?.id) + 1;
-                              return rivalPos > 0 ? (
-                                <span className='absolute -bottom-1 -right-1 bg-slate-950/90 text-slate-300 border border-white/20 text-[7px] font-black px-1 py-0.2 rounded-full shadow-md'>
-                                  {rivalPos}º
+
+                      <div className='bg-black/40 rounded-md px-2 py-1.5 border border-white/5 flex items-center justify-between gap-2'>
+                        <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                          <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
+                          <div className='min-w-0'>
+                            <div className='flex items-center gap-1'>
+                              <p className='text-[10px] font-black uppercase italic text-white truncate'>{team?.name}</p>
+                              {hasLeagueStarted && position > 0 && (
+                                <span className='bg-amber-500/20 text-amber-300 border border-amber-400/35 text-[7.5px] font-black px-1 rounded-sm shrink-0 tabular-nums'>
+                                  {position}º
                                 </span>
-                              ) : null;
-                            })()}
+                              )}
+                            </div>
+                            <p className={`text-[7.5px] font-black uppercase truncate ${activeInjury ? 'text-rose-300' : 'text-amber-400'}`}>
+                              {isHome ? 'Local' : 'Visitante'} · {effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}
+                            </p>
                           </div>
-                          <p className='text-[9px] font-black uppercase italic mt-1 text-white truncate'>{rival?.name}</p>
-                          <p className='text-[7.5px] font-black uppercase text-slate-400'>{isHome ? 'Visitante' : 'Local'}</p>
                         </div>
-                      </div>
-                      <div className='mt-2 bg-black/30 rounded-xl px-3 py-1.5 border border-white/5 flex items-center justify-between'>
-                        <div>
-                          <p className='text-[7.5px] font-black uppercase tracking-widest text-slate-400'>Rival</p>
-                          <p className='text-[9.5px] font-bold text-slate-200'>{rival?.att}/{rival?.opp}/{rival?.def} · F.{strengthOf(rival)}</p>
-                        </div>
-                        <div className='text-right'>
-                          <p className='text-[7.5px] font-black uppercase tracking-widest text-slate-400'>Tu salida</p>
-                          <p className={`text-[9.5px] font-bold ${activeInjury ? 'text-rose-300' : 'text-amber-300'}`}>
-                            {effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}
-                          </p>
+
+                        <span className='text-xs sm:text-sm font-black italic text-slate-200 px-1.5 py-0.5 bg-slate-900/90 rounded-sm border border-white/10 shrink-0'>VS</span>
+
+                        <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
+                          <div className='min-w-0'>
+                            <div className='flex items-center justify-end gap-1'>
+                              {hasLeagueStarted && (() => {
+                                const rivalPos = (standings || []).findIndex((t: any) => t.id === rival?.id) + 1;
+                                return rivalPos > 0 ? (
+                                  <span className='bg-slate-800 text-slate-300 border border-white/15 text-[7.5px] font-black px-1 rounded-sm shrink-0 tabular-nums'>
+                                    {rivalPos}º
+                                  </span>
+                                ) : null;
+                              })()}
+                              <p className='text-[10px] font-black uppercase italic text-white truncate'>{rival?.name}</p>
+                            </div>
+                            <p className='text-[7.5px] font-bold uppercase text-slate-400 truncate'>
+                              {isHome ? 'Visitante' : 'Local'} · {rival?.att}/{rival?.opp}/{rival?.def} (F.{strengthOf(rival)})
+                            </p>
+                          </div>
+                          <Shield color1={rival?.color1} color2={rival?.color2} initial={rival?.name} size='sm' isFlag={rival?.isFlag} />
                         </div>
                       </div>
 
                       {/* Táctica rápida de 1 toque directamente en la tarjeta de partido */}
-                      <div className='mt-2 bg-[#060B19]/65 rounded-xl p-2 border border-sky-400/15 space-y-1'>
+                      <div className='bg-[#060B19]/65 rounded-md p-1.5 border border-sky-400/15 space-y-1'>
                         <div className='flex items-center justify-between px-0.5'>
-                          <span className='text-[7.5px] font-black uppercase tracking-widest text-sky-300'>Táctica Rápida (1 toque)</span>
+                          <span className='text-[7.5px] font-black uppercase tracking-widest text-sky-300'>Táctica Rápida</span>
                           <button
                             onClick={() => setTab('squad')}
-                            className='text-[7.5px] font-bold text-slate-400 hover:text-white uppercase'
+                            className='text-[7.5px] font-bold text-slate-400 hover:text-white uppercase cursor-pointer'
                           >
                             Plantilla & PE →
                           </button>
                         </div>
-                        <div className='flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5'>
+                        <div className='flex items-center gap-1 overflow-x-auto no-scrollbar'>
                           {options.map(o => {
                             const active = sameDist(career.tactic || base, o);
                             return (
                               <button
                                 key={`qt-${o.att}-${o.opp}-${o.def}`}
                                 onClick={() => onSetTactic(o)}
-                                className={`px-2 py-1 rounded-lg border text-[9.5px] font-black italic tabular-nums shrink-0 transition-all active:scale-95 ${
+                                className={`px-2 py-0.5 rounded-sm border text-[9px] font-black italic tabular-nums shrink-0 transition-all active:scale-95 cursor-pointer ${
                                   active
-                                    ? 'bg-sky-400 text-[#060B19] border-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.35)]'
+                                    ? 'bg-sky-400 text-[#060B19] border-sky-200'
                                     : 'bg-[#0E1730]/80 hover:bg-slate-800 text-slate-200 border-white/10'
                                 }`}
                               >
@@ -2327,46 +2185,45 @@ export const CareerView = ({
 
                       {/* Aviso de baja temporal por lesión si aplica */}
                       {activeInjury && (
-                        <div className='mt-2 bg-red-950/50 border border-red-500/40 rounded-xl p-2 flex items-start gap-2 shadow-md'>
-                          <AlertTriangle size={14} className='text-red-400 shrink-0 mt-0.5' />
-                          <div className='text-[8.5px] font-bold text-red-200 leading-snug'>
-                            <span className='text-white font-black uppercase block tracking-wider'>
-                              Baja temporal: -1 {activeInjury.label}
-                            </span>
-                            Válida solo este partido; alta automática al término.
-                          </div>
+                        <div className='bg-red-950/50 border border-red-500/40 rounded-md px-2 py-1 flex items-center gap-2'>
+                          <AlertTriangle size={12} className='text-red-400 shrink-0' />
+                          <p className='text-[8px] font-bold text-red-200 truncate'>
+                            <span className='text-white font-black uppercase'>Baja: -1 {activeInjury.label}</span> · Solo este partido
+                          </p>
                         </div>
                       )}
 
                       {/* Previa y atajo de entrenamiento */}
-                      <div className='mt-2 bg-gradient-to-r from-sky-500/10 via-[#0E1730]/80 to-blue-500/10 rounded-xl p-2 border border-sky-400/20 flex items-center justify-between gap-2'>
-                        <div className='min-w-0'>
-                          <div className='flex items-center gap-1.5 flex-wrap'>
-                            <Dumbbell size={12} className='text-sky-400 shrink-0' />
-                            <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-300 truncate'>
-                              Entreno
+                      <div className='bg-gradient-to-r from-sky-500/10 via-[#0E1730]/80 to-blue-500/10 rounded-md px-2 py-1.5 border border-sky-400/20 flex items-center justify-between gap-2'>
+                        <div className='flex items-center gap-1.5 min-w-0'>
+                          <Dumbbell size={12} className='text-sky-400 shrink-0' />
+                          <div className='min-w-0'>
+                            <div className='flex items-center gap-1'>
+                              <p className='text-[8px] font-black uppercase tracking-widest text-sky-300'>
+                                Entreno
+                              </p>
+                              {career.medicalImmunityWeeks > 0 && (
+                                <span className='text-[7px] font-black uppercase px-1 rounded-sm bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-0.5'>
+                                  <ShieldCheck size={8} /> {career.medicalImmunityWeeks}s
+                                </span>
+                              )}
+                            </div>
+                            <p className='text-[8.5px] font-bold text-slate-200 truncate'>
+                              {hasTrainedThisMatchday ? 'Sesión completada' : 'Intensidad 1D6 o PE'}
                             </p>
-                            {career.medicalImmunityWeeks > 0 && (
-                              <span className='text-[7.5px] font-black uppercase px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1'>
-                                <ShieldCheck size={9} /> {career.medicalImmunityWeeks}s
-                              </span>
-                            )}
                           </div>
-                          <p className='text-[9px] font-bold text-slate-200 truncate'>
-                            {hasTrainedThisMatchday ? 'Sesión completada' : 'Intensidad 1D6 o PE'}
-                          </p>
                         </div>
-                        <div className='flex items-center gap-1.5 shrink-0'>
+                        <div className='flex items-center gap-1 shrink-0'>
                           <button
                             onClick={() => setShowDrillModal(true)}
                             disabled={hasTrainedThisMatchday}
-                            className='px-2 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-[8px] font-black uppercase italic tracking-wider disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1 active:scale-95'
+                            className='px-2 py-1 rounded-sm bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-[8px] font-black uppercase italic tracking-wider disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1 active:scale-95 cursor-pointer'
                           >
                             <Dices size={10} /> 1D6
                           </button>
                           <button
                             onClick={() => setShowTrainingModal(true)}
-                            className='px-2 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95'
+                            className='px-2 py-1 rounded-sm bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 cursor-pointer'
                           >
                             <Zap size={10} /> PE
                           </button>
@@ -2374,32 +2231,32 @@ export const CareerView = ({
                       </div>
 
                       {hasPendingEuropeanMatch ? (
-                        <div className='mt-2 space-y-1.5'>
-                          <div className='w-full py-2 px-3 rounded-xl bg-[#060B19]/80 border border-sky-400/30 text-sky-200 text-center flex items-center justify-center gap-1.5 text-[8.5px] font-black uppercase tracking-wider shadow-inner'>
-                            <Lock size={12} className='text-sky-400 shrink-0' />
+                        <div className='space-y-1'>
+                          <div className='w-full py-1.5 px-2 rounded-md bg-[#060B19]/80 border border-sky-400/30 text-sky-200 text-center flex items-center justify-center gap-1.5 text-[8px] font-black uppercase tracking-wider'>
+                            <Lock size={11} className='text-sky-400 shrink-0' />
                             <span className='truncate'>Liga en Pausa · Resuelve antes tu partido continental</span>
                           </div>
                           <button
                             onClick={isClPending ? onPlayChampionsMatch : (onPlayUelMatch || onOpenUel)}
-                            className='cn-primary-cta w-full py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                            className='cn-primary-cta w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <Swords size={14} />
+                            <Swords size={13} />
                             <span>Ir al Partido de {isClPending ? 'Champions League' : 'Europa League'}</span>
                           </button>
                         </div>
                       ) : (
-                        <div className='grid grid-cols-2 gap-2 mt-2'>
+                        <div className='grid grid-cols-2 gap-1.5'>
                           <button
                             onClick={onPlayMatch}
-                            className='cn-primary-cta py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                            className='cn-primary-cta py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <Swords size={14} /> Jugar Partido
+                            <Swords size={13} /> Jugar Partido
                           </button>
                           <button
                             onClick={onSimulateMatch}
-                            className='bg-slate-800/85 hover:bg-slate-700 text-slate-100 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-sky-400/25 cursor-pointer'
+                            className='bg-slate-800/85 hover:bg-slate-700 text-slate-100 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-sky-400/25 cursor-pointer'
                           >
-                            <FastForward size={14} className='text-sky-400' /> Simular Partido
+                            <FastForward size={13} className='text-sky-400' /> Simular Partido
                           </button>
                         </div>
                       )}
@@ -2407,166 +2264,264 @@ export const CareerView = ({
                   )}
                 </div>
               ) : (careerCurrentWeek >= 42 || (allLeaguesFinished && championsFinished) || (divisionFinished && championsFinished) || (divisionFinished && (!isClQualified || clInfo?.eliminated) && (!isUelQualified || uelInfo?.eliminated || uelFinished))) ? (
-                <Panel className='p-5 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-4'>
-                  <div className='w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center mx-auto'>
-                    <Trophy size={24} />
-                  </div>
-                  <div>
-                    <h3 className='text-sm font-black uppercase italic tracking-wider text-white'>
+                <Panel className='p-2.5 sm:p-3 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-2.5'>
+                  <div className='flex items-center justify-center gap-2'>
+                    <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0'>
+                      <Trophy size={16} />
+                    </div>
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic tracking-wider text-white'>
                       Temporada {seasonState?.season || 1} Finalizada
                     </h3>
-                    <p className='text-[10px] font-bold text-slate-300 mt-1 max-w-md mx-auto'>
-                      {contractSigned || reviewDone
-                        ? `Has completado el calendario oficial de la temporada y tu contrato ha quedado regularizado para la Temporada ${(seasonState?.season || 1) + 1}.`
-                        : 'Has completado el calendario oficial de la temporada. Revisa la evaluación directiva, evalúa los objetivos cumplidos y tramita tu renovación o nuevo club.'}
-                    </p>
                   </div>
-                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1'>
+                  <p className='text-[9.5px] font-bold text-slate-300 max-w-md mx-auto shortland:hidden'>
+                    {contractSigned || reviewDone
+                      ? `Has completado el calendario oficial de la temporada y tu contrato ha quedado regularizado para la Temporada ${(seasonState?.season || 1) + 1}.`
+                      : 'Has completado el calendario oficial de la temporada. Revisa la evaluación directiva y tramita tu renovación o nuevo club.'}
+                  </p>
+                  <div className='grid grid-cols-2 gap-1.5'>
                     <button
                       onClick={onNewSeason}
-                      className='bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 font-black cursor-pointer'
+                      className='bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2 px-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <RotateCcw size={15} /> Iniciar Temporada {(seasonState?.season || 1) + 1}
+                      <RotateCcw size={13} /> Iniciar Temp. {(seasonState?.season || 1) + 1}
                     </button>
                     <button
                       onClick={onOpenReview}
-                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
+                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
                     >
-                      <Award size={15} /> {contractSigned || reviewDone ? 'Ver Balance de Temporada' : 'Balance de Temporada & Contratos'}
+                      <Award size={13} /> {contractSigned || reviewDone ? 'Ver Balance' : 'Balance & Contratos'}
                     </button>
                   </div>
                 </Panel>
               ) : divisionFinished ? (
-                <Panel className='p-5 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-4'>
-                  <div className='w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center mx-auto'>
-                    <Trophy size={24} />
-                  </div>
-                  <div>
-                    <h3 className='text-sm font-black uppercase italic tracking-wider text-white'>
+                <Panel className='p-2.5 sm:p-3 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-2.5'>
+                  <div className='flex items-center justify-center gap-2'>
+                    <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0'>
+                      <Trophy size={16} />
+                    </div>
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic tracking-wider text-white'>
                       Temporada Liguera Concluida
                     </h3>
-                    <p className='text-[10px] font-bold text-slate-300 mt-1 max-w-md mx-auto'>
-                      Has completado todas las jornadas de tu campeonato doméstico. Puedes resolver tus compromisos europeos o iniciar directamente la siguiente temporada.
-                    </p>
                   </div>
-                  <div className='space-y-2 pt-1'>
+                  <p className='text-[9.5px] font-bold text-slate-300 max-w-md mx-auto shortland:hidden'>
+                    Has completado todas las jornadas de tu campeonato doméstico. Puedes resolver tus compromisos europeos o iniciar la siguiente temporada.
+                  </p>
+                  <div className='space-y-1.5'>
                     {onNewSeason && (
                       <button
                         onClick={onNewSeason}
-                        className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 font-black cursor-pointer'
+                        className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
-                        <RotateCcw size={15} /> Iniciar Temporada {(seasonState?.season || 1) + 1}
+                        <RotateCcw size={13} /> Iniciar Temporada {(seasonState?.season || 1) + 1}
                       </button>
                     )}
-                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+                    <div className='grid grid-cols-2 gap-1.5'>
                       {onOpenUel && isUelQualified && !uelFinished && careerCurrentWeek <= 42 && uelInfo?.alive && !(isClQualified && !championsFinished) ? (
                         <button
                           onClick={onOpenUel}
-                          className='bg-amber-600 hover:bg-amber-500 text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          className='bg-amber-600 hover:bg-amber-500 text-white py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <Flame size={14} /> Jugar Europa League
+                          <Flame size={12} /> Jugar UEL
                         </button>
                       ) : null}
                       <button
                         onClick={onOpenReview}
-                        className='bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
+                        className='bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer col-span-full sm:col-span-1'
                       >
-                        <Award size={14} /> Balance de Temporada
+                        <Award size={12} /> Balance
                       </button>
                     </div>
                   </div>
                 </Panel>
               ) : totalPendingMatchesThisWeek === 0 && careerCurrentWeek < 42 ? (
-                <Panel className='p-5 border-emerald-500/30 bg-gradient-to-br from-slate-900/90 via-emerald-950/30 to-slate-900/90 text-center space-y-4'>
-                  <div className='w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center mx-auto shadow-md'>
-                    <CheckCircle size={24} />
-                  </div>
-                  <div>
-                    <h3 className='text-sm font-black uppercase italic tracking-wider text-white'>
-                      Jornada de la Semana {careerCurrentWeek} Finalizada
+                <Panel className='p-2.5 sm:p-3 border-emerald-500/30 bg-gradient-to-br from-slate-900/90 via-emerald-950/30 to-slate-900/90 text-center space-y-2.5'>
+                  <div className='flex items-center justify-center gap-2'>
+                    <div className='w-8 h-8 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center shrink-0'>
+                      <CheckCircle size={16} />
+                    </div>
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic tracking-wider text-white'>
+                      Jornada Semana {careerCurrentWeek} Finalizada
                     </h3>
-                    <p className='text-[10px] font-bold text-slate-300 mt-1 max-w-md mx-auto'>
-                      Has completado todos tus partidos oficiales asignados para esta fecha. Avanza al siguiente bloque del calendario para continuar la temporada.
-                    </p>
                   </div>
-                  <div className='pt-1 max-w-md mx-auto'>
-                    <button
-                      onClick={onSimulateMatch}
-                      className='w-full bg-gradient-to-r from-emerald-500 via-teal-600 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 py-3.5 rounded-2xl text-[11px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer'
-                    >
-                      <FastForward size={16} /> Avanzar a Semana {careerCurrentWeek + 1}
-                    </button>
-                  </div>
+                  <p className='text-[9.5px] font-bold text-slate-300 max-w-md mx-auto shortland:hidden'>
+                    Has completado todos tus partidos oficiales asignados para esta fecha. Avanza al siguiente bloque del calendario para continuar.
+                  </p>
+                  <button
+                    onClick={onSimulateMatch}
+                    className='w-full bg-gradient-to-r from-emerald-500 via-teal-600 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                  >
+                    <FastForward size={14} /> Avanzar a Semana {careerCurrentWeek + 1}
+                  </button>
                 </Panel>
               ) : (
-                <Panel className='p-5 border-slate-700/60 bg-gradient-to-br from-slate-900/90 to-slate-950/90 space-y-4'>
-                  <div className='flex items-center justify-between'>
-                    <div className='flex items-center gap-2'>
-                      <div className='w-8 h-8 rounded-xl bg-slate-800 text-amber-400 flex items-center justify-center border border-white/10 shrink-0'>
-                        <Calendar size={16} />
+                <Panel className='p-2.5 sm:p-3 border-slate-700/60 bg-gradient-to-br from-slate-900/90 to-slate-950/90 space-y-2'>
+                  <div className='flex items-center justify-between gap-2'>
+                    <div className='flex items-center gap-2 min-w-0'>
+                      <div className='w-7 h-7 rounded-sm bg-slate-800 text-amber-400 flex items-center justify-center border border-white/10 shrink-0'>
+                        <Calendar size={14} />
                       </div>
-                      <div>
-                        <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
+                      <div className='min-w-0'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>
                           Semana {careerCurrentWeek} de 42
                         </p>
-                        <p className='text-[10px] font-bold text-slate-200'>
+                        <p className='text-[9.5px] font-bold text-slate-200 truncate'>
                           Ventana de Gestión y Preparación Física
                         </p>
                       </div>
                     </div>
-                    <span className='px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10 text-[8px] font-black uppercase tracking-wider shrink-0'>
-                      Sin Partido de Liga
+                    <span className='px-2 py-0.5 rounded-sm bg-slate-800 text-slate-300 border border-white/10 text-[7.5px] font-black uppercase tracking-wider shrink-0'>
+                      Sin Partido
                     </span>
                   </div>
 
-                  <p className='text-[9px] font-bold text-slate-300 leading-snug'>
-                    Esta semana no hay jornada de liga para tu club debido al calendario europeo o parón de selecciones. Aprovecha para ajustar la táctica, entrenar la plantilla o simular la semana para continuar el curso.
+                  <p className='text-[8.5px] font-bold text-slate-300 leading-snug shortland:hidden'>
+                    Esta semana no hay jornada de liga para tu club debido al calendario europeo o parón de selecciones. Aprovecha para entrenar o simular la semana.
                   </p>
 
-                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1'>
+                  <div className='grid grid-cols-3 gap-1.5'>
                     <button
                       onClick={onSimulateMatch}
-                      className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-400/30 cursor-pointer'
+                      className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 border border-blue-400/30 cursor-pointer'
                     >
-                      <FastForward size={15} /> Simular / Avanzar Semana
+                      <FastForward size={12} /> Avanzar
                     </button>
-                    <div className='flex gap-2'>
-                      <button
-                        onClick={() => setShowDrillModal(true)}
-                        className='flex-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/40 cursor-pointer'
-                      >
-                        <Dices size={14} /> Entreno 1D6
-                      </button>
-                      <button
-                        onClick={() => setTab('jobs')}
-                        className='flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
-                      >
-                        <Briefcase size={14} /> Empleo
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => setShowDrillModal(true)}
+                      className='bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/40 cursor-pointer'
+                    >
+                      <Dices size={12} /> Entreno 1D6
+                    </button>
+                    <button
+                      onClick={() => setTab('jobs')}
+                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
+                    >
+                      <Briefcase size={12} /> Empleo
+                    </button>
                   </div>
                 </Panel>
               )}
 
-              {/* RIGHT COLUMN OF MAIN COCKPIT: LIVE MINI STANDINGS + BOARD OBJECTIVES + PRESS */}
-                    </div>
+              {/* CARD(S) DE ÚLTIMO(S) PARTIDO(S) DISPUTADO(S) CON SU RESULTADO (COMPACTO DEBAJO DE LA ACCIÓN ACTIVA) */}
+              {lastPlayedMatchesOverall.length > 0 && (
+                <div className='space-y-1.5'>
+                  {lastPlayedMatchesOverall.map((match: any, idx: number) => {
+                    const isWin = match.result === 'W';
+                    const isDraw = match.result === 'D';
+                    const isCl = Boolean(match.isChampions);
+                    const isUel = Boolean(match.isEuropaLeague);
 
-                    <div className='flex-1 min-h-0 md:col-span-5 overflow-y-auto custom-scrollbar space-y-2 pr-0.5'>
+                    return (
+                      <div key={idx} className='cn-stadium-panel rounded-lg p-2 space-y-1.5'>
+                        <div className='flex items-center justify-between gap-1.5'>
+                          <div className='flex items-center gap-1.5 min-w-0'>
+                            <span className={`text-[7.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-sm border shrink-0 ${
+                              isCl
+                                ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+                                : isUel
+                                ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
+                                : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                            }`}>
+                              {isCl ? 'UCL' : isUel ? 'UEL' : 'Liga'}
+                            </span>
+                            <span className='text-[8px] font-bold text-slate-400 truncate'>
+                              {match.competitionLabel}
+                            </span>
+                          </div>
+                          <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm shrink-0 ${
+                            isWin
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                              : isDraw
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                              : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                          }`}>
+                            {isWin ? 'Victoria' : isDraw ? 'Empate' : 'Derrota'}
+                          </span>
+                        </div>
+
+                        <div className='bg-black/40 rounded-md px-2 py-1.5 border border-white/5 flex items-center justify-between gap-1.5'>
+                          <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                            <Shield
+                              color1={match.homeTeam?.color1}
+                              color2={match.homeTeam?.color2}
+                              initial={match.homeTeam?.name}
+                              size='xs'
+                              isFlag={match.homeTeam?.isFlag}
+                            />
+                            <span className={`text-[9.5px] font-black uppercase truncate ${match.isHome ? 'text-amber-300' : 'text-white'}`}>
+                              {match.homeTeam?.name}
+                            </span>
+                          </div>
+
+                          <div className='text-center shrink-0 px-2.5 py-0.5 bg-black/60 rounded-sm border border-white/10'>
+                            <span className='text-xs font-black italic tabular-nums tracking-wider'>
+                              <span className={match.scoreH > match.scoreA ? 'text-emerald-400' : match.scoreH < match.scoreA ? 'text-rose-400' : 'text-amber-400'}>
+                                {match.scoreH}
+                              </span>
+                              <span className='text-slate-500 mx-1'>-</span>
+                              <span className={match.scoreA > match.scoreH ? 'text-emerald-400' : match.scoreA < match.scoreH ? 'text-rose-400' : 'text-amber-400'}>
+                                {match.scoreA}
+                              </span>
+                            </span>
+                          </div>
+
+                          <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
+                            <span className={`text-[9.5px] font-black uppercase truncate ${!match.isHome ? 'text-amber-300' : 'text-white'}`}>
+                              {match.awayTeam?.name}
+                            </span>
+                            <Shield
+                              color1={match.awayTeam?.color1}
+                              color2={match.awayTeam?.color2}
+                              initial={match.awayTeam?.name}
+                              size='xs'
+                              isFlag={match.awayTeam?.isFlag}
+                            />
+                          </div>
+                        </div>
+
+                        {match.aggregateInfo && (
+                          <div className={`${isCl ? 'bg-blue-950/70 border-blue-400/30' : 'bg-orange-950/70 border-orange-400/30'} rounded-md p-1.5 border flex flex-wrap items-center justify-between gap-1.5 text-[7.5px] font-bold text-slate-200`}>
+                            <span className={`${isCl ? 'bg-blue-600' : 'bg-orange-600'} px-2 py-0.5 rounded-sm font-black text-white text-[8.5px] tracking-wide`}>
+                              GLOBAL: {match.aggregateInfo.globalScoreText || match.aggregateInfo.leg1Score} {match.aggregateInfo.penaltiesText || ''}
+                            </span>
+                            {match.aggregateInfo.qualified !== null && (
+                              <span className={`text-[7.5px] font-black px-1.5 py-0.5 rounded-sm uppercase ${match.aggregateInfo.qualified ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}`}>
+                                {match.aggregateInfo.qualified ? 'Clasificado' : 'Eliminado'}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        <div className='flex items-center justify-between text-[7.5px] font-bold text-slate-400 px-0.5'>
+                          <span>
+                            Balance: <strong className={(match.pe || 0) > 0 ? 'text-emerald-400 font-black' : 'text-slate-400 font-bold'}>+{(match.pe || 0)} PE</strong>
+                          </span>
+                          <span className={(match.rep || 0) > 0 ? 'text-emerald-400 font-black' : (match.rep || 0) < 0 ? 'text-rose-400 font-black' : 'text-slate-400 font-bold'}>
+                            {(match.rep || 0) > 0 ? `+${match.rep}` : (match.rep || 0)} Rep.
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+                    <div className='flex-1 min-h-0 land:col-span-5 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5'>
                       {/* CLASIFICACIÓN EN VIVO MINI (ESTILO FTS / FM) */}
-                      <Panel className='p-2.5 sm:p-3'>
-                        <div className='flex items-center justify-between mb-2'>
-                          <p className='text-[9.5px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1.5'>
-                            <BarChart3 size={13} /> Clasificación · {career.div === 2 ? '2ª' : '1ª'} Div
+                      <Panel className='p-2 sm:p-2.5'>
+                        <div className='flex items-center justify-between gap-1.5 mb-1.5'>
+                          <p className='text-[9px] font-black uppercase tracking-wider shortland:tracking-normal text-emerald-400 flex items-center gap-1 whitespace-nowrap truncate'>
+                            <BarChart3 size={12} className='shrink-0' /> Clasificación · {career.div === 2 ? '2ª' : '1ª'} Div
                           </p>
                           <button
                             onClick={() => setTab('table')}
-                            className='px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all'
+                            className='px-2 py-0.5 rounded-sm bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
                           >
-                            Completa <ArrowRight size={10} />
+                            Completa <ArrowRight size={9} />
                           </button>
                         </div>
-                        <div className='space-y-1'>
-                          <div className='grid grid-cols-[18px_1fr_24px_28px_28px] gap-1.5 px-2 text-[8.5px] font-black uppercase text-slate-400'>
+                        <div className='space-y-0.5'>
+                          <div className='grid grid-cols-[18px_1fr_24px_28px_28px] gap-1 px-1.5 text-[8px] font-black uppercase text-slate-400'>
                             <span>#</span>
                             <span>Club</span>
                             <span className='text-center'>PJ</span>
@@ -2583,18 +2538,18 @@ export const CareerView = ({
                             return top5.map(({ t, rank }, idx) => (
                               <div
                                 key={t.id}
-                                className={`grid grid-cols-[18px_1fr_24px_28px_28px] items-center gap-1.5 px-2 py-1.5 rounded-lg ${
+                                className={`grid grid-cols-[18px_1fr_24px_28px_28px] items-center gap-1 px-1.5 py-1 rounded-sm ${
                                   t.id === career.teamId ? 'bg-amber-500/20 border border-amber-400/40' : idx % 2 ? 'bg-black/25' : ''
                                 }`}
                               >
-                                <span className='text-[9.5px] font-black text-slate-400 tabular-nums'>{rank}</span>
+                                <span className='text-[9px] font-black text-slate-400 tabular-nums'>{rank}</span>
                                 <div className='flex items-center gap-1.5 min-w-0'>
                                   <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                  <span className='text-[10px] font-black uppercase italic text-white truncate'>{t.name}</span>
+                                  <span className='text-[9.5px] font-black uppercase italic text-white truncate'>{t.name}</span>
                                 </div>
-                                <span className='text-[9.5px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
-                                <span className='text-[9.5px] font-bold text-slate-300 tabular-nums text-center'>{t.gf - t.ga}</span>
-                                <span className='text-[10px] font-black text-white tabular-nums text-right'>{t.pts}</span>
+                                <span className='text-[9px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
+                                <span className='text-[9px] font-bold text-slate-300 tabular-nums text-center'>{t.gf - t.ga}</span>
+                                <span className='text-[9.5px] font-black text-white tabular-nums text-right'>{t.pts}</span>
                               </div>
                             ));
                           })()}
@@ -2602,26 +2557,26 @@ export const CareerView = ({
                       </Panel>
 
                       {/* PANEL RESUMIDO DE OBJETIVOS Y CONFIANZA DIRECTIVA EN VISTA PRINCIPAL */}
-                      <Panel className='p-3.5 space-y-2.5 border-amber-500/20 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/20'>
+                      <Panel className='p-2 sm:p-2.5 space-y-1.5 border-amber-500/20 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/20'>
                         <div className='flex items-center justify-between gap-2'>
                           <div className='min-w-0'>
-                            <p className='text-[9.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
-                              <Target size={12} /> Directiva · {boardConfidence.score}% ({boardConfidence.badge})
+                            <p className='text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1 truncate'>
+                              <Target size={11} className='shrink-0' /> Directiva · {boardConfidence.score}% ({boardConfidence.badge})
                             </p>
                           </div>
                           <button
                             onClick={() => setTab('objectives')}
-                            className='px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all shrink-0'
+                            className='px-2 py-0.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all shrink-0 cursor-pointer'
                           >
-                            Ver Todo <ArrowRight size={10} />
+                            Ver Todo <ArrowRight size={9} />
                           </button>
                         </div>
 
-                        <div className='h-2 w-full bg-slate-800 rounded-full overflow-hidden p-0.5'>
+                        <div className='h-1.5 w-full bg-slate-800 rounded-sm overflow-hidden'>
                           <motion.div
                             initial={{ width: 0 }}
                             animate={{ width: `${boardConfidence.score}%` }}
-                            className={`h-full rounded-full ${
+                            className={`h-full rounded-sm ${
                               boardConfidence.score >= 75
                                 ? 'bg-gradient-to-r from-emerald-500 to-green-400'
                                 : boardConfidence.score >= 50
@@ -2631,11 +2586,11 @@ export const CareerView = ({
                           />
                         </div>
 
-                        <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
+                        <div className='grid grid-cols-2 gap-1'>
                           {objectives.slice(0, 4).map((obj, i) => (
-                            <div key={i} className='bg-black/30 rounded-xl p-2 border border-white/5 flex items-center justify-between gap-1.5'>
+                            <div key={i} className='bg-black/30 rounded-md p-1.5 border border-white/5 flex items-center justify-between gap-1'>
                               <div className='min-w-0 flex-grow'>
-                                <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded inline-block ${
+                                <span className={`text-[7.5px] font-black uppercase px-1 py-0.2 rounded-sm inline-block ${
                                   obj.status === 'completed' || obj.done
                                     ? 'bg-emerald-500/20 text-emerald-300'
                                     : obj.status === 'on_track'
@@ -2644,9 +2599,9 @@ export const CareerView = ({
                                 }`}>
                                   {obj.category}
                                 </span>
-                                <p className='text-[9.5px] font-black text-slate-100 truncate mt-0.5'>{obj.label}</p>
+                                <p className='text-[9px] font-black text-slate-100 truncate mt-0.5'>{obj.label}</p>
                               </div>
-                              <span className='text-[9px] font-black text-amber-400 tabular-nums shrink-0'>
+                              <span className='text-[8.5px] font-black text-amber-400 tabular-nums shrink-0'>
                                 {obj.currentValue}/{obj.targetValue}
                               </span>
                             </div>
@@ -2655,17 +2610,17 @@ export const CareerView = ({
                       </Panel>
 
                       {/* TITULARES Y PRENSA */}
-                      <Panel className='p-3.5'>
-                        <p className='text-[9.5px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1.5 mb-2'>
-                          <Newspaper size={12} /> Titulares y Prensa
+                      <Panel className='p-2 sm:p-2.5'>
+                        <p className='text-[9px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1 mb-1.5'>
+                          <Newspaper size={11} /> Titulares y Prensa
                         </p>
-                        <div className='space-y-2'>
+                        <div className='space-y-1'>
                           {news.map((item, i) => (
-                            <div key={i} className='bg-black/25 rounded-xl p-2.5 border border-white/5'>
-                              <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-white/10'>
+                            <div key={i} className='bg-black/25 rounded-md p-1.5 border border-white/5'>
+                              <span className='text-[7.5px] font-black uppercase px-1.5 py-0.2 rounded-sm bg-slate-800 text-amber-300 border border-white/10'>
                                 {item.tag}
                               </span>
-                              <p className='text-[10px] font-bold text-slate-200 mt-1 leading-snug'>{item.text}</p>
+                              <p className='text-[9.5px] font-bold text-slate-200 mt-0.5 leading-snug'>{item.text}</p>
                             </div>
                           ))}
                         </div>
@@ -2693,10 +2648,10 @@ export const CareerView = ({
           {/* PESTAÑA CARRERA: SUB-NAVEGACIÓN OBJETIVOS / LEYENDA */}
           {tab === 'career' && (
             <div className='space-y-4'>
-              <div className='grid grid-cols-2 gap-1.5 p-1 bg-slate-900/70 rounded-2xl border border-white/10'>
+              <div className='grid grid-cols-2 gap-1 p-1 bg-slate-900/70 rounded-md border border-white/10'>
                 <button
                   onClick={() => setCareerSubTab('objectives')}
-                  className={`py-2 px-3 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                  className={`py-1.5 px-2.5 rounded text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
                     careerSubTab === 'objectives'
                       ? 'bg-amber-500 text-slate-950 shadow'
                       : 'text-slate-300 hover:bg-white/5'
@@ -2706,7 +2661,7 @@ export const CareerView = ({
                 </button>
                 <button
                   onClick={() => setCareerSubTab('legend')}
-                  className={`py-2 px-3 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                  className={`py-1.5 px-2.5 rounded text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
                     careerSubTab === 'legend'
                       ? 'bg-amber-500 text-slate-950 shadow'
                       : 'text-slate-300 hover:bg-white/5'
@@ -2738,7 +2693,7 @@ export const CareerView = ({
                 </div>
 
                 {/* Tarjeta de Confianza de la Directiva */}
-                <div className='bg-black/40 rounded-2xl p-4 border border-white/5 space-y-3'>
+                <div className='bg-black/40 rounded-md p-3 border border-white/5 space-y-2.5'>
                   <div className='flex items-center justify-between'>
                     <div>
                       <p className='text-[8px] font-black uppercase tracking-widest text-slate-400'>
@@ -2785,7 +2740,7 @@ export const CareerView = ({
               </Panel>
 
               {/* LISTA DETALLADA DE OBJETIVOS POR PILARES */}
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+              <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
                 {objectives.map((obj, idx) => {
                   const isDone = obj.done || obj.status === 'completed';
                   const isOnTrack = obj.status === 'on_track';
@@ -2954,35 +2909,35 @@ export const CareerView = ({
           )}
 
           {tab === 'squad' && (
-            <div className='grid grid-cols-1 md:grid-cols-12 gap-3 items-start'>
-            <Panel className='md:col-span-6 p-4 space-y-3'>
+            <div className='grid grid-cols-1 land:grid-cols-12 gap-2.5 items-start'>
+            <Panel className='land:col-span-6 p-3 space-y-2.5'>
               <div className='flex items-center justify-between'>
                 <div>
                   <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
                     Pizarra Táctica · {totalTeamStrength} Puntos de Fuerza
                   </p>
-                  <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                  <h3 className='text-sm font-black uppercase italic text-white mt-0.5'>
                     Distribución Táctica Libre
                   </h3>
                 </div>
-                <div className='w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30'>
-                  <Target size={20} />
+                <div className='w-9 h-9 rounded-md bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30'>
+                  <Target size={18} />
                 </div>
               </div>
 
-              <div className='bg-black/30 rounded-2xl p-3.5 border border-white/5'>
+              <div className='bg-black/30 rounded-md p-2.5 border border-white/5'>
                 <p className='text-[10px] font-bold text-slate-300 leading-relaxed'>
                   Puntos totales a distribuir: <strong className='text-amber-300'>{base.att} + {base.opp} + {base.def} = {totalTeamStrength} pts</strong>.
                   Cambia la disposición para el partido sin alterar la fuerza total del club y respetando los máximos estándar (5-5-4).
                 </p>
               </div>
 
-              <div className='grid grid-cols-3 gap-2.5 mt-2'>
+              <div className='grid grid-cols-3 gap-2 mt-1'>
                 {options.map(o => {
                   const active = sameDist(career.tactic || base, o);
                   return (
                     <button key={`${o.att}-${o.opp}-${o.def}`} onClick={() => onSetTactic(o)}
-                      className={`py-3.5 rounded-2xl border text-center transition-all active:scale-95 shadow ${
+                      className={`py-2.5 rounded-md border text-center transition-all active:scale-95 shadow ${
                         active ? 'bg-gradient-to-br from-amber-400 to-amber-500 border-amber-300 text-slate-950 font-black' : 'bg-slate-900/60 hover:bg-slate-800 border-white/10 text-white'
                       }`}>
                       <p className='text-base font-black italic tabular-nums'>{o.att}-{o.opp}-{o.def}</p>
@@ -2993,10 +2948,10 @@ export const CareerView = ({
               </div>
             </Panel>
 
-            <Panel className='md:col-span-6 p-4 space-y-3'>
+            <Panel className='land:col-span-6 p-3 space-y-2.5'>
               <div className='flex items-center justify-between'>
-                <div className='flex items-center gap-3'>
-                  <div className='shrink-0 p-1 rounded-2xl bg-black/40 border border-white/10'>
+                <div className='flex items-center gap-2.5'>
+                  <div className='shrink-0 p-1 rounded-md bg-black/40 border border-white/10'>
                     <Shield
                       color1={team?.color1}
                       color2={team?.color2}
@@ -3026,12 +2981,12 @@ export const CareerView = ({
 
               <button
                 onClick={() => setShowTrainingModal(true)}
-                className='w-full bg-gradient-to-r from-emerald-500 via-green-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 p-4 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'
+                className='w-full bg-gradient-to-r from-emerald-500 via-green-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 p-3 rounded-md text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'
               >
                 <Zap size={16} /> Abrir Ventana de Entrenamiento (Steppers + / -)
               </button>
 
-              <div className='bg-black/30 rounded-2xl p-4 border border-white/5 flex items-center justify-between gap-3'>
+              <div className='bg-black/30 rounded-md p-3 border border-white/5 flex items-center justify-between gap-2.5'>
                 <div>
                   <p className='text-[10px] font-black uppercase italic text-white flex items-center gap-1.5'>
                     <Dices size={14} className='text-amber-400' /> Entrenamiento Semanal Voluntario (1D6)
@@ -3578,10 +3533,10 @@ export const CareerView = ({
               </Panel>
 
               {/* Sub-pestañas Mercado: Bolsa de Empleo / Buzón */}
-              <div className='grid grid-cols-2 gap-1.5 p-1 bg-slate-900/70 rounded-2xl border border-white/10'>
+              <div className='grid grid-cols-2 gap-1 p-1 bg-slate-900/70 rounded-md border border-white/10'>
                 <button
                   onClick={() => setMarketSubTab('jobs')}
-                  className={`py-2 px-3 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                  className={`py-1.5 px-2.5 rounded text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
                     marketSubTab === 'jobs'
                       ? 'bg-sky-500 text-slate-950 shadow'
                       : 'text-slate-300 hover:bg-white/5'
@@ -3591,7 +3546,7 @@ export const CareerView = ({
                 </button>
                 <button
                   onClick={() => setMarketSubTab('inbox')}
-                  className={`py-2 px-3 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                  className={`py-1.5 px-2.5 rounded text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
                     marketSubTab === 'inbox'
                       ? 'bg-amber-500 text-slate-950 shadow'
                       : 'text-slate-300 hover:bg-white/5'
@@ -3719,7 +3674,7 @@ export const CareerView = ({
                       )}
 
                       {marketVacancies?.length ? (
-                        <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+                        <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
                           {marketVacancies.map((v, vIdx) => {
                             const isMyCurrentTeam = v.teamId === career.teamId && v.compId === career.compId && v.div === career.div;
                             const isThisApplied = career.activeApplication && career.activeApplication.teamId === v.teamId;
@@ -3729,7 +3684,7 @@ export const CareerView = ({
                             return (
                               <div
                                 key={v.id ? `vac-${v.id}-${vIdx}` : `vac-${vIdx}`}
-                                className={`bg-gradient-to-br from-black/50 to-slate-900/70 rounded-2xl p-4 border transition-all space-y-3 ${
+                                className={`bg-gradient-to-br from-black/50 to-slate-900/70 rounded-md p-3 border transition-all space-y-2.5 ${
                                   isThisApplied ? 'border-sky-500/50 bg-sky-950/20' : isMyCurrentTeam ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-white/10 hover:border-white/20'
                                 }`}
                               >
@@ -3881,7 +3836,7 @@ export const CareerView = ({
                         </div>
                       )}
 
-                      <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+                      <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
 
                       {allOffers.map((o, oIdx) => {
                         const weeksLeft = o.weeksRemaining !== undefined && o.weeksRemaining !== null ? o.weeksRemaining : 2;
@@ -3890,7 +3845,7 @@ export const CareerView = ({
                         return (
                           <div
                             key={o.id ? `offer-${o.id}-${oIdx}` : `offer-${oIdx}`}
-                            className={`rounded-2xl p-4 border space-y-3 transition-all ${
+                            className={`rounded-md p-3 border space-y-2.5 transition-all ${
                               isExpired
                                 ? 'bg-gradient-to-br from-rose-950/20 via-black/40 to-slate-900/60 border-rose-500/30 opacity-90'
                                 : 'bg-gradient-to-br from-black/40 to-slate-900/60 border-white/10'
@@ -4077,7 +4032,7 @@ export const CareerView = ({
               )}
 
               {/* DIAGNÓSTICO Y TRAYECTORIA EN 2 COLUMNAS */}
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+              <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
                 <Panel className='p-4 space-y-2.5'>
                   <p className='text-[9.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-2'>
                     <AlertTriangle size={13} /> Diagnóstico de Candidaturas
@@ -4528,14 +4483,14 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
   const isEuropaLeague = matchState.isEuropaLeague || matchState.careerUelMatch;
 
   return (
-    <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 sm:py-2 gap-1.5 sm:gap-2 overflow-hidden'>
+    <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 gap-1.5 overflow-hidden'>
       <div className='flex justify-between items-center shrink-0'>
         {onBack ? (
           <button
             type='button'
             onClick={onBack}
             aria-label='Atrás'
-            className='min-h-[34px] px-2.5 py-1 bg-[#0E1730]/85 hover:bg-slate-800 backdrop-blur-md border border-sky-400/25 rounded-xl text-slate-100 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider cursor-pointer'
+            className='min-h-[32px] px-2.5 py-1 bg-[#0E1730]/90 hover:bg-slate-800 backdrop-blur-md border border-sky-400/25 rounded-md text-slate-100 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider cursor-pointer'
           >
             <ChevronLeft size={14} />
             <span>Atrás</span>
@@ -4544,12 +4499,12 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
           <div className='w-14' />
         )}
         <div className='flex items-center gap-2 min-w-0'>
-          <div className={`px-2.5 py-0.5 backdrop-blur-md rounded-full text-[9px] font-black uppercase italic shadow-sm shrink-0 ${
+          <div className={`px-2 py-0.5 backdrop-blur-md rounded-sm text-[9px] font-black uppercase italic shadow-sm shrink-0 ${
             isChampions
-              ? 'bg-blue-900/60 text-white border border-blue-400/30'
+              ? 'bg-blue-900/70 text-white border border-blue-400/35'
               : isEuropaLeague
-                ? 'bg-amber-900/60 text-amber-100 border border-amber-400/30'
-                : 'bg-red-900/60 text-white border border-red-500/30'
+                ? 'bg-amber-900/70 text-amber-100 border border-amber-400/35'
+                : 'bg-red-900/70 text-white border border-red-500/35'
           }`}>
             {isChampions ? '⭐ UEFA Champions League' : isEuropaLeague ? '🟠 UEFA Europa League' : 'En Directo'}
           </div>
@@ -4569,38 +4524,38 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
       </div>
 
       {/* MARCADOR COMPACTO HORIZONTAL */}
-      <div className={`backdrop-blur-md rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2.5 border-b-4 relative shadow-xl shrink-0 ${
+      <div className={`backdrop-blur-md rounded-lg px-3 sm:px-4 py-1.5 border relative shadow-xl shrink-0 ${
         isChampions
-          ? 'bg-gradient-to-br from-blue-950/60 via-slate-900/60 to-indigo-950/60 border-blue-700/60 shadow-blue-500/10'
+          ? 'bg-gradient-to-br from-blue-950/70 via-slate-900/75 to-indigo-950/70 border-blue-500/40 shadow-blue-500/10'
           : isEuropaLeague
-            ? 'bg-gradient-to-br from-amber-950/60 via-slate-900/60 to-orange-950/60 border-amber-700/60 shadow-amber-500/10'
-            : 'bg-slate-900/55 border-slate-800'
+            ? 'bg-gradient-to-br from-amber-950/70 via-slate-900/75 to-orange-950/70 border-amber-500/40 shadow-amber-500/10'
+            : 'cn-stadium-panel border-sky-400/20'
       }`}>
         <div className='flex items-center'>
           <div className='flex-1 flex items-center justify-end gap-2 text-right min-w-0'>
             <div className='min-w-0'>
               {matchState.phase === 'penalties' && PenaltyDots && <div className='flex justify-end mb-0.5'><PenaltyDots history={matchState.penalties?.historyH} /></div>}
               <p className='text-xs sm:text-sm font-black uppercase italic truncate text-white drop-shadow-md'>{matchState.home?.name}</p>
-              <p className='text-[8.5px] font-bold text-slate-300 bg-black/40 inline-block px-1.5 rounded mt-0.5 tabular-nums'>{(matchState.home?.att ?? 3) + '/' + (matchState.home?.opp ?? 3) + '/' + (matchState.home?.def ?? 3)}</p>
+              <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm mt-0.5 tabular-nums'>{(matchState.home?.att ?? 3) + '/' + (matchState.home?.opp ?? 3) + '/' + (matchState.home?.def ?? 3)}</p>
             </div>
             <Shield color1={matchState.home?.color1} color2={matchState.home?.color2} initial={matchState.home?.name} size='sm' isFlag={matchState.home?.isFlag} />
           </div>
 
           <div className='px-2.5 sm:px-5 flex flex-col items-center shrink-0 min-w-[96px] sm:min-w-[120px]'>
             {matchState.aggregate && (
-              <div className='mb-0.5 bg-gradient-to-r from-blue-600/50 via-indigo-600/60 to-blue-600/50 border border-blue-400/50 px-2 py-0.5 rounded-full flex items-center gap-1 shadow-lg'>
+              <div className='mb-0.5 bg-gradient-to-r from-blue-600/60 via-indigo-600/70 to-blue-600/60 border border-blue-400/50 px-2 py-0.5 rounded-sm flex items-center gap-1 shadow-lg'>
                 <span className='text-[8px] font-black uppercase italic text-amber-300 tracking-wider whitespace-nowrap'>
                   Global: {matchState.aggregate.sh + matchState.scoreH}-{matchState.aggregate.sa + matchState.scoreA}
                 </span>
               </div>
             )}
-            <div className='text-2xl sm:text-3xl font-black italic tracking-tighter flex gap-2 tabular-nums drop-shadow-[0_0_15px_rgba(0,0,0,0.8)] text-white leading-none'>
+            <div className='text-2xl sm:text-3xl shortland:text-xl font-black italic tracking-tighter flex gap-2 tabular-nums drop-shadow-[0_0_15px_rgba(0,0,0,0.8)] text-white leading-none'>
               <span>{matchState.scoreH}</span>
               <span className='text-slate-400'>-</span>
               <span>{matchState.scoreA}</span>
             </div>
             {!matchState.finished && (
-              <div className='text-[8.5px] font-black text-white/80 uppercase italic mt-0.5 bg-black/40 px-2 py-0.5 rounded backdrop-blur-sm tabular-nums whitespace-nowrap'>
+              <div className='text-[8.5px] font-black text-sky-300 uppercase italic mt-0.5 bg-black/45 px-2 py-0.5 rounded-sm backdrop-blur-sm tabular-nums whitespace-nowrap'>
                 {matchState.oppH} vs {matchState.oppA} tiros
               </div>
             )}
@@ -4611,39 +4566,39 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
             <div className='min-w-0'>
               {matchState.phase === 'penalties' && PenaltyDots && <div className='flex justify-start mb-0.5'><PenaltyDots history={matchState.penalties?.historyA} /></div>}
               <p className='text-xs sm:text-sm font-black uppercase italic truncate text-white drop-shadow-md'>{matchState.away?.name}</p>
-              <p className='text-[8.5px] font-bold text-slate-300 bg-black/40 inline-block px-1.5 rounded mt-0.5 tabular-nums'>{(matchState.away?.att ?? 3) + '/' + (matchState.away?.opp ?? 3) + '/' + (matchState.away?.def ?? 3)}</p>
+              <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm mt-0.5 tabular-nums'>{(matchState.away?.att ?? 3) + '/' + (matchState.away?.opp ?? 3) + '/' + (matchState.away?.def ?? 3)}</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* COCKPIT 2 COLUMNAS: TERRENO + DADO IZQUIERDA | CRÓNICA EN VIVO DERECHA */}
-      <div className='flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-2 overflow-hidden'>
-        <div className='flex-1 min-h-[160px] md:col-span-7 bg-[#2e7d32]/60 backdrop-blur-md rounded-2xl border-4 border-slate-900/50 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] md:min-h-0 p-3'>
+      <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 gap-1.5 overflow-hidden'>
+        <div className='flex-1 min-h-[150px] land:col-span-7 bg-[#2e7d32]/65 backdrop-blur-md rounded-lg border-2 border-slate-900/70 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] land:min-h-0 p-2.5'>
           <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/20 -translate-y-1/2'></div>
           <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
           <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
 
           {!matchState.finished ? (
-            <div className='z-10 flex flex-col items-center gap-2 sm:gap-3'>
+            <div className='z-10 flex flex-col items-center gap-2'>
               <div className={'transition-all duration-300 transform ' + (rolling ? 'scale-125 rotate-45' : 'scale-100')}>
-                <DieIcon value={matchState.lastDie} className='w-14 h-14 sm:w-16 sm:h-16 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
+                <DieIcon value={matchState.lastDie} className='w-14 h-14 shortland:w-11 shortland:h-11 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
               </div>
               <button
                 onClick={onRoll}
                 disabled={rolling}
-                className='bg-white/95 hover:bg-white backdrop-blur-sm text-emerald-950 px-6 sm:px-8 py-2 sm:py-2.5 rounded-2xl text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 cursor-pointer'
+                className='bg-white/95 hover:bg-white backdrop-blur-sm text-emerald-950 px-6 sm:px-8 py-2 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 cursor-pointer border border-emerald-200'
               >
                 {rolling ? 'Lanzando...' : 'Lanzar Dado'}
               </button>
             </div>
           ) : (
-            <div className='z-10 text-center p-4 bg-black/55 backdrop-blur-md rounded-2xl border border-white/20 max-w-xs w-full shadow-2xl'>
-              <Trophy size={30} className='text-yellow-400 mx-auto mb-1.5 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]' />
-              <h3 className='text-sm sm:text-base font-black uppercase italic mb-2.5 text-white drop-shadow-md'>¡Fin del Partido!</h3>
+            <div className='z-10 text-center p-3.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>
+              <Trophy size={26} className='text-yellow-400 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]' />
+              <h3 className='text-sm font-black uppercase italic mb-2 text-white drop-shadow-md'>¡Fin del Partido!</h3>
               <button
                 onClick={onFinish}
-                className='w-full bg-white/95 hover:bg-white text-slate-950 py-2.5 rounded-xl text-xs font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md cursor-pointer'
+                className='w-full cn-primary-cta py-2 rounded-md text-xs font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md cursor-pointer'
               >
                 Finalizar
               </button>
@@ -4651,7 +4606,7 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
           )}
         </div>
 
-        <div className='shrink-0 h-[140px] md:h-auto md:col-span-5 bg-slate-900/55 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 md:min-h-0 border border-white/10 shadow-lg flex flex-col overflow-hidden'>
+        <div className='shrink-0 h-[135px] land:h-auto land:col-span-5 cn-stadium-panel rounded-lg p-2.5 land:min-h-0 shadow-lg flex flex-col overflow-hidden'>
           <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 border-b border-white/10 pb-1 mb-1.5 shrink-0'>Minuto a Minuto</p>
           <div className='space-y-1.5 overflow-y-auto custom-scrollbar pr-1 flex-1 min-h-0'>
             {matchState.logs?.map((log, i) => (

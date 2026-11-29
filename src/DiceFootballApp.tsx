@@ -7301,18 +7301,18 @@ function DiceFootballApp() {
     if (compView === 'playing') {
       if (!matchState) return null;
       return (
-        <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 sm:py-2 gap-1.5 sm:gap-2 overflow-hidden'>
+        <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 gap-1.5 overflow-hidden'>
           <div className='flex justify-between items-center shrink-0'>
             <button
               onClick={cancelActiveMatch}
               aria-label='Atrás'
-              className='min-h-[34px] px-2.5 py-1 bg-[#0E1730]/85 hover:bg-slate-800 backdrop-blur-md border border-sky-400/25 rounded-xl text-slate-100 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider'
+              className='min-h-[32px] px-2.5 py-1 bg-[#0E1730]/90 hover:bg-slate-800 backdrop-blur-md border border-sky-400/25 rounded-md text-slate-100 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider'
             >
               <ChevronLeft size={14} />
               <span>Atrás</span>
             </button>
             <div className='flex items-center gap-2 min-w-0'>
-              <div className='px-2.5 py-0.5 bg-red-900/60 backdrop-blur-md rounded-full text-[9px] font-black uppercase italic border border-red-500/25 text-red-200 shadow-sm shrink-0'>En Vivo</div>
+              <div className='px-2 py-0.5 bg-red-900/70 backdrop-blur-md rounded-sm text-[9px] font-black uppercase italic border border-red-500/35 text-red-200 shadow-sm shrink-0'>En Vivo</div>
               <span className='text-[9.5px] font-black uppercase italic text-slate-200 tracking-wider truncate'>
                 {activeComp.phase === 'Final' ? '🏆 Gran Final' : activeComp.phase === 'TercerPuesto' ? '🥉 3º Puesto' : isLeague || activeComp.phase === 'groups' ? `📅 Jornada ${currentMatchday + 1}` : `⚔️ ${activeComp.phase}${activeCompId === 'C1' ? (activeComp.matchday % 2 === 0 ? ' — Ida' : ' — Vuelta') : ''}`}
               </span>
@@ -7321,9 +7321,9 @@ function DiceFootballApp() {
           </div>
 
           {/* MARCADOR HORIZONTAL COMPACTO */}
-          <div className='bg-slate-900/60 backdrop-blur-md rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2.5 border border-white/10 relative shadow-xl shrink-0'>
+          <div className='cn-stadium-panel rounded-lg px-2.5 sm:px-4 py-1.5 border border-sky-400/20 relative shadow-xl shrink-0'>
             {matchState.aggregate && (
-              <div className='absolute -top-2 left-1/2 -translate-x-1/2 bg-blue-600/95 px-2.5 py-0.5 rounded-full border border-blue-400 shadow z-10'>
+              <div className='absolute -top-2 left-1/2 -translate-x-1/2 bg-blue-600/95 px-2.5 py-0.5 rounded-sm border border-blue-400 shadow z-10'>
                 <span className='text-[8.5px] font-black uppercase italic text-white tracking-wider whitespace-nowrap'>Global: {matchState.aggregate.sh + matchState.scoreH} - {matchState.aggregate.sa + matchState.scoreA}</span>
               </div>
             )}
@@ -7333,17 +7333,17 @@ function DiceFootballApp() {
                 <div className='min-w-0'>
                   {matchState.phase === 'penalties' && <PenaltyDots history={matchState.penalties?.historyH} />}
                   <p className='text-xs sm:text-sm font-black uppercase italic truncate text-white'>{matchState.home?.name}</p>
-                  <p className='text-[8.5px] font-bold text-slate-300 bg-black/40 inline-block px-1.5 rounded'>{(matchState.home?.att ?? 3) + '/' + (matchState.home?.opp ?? 3) + '/' + (matchState.home?.def ?? 3)}</p>
+                  <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm'>{(matchState.home?.att ?? 3) + '/' + (matchState.home?.opp ?? 3) + '/' + (matchState.home?.def ?? 3)}</p>
                 </div>
               </div>
 
               <div className='px-2 sm:px-3 flex flex-col items-center shrink-0'>
-                <div className='text-2xl sm:text-3xl font-black italic tracking-tight flex gap-2 tabular-nums text-white leading-none'><span>{matchState.scoreH}</span><span className='text-slate-400'>-</span><span>{matchState.scoreA}</span></div>
-                {!matchState.finished && matchState.phase !== 'penalties' && <div className='text-[8.5px] font-black text-sky-300 uppercase italic mt-0.5 bg-black/40 px-2 py-0.5 rounded'>{matchState.oppH} vs {matchState.oppA} tiros</div>}
+                <div className='text-2xl sm:text-3xl shortland:text-xl font-black italic tracking-tight flex gap-2 tabular-nums text-white leading-none'><span>{matchState.scoreH}</span><span className='text-slate-400'>-</span><span>{matchState.scoreA}</span></div>
+                {!matchState.finished && matchState.phase !== 'penalties' && <div className='text-[8.5px] font-black text-sky-300 uppercase italic mt-0.5 bg-black/45 px-2 py-0.5 rounded-sm'>{matchState.oppH} vs {matchState.oppA} tiros</div>}
                 {matchState.phase === 'penalties' && (
                   <div className='mt-0.5 flex flex-col items-center'>
                     <span className='text-[8.5px] font-black text-red-400 uppercase italic'>Penaltis ({matchState.penalties.scoreH}-{matchState.penalties.scoreA})</span>
-                    <div className='text-[8px] font-bold text-slate-200 uppercase bg-black/50 px-1.5 rounded'>{matchState.penalties.phase === 'att' ? '⚽ Disparo' : '🧤 Portero'}</div>
+                    <div className='text-[8px] font-bold text-slate-200 uppercase bg-black/50 px-1.5 rounded-sm'>{matchState.penalties.phase === 'att' ? '⚽ Disparo' : '🧤 Portero'}</div>
                   </div>
                 )}
               </div>
@@ -7352,7 +7352,7 @@ function DiceFootballApp() {
                 <div className='min-w-0'>
                   {matchState.phase === 'penalties' && <PenaltyDots history={matchState.penalties?.historyA} />}
                   <p className='text-xs sm:text-sm font-black uppercase italic truncate text-white'>{matchState.away?.name}</p>
-                  <p className='text-[8.5px] font-bold text-slate-300 bg-black/40 inline-block px-1.5 rounded'>{(matchState.away?.att ?? 3) + '/' + (matchState.away?.opp ?? 3) + '/' + (matchState.away?.def ?? 3)}</p>
+                  <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm'>{(matchState.away?.att ?? 3) + '/' + (matchState.away?.opp ?? 3) + '/' + (matchState.away?.def ?? 3)}</p>
                 </div>
                 <Shield color1={matchState.away?.color1} color2={matchState.away?.color2} initial={matchState.away?.name} size='sm' isFlag={matchState.away?.isFlag} />
               </div>
@@ -7360,30 +7360,30 @@ function DiceFootballApp() {
           </div>
 
           {/* CAMPO + DADO (IZQ) Y CRÓNICA EN VIVO (DER) */}
-          <div className='flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-2 overflow-hidden'>
-            <div className='flex-1 min-h-[160px] md:col-span-7 bg-[#2e7d32]/65 backdrop-blur-md rounded-2xl border-4 border-slate-900/50 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] md:min-h-0 p-3'>
+          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 gap-1.5 overflow-hidden'>
+            <div className='flex-1 min-h-[150px] land:col-span-7 bg-[#2e7d32]/65 backdrop-blur-md rounded-lg border-2 border-slate-900/70 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] land:min-h-0 p-2.5'>
               <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/20 -translate-y-1/2'></div>
               <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
               <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
 
               {!matchState.finished ? (
-                <div className='z-10 flex flex-col items-center gap-2 sm:gap-3'>
+                <div className='z-10 flex flex-col items-center gap-2'>
                   <div className={'transition-all duration-300 transform ' + (rolling ? 'scale-125 rotate-45' : 'scale-100')}>
-                    <DieIcon value={matchState.lastDie} className='w-14 h-14 sm:w-16 sm:h-16 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
+                    <DieIcon value={matchState.lastDie} className='w-14 h-14 shortland:w-11 shortland:h-11 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
                   </div>
-                  <button onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-900 px-6 sm:px-8 py-2 sm:py-2.5 rounded-2xl text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
+                  <button onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-950 px-6 sm:px-8 py-2 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 border border-emerald-200'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
                 </div>
               ) : (
-                <div className='z-10 text-center p-4 bg-black/55 backdrop-blur-md rounded-2xl border border-white/20 max-w-xs w-full shadow-2xl'>
-                  <Trophy size={30} className='text-yellow-400 mx-auto mb-1.5 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]' />
-                  <h3 className='text-sm sm:text-base font-black uppercase italic mb-2.5 text-white'>¡Fin del Partido!</h3>
-                  <button onClick={processMatchday} className='w-full bg-white/95 text-slate-950 py-2.5 rounded-xl text-xs font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md'>Finalizar</button>
+                <div className='z-10 text-center p-3.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>
+                  <Trophy size={26} className='text-yellow-400 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]' />
+                  <h3 className='text-sm font-black uppercase italic mb-2 text-white'>¡Fin del Partido!</h3>
+                  <button onClick={processMatchday} className='w-full cn-primary-cta py-2 rounded-md text-xs font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md'>Finalizar</button>
                 </div>
               )}
             </div>
 
-            <div className='shrink-0 h-[140px] md:h-auto md:col-span-5 bg-slate-900/60 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 border border-white/10 flex flex-col shadow-lg md:min-h-0 overflow-hidden'>
-              <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 mb-1.5 pb-1 border-b border-white/10 shrink-0'>Crónica del Partido</p>
+            <div className='shrink-0 h-[135px] land:h-auto land:col-span-5 cn-stadium-panel rounded-lg p-2.5 flex flex-col shadow-lg land:min-h-0 overflow-hidden'>
+              <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 mb-1 pb-1 border-b border-white/10 shrink-0'>Crónica del Partido</p>
               <div className='space-y-1.5 overflow-y-auto custom-scrollbar pr-1 flex-1 min-h-0'>
                 {matchState.logs.map((log, i) => (
                   <div key={i} className={'text-[10px] font-semibold italic flex gap-2 leading-snug ' + (i === 0 ? 'text-white font-bold' : 'text-slate-300')}><span className='opacity-60 shrink-0'>⚽</span><p>{log}</p></div>
@@ -8260,17 +8260,17 @@ function DiceFootballApp() {
         </AnimatePresence>
 
         {/* HEADER COMPACTO HORIZONTAL */}
-        <header className='flex flex-wrap items-center justify-between gap-2 cn-stadium-panel backdrop-blur-xl px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl shrink-0'>
+        <header className='flex items-center justify-between gap-2 cn-stadium-panel backdrop-blur-xl px-2.5 py-1.5 rounded-lg shrink-0'>
           <div className='flex items-center gap-2 min-w-0'>
-            <button onClick={() => setView('hub')} className='p-1.5 sm:p-2 bg-[#060B19]/75 hover:bg-slate-800 rounded-xl text-slate-200 border border-sky-400/20 active:scale-95 transition-all shrink-0' title='Volver al Menú Principal'><ChevronLeft size={16} /></button>
+            <button onClick={() => setView('hub')} className='p-1.5 bg-[#060B19]/80 hover:bg-slate-800 rounded-md text-slate-200 border border-sky-400/25 active:scale-95 transition-all shrink-0' title='Volver al Menú Principal'><ChevronLeft size={15} /></button>
             {activeCompId && (
-              <div className='w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white border border-slate-200/90 shadow-md p-1 flex items-center justify-center shrink-0'>
-                <CompetitionLogo compId={activeCompId} size={24} showBackground={false} />
+              <div className='w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-white border border-slate-200/90 shadow-md p-0.5 flex items-center justify-center shrink-0'>
+                <CompetitionLogo compId={activeCompId} size={22} showBackground={false} />
               </div>
             )}
             <div className='min-w-0'>
-              <h2 className='text-sm sm:text-base font-black italic uppercase truncate drop-shadow-md text-white leading-tight'>{activeComp?.name}</h2>
-              <span className='text-[9px] font-black text-sky-300 uppercase tracking-widest block truncate'>
+              <h2 className='text-xs sm:text-sm font-black italic uppercase truncate drop-shadow-md text-white leading-tight'>{activeComp?.name}</h2>
+              <span className='text-[8.5px] font-black text-sky-300 uppercase tracking-widest block truncate'>
                 {isLeague
                   ? `Temp. ${seasonState.season} · J.Global ${globalMatchday} · ${isDiv2 ? '2ª Div' : '1ª Div'}`
                   : (cupTournamentEnded ? '🏆 Torneo Finalizado' : `Fase: ${activeComp.phase}`)}
@@ -8280,71 +8280,73 @@ function DiceFootballApp() {
 
           <div className='flex items-center gap-1.5 shrink-0'>
             {isLeague && (
-              <div className='flex bg-[#060B19]/80 p-0.5 rounded-xl border border-white/10 mr-0.5'>
-                <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-lg transition-all ${!isDiv2 ? 'cn-primary-cta shadow' : 'text-slate-300 hover:text-white'}`}>1ª Div</button>
-                <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-lg transition-all ${isDiv2 ? 'bg-gradient-to-r from-emerald-400 to-teal-500 text-[#060B19] shadow' : 'text-slate-300 hover:text-white'}`}>2ª Div</button>
+              <div className='flex bg-[#060B19]/85 p-0.5 rounded-md border border-white/15 mr-0.5'>
+                <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all ${!isDiv2 ? 'cn-primary-cta shadow' : 'text-slate-300 hover:text-white'}`}>1ª Div</button>
+                <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all ${isDiv2 ? 'bg-gradient-to-r from-emerald-400 to-teal-500 text-[#060B19] shadow' : 'text-slate-300 hover:text-white'}`}>2ª Div</button>
               </div>
             )}
             <button
               onClick={() => setShowChampionsHistory(true)}
-              className='flex items-center gap-1 px-2 py-1.5 bg-amber-400/15 text-amber-300 rounded-xl border border-amber-300/35 text-[9.5px] font-black uppercase tracking-wider active:scale-95 transition-all shadow shrink-0'
+              className='flex items-center gap-1 px-2 py-1.5 bg-amber-400/15 text-amber-300 rounded-md border border-amber-300/35 text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all shadow shrink-0'
               title='Palmarés e Historial'
             >
               <Trophy size={13} className='text-amber-300 shrink-0' /> <span className='hidden sm:inline'>Palmarés</span>
             </button>
             <button
               onClick={manualSave}
-              className='p-1.5 bg-sky-500/20 text-sky-300 hover:bg-sky-500/35 rounded-xl border border-sky-400/35 active:scale-95 shrink-0'
+              className='p-1.5 bg-sky-500/20 text-sky-300 hover:bg-sky-500/35 rounded-md border border-sky-400/35 active:scale-95 shrink-0'
               title='Guardar Estado'
             >
-              <Save size={15}/>
+              <Save size={14}/>
             </button>
           </div>
         </header>
 
-        {/* WORKSPACE FTS / FM FIJO (VERTICAL + HORIZONTAL MÓVIL Y ESCRITORIO) */}
-        <div className='flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 gap-2 overflow-hidden'>
+        {/* WORKSPACE FTS / FM FIJO: RAIL LATERAL IZQUIERDO EN HORIZONTAL (land:) + DOCK INFERIOR EN VERTICAL */}
+        <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
 
-          {/* DOCK / RAIL DE NAVEGACIÓN COMPACTO */}
-          <nav className='order-last md:order-first md:col-span-2 shrink-0 md:min-h-0 md:overflow-y-auto custom-scrollbar bg-slate-900/55 p-1 sm:p-1.5 rounded-2xl border border-white/10 backdrop-blur-md shadow-lg'>
-            <div className={`grid ${activeComp.type !== 'league' ? 'grid-cols-7' : 'grid-cols-6'} md:grid-cols-1 gap-1`}>
-              <button onClick={() => setCompView('stats')} className='flex md:flex-row flex-col items-center md:justify-start justify-center gap-0.5 md:gap-1.5 px-1.5 md:px-2 py-1.5 md:py-2 rounded-xl bg-slate-800/45 hover:bg-slate-700/60 border border-white/10 text-white transition-all active:scale-95'>
+          {/* RAIL DE NAVEGACIÓN LATERAL FTS */}
+          <nav className='order-last land:order-first land:w-[132px] lg:w-[152px] shrink-0 land:min-h-0 land:overflow-y-auto custom-scrollbar cn-stadium-panel p-1 sm:p-1.5 rounded-lg'>
+            <div className={`grid ${activeComp.type !== 'league' ? 'grid-cols-7' : 'grid-cols-6'} land:grid-cols-1 gap-1`}>
+              <button onClick={() => setCompView('stats')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <BarChart3 size={13} className='text-emerald-400 shrink-0' />
-                <span className='text-[8.5px] md:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Tabla</span>
+                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Tabla</span>
               </button>
-              <button onClick={() => setCompView('calendar')} className='flex md:flex-row flex-col items-center md:justify-start justify-center gap-0.5 md:gap-1.5 px-1.5 md:px-2 py-1.5 md:py-2 rounded-xl bg-slate-800/45 hover:bg-slate-700/60 border border-white/10 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('calendar')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <Calendar size={13} className='text-blue-400 shrink-0' />
-                <span className='text-[8.5px] md:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Fechas</span>
+                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Fechas</span>
               </button>
-              <button onClick={() => setCompView('results')} className='flex md:flex-row flex-col items-center md:justify-start justify-center gap-0.5 md:gap-1.5 px-1.5 md:px-2 py-1.5 md:py-2 rounded-xl bg-slate-800/45 hover:bg-slate-700/60 border border-white/10 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('results')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <History size={13} className='text-yellow-400 shrink-0' />
-                <span className='text-[8.5px] md:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Result.</span>
+                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Result.</span>
               </button>
               {activeComp.type !== 'league' && (
-                <button onClick={() => setCompView('bracket')} className='flex md:flex-row flex-col items-center md:justify-start justify-center gap-0.5 md:gap-1.5 px-1.5 md:px-2 py-1.5 md:py-2 rounded-xl bg-slate-800/45 hover:bg-slate-700/60 border border-white/10 text-white transition-all active:scale-95'>
+                <button onClick={() => setCompView('bracket')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                   <Swords size={13} className='text-purple-400 shrink-0' />
-                  <span className='text-[8.5px] md:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Llaves</span>
+                  <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Llaves</span>
                 </button>
               )}
-              <button onClick={() => setCompView('teamSelect')} className='flex md:flex-row flex-col items-center md:justify-start justify-center gap-0.5 md:gap-1.5 px-1.5 md:px-2 py-1.5 md:py-2 rounded-xl bg-slate-800/45 hover:bg-slate-700/60 border border-white/10 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('teamSelect')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <Users size={13} className='text-indigo-400 shrink-0' />
-                <span className='text-[8.5px] md:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Club</span>
+                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Club</span>
               </button>
-              <button onClick={() => setShowNewsModal(true)} className='flex md:flex-row flex-col items-center md:justify-start justify-center gap-0.5 md:gap-1.5 px-1.5 md:px-2 py-1.5 md:py-2 rounded-xl bg-slate-800/45 hover:bg-slate-700/60 border border-white/10 text-white transition-all active:scale-95'>
+              <button onClick={() => setShowNewsModal(true)} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <Newspaper size={13} className='text-amber-400 shrink-0' />
-                <span className='text-[8.5px] md:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Prensa</span>
+                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Prensa</span>
               </button>
-              <button onClick={() => setCompView('config')} className='flex md:flex-row flex-col items-center md:justify-start justify-center gap-0.5 md:gap-1.5 px-1.5 md:px-2 py-1.5 md:py-2 rounded-xl bg-slate-800/45 hover:bg-slate-700/60 border border-white/10 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('config')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <Settings size={13} className='text-slate-300 shrink-0' />
-                <span className='text-[8.5px] md:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Ajustes</span>
+                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Ajustes</span>
               </button>
             </div>
           </nav>
 
+          {/* ÁREA PRINCIPAL EN 2 COLUMNAS */}
+          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 gap-1.5 overflow-hidden'>
           {/* COLUMNA CENTRAL: PROGRESO Y PRÓXIMO PARTIDO / FIN DE TORNEO */}
-          <div className='shrink-0 max-h-[54dvh] overflow-y-auto md:max-h-none md:min-h-0 custom-scrollbar md:col-span-5 space-y-1.5 pr-0.5'>
+          <div className='shrink-0 max-h-[54dvh] overflow-y-auto land:max-h-none land:min-h-0 custom-scrollbar land:col-span-6 space-y-1.5 pr-0.5'>
             {isLeague && (
-              <section className='bg-slate-900/45 backdrop-blur-md rounded-xl sm:rounded-2xl p-2 sm:p-2.5 border border-white/10 shadow-lg'>
+              <section className='cn-stadium-panel rounded-lg p-2 border-l-2 border-l-sky-400 shadow-lg'>
                 <div className='flex items-center justify-between gap-2'>
                   <div className='min-w-0'>
                     <div className='flex items-center gap-1.5 flex-wrap'>
@@ -8361,7 +8363,7 @@ function DiceFootballApp() {
                     </p>
                   </div>
                   {leaguePendingNow && (
-                    <button onClick={() => simulateLeagueToGlobal(activeCompId)} className='bg-slate-800/70 hover:bg-slate-700/80 backdrop-blur-md px-2.5 py-1.5 rounded-xl text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 border border-white/10 text-slate-200 shrink-0'>
+                    <button onClick={() => simulateLeagueToGlobal(activeCompId)} className='bg-slate-800/80 hover:bg-slate-700/80 px-2.5 py-1 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 border border-white/15 text-slate-200 shrink-0'>
                       <Dices size={12} className='text-slate-300' /> Simular
                     </button>
                   )}
@@ -8370,7 +8372,7 @@ function DiceFootballApp() {
                   <button
                     type='button'
                     onClick={() => openChampionModal(isDiv2 ? 1 : 2)}
-                    className='mt-1.5 w-full py-1.5 px-2.5 rounded-xl bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-400/35 text-yellow-200 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                    className='mt-1.5 w-full py-1.5 px-2.5 rounded-md bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-400/35 text-yellow-200 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5'
                   >
                     <Trophy size={12} className='text-yellow-400' /> Ver Campeón de {isDiv2 ? '1ª' : '2ª'} División
                   </button>
@@ -8380,13 +8382,13 @@ function DiceFootballApp() {
 
             {/* BANNER INFORMATIVO UEFA EUROPA LEAGUE */}
             {activeCompId === 'C3' && !cupTournamentEnded && (
-              <div className='bg-gradient-to-r from-amber-950/60 via-slate-900/80 to-orange-950/60 backdrop-blur-md rounded-2xl p-3 border border-amber-500/30 shadow-lg flex items-center gap-2.5'>
-                <div className='w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-300 shrink-0'>
-                  <CompetitionLogo compId='C3' size={18} showBackground={false} />
+              <div className='bg-gradient-to-r from-amber-950/60 via-slate-900/80 to-orange-950/60 backdrop-blur-md rounded-lg p-2.5 border border-amber-500/30 shadow-lg flex items-center gap-2.5'>
+                <div className='w-7 h-7 rounded-md bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-300 shrink-0'>
+                  <CompetitionLogo compId='C3' size={16} showBackground={false} />
                 </div>
-                <div className='min-w-0 flex-1 text-[10px] text-slate-300 leading-snug'>
-                  <p className='text-amber-300 font-black uppercase text-[10px]'>Formato Eliminatoria Pura</p>
-                  <p>
+                <div className='min-w-0 flex-1 text-[9.5px] text-slate-300 leading-snug'>
+                  <p className='text-amber-300 font-black uppercase text-[9.5px]'>Formato Eliminatoria Pura</p>
+                  <p className='line-clamp-2'>
                     {activeComp.phase === 'Dieciseisavos'
                       ? '16 clubes disputan Dieciseisavos a ida y vuelta; los 8 ganadores enfrentan a los 8 repescados de UCL.'
                       : activeComp.phase === 'Octavos'
@@ -8401,18 +8403,18 @@ function DiceFootballApp() {
             {isLeague && leagueDivDone && !currentShowWinner && (() => {
               const divChampion = sortedTeams[0];
               return (
-                <section className='bg-gradient-to-br from-amber-950/70 via-slate-900/90 to-emerald-950/70 backdrop-blur-md rounded-2xl p-4 shadow-xl relative overflow-hidden border border-yellow-500/35 space-y-3 text-center'>
-                  <div className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[9.5px] font-black uppercase tracking-wider'>
-                    <Trophy size={12} className='text-yellow-400' /> Liga Finalizada · {isDiv2 ? '2ª Div' : '1ª Div'}
+                <section className='bg-gradient-to-br from-amber-950/70 via-slate-900/90 to-emerald-950/70 backdrop-blur-md rounded-lg p-3 shadow-xl relative overflow-hidden border border-yellow-500/35 space-y-2 text-center'>
+                  <div className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[9px] font-black uppercase tracking-wider'>
+                    <Trophy size={11} className='text-yellow-400' /> Liga Finalizada · {isDiv2 ? '2ª Div' : '1ª Div'}
                   </div>
 
                   {divChampion && (
-                    <div className='flex items-center justify-center gap-3 text-left bg-black/30 p-3 rounded-xl border border-white/10'>
-                      <Shield color1={divChampion.color1} color2={divChampion.color2} initial={divChampion.name} size='md' isFlag={divChampion.isFlag} />
+                    <div className='flex items-center justify-center gap-2.5 text-left bg-black/35 p-2 rounded-md border border-white/10'>
+                      <Shield color1={divChampion.color1} color2={divChampion.color2} initial={divChampion.name} size='sm' isFlag={divChampion.isFlag} />
                       <div className='min-w-0'>
-                        <h3 className='text-sm sm:text-base font-black uppercase italic text-white truncate'>{divChampion.name}</h3>
-                        <p className='text-[10px] font-black uppercase tracking-wider text-amber-400'>¡Campeón de {activeComp.name}!</p>
-                        <p className='text-[10px] font-bold text-emerald-300'>{divChampion.pts} PTS · {divChampion.w}G {divChampion.d}E {divChampion.l}P</p>
+                        <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>{divChampion.name}</h3>
+                        <p className='text-[9.5px] font-black uppercase tracking-wider text-amber-400'>¡Campeón de {activeComp.name}!</p>
+                        <p className='text-[9.5px] font-bold text-emerald-300'>{divChampion.pts} PTS · {divChampion.w}G {divChampion.d}E {divChampion.l}P</p>
                       </div>
                     </div>
                   )}
@@ -8420,19 +8422,19 @@ function DiceFootballApp() {
                   <button
                     type='button'
                     onClick={() => openChampionModal(isDiv2 ? 2 : 1)}
-                    className='w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-yellow-500/25 to-amber-500/25 hover:from-yellow-500/35 hover:to-amber-500/35 border border-yellow-400/50 text-yellow-200 text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-2 shadow'
+                    className='w-full py-2 px-3 rounded-md bg-gradient-to-r from-yellow-500/25 to-amber-500/25 hover:from-yellow-500/35 hover:to-amber-500/35 border border-yellow-400/50 text-yellow-200 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-2 shadow'
                   >
-                    <Sparkles size={14} className='text-yellow-300' /> Ver Campeón y Ascensos
+                    <Sparkles size={13} className='text-yellow-300' /> Ver Campeón y Ascensos
                   </button>
 
                   <div className='grid grid-cols-3 gap-1.5'>
-                    <button type='button' onClick={() => setCompView('stats')} className='py-2 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-slate-200 text-[9.5px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
+                    <button type='button' onClick={() => setCompView('stats')} className='py-1.5 px-2 rounded-md bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-slate-200 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
                       <BarChart3 size={12} className='text-emerald-400' /> Tabla
                     </button>
-                    <button type='button' onClick={() => setCompView('results')} className='py-2 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-slate-200 text-[9.5px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
+                    <button type='button' onClick={() => setCompView('results')} className='py-1.5 px-2 rounded-md bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-slate-200 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
                       <History size={12} className='text-yellow-400' /> Result.
                     </button>
-                    <button type='button' onClick={() => setShowChampionsHistory(true)} className='py-2 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[9.5px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
+                    <button type='button' onClick={() => setShowChampionsHistory(true)} className='py-1.5 px-2 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
                       <Trophy size={12} className='text-amber-400' /> Palmarés
                     </button>
                   </div>
@@ -8447,9 +8449,9 @@ function DiceFootballApp() {
                             setChampionModalDiv(1);
                             startNewGlobalSeason();
                           }}
-                          className='w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500 text-slate-950 font-black uppercase italic tracking-wider text-[10.5px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                          className='w-full py-2 rounded-md bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500 text-slate-950 font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
                         >
-                          <RotateCcw size={14} /> Iniciar Nueva Temporada Global
+                          <RotateCcw size={13} /> Iniciar Nueva Temporada Global
                         </button>
                         {allLeaguesFinished && !championsFinished && (
                           <button
@@ -8463,7 +8465,7 @@ function DiceFootballApp() {
                               setCompView('main');
                               setView('competition');
                             }}
-                            className='w-full bg-slate-900/60 hover:bg-slate-800/70 text-white py-2 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-500/30'
+                            className='w-full bg-slate-900/60 hover:bg-slate-800/70 text-white py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-500/30'
                           >
                             <Trophy size={13} className='text-amber-300' /> Ir a Champions League
                           </button>
@@ -8478,9 +8480,9 @@ function DiceFootballApp() {
                             setChampionModalDiv(1);
                             handlePromotionAndNewSeason();
                           }}
-                          className='w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black uppercase italic tracking-wider text-[10.5px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-emerald-400/40'
+                          className='w-full py-2 rounded-md bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-emerald-400/40'
                         >
-                          <RotateCcw size={14} /> Aplicar Ascensos y Nueva Temporada
+                          <RotateCcw size={13} /> Aplicar Ascensos y Nueva Temporada
                         </button>
                         {allLeaguesFinished && !championsFinished && (
                           <button
@@ -8494,7 +8496,7 @@ function DiceFootballApp() {
                               setCompView('main');
                               setView('competition');
                             }}
-                            className='w-full bg-slate-900/60 hover:bg-slate-800/70 text-white py-2 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-500/30'
+                            className='w-full bg-slate-900/60 hover:bg-slate-800/70 text-white py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-500/30'
                           >
                             <Trophy size={13} className='text-amber-300' /> Ir a Champions League
                           </button>
@@ -8508,29 +8510,29 @@ function DiceFootballApp() {
 
             {/* TARJETA DE TORNEO CONCLUIDO */}
             {!isLeague && cupTournamentEnded && !currentShowWinner && (
-              <section className='bg-gradient-to-br from-amber-950/70 via-slate-900/90 to-yellow-950/70 backdrop-blur-md rounded-2xl p-4 shadow-xl relative overflow-hidden border border-yellow-500/35 space-y-3 text-center'>
-                <div className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[9.5px] font-black uppercase tracking-wider'>
-                  <Trophy size={12} className='text-yellow-400' /> Torneo Concluido
+              <section className='bg-gradient-to-br from-amber-950/70 via-slate-900/90 to-yellow-950/70 backdrop-blur-md rounded-lg p-3 shadow-xl relative overflow-hidden border border-yellow-500/35 space-y-2 text-center'>
+                <div className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[9px] font-black uppercase tracking-wider'>
+                  <Trophy size={11} className='text-yellow-400' /> Torneo Concluido
                 </div>
 
                 {cupChampionTeam && (
-                  <div className='flex items-center justify-center gap-3 text-left bg-black/30 p-3 rounded-xl border border-white/10'>
-                    <Shield color1={cupChampionTeam.color1} color2={cupChampionTeam.color2} initial={cupChampionTeam.name} size='md' isFlag={cupChampionTeam.isFlag} />
+                  <div className='flex items-center justify-center gap-2.5 text-left bg-black/35 p-2 rounded-md border border-white/10'>
+                    <Shield color1={cupChampionTeam.color1} color2={cupChampionTeam.color2} initial={cupChampionTeam.name} size='sm' isFlag={cupChampionTeam.isFlag} />
                     <div className='min-w-0'>
-                      <h3 className='text-sm sm:text-base font-black uppercase italic text-white truncate'>{cupChampionTeam.name}</h3>
-                      <p className='text-[10px] font-black uppercase tracking-wider text-amber-400'>¡Campeón de {activeComp.name}!</p>
+                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>{cupChampionTeam.name}</h3>
+                      <p className='text-[9.5px] font-black uppercase tracking-wider text-amber-400'>¡Campeón de {activeComp.name}!</p>
                     </div>
                   </div>
                 )}
 
                 <div className='grid grid-cols-3 gap-1.5'>
-                  <button type='button' onClick={() => openChampionModal()} className='py-2 px-2 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/45 text-yellow-200 text-[9.5px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
+                  <button type='button' onClick={() => openChampionModal()} className='py-1.5 px-2 rounded-md bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/45 text-yellow-200 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
                     <Sparkles size={12} className='text-yellow-300' /> Resumen
                   </button>
-                  <button type='button' onClick={() => setCompView('bracket')} className='py-2 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-slate-200 text-[9.5px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
+                  <button type='button' onClick={() => setCompView('bracket')} className='py-1.5 px-2 rounded-md bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-slate-200 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
                     <Swords size={12} className='text-purple-400' /> Llaves
                   </button>
-                  <button onClick={() => setShowChampionsHistory(true)} className='py-2 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[9.5px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
+                  <button onClick={() => setShowChampionsHistory(true)} className='py-1.5 px-2 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
                     <Trophy size={12} className='text-amber-400' /> Palmarés
                   </button>
                 </div>
@@ -8543,41 +8545,49 @@ function DiceFootballApp() {
                       handleTotalReset(activeCompId);
                     }
                   }}
-                  className='w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500 text-slate-950 font-black uppercase italic tracking-wider text-[10.5px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                  className='w-full py-2 rounded-md bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500 text-slate-950 font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
                 >
-                  <RotateCcw size={14} /> {activeCompId === 'C1' && seasonReadyForNewSeason ? 'Iniciar Nueva Temporada Global' : activeCompId === 'C2' ? 'Iniciar Nueva Copa del Mundo' : 'Iniciar Nueva Edición'}
+                  <RotateCcw size={13} /> {activeCompId === 'C1' && seasonReadyForNewSeason ? 'Iniciar Nueva Temporada Global' : activeCompId === 'C2' ? 'Iniciar Nueva Copa del Mundo' : 'Iniciar Nueva Edición'}
                 </button>
               </section>
             )}
 
             {/* PRÓXIMO PARTIDO ACTIVO */}
             {!currentShowWinner && !cupTournamentEnded && !leagueDivDone && currentMatch && (
-              <section className='bg-gradient-to-br from-[#0F244D]/90 via-[#0E1730]/92 to-[#09132E]/95 backdrop-blur-xl rounded-xl sm:rounded-2xl p-2.5 sm:p-3 shadow-[0_14px_35px_rgba(14,165,233,0.16)] relative overflow-hidden border border-sky-400/30'>
-                <div className='flex justify-between items-center mb-2 gap-2'>
-                  <div className='flex flex-col items-center flex-1 min-w-0'>
+              <section className='bg-gradient-to-br from-[#0F244D]/92 via-[#0E1730]/95 to-[#09132E]/96 backdrop-blur-xl rounded-lg p-2 sm:p-2.5 shadow-[0_14px_35px_rgba(14,165,233,0.16)] relative overflow-hidden border border-sky-400/30'>
+                {/* VS HORIZONTAL COMPACTO EN LANDSCAPE PARA GARANTIZAR 100% BOTONES VISIBLES */}
+                <div className='flex items-center justify-between gap-2 bg-black/30 rounded-md px-2.5 py-1.5 border border-white/10 mb-1.5'>
+                  <div className='flex items-center gap-2 min-w-0 flex-1'>
                     <Shield color1={homeTeam?.color1} color2={homeTeam?.color2} initial={homeTeam?.name} size='sm' isFlag={homeTeam?.isFlag} />
-                    <p className='mt-1 text-[10px] font-black uppercase italic text-center truncate w-full text-white'>{homeTeam?.name}</p>
-                    <span className='text-[8px] font-bold text-slate-400'>{homeTeam?.att}/{homeTeam?.opp}/{homeTeam?.def}</span>
-                    {homeTeam?.id === userTeam?.id && <span className='mt-0.5 text-[7.5px] font-black bg-sky-500/30 px-1.5 py-0.2 rounded uppercase text-sky-200'>Tu Equipo</span>}
+                    <div className='min-w-0'>
+                      <p className='text-[10px] font-black uppercase italic truncate text-white leading-tight'>{homeTeam?.name}</p>
+                      <div className='flex items-center gap-1'>
+                        <span className='text-[8px] font-bold text-slate-400 tabular-nums'>{homeTeam?.att}/{homeTeam?.opp}/{homeTeam?.def}</span>
+                        {homeTeam?.id === userTeam?.id && <span className='text-[7px] font-black bg-sky-500/30 px-1 rounded-sm uppercase text-sky-200'>Tú</span>}
+                      </div>
+                    </div>
                   </div>
-                  <div className='flex flex-col items-center shrink-0 px-1.5'>
-                    <span className='text-[9px] font-black text-white/70 italic mb-0.5'>VS</span>
-                    <div className='w-7 h-7 rounded-full bg-white/10 flex items-center justify-center border border-white/20'><Play size={12} className='ml-0.5 text-white' /></div>
+                  <div className='flex flex-col items-center shrink-0 px-1'>
+                    <span className='text-[10px] font-black text-sky-300 italic leading-none'>VS</span>
                   </div>
-                  <div className='flex flex-col items-center flex-1 min-w-0'>
+                  <div className='flex items-center justify-end gap-2 min-w-0 flex-1 text-right'>
+                    <div className='min-w-0'>
+                      <p className='text-[10px] font-black uppercase italic truncate text-white leading-tight'>{awayTeam?.name}</p>
+                      <div className='flex items-center justify-end gap-1'>
+                        {awayTeam?.id === userTeam?.id && <span className='text-[7px] font-black bg-sky-500/30 px-1 rounded-sm uppercase text-sky-200'>Tú</span>}
+                        <span className='text-[8px] font-bold text-slate-400 tabular-nums'>{awayTeam?.att}/{awayTeam?.opp}/{awayTeam?.def}</span>
+                      </div>
+                    </div>
                     <Shield color1={awayTeam?.color1} color2={awayTeam?.color2} initial={awayTeam?.name} size='sm' isFlag={awayTeam?.isFlag} />
-                    <p className='mt-1 text-[10px] font-black uppercase italic text-center truncate w-full text-white'>{awayTeam?.name}</p>
-                    <span className='text-[8px] font-bold text-slate-400'>{awayTeam?.att}/{awayTeam?.opp}/{awayTeam?.def}</span>
-                    {awayTeam?.id === userTeam?.id && <span className='mt-0.5 text-[7.5px] font-black bg-sky-500/30 px-1.5 py-0.2 rounded uppercase text-sky-200'>Tu Equipo</span>}
                   </div>
                 </div>
 
                 {(() => {
                   if (!compWeekStatus.canPlayOrSimulate) {
                     return (
-                      <div className='p-2 rounded-xl bg-gradient-to-br from-slate-900/95 via-slate-900/80 to-amber-950/40 border border-amber-500/40 text-center space-y-1.5'>
+                      <div className='p-2 rounded-md bg-gradient-to-br from-slate-900/95 via-slate-900/80 to-amber-950/40 border border-amber-500/40 text-center space-y-1.5'>
                         <div className='flex items-center justify-between gap-2'>
-                          <span className={`text-[8.5px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                          <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-sm border ${
                             compWeekStatus.badgeColor === 'emerald' ? 'bg-emerald-950/60 border-emerald-400/40 text-emerald-300' :
                             compWeekStatus.badgeColor === 'blue' ? 'bg-blue-950/60 border-blue-400/40 text-blue-300' :
                             compWeekStatus.badgeColor === 'amber' ? 'bg-amber-950/60 border-amber-400/40 text-amber-300' :
@@ -8585,22 +8595,22 @@ function DiceFootballApp() {
                           }`}>
                             {compWeekStatus.badge}
                           </span>
-                          <span className='text-[8.5px] font-black uppercase text-slate-300 bg-black/40 px-2 py-0.5 rounded border border-white/5'>
+                          <span className='text-[8px] font-black uppercase text-slate-300 bg-black/40 px-2 py-0.5 rounded-sm border border-white/5'>
                             Semana {currentWeek}
                           </span>
                         </div>
 
-                        <div className='space-y-0.5 text-left bg-black/40 p-2 rounded-xl border border-white/10'>
-                          <div className='flex items-center gap-1.5 text-[10px] font-black uppercase italic text-white'>
-                            <Calendar size={12} className='text-amber-400 shrink-0' />
+                        <div className='space-y-0.5 text-left bg-black/40 px-2 py-1.5 rounded-md border border-white/10'>
+                          <div className='flex items-center gap-1.5 text-[9.5px] font-black uppercase italic text-white'>
+                            <Calendar size={11} className='text-amber-400 shrink-0' />
                             <span className='truncate'>{compWeekStatus.title}</span>
                           </div>
-                          <p className='text-[9px] text-slate-300 font-medium leading-snug line-clamp-2'>
+                          <p className='text-[8.5px] text-slate-300 font-medium leading-snug line-clamp-2'>
                             {compWeekStatus.message}
                           </p>
                         </div>
 
-                        <div className='flex items-center justify-between text-[8.5px] font-bold text-slate-300 px-1'>
+                        <div className='flex items-center justify-between text-[8px] font-bold text-slate-300 px-0.5'>
                           <span>Próxima:</span>
                           <span className='text-amber-300 font-black uppercase truncate'>
                             {compWeekStatus.targetWeek ? `Sem. ${compWeekStatus.targetWeek} · ${compWeekStatus.scheduledRoundName}` : compWeekStatus.scheduledRoundName}
@@ -8610,13 +8620,13 @@ function DiceFootballApp() {
                         <div className='flex gap-1.5'>
                           <button
                             onClick={() => setView('hub')}
-                            className='flex-1 bg-slate-800 hover:bg-slate-700 text-white py-1.5 rounded-xl text-[9px] font-black uppercase italic tracking-wider border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1'
+                            className='flex-1 bg-slate-800 hover:bg-slate-700 text-white py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all flex items-center justify-center gap-1'
                           >
                             <ChevronLeft size={11} /> Hub Temp.
                           </button>
                           <button
                             onClick={() => setIsSeasonCalendarOpen(true)}
-                            className='flex-1 bg-blue-600/80 hover:bg-blue-500 text-white py-1.5 rounded-xl text-[9px] font-black uppercase italic tracking-wider border border-blue-400/30 active:scale-95 transition-all flex items-center justify-center gap-1'
+                            className='flex-1 bg-blue-600/85 hover:bg-blue-500 text-white py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider border border-blue-400/30 active:scale-95 transition-all flex items-center justify-center gap-1'
                           >
                             <Calendar size={11} /> Calendario
                           </button>
@@ -8627,7 +8637,7 @@ function DiceFootballApp() {
 
                   return (
                     <div className='space-y-1.5'>
-                      <div className='px-2 py-1 rounded-xl bg-emerald-950/60 border border-emerald-400/30 flex items-center justify-between text-left'>
+                      <div className='px-2 py-1 rounded-sm bg-emerald-950/60 border border-emerald-400/30 flex items-center justify-between text-left'>
                         <span className='text-[8.5px] font-black uppercase tracking-wider text-emerald-300 flex items-center gap-1'>
                           <Sparkles size={10} className='text-amber-400' /> {compWeekStatus.badge}
                         </span>
@@ -8636,45 +8646,47 @@ function DiceFootballApp() {
                         </span>
                       </div>
 
-                      <button onClick={() => startMatch(homeId, awayId, isDiv2)} className='cn-primary-cta w-full py-2.5 rounded-xl text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex flex-col items-center justify-center'>
-                        <span>{activeComp.phase === 'Final' ? 'Gran Final' : activeComp.phase === 'TercerPuesto' ? 'Partido por 3º Puesto' : ('Jugar ' + (isLeague || activeComp.phase === 'groups' ? 'Jornada ' + (currentMatchday + 1) : activeComp.phase + (activeCompId === 'C1' ? (activeComp.matchday % 2 === 0 ? ' (Ida)' : ' (Vuelta)') : '')))}</span>
-                        <span className='text-[8px] opacity-80 mt-0.5 tracking-normal'>{homeTeam?.opp} vs {awayTeam?.opp} TIROS DISPONIBLES</span>
-                      </button>
-
-                      {isLeague && leaguePendingNow && (
-                        <button onClick={() => simulateLeagueToGlobal(activeCompId)} className='w-full bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'>
-                          <Dices size={14} className='text-slate-300' /> Simular Jornada {currentMatchday + 1}
+                      <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
+                        <button onClick={() => startMatch(homeId, awayId, isDiv2)} className='cn-primary-cta py-2 px-2.5 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex flex-col items-center justify-center'>
+                          <span className='truncate max-w-full'>{activeComp.phase === 'Final' ? 'Gran Final' : activeComp.phase === 'TercerPuesto' ? 'Partido por 3º Puesto' : ('Jugar ' + (isLeague || activeComp.phase === 'groups' ? 'Jornada ' + (currentMatchday + 1) : activeComp.phase + (activeCompId === 'C1' ? (activeComp.matchday % 2 === 0 ? ' (Ida)' : ' (Vuelta)') : '')))}</span>
+                          <span className='text-[7.5px] opacity-80 tracking-normal'>{homeTeam?.opp} vs {awayTeam?.opp} tiros</span>
                         </button>
-                      )}
 
-                      {!isLeague && (
-                        <div>
-                          {activeCompId === 'C2' || activeComp.isWorldCup ? (
-                            <div className='grid grid-cols-2 gap-2'>
+                        {isLeague && leaguePendingNow && (
+                          <button onClick={() => simulateLeagueToGlobal(activeCompId)} className='bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'>
+                            <Dices size={13} className='text-slate-300' /> Simular J.{currentMatchday + 1}
+                          </button>
+                        )}
+
+                        {!isLeague && (
+                          <div className='flex gap-1.5'>
+                            {activeCompId === 'C2' || activeComp.isWorldCup ? (
+                              <>
+                                <button
+                                  onClick={() => processCupRound(null)}
+                                  disabled={cupAutoSim}
+                                  className='flex-1 bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1 disabled:opacity-40'
+                                >
+                                  <Dices size={12} className='text-slate-300' /> Simular
+                                </button>
+                                <button
+                                  onClick={() => setCupAutoSim(v => !v)}
+                                  className={'flex-1 py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1 border ' + (cupAutoSim ? 'bg-red-900/80 border-red-500/40 text-red-200' : 'bg-slate-800/90 hover:bg-slate-700/90 border-white/15 text-slate-200')}
+                                >
+                                  {cupAutoSim ? (<><X size={12}/> Parar</>) : (<><Wand2 size={12} className='text-slate-300' /> Todo</>)}
+                                </button>
+                              </>
+                            ) : (
                               <button
                                 onClick={() => processCupRound(null)}
-                                disabled={cupAutoSim}
-                                className='bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2.5 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-40'
+                                className='w-full bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'
                               >
                                 <Dices size={13} className='text-slate-300' /> Simular {activeComp.phase === 'groups' ? 'Jornada' : 'Ronda'}
                               </button>
-                              <button
-                                onClick={() => setCupAutoSim(v => !v)}
-                                className={'py-2.5 rounded-xl text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5 border ' + (cupAutoSim ? 'bg-red-900/80 border-red-500/40 text-red-200' : 'bg-slate-800/90 hover:bg-slate-700/90 border-white/15 text-slate-200')}
-                              >
-                                {cupAutoSim ? (<><X size={13}/> Detener</>) : (<><Wand2 size={13} className='text-slate-300' /> Simular Todo</>)}
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={() => processCupRound(null)}
-                              className='w-full bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'
-                            >
-                              <Dices size={14} className='text-slate-300' /> Simular {activeComp.phase === 'groups' ? 'Jornada Actual' : 'Ronda Actual'}
-                            </button>
-                          )}
-                        </div>
-                      )}
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   );
                 })()}
@@ -8683,18 +8695,18 @@ function DiceFootballApp() {
           </div>
 
           {/* COLUMNA DERECHA: CLASIFICACIÓN EN VIVO / GRUPOS / ELIMINATORIAS */}
-          <div className='flex-1 min-h-0 flex flex-col overflow-hidden md:col-span-5'>
+          <div className='flex-1 min-h-0 flex flex-col overflow-hidden land:col-span-6'>
             {isLeague && (
-              <section className='flex-1 min-h-0 flex flex-col bg-slate-900/45 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 border border-white/10 shadow-lg overflow-hidden'>
-                <div className='flex items-center justify-between gap-2 mb-1.5 pb-1.5 border-b border-white/10 shrink-0'>
-                  <h3 className='truncate text-[10.5px] font-black uppercase text-slate-100 flex items-center gap-1.5'><BarChart3 size={13} className='text-emerald-400' /> Clasificación {isDiv2 ? '2ª' : '1ª'} Div.</h3>
-                  <button onClick={() => setCompView('stats')} className='shrink-0 rounded-lg border border-sky-400/30 bg-sky-500/15 px-2 py-1 text-[9px] font-black uppercase tracking-wider text-sky-300 active:scale-95'>
+              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden'>
+                <div className='flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-white/10 shrink-0'>
+                  <h3 className='truncate text-[10px] font-black uppercase text-slate-100 flex items-center gap-1.5'><BarChart3 size={13} className='text-emerald-400' /> Clasificación {isDiv2 ? '2ª' : '1ª'} Div.</h3>
+                  <button onClick={() => setCompView('stats')} className='shrink-0 rounded-sm border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[8.5px] font-black uppercase tracking-wider text-sky-300 active:scale-95'>
                     Tabla Completa
                   </button>
                 </div>
 
                 <div className='space-y-1 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5'>
-                  <div className='grid grid-cols-[20px_1fr_28px_32px_36px] gap-1.5 px-2 pb-1 text-[9px] font-black uppercase text-slate-400 border-b border-white/5 sticky top-0 bg-slate-900/90 z-10'>
+                  <div className='grid grid-cols-[20px_1fr_28px_32px_36px] gap-1.5 px-2 pb-1 text-[8.5px] font-black uppercase text-slate-400 border-b border-white/5 sticky top-0 bg-slate-900/95 z-10'>
                     <span>#</span>
                     <span>Club</span>
                     <span className='text-center'>PJ</span>
@@ -8702,15 +8714,15 @@ function DiceFootballApp() {
                     <span className='text-right text-emerald-400'>PTS</span>
                   </div>
                   {sortedTeams.slice(0, 12).map((t, i) => (
-                    <div key={t.id} className={'grid grid-cols-[20px_1fr_28px_32px_36px] items-center gap-1.5 px-2 py-1.5 rounded-lg ' + (t.id === activeComp.userTeamId ? 'bg-blue-600/35 border border-blue-400/45' : (isDiv2 && i < 3 ? 'bg-emerald-900/25 border border-emerald-500/20' : 'bg-black/30'))}>
-                      <span className={'text-[10px] font-black italic tabular-nums ' + (isDiv2 && i < 3 ? 'text-emerald-400' : 'text-slate-300')}>{i+1}</span>
+                    <div key={t.id} className={'grid grid-cols-[20px_1fr_28px_32px_36px] items-center gap-1.5 px-2 py-1 rounded-sm ' + (t.id === activeComp.userTeamId ? 'bg-blue-600/35 border border-blue-400/45' : (isDiv2 && i < 3 ? 'bg-emerald-900/25 border border-emerald-500/20' : 'bg-black/30'))}>
+                      <span className={'text-[9.5px] font-black italic tabular-nums ' + (isDiv2 && i < 3 ? 'text-emerald-400' : 'text-slate-300')}>{i+1}</span>
                       <div className='flex items-center gap-1.5 min-w-0'>
                         <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                        <span className='text-[10.5px] font-bold uppercase truncate italic text-white'>{t?.name}</span>
+                        <span className='text-[10px] font-bold uppercase truncate italic text-white'>{t?.name}</span>
                       </div>
-                      <span className='text-[10px] font-bold text-slate-300 text-center tabular-nums'>{t.p}</span>
-                      <span className='text-[10px] font-bold text-slate-300 text-center tabular-nums'>{t.gf - t.ga}</span>
-                      <span className='text-[10px] font-black text-emerald-400 text-right tabular-nums'>{t.pts}</span>
+                      <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.p}</span>
+                      <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.gf - t.ga}</span>
+                      <span className='text-[9.5px] font-black text-emerald-400 text-right tabular-nums'>{t.pts}</span>
                     </div>
                   ))}
                 </div>
@@ -8718,18 +8730,18 @@ function DiceFootballApp() {
             )}
 
             {activeComp.type !== 'league' && activeComp.phase === 'groups' && Array.isArray(activeComp.groups) && activeCompId !== 'C3' && (
-              <div className='flex-1 min-h-0 flex flex-col bg-slate-900/45 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 border border-white/10 shadow-lg overflow-hidden'>
-                <div className='flex items-center justify-between mb-1.5 pb-1.5 border-b border-white/10 shrink-0'>
-                  <h3 className='text-[10.5px] font-black uppercase text-blue-300 flex items-center gap-1.5'><ShieldIcon size={12} /> Grupos en Vivo</h3>
-                  <button onClick={() => setCompView('stats')} className='text-[9px] font-black uppercase text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-lg border border-sky-400/30'>Detalle</button>
+              <div className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden'>
+                <div className='flex items-center justify-between mb-1.5 pb-1 border-b border-white/10 shrink-0'>
+                  <h3 className='text-[10px] font-black uppercase text-blue-300 flex items-center gap-1.5'><ShieldIcon size={12} /> Grupos en Vivo</h3>
+                  <button onClick={() => setCompView('stats')} className='text-[8.5px] font-black uppercase text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-sm border border-sky-400/30'>Detalle</button>
                 </div>
-                <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2 gap-2 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 xl:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5'>
                   {activeComp.groups.map((group, gi) => {
                     const isCL = activeCompId === 'C1';
                     const sortedGroupTeams = sortStandings((activeComp.teams || []).filter(t => Array.isArray(group?.teamIds) && group.teamIds.includes(t.id)));
                     return (
-                      <section key={gi} className='bg-black/35 rounded-xl p-2.5 border border-white/10'>
-                        <div className='flex items-center justify-between mb-1.5'>
+                      <section key={gi} className='bg-black/35 rounded-md p-2 border border-white/10'>
+                        <div className='flex items-center justify-between mb-1'>
                           <h4 className='text-[9.5px] font-black uppercase text-blue-400 truncate'>{group?.name}</h4>
                           {isCL && <span className='text-[8px] font-black uppercase text-amber-300'>3º→UEL</span>}
                         </div>
@@ -8738,11 +8750,11 @@ function DiceFootballApp() {
                             const isFirstTwo = i < 2;
                             const isThirdCL = isCL && i === 2;
                             return (
-                              <div key={t.id} className={'flex items-center gap-1.5 px-1.5 py-1 rounded-lg ' + (t.id === activeComp.userTeamId ? 'bg-blue-600/40 border border-blue-400/50' : 'bg-black/30')}>
-                                <span className={`text-[9.5px] font-black italic w-3 ${isFirstTwo ? 'text-emerald-400' : isThirdCL ? 'text-amber-400' : 'text-slate-500'}`}>{i+1}</span>
+                              <div key={t.id} className={'flex items-center gap-1.5 px-1.5 py-0.5 rounded-sm ' + (t.id === activeComp.userTeamId ? 'bg-blue-600/40 border border-blue-400/50' : 'bg-black/30')}>
+                                <span className={`text-[9px] font-black italic w-3 ${isFirstTwo ? 'text-emerald-400' : isThirdCL ? 'text-amber-400' : 'text-slate-500'}`}>{i+1}</span>
                                 <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                <span className='text-[10px] font-bold uppercase truncate italic text-white flex-grow'>{t.name}</span>
-                                <span className='text-[9.5px] font-black text-emerald-400 tabular-nums shrink-0'>{t.pts}</span>
+                                <span className='text-[9.5px] font-bold uppercase truncate italic text-white flex-grow'>{t.name}</span>
+                                <span className='text-[9px] font-black text-emerald-400 tabular-nums shrink-0'>{t.pts}</span>
                               </div>
                             );
                           })}
@@ -8755,14 +8767,14 @@ function DiceFootballApp() {
             )}
 
             {activeComp.type !== 'league' && activeComp.phase !== 'groups' && activeComp.bracket && !cupTournamentEnded && (
-              <section className='flex-1 min-h-0 flex flex-col bg-slate-900/45 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 border border-white/10 shadow-lg overflow-hidden'>
-                <div className='flex items-center justify-between mb-2 shrink-0'>
+              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden'>
+                <div className='flex items-center justify-between mb-1.5 shrink-0'>
                   <div>
-                    <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
+                    <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>
                       {activeCompId === 'C3' ? 'UEFA Europa League' : 'Eliminatorias'}
                     </p>
                     <h3 className='text-xs font-black uppercase italic text-white flex items-center gap-1.5'>
-                      <Swords size={13} className='text-amber-400' />
+                      <Swords size={12} className='text-amber-400' />
                       {activeComp.phase === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' :
                        activeComp.phase === 'Octavos' ? 'Octavos de Final' :
                        activeComp.phase === 'Cuartos' ? 'Cuartos de Final' :
@@ -8771,15 +8783,15 @@ function DiceFootballApp() {
                   </div>
                   <button
                     onClick={() => setCompView('bracket')}
-                    className='px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[9px] font-black uppercase tracking-wider border border-amber-400/30 transition-all flex items-center gap-1'
+                    className='px-2 py-1 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[8.5px] font-black uppercase tracking-wider border border-amber-400/30 transition-all flex items-center gap-1'
                   >
                     <span>Ver Llaves</span>
-                    <ArrowRight size={11} />
+                    <ArrowRight size={10} />
                   </button>
                 </div>
 
                 {activeComp.bracket[activeComp.phase] && (
-                  <div className='space-y-1.5 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5'>
+                  <div className='space-y-1 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5'>
                     {(Array.isArray(activeComp.bracket[activeComp.phase]) ? activeComp.bracket[activeComp.phase] : [activeComp.bracket[activeComp.phase]]).map((m: any, mi: number) => {
                       if (!m) return null;
                       const h = activeComp.teams?.find(t => t.id === m.hId);
@@ -8790,20 +8802,20 @@ function DiceFootballApp() {
                       const isUserMatch = h?.id === activeComp.userTeamId || a?.id === activeComp.userTeamId;
 
                       return (
-                        <div key={mi} className={`p-2 rounded-xl border transition-all ${isUserMatch ? 'bg-amber-950/30 border-amber-500/50' : 'bg-slate-900/60 border-white/5'}`}>
+                        <div key={mi} className={`p-1.5 rounded-md border transition-all ${isUserMatch ? 'bg-amber-950/35 border-amber-500/50' : 'bg-slate-900/65 border-white/10'}`}>
                           {m.label && (
-                            <p className='text-[8.5px] font-bold text-amber-300/80 uppercase tracking-wider mb-1 truncate'>{m.label}</p>
+                            <p className='text-[8px] font-bold text-amber-300/80 uppercase tracking-wider mb-0.5 truncate'>{m.label}</p>
                           )}
                           <div className='flex items-center justify-between gap-2'>
                             <div className='flex items-center gap-1.5 min-w-0 flex-1'>
                               <Shield color1={h?.color1} color2={h?.color2} initial={h?.name} size='xs' isFlag={h?.isFlag} />
-                              <span className={`text-[10px] font-black uppercase truncate ${h?.id === activeComp.userTeamId ? 'text-amber-300' : 'text-slate-200'}`}>{h?.name || 'TBD'}</span>
+                              <span className={`text-[9.5px] font-black uppercase truncate ${h?.id === activeComp.userTeamId ? 'text-amber-300' : 'text-slate-200'}`}>{h?.name || 'TBD'}</span>
                             </div>
-                            <div className='text-[10px] font-black text-white tabular-nums shrink-0 px-2 py-0.5 bg-black/40 rounded-lg'>
+                            <div className='text-[9.5px] font-black text-white tabular-nums shrink-0 px-1.5 py-0.5 bg-black/45 rounded-sm'>
                               {hasIda ? (isTwoLegged ? `${m.sh}-${m.sa}${hasVuelta ? ` (${m.sh + m.sh2}-${m.sa + m.sa2})` : ''}` : `${m.sh}-${m.sa}`) : 'VS'}
                             </div>
                             <div className='flex items-center gap-1.5 min-w-0 flex-1 justify-end'>
-                              <span className={`text-[10px] font-black uppercase truncate text-right ${a?.id === activeComp.userTeamId ? 'text-amber-300' : 'text-slate-200'}`}>{a?.name || 'TBD'}</span>
+                              <span className={`text-[9.5px] font-black uppercase truncate text-right ${a?.id === activeComp.userTeamId ? 'text-amber-300' : 'text-slate-200'}`}>{a?.name || 'TBD'}</span>
                               <Shield color1={a?.color1} color2={a?.color2} initial={a?.name} size='xs' isFlag={a?.isFlag} />
                             </div>
                           </div>
@@ -8814,6 +8826,7 @@ function DiceFootballApp() {
                 )}
               </section>
             )}
+          </div>
           </div>
         </div>
 
@@ -9023,11 +9036,11 @@ function DiceFootballApp() {
           {compView === 'results' && (
             <GameModal title={`Resultados ${isDiv2 ? '(2ª Div)' : ''}`} subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-3xl'>
         {(!Array.isArray(currentHistory) || currentHistory.length === 0) ? (
-          <div className='text-center py-14 text-slate-300 bg-slate-900/35 backdrop-blur-md rounded-2xl border border-white/5 italic font-bold uppercase text-[11px] shadow-lg'>No hay partidos jugados aún.</div>
+          <div className='text-center py-10 text-slate-300 bg-slate-900/35 backdrop-blur-md rounded-lg border border-white/5 italic font-bold uppercase text-[11px] shadow-lg'>No hay partidos jugados aún.</div>
         ) : (
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+          <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
             {currentHistory.map((h, i) => (
-              <div key={i} className='bg-slate-900/40 backdrop-blur-md rounded-2xl p-3 border border-white/10 shadow-lg'>
+              <div key={i} className='bg-slate-900/40 backdrop-blur-md rounded-lg p-2.5 border border-white/10 shadow-lg'>
                 <h3 className='text-[10px] font-black uppercase text-blue-300 mb-2 drop-shadow-md'>Jornada {h.day}</h3>
                 <div className='space-y-1.5'>
                   {Array.isArray(h.results) && h.results.map((r, ri) => {
@@ -9055,12 +9068,12 @@ function DiceFootballApp() {
             <GameModal title={`Calendario ${isDiv2 ? '(2ª Div)' : ''}`} subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-3xl'>
         <div className='space-y-3'>
           {isLeague ? (
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
+            <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
             {(() => {
               const rounds = generateLeagueSchedule(currentTeams).map((round, ri) => ({ round, ri }));
               return [...rounds.filter(r => r.ri === currentMatchday), ...rounds.filter(r => r.ri > currentMatchday), ...rounds.filter(r => r.ri < currentMatchday).reverse()];
             })().map(({ round, ri }) => (
-              <div key={ri} className={'bg-slate-900/40 backdrop-blur-md rounded-2xl p-3 border border-white/10 shadow-lg ' + (ri === currentMatchday ? 'ring-2 ring-blue-500/50' : 'opacity-85')}>
+              <div key={ri} className={'bg-slate-900/40 backdrop-blur-md rounded-lg p-2.5 border border-white/10 shadow-lg ' + (ri === currentMatchday ? 'ring-2 ring-blue-500/50' : 'opacity-85')}>
                 <div className='flex justify-between items-center mb-3'>
                   <h3 className='text-[9px] font-black uppercase text-slate-300'>Jornada {ri + 1} {ri === currentMatchday && '(Actual)'}</h3>
                   <span className={'text-[7px] font-black uppercase px-2 py-0.5 rounded-full ' + (ri < currentMatchday ? 'bg-emerald-500/30 text-emerald-300' : ri === currentMatchday ? 'bg-blue-500/40 text-blue-200' : 'bg-slate-800/80 text-slate-300')}>{ri < currentMatchday ? 'Finalizado' : ri === currentMatchday ? 'En Curso' : 'Próximo'}</span>
@@ -9095,7 +9108,7 @@ function DiceFootballApp() {
                     const groupSchedule = generateLeagueSchedule(groupTeams, !isWorldCup);
                     const maxMatchdays = isWorldCup ? 3 : 6;
                     return (
-                      <div key={gi} className='bg-slate-900/30 backdrop-blur-md rounded-3xl p-4 border border-white/10 shadow-lg'>
+                      <div key={gi} className='bg-slate-900/30 backdrop-blur-md rounded-lg p-3 border border-white/10 shadow-lg'>
                         <h3 className='text-[10px] font-black uppercase text-blue-400 mb-4 flex items-center gap-2 drop-shadow-md'><ShieldIcon size={12} /> {group.name}</h3>
                         <div className='space-y-4'>
                           {(() => {
@@ -9161,7 +9174,7 @@ function DiceFootballApp() {
                     let status = phaseIdx < currentPhaseIdx ? 'Finalizado' : phaseIdx === currentPhaseIdx ? 'En Curso' : 'Próximo';
 
                     return (
-                      <div key={phase} className={'bg-slate-900/30 backdrop-blur-md rounded-3xl p-4 border border-white/10 shadow-lg ' + (status === 'En Curso' ? 'ring-2 ring-blue-500/50' : 'opacity-80')}>
+                      <div key={phase} className={'bg-slate-900/30 backdrop-blur-md rounded-lg p-3 border border-white/10 shadow-lg ' + (status === 'En Curso' ? 'ring-2 ring-blue-500/50' : 'opacity-80')}>
                         <div className='flex justify-between items-center mb-3'>
                           <h3 className='text-[9px] font-black uppercase text-slate-300'>{phase === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' : phase}</h3>
                           <span className={'text-[7px] font-black uppercase px-2 py-0.5 rounded-full ' + (status === 'Finalizado' ? 'bg-emerald-500/30 text-emerald-300' : status === 'En Curso' ? 'bg-blue-500/40 text-blue-200' : 'bg-slate-800/80 text-slate-300')}>{status}</span>
@@ -9254,7 +9267,7 @@ function DiceFootballApp() {
           {compView === 'bracket' && (
             <GameModal title='Eliminatorias' subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-4xl'>
         {!activeComp.bracket ? (
-          <div className='text-center py-20 text-slate-300 font-black bg-slate-900/30 backdrop-blur-md rounded-[2rem] border border-white/10 uppercase italic text-[10px] shadow-lg'>Las eliminatorias se generarán al finalizar la fase de grupos.</div>
+          <div className='text-center py-14 text-slate-300 font-black bg-slate-900/30 backdrop-blur-md rounded-lg border border-white/10 uppercase italic text-[10px] shadow-lg'>Las eliminatorias se generarán al finalizar la fase de grupos.</div>
         ) : (
           <div className='space-y-4'>
             {/* SELECTOR DE RONDA EN CHIPS */}
@@ -9287,7 +9300,7 @@ function DiceFootballApp() {
             <div className={`${
               bracketRoundFilter === 'ALL'
                 ? 'flex gap-4 overflow-x-auto custom-scrollbar pb-8 scroll-smooth -mx-1 px-1 touch-auto'
-                : 'grid grid-cols-1 md:grid-cols-2 gap-4'
+                : 'grid grid-cols-1 land:grid-cols-2 gap-3'
             }`}>
             {['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final']
               .filter(p => activeComp.bracket[p] && (bracketRoundFilter === 'ALL' || bracketRoundFilter === p))

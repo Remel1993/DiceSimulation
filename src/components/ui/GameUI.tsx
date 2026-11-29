@@ -39,7 +39,7 @@ export const FormBadges = ({ form }: { form: string[] }) => {
         <span
           key={i}
           title={r === 'W' ? 'Victoria' : r === 'D' ? 'Empate' : 'Derrota'}
-          className={`w-4 h-4 rounded-md flex items-center justify-center text-[7px] font-black text-white ${r === 'W' ? 'bg-emerald-500' : r === 'D' ? 'bg-slate-500' : 'bg-red-500'}`}
+          className={`w-4 h-4 rounded-sm flex items-center justify-center text-[7px] font-black text-white ${r === 'W' ? 'bg-emerald-500' : r === 'D' ? 'bg-slate-500' : 'bg-red-500'}`}
         >{r === 'W' ? 'V' : r === 'D' ? 'E' : 'D'}</span>
       ))}
     </div>
@@ -146,12 +146,12 @@ export const Confetti = () => (
 );
 
 export const AttrStepper = ({ label, val, min, max, onUpdate }: { label: string; val: number; min: number; max: number; onUpdate: (v: number) => void }) => (
-  <div className='flex flex-col items-center bg-black/40 rounded-xl p-1.5 border border-white/10'>
+  <div className='flex flex-col items-center bg-black/45 rounded-md p-1.5 border border-white/15'>
     <span className='text-[7px] font-black uppercase text-slate-300 mb-1'>{label}</span>
     <div className='flex items-center gap-2 w-full justify-center'>
-      <button onClick={() => onUpdate(Math.max(min, val - 1))} className='w-5 h-5 bg-slate-800/80 hover:bg-slate-700 rounded text-white text-xs font-bold active:scale-95 flex items-center justify-center transition-all'>-</button>
+      <button onClick={() => onUpdate(Math.max(min, val - 1))} className='w-5 h-5 bg-slate-800/90 hover:bg-slate-700 rounded-sm text-white text-xs font-bold active:scale-95 flex items-center justify-center transition-all'>-</button>
       <span className='text-[10px] font-black w-2 text-center text-white'>{val}</span>
-      <button onClick={() => onUpdate(Math.min(max, val + 1))} className='w-5 h-5 bg-slate-800/80 hover:bg-slate-700 rounded text-white text-xs font-bold active:scale-95 flex items-center justify-center transition-all'>+</button>
+      <button onClick={() => onUpdate(Math.min(max, val + 1))} className='w-5 h-5 bg-slate-800/90 hover:bg-slate-700 rounded-sm text-white text-xs font-bold active:scale-95 flex items-center justify-center transition-all'>+</button>
     </div>
   </div>
 );
@@ -168,11 +168,11 @@ export const MenuButton = ({ icon, label, onClick, disabled = false, isDanger = 
     onClick={onClick} 
     disabled={disabled}
     className={`
-      flex items-center justify-center p-3 rounded-2xl border transition-all 
+      flex items-center justify-center p-2.5 rounded-md border transition-all 
       ${isWide ? 'flex-row gap-2' : 'flex-col'}
       ${disabled ? 'opacity-30 cursor-not-allowed bg-slate-900/20 border-white/5' : 
-        isDanger ? 'bg-red-900/20 border-red-500/30 text-red-400 hover:bg-red-900/40 active:scale-95' : 
-        'bg-slate-800/40 border-white/10 text-white hover:bg-slate-700/60 active:scale-95 hover:border-white/30 backdrop-blur-md'}
+        isDanger ? 'bg-red-900/25 border-red-500/35 text-red-400 hover:bg-red-900/45 active:scale-95' : 
+        'bg-slate-800/55 border-white/15 text-white hover:bg-slate-700/70 active:scale-95 hover:border-sky-400/40 backdrop-blur-md'}
     `}
   >
     <div className={isWide ? 'mb-0' : 'mb-1'}>{icon}</div>
@@ -245,17 +245,17 @@ export const GameModal = ({
       aria-modal='true'
       aria-label={title}
       onClick={(e) => e.stopPropagation()}
-      className={`w-full ${maxWidth} max-h-[92dvh] flex flex-col bg-[#0A1226]/95 border border-sky-400/25 rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden`}
+      className={`w-full ${maxWidth} max-h-[92dvh] flex flex-col bg-[#081024]/98 border border-sky-400/35 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.9)] overflow-hidden`}
     >
-      <div className='shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-[#0E1730]/95 border-b border-white/10'>
+      <div className='shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-[#0D1834] border-b border-sky-400/20'>
         <div className='flex items-center gap-2 min-w-0'>
           <button
             type='button'
             onClick={onClose}
             aria-label='Cerrar ventana'
-            className='p-1.5 bg-[#060B19]/80 hover:bg-slate-800 rounded-lg text-slate-200 hover:text-white active:scale-95 transition-all border border-sky-400/25 shrink-0 cursor-pointer'
+            className='p-1.5 bg-[#060B19]/90 hover:bg-slate-800 rounded-md text-slate-200 hover:text-white active:scale-95 transition-all border border-sky-400/30 shrink-0 cursor-pointer'
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={15} />
           </button>
           {icon && <div className='shrink-0'>{icon}</div>}
           <div className='min-w-0'>
@@ -275,13 +275,13 @@ export const GameModal = ({
             type='button'
             onClick={onClose}
             aria-label={`Cerrar ${title}`}
-            className='p-1.5 bg-white/5 hover:bg-white/15 rounded-lg text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 cursor-pointer'
+            className='p-1.5 bg-white/5 hover:bg-white/15 rounded-md text-slate-300 hover:text-white active:scale-95 transition-all border border-white/15 cursor-pointer'
           >
             <X size={15} />
           </button>
         </div>
       </div>
-      <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2.5 sm:p-3.5'>
+      <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2.5 sm:p-3'>
         {children}
       </div>
     </div>
