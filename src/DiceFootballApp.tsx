@@ -7301,7 +7301,7 @@ function DiceFootballApp() {
     if (compView === 'playing') {
       if (!matchState) return null;
       return (
-        <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 gap-1.5 overflow-hidden'>
+        <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
           <div className='flex justify-between items-center shrink-0'>
             <button
               onClick={cancelActiveMatch}
@@ -7321,7 +7321,7 @@ function DiceFootballApp() {
           </div>
 
           {/* MARCADOR HORIZONTAL COMPACTO */}
-          <div className='cn-stadium-panel rounded-lg px-2.5 sm:px-4 py-1.5 border border-sky-400/20 relative shadow-xl shrink-0'>
+          <div className='cn-stadium-panel rounded-lg px-2.5 sm:px-4 py-1.5 shortland:py-1 shortland:px-2 border border-sky-400/20 relative shadow-xl shrink-0'>
             {matchState.aggregate && (
               <div className='absolute -top-2 left-1/2 -translate-x-1/2 bg-blue-600/95 px-2.5 py-0.5 rounded-sm border border-blue-400 shadow z-10'>
                 <span className='text-[8.5px] font-black uppercase italic text-white tracking-wider whitespace-nowrap'>Global: {matchState.aggregate.sh + matchState.scoreH} - {matchState.aggregate.sa + matchState.scoreA}</span>
@@ -7360,21 +7360,21 @@ function DiceFootballApp() {
           </div>
 
           {/* CAMPO + DADO (IZQ) Y CRÓNICA EN VIVO (DER) */}
-          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 gap-1.5 overflow-hidden'>
-            <div className='flex-1 min-h-[150px] land:col-span-7 bg-[#2e7d32]/65 backdrop-blur-md rounded-lg border-2 border-slate-900/70 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] land:min-h-0 p-2.5'>
+          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
+            <div className='flex-1 min-h-[150px] land:h-full land:col-span-7 bg-[#2e7d32]/65 backdrop-blur-md rounded-lg border-2 border-slate-900/70 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] land:min-h-0 p-2.5 shortland:p-1.5'>
               <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/20 -translate-y-1/2'></div>
               <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
               <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
 
               {!matchState.finished ? (
-                <div className='z-10 flex flex-col items-center gap-2'>
+                <div className='z-10 flex flex-col items-center gap-2 shortland:gap-1.5'>
                   <div className={'transition-all duration-300 transform ' + (rolling ? 'scale-125 rotate-45' : 'scale-100')}>
-                    <DieIcon value={matchState.lastDie} className='w-14 h-14 shortland:w-11 shortland:h-11 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
+                    <DieIcon value={matchState.lastDie} className='w-14 h-14 shortland:w-10 shortland:h-10 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
                   </div>
-                  <button onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-950 px-6 sm:px-8 py-2 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 border border-emerald-200'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
+                  <button onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 border border-emerald-200'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
                 </div>
               ) : (
-                <div className='z-10 text-center p-3.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>
+                <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>
                   <Trophy size={26} className='text-yellow-400 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]' />
                   <h3 className='text-sm font-black uppercase italic mb-2 text-white'>¡Fin del Partido!</h3>
                   <button onClick={processMatchday} className='w-full cn-primary-cta py-2 rounded-md text-xs font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md'>Finalizar</button>
@@ -7382,9 +7382,9 @@ function DiceFootballApp() {
               )}
             </div>
 
-            <div className='shrink-0 h-[135px] land:h-auto land:col-span-5 cn-stadium-panel rounded-lg p-2.5 flex flex-col shadow-lg land:min-h-0 overflow-hidden'>
+            <div className='shrink-0 h-[135px] land:h-full land:col-span-5 cn-stadium-panel rounded-lg p-2.5 shortland:p-2 flex flex-col shadow-lg land:min-h-0 overflow-hidden'>
               <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 mb-1 pb-1 border-b border-white/10 shrink-0'>Crónica del Partido</p>
-              <div className='space-y-1.5 overflow-y-auto custom-scrollbar pr-1 flex-1 min-h-0'>
+              <div className='space-y-1.5 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-1 flex-1 min-h-0'>
                 {matchState.logs.map((log, i) => (
                   <div key={i} className={'text-[10px] font-semibold italic flex gap-2 leading-snug ' + (i === 0 ? 'text-white font-bold' : 'text-slate-300')}><span className='opacity-60 shrink-0'>⚽</span><p>{log}</p></div>
                 ))}
@@ -7617,10 +7617,10 @@ function DiceFootballApp() {
             );
             return (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/90 backdrop-blur-md' onClick={() => setShowNewsModal(false)}>
-                <motion.div initial={{ y: 100, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 100, opacity: 0 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }} onClick={e => e.stopPropagation()} className='bg-slate-900/95 backdrop-blur-xl w-full max-w-2xl rounded-t-3xl sm:rounded-3xl border border-amber-500/20 shadow-2xl relative overflow-hidden max-h-[88vh]'>
+                <motion.div initial={{ y: 100, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 100, opacity: 0 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }} onClick={e => e.stopPropagation()} className='bg-slate-900/95 backdrop-blur-xl w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shortland:rounded-xl border border-amber-500/20 shadow-2xl relative overflow-hidden max-h-[88dvh] shortland:max-h-[95dvh] flex flex-col'>
                   <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent' />
-                  <div className='p-4 sm:p-5'>
-                    <div className='flex items-center justify-between mb-3.5'>
+                  <div className='p-4 sm:p-5 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
+                    <div className='flex items-center justify-between mb-3.5 shortland:mb-1.5 shrink-0'>
                       <div className='flex items-center gap-2.5'>
                         <div className='w-8 h-8 bg-amber-500/20 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(245,158,11,0.2)]'>
                           <Megaphone size={16} className='text-amber-400' />
@@ -7630,12 +7630,12 @@ function DiceFootballApp() {
                           <p className='text-[9px] font-bold text-slate-400 uppercase tracking-widest'>Jornada {isDiv2 ? (activeComp.matchday2 || 0) : (activeComp.matchday || 0)} · {activeComp.name}</p>
                         </div>
                       </div>
-                      <button onClick={() => setShowNewsModal(false)} className='p-2 bg-slate-800/80 rounded-xl border border-white/10 active:scale-95 transition-all'>
+                      <button onClick={() => setShowNewsModal(false)} aria-label='Cerrar noticias' className='p-2 bg-slate-800/80 rounded-xl border border-white/10 active:scale-95 transition-all'>
                         <X size={15} className='text-slate-400' />
                       </button>
                     </div>
 
-                    <div className='grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-y-auto max-h-[62vh] pr-1 custom-scrollbar'>
+                    <div className='grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-y-auto overscroll-y-contain touch-pan-y flex-1 min-h-0 pr-1 custom-scrollbar'>
                       {newsItems.length === 0 ? (
                         <div className='md:col-span-2 text-center py-8'>
                           <Newspaper size={28} className='text-slate-600 mx-auto mb-2' />
@@ -7671,7 +7671,7 @@ function DiceFootballApp() {
                       )}
                     </div>
 
-                    <button onClick={() => setShowNewsModal(false)} className='w-full mt-3.5 bg-slate-800/80 border border-white/10 text-slate-200 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>
+                    <button onClick={() => setShowNewsModal(false)} className='w-full mt-3.5 shortland:hidden shrink-0 bg-slate-800/80 border border-white/10 text-slate-200 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>
                       Cerrar
                     </button>
                   </div>
@@ -8260,9 +8260,9 @@ function DiceFootballApp() {
         </AnimatePresence>
 
         {/* HEADER COMPACTO HORIZONTAL */}
-        <header className='flex items-center justify-between gap-2 cn-stadium-panel backdrop-blur-xl px-2.5 py-1.5 rounded-lg shrink-0'>
+        <header className='flex items-center justify-between gap-2 cn-stadium-panel backdrop-blur-xl px-2.5 py-1.5 shortland:px-2 shortland:py-1 rounded-lg shrink-0'>
           <div className='flex items-center gap-2 min-w-0'>
-            <button onClick={() => setView('hub')} className='p-1.5 bg-[#060B19]/80 hover:bg-slate-800 rounded-md text-slate-200 border border-sky-400/25 active:scale-95 transition-all shrink-0' title='Volver al Menú Principal'><ChevronLeft size={15} /></button>
+            <button onClick={() => setView('hub')} aria-label='Volver al menú principal' className='p-1.5 bg-[#060B19]/80 hover:bg-slate-800 rounded-md text-slate-200 border border-sky-400/25 active:scale-95 transition-all shrink-0' title='Volver al Menú Principal'><ChevronLeft size={15} /></button>
             {activeCompId && (
               <div className='w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-white border border-slate-200/90 shadow-md p-0.5 flex items-center justify-center shrink-0'>
                 <CompetitionLogo compId={activeCompId} size={22} showBackground={false} />
@@ -8306,45 +8306,45 @@ function DiceFootballApp() {
         <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
 
           {/* RAIL DE NAVEGACIÓN LATERAL FTS */}
-          <nav className='order-last land:order-first land:w-[132px] lg:w-[152px] shrink-0 land:min-h-0 land:overflow-y-auto custom-scrollbar cn-stadium-panel p-1 sm:p-1.5 rounded-lg'>
+          <nav className='order-last land:order-first land:w-[132px] shortland:w-[114px] lg:w-[152px] shrink-0 land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar cn-stadium-panel p-1 sm:p-1.5 shortland:p-1 rounded-lg'>
             <div className={`grid ${activeComp.type !== 'league' ? 'grid-cols-7' : 'grid-cols-6'} land:grid-cols-1 gap-1`}>
-              <button onClick={() => setCompView('stats')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('stats')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <BarChart3 size={13} className='text-emerald-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Tabla</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Tabla</span>
               </button>
-              <button onClick={() => setCompView('calendar')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('calendar')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <Calendar size={13} className='text-blue-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Fechas</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Fechas</span>
               </button>
-              <button onClick={() => setCompView('results')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('results')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <History size={13} className='text-yellow-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Result.</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Result.</span>
               </button>
               {activeComp.type !== 'league' && (
-                <button onClick={() => setCompView('bracket')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
+                <button onClick={() => setCompView('bracket')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                   <Swords size={13} className='text-purple-400 shrink-0' />
-                  <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Llaves</span>
+                  <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Llaves</span>
                 </button>
               )}
-              <button onClick={() => setCompView('teamSelect')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('teamSelect')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <Users size={13} className='text-indigo-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Club</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Club</span>
               </button>
-              <button onClick={() => setShowNewsModal(true)} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
+              <button onClick={() => setShowNewsModal(true)} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <Newspaper size={13} className='text-amber-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Prensa</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Prensa</span>
               </button>
-              <button onClick={() => setCompView('config')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 py-1.5 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('config')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0E1730]/85 hover:bg-sky-500/20 border border-sky-400/20 text-white transition-all active:scale-95'>
                 <Settings size={13} className='text-slate-300 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] font-black uppercase italic tracking-wider truncate'>Ajustes</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Ajustes</span>
               </button>
             </div>
           </nav>
 
-          {/* ÁREA PRINCIPAL EN 2 COLUMNAS */}
-          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 gap-1.5 overflow-hidden'>
+          {/* ÁREA PRINCIPAL EN 2 COLUMNAS (EN MÓVIL HORIZONTAL SHORTLAND: SCROLL VERTICAL ÚNICO) */}
+          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden shortland:flex shortland:flex-col shortland:overflow-y-auto shortland:overflow-x-hidden shortland:overscroll-y-contain shortland:touch-pan-y shortland:pr-0.5 shortland:pb-1.5 custom-scrollbar'>
           {/* COLUMNA CENTRAL: PROGRESO Y PRÓXIMO PARTIDO / FIN DE TORNEO */}
-          <div className='shrink-0 max-h-[54dvh] overflow-y-auto land:max-h-none land:min-h-0 custom-scrollbar land:col-span-6 space-y-1.5 pr-0.5'>
+          <div className='shrink-0 max-h-[54dvh] overflow-y-auto overscroll-y-contain touch-pan-y land:max-h-none land:h-full land:min-h-0 custom-scrollbar land:col-span-6 space-y-1.5 pr-0.5 shortland:max-h-none shortland:h-auto shortland:overflow-visible shortland:pr-0'>
             {isLeague && (
               <section className='cn-stadium-panel rounded-lg p-2 border-l-2 border-l-sky-400 shadow-lg'>
                 <div className='flex items-center justify-between gap-2'>
@@ -8695,9 +8695,9 @@ function DiceFootballApp() {
           </div>
 
           {/* COLUMNA DERECHA: CLASIFICACIÓN EN VIVO / GRUPOS / ELIMINATORIAS */}
-          <div className='flex-1 min-h-0 flex flex-col overflow-hidden land:col-span-6'>
+          <div className='flex-1 min-h-0 flex flex-col overflow-hidden land:col-span-6 land:h-full shortland:flex-none shortland:h-auto shortland:overflow-visible'>
             {isLeague && (
-              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden'>
+              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden shortland:flex-none shortland:overflow-visible'>
                 <div className='flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-white/10 shrink-0'>
                   <h3 className='truncate text-[10px] font-black uppercase text-slate-100 flex items-center gap-1.5'><BarChart3 size={13} className='text-emerald-400' /> Clasificación {isDiv2 ? '2ª' : '1ª'} Div.</h3>
                   <button onClick={() => setCompView('stats')} className='shrink-0 rounded-sm border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[8.5px] font-black uppercase tracking-wider text-sky-300 active:scale-95'>
@@ -8705,7 +8705,7 @@ function DiceFootballApp() {
                   </button>
                 </div>
 
-                <div className='space-y-1 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5'>
+                <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 shortland:flex-none shortland:overflow-visible'>
                   <div className='grid grid-cols-[20px_1fr_28px_32px_36px] gap-1.5 px-2 pb-1 text-[8.5px] font-black uppercase text-slate-400 border-b border-white/5 sticky top-0 bg-slate-900/95 z-10'>
                     <span>#</span>
                     <span>Club</span>
@@ -8730,12 +8730,12 @@ function DiceFootballApp() {
             )}
 
             {activeComp.type !== 'league' && activeComp.phase === 'groups' && Array.isArray(activeComp.groups) && activeCompId !== 'C3' && (
-              <div className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden'>
+              <div className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden shortland:flex-none shortland:overflow-visible'>
                 <div className='flex items-center justify-between mb-1.5 pb-1 border-b border-white/10 shrink-0'>
                   <h3 className='text-[10px] font-black uppercase text-blue-300 flex items-center gap-1.5'><ShieldIcon size={12} /> Grupos en Vivo</h3>
                   <button onClick={() => setCompView('stats')} className='text-[8.5px] font-black uppercase text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-sm border border-sky-400/30'>Detalle</button>
                 </div>
-                <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 xl:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 shortland:sm:grid-cols-2 xl:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 shortland:flex-none shortland:overflow-visible'>
                   {activeComp.groups.map((group, gi) => {
                     const isCL = activeCompId === 'C1';
                     const sortedGroupTeams = sortStandings((activeComp.teams || []).filter(t => Array.isArray(group?.teamIds) && group.teamIds.includes(t.id)));
@@ -8767,7 +8767,7 @@ function DiceFootballApp() {
             )}
 
             {activeComp.type !== 'league' && activeComp.phase !== 'groups' && activeComp.bracket && !cupTournamentEnded && (
-              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden'>
+              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shadow-lg overflow-hidden shortland:flex-none shortland:overflow-visible'>
                 <div className='flex items-center justify-between mb-1.5 shrink-0'>
                   <div>
                     <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>
@@ -8791,7 +8791,7 @@ function DiceFootballApp() {
                 </div>
 
                 {activeComp.bracket[activeComp.phase] && (
-                  <div className='space-y-1 flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-0.5'>
+                  <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 shortland:flex-none shortland:overflow-visible'>
                     {(Array.isArray(activeComp.bracket[activeComp.phase]) ? activeComp.bracket[activeComp.phase] : [activeComp.bracket[activeComp.phase]]).map((m: any, mi: number) => {
                       if (!m) return null;
                       const h = activeComp.teams?.find(t => t.id === m.hId);
@@ -9482,7 +9482,7 @@ function DiceFootballApp() {
   );
 
   return (
-    <div className='relative h-dvh w-screen bg-[#060B19] font-sans text-slate-100 overflow-hidden flex flex-col'>
+    <div className='relative h-dvh w-full bg-[#060B19] font-sans text-slate-100 overflow-hidden flex flex-col'>
       {/* Unified Application Background */}
       <div
         className='fixed inset-0 bg-cover bg-center bg-no-repeat z-0 scale-105 transition-all duration-700 opacity-70'

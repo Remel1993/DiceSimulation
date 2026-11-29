@@ -90,13 +90,13 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#040814]/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#060B19] border border-sky-400/25 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-[0_24px_64px_rgba(14,165,233,0.18)] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 shortland:p-1.5 bg-[#040814]/85 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="bg-[#060B19] border border-sky-400/25 rounded-3xl shortland:rounded-xl w-full max-w-4xl max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(14,165,233,0.18)] overflow-hidden">
         
         {/* HEADER */}
-        <div className="p-4 sm:p-5 border-b border-sky-400/15 flex items-center justify-between bg-gradient-to-r from-[#0E1730] via-[#0B152C] to-[#060B19] shrink-0">
+        <div className="p-4 sm:p-5 shortland:p-2.5 border-b border-sky-400/15 flex items-center justify-between bg-gradient-to-r from-[#0E1730] via-[#0B152C] to-[#060B19] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shadow-inner">
+            <div className="w-10 h-10 shortland:w-8 shortland:h-8 rounded-2xl shortland:rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shadow-inner">
               <Calendar size={20} />
             </div>
             <div>

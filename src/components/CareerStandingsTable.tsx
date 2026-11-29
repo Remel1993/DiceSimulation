@@ -1,0 +1,297 @@
+import React, { useState } from 'react';
+import { Trophy, BarChart3, ArrowLeftRight } from 'lucide-react';
+import { CompetitionLogo } from './CompetitionLogo';
+import { getLast5 } from './ui/GameUI';
+import {
+  computeClubTableStats,
+  getLeagueZoneMeta,
+  getLeagueZoneLegend,
+} from '../lib/careerStandingsView';
+
+interface CareerStandingsTableProps {
+  comp: any;
+  compId: string;
+  standings: any[];
+  teamId: any;
+  isDiv2: boolean;
+  currentMatchday: number;
+  totalRoundsCount: number;
+  ui: {
+    Shield: React.ComponentType<any>;
+    FormBadges: React.ComponentType<{ form: string[] }>;
+  };
+}
+
+export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
+  comp,
+  compId,
+  standings,
+  teamId,
+  isDiv2,
+  currentMatchday,
+  totalRoundsCount,
+  ui,
+}) => {
+  const { Shield, FormBadges } = ui;
+  const [standingsView, setStandingsView] = useState<'current' | 'previous'>('current');
+
+  const prevStandings = (isDiv2 ? comp?.previousStandings2 : comp?.previousStandings) || [];
+  const hasPrevious = Array.isArray(prevStandings) && prevStandings.length > 0;
+  const effectiveView = standingsView === 'previous' && hasPrevious ? 'previous' : 'current';
+
+  const rows: any[] = effectiveView === 'previous'
+    ? prevStandings
+    : (Array.isArray(standings) ? standings : []);
+
+  const leagueHistory = isDiv2 ? (comp?.history2 || []) : (comp?.history || []);
+  const myIndex = effectiveView === 'current' ? rows.findIndex(t => t?.id === teamId) : -1;
+  const myRow = myIndex >= 0 ? rows[myIndex] : null;
+  const myRank = myIndex >= 0 ? myIndex + 1 : 0;
+  const myStats = myRow ? computeClubTableStats(myRow) : null;
+  const myZone = myRank > 0 ? getLeagueZoneMeta(myRank, rows.length, isDiv2) : null;
+  const myForm = myRow ? getLast5(myRow.id, leagueHistory) : [];
+  const legendItems = getLeagueZoneLegend(rows.length || 20, isDiv2);
+
+  return (
+    <div className='cn-stadium-panel backdrop-blur-xl rounded-xl border border-white/10 p-2.5 sm:p-4 shortland:p-2 space-y-2.5 sm:space-y-3 shortland:space-y-1.5 shadow-xl'>
+      {/* Encabezado limpio de competición y selector Actual / Anterior */}
+      <div className='flex flex-wrap items-center justify-between gap-2 pb-2 shortland:pb-1.5 border-b border-white/10'>
+        <div className='flex items-center gap-2 min-w-0'>
+          <CompetitionLogo compId={compId} size={24} />
+          <div className='min-w-0'>
+            <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight truncate'>
+              {comp?.name || 'Liga Nacional'}
+            </h3>
+            <p className='text-[9.5px] sm:text-[10px] font-semibold text-slate-300 flex items-center gap-1.5 flex-wrap'>
+              <span>{isDiv2 ? '2ª División' : '1ª División'}</span>
+              <span aria-hidden='true' className='text-slate-500'>·</span>
+              <span className='tabular-nums'>
+                {effectiveView === 'previous'
+                  ? 'Temporada anterior'
+                  : `Jornada ${Math.min(currentMatchday, totalRoundsCount || currentMatchday)}/${totalRoundsCount || 38}`}
+              </span>
+              <span aria-hidden='true' className='text-slate-500'>·</span>
+              <span className='tabular-nums'>{rows.length} clubes</span>
+            </p>
+          </div>
+        </div>
+
+        {hasPrevious && (
+          <div className='flex items-center gap-1 p-0.5 bg-[#060B19]/90 rounded-lg border border-white/10 shrink-0'>
+            <button
+              type='button'
+              onClick={() => setStandingsView('current')}
+              className={`px-2.5 py-1 rounded-md text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                effectiveView === 'current'
+                  ? 'bg-sky-400 text-[#060B19]'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Actual
+            </button>
+            <button
+              type='button'
+              onClick={() => setStandingsView('previous')}
+              className={`px-2.5 py-1 rounded-md text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                effectiveView === 'previous'
+                  ? 'bg-amber-400 text-[#060B19]'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Anterior
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Resumen compacto de rendimiento de tu club */}
+      {myRow && myStats && myZone && (
+        <div className='grid grid-cols-2 sm:grid-cols-3 shortland:grid-cols-3 gap-1.5 sm:gap-2'>
+          <div className='bg-[#060B19]/75 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-white/10 flex items-center justify-between gap-1.5'>
+            <div className='min-w-0'>
+              <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide truncate'>Tu posición</p>
+              <p className={`text-[10px] sm:text-[11px] font-black uppercase truncate ${myZone.badgeClass}`}>
+                {myZone.shortLabel}
+              </p>
+            </div>
+            <div className='text-right shrink-0'>
+              <span className={`text-base sm:text-lg font-black italic tabular-nums leading-none ${myZone.rankClass}`}>
+                {myRank}º
+              </span>
+              <span className='block text-[9px] font-bold text-slate-400 tabular-nums'>
+                {myStats.pts} pts
+              </span>
+            </div>
+          </div>
+
+          <div className='bg-[#060B19]/75 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-white/10 flex items-center justify-between gap-1.5'>
+            <div className='min-w-0'>
+              <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide truncate'>Balance</p>
+              <p className='text-[10.5px] sm:text-xs font-black text-white tabular-nums whitespace-nowrap'>
+                <span className='text-emerald-300'>{myStats.won}V</span>
+                <span className='text-slate-500 mx-0.5'>·</span>
+                <span className='text-slate-300'>{myStats.drawn}E</span>
+                <span className='text-slate-500 mx-0.5'>·</span>
+                <span className='text-rose-300'>{myStats.lost}D</span>
+              </p>
+            </div>
+            <div className='text-right shrink-0 tabular-nums'>
+              <p className='text-[10px] sm:text-[11px] font-black text-slate-200'>
+                {myStats.gf}:{myStats.ga}
+              </p>
+              <p className={`text-[9px] sm:text-[10px] font-black ${
+                myStats.gd > 0 ? 'text-emerald-400' : myStats.gd < 0 ? 'text-rose-400' : 'text-slate-400'
+              }`}>
+                DG {myStats.gdText}
+              </p>
+            </div>
+          </div>
+
+          <div className='col-span-2 sm:col-span-1 shortland:col-span-1 bg-[#060B19]/75 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-white/10 flex items-center justify-between gap-2'>
+            <div className='min-w-0'>
+              <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide mb-0.5'>Últimos 5</p>
+              <div className='flex justify-start'>
+                <FormBadges form={myForm} />
+              </div>
+            </div>
+            <div className='text-right shrink-0 tabular-nums'>
+              <p className='text-[11px] sm:text-xs font-black text-sky-300'>{myStats.ppg}</p>
+              <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400'>pts/part.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Aviso discreto para móviles estrechos (<640px) */}
+      <div className='flex items-center justify-between gap-2 text-[9px] font-semibold text-slate-400 sm:hidden'>
+        <span className='flex items-center gap-1'>
+          <BarChart3 size={10} className='text-sky-400 shrink-0' />
+          <span>Tabla completa</span>
+        </span>
+        <span className='flex items-center gap-1 text-sky-300/90'>
+          <ArrowLeftRight size={10} className='shrink-0' />
+          <span>Desliza para DG · GF · GC · Racha</span>
+        </span>
+      </div>
+
+      {/* Tabla completa: en móvil 390px muestra limpio # | Club | PJ | G | E | P | PTS sin cortes y desliza para DG · GF · GC · Últ. 5 */}
+      <div className='bg-[#081022] rounded-xl border border-white/10 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner relative'>
+        <table className='w-full text-left border-collapse min-w-[532px]'>
+          <thead>
+            <tr className='bg-[#0B162C] border-b border-white/10 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>
+              <th className='sticky left-0 z-30 bg-[#0B162C] px-1.5 py-2 shortland:py-1.5 text-center w-[34px] min-w-[34px]'>#</th>
+              <th className='sticky left-[34px] z-30 bg-[#0B162C] px-2 py-2 shortland:py-1.5 min-w-[126px] sm:min-w-[172px] border-r border-white/10'>Club</th>
+              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[32px]'>PJ</th>
+              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px] text-emerald-300'>G</th>
+              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px]'>E</th>
+              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px] text-rose-300'>P</th>
+              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[38px] text-emerald-400'>PTS</th>
+              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[36px]'>DG</th>
+              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[34px]'>GF</th>
+              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[34px]'>GC</th>
+              <th className='px-2 py-2 shortland:py-1.5 text-center min-w-[100px]'>Últ. 5</th>
+            </tr>
+          </thead>
+          <tbody className='divide-y divide-white/[0.06]'>
+            {rows.map((t, i) => {
+              const rank = i + 1;
+              const isUser = effectiveView === 'current' && t?.id === teamId;
+              const zoneMeta = getLeagueZoneMeta(rank, rows.length, isDiv2);
+              const stats = computeClubTableStats(t);
+              const form = effectiveView === 'previous' ? [] : getLast5(t?.id, leagueHistory);
+
+              const stickyBg = isUser
+                ? 'bg-[#12294D]'
+                : i % 2 === 1
+                ? 'bg-[#0C172D]'
+                : 'bg-[#081022]';
+              const rowBg = isUser
+                ? 'bg-[#12294D]'
+                : i % 2 === 1
+                ? 'bg-[#0C172D]/70 hover:bg-[#101E3A]'
+                : 'bg-transparent hover:bg-white/[0.03]';
+
+              return (
+                <tr key={t?.id || `${t?.name}-${i}`} className={`${rowBg} transition-colors`}>
+                  <td className={`sticky left-0 z-20 ${stickyBg} px-1 py-1.5 sm:py-2 text-center w-[34px] min-w-[34px]`}>
+                    <div className='flex items-center justify-center gap-1'>
+                      <span className={`w-[2.5px] h-3.5 rounded-full shrink-0 ${zoneMeta.markerClass}`} />
+                      <span className={`text-[10px] font-black tabular-nums ${zoneMeta.rankClass}`}>
+                        {rank}
+                      </span>
+                    </div>
+                  </td>
+
+                  <td className={`sticky left-[34px] z-20 ${stickyBg} px-2 py-1.5 sm:py-2 min-w-[126px] sm:min-w-[172px] border-r border-white/10`}>
+                    <div className='flex items-center gap-1.5 min-w-0'>
+                      <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
+                      <span className={`text-[10px] sm:text-[10.5px] font-black uppercase italic truncate max-w-[78px] sm:max-w-[122px] ${
+                        isUser ? 'text-amber-300' : 'text-white'
+                      }`}>
+                        {t?.name}
+                      </span>
+                      {rank === 1 && (
+                        <Trophy size={9} className='text-amber-400 shrink-0' aria-label='Líder' />
+                      )}
+                      {isUser && (
+                        <span className='text-[7.5px] font-black uppercase text-sky-300 shrink-0'>TÚ</span>
+                      )}
+                    </div>
+                  </td>
+
+                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-slate-200 tabular-nums'>
+                    {stats.played}
+                  </td>
+                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-emerald-300 tabular-nums'>
+                    {stats.won}
+                  </td>
+                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-slate-300 tabular-nums'>
+                    {stats.drawn}
+                  </td>
+                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-rose-300 tabular-nums'>
+                    {stats.lost}
+                  </td>
+                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10.5px] sm:text-[11px] font-black text-emerald-400 tabular-nums'>
+                    {stats.pts}
+                  </td>
+                  <td className={`px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold tabular-nums ${
+                    stats.gd > 0 ? 'text-emerald-300' : stats.gd < 0 ? 'text-rose-300' : 'text-slate-400'
+                  }`}>
+                    {stats.gdText}
+                  </td>
+                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-semibold text-slate-300 tabular-nums'>
+                    {stats.gf}
+                  </td>
+                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-semibold text-slate-400 tabular-nums'>
+                    {stats.ga}
+                  </td>
+                  <td className='px-2 py-1.5 sm:py-2'>
+                    <FormBadges form={form} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Leyenda de zonas de clasificación */}
+      <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-0.5 text-[9.5px] sm:text-[10px] font-semibold text-slate-300'>
+        <div className='flex flex-wrap items-center gap-x-3.5 gap-y-1'>
+          {legendItems.map(item => (
+            <div key={item.zone} className='flex items-center gap-1.5'>
+              <span className={`w-2 h-2 rounded-xs shrink-0 ${item.dotClass}`} />
+              <span className='font-bold text-white tabular-nums'>{item.range}</span>
+              <span className='text-slate-400'>{item.label}</span>
+            </div>
+          ))}
+        </div>
+        <span className='text-slate-400 text-[9px] sm:text-[9.5px]'>
+          V: Victoria · E: Empate · D: Derrota
+        </span>
+      </div>
+    </div>
+  );
+};
+
+export default CareerStandingsTable;

@@ -237,7 +237,7 @@ export const GameModal = ({
   maxWidth?: string;
 }) => (
   <div
-    className='fixed inset-0 z-[70] bg-[#040814]/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4'
+    className='fixed inset-0 z-[70] bg-[#040814]/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'
     onClick={onClose}
   >
     <div
@@ -245,9 +245,9 @@ export const GameModal = ({
       aria-modal='true'
       aria-label={title}
       onClick={(e) => e.stopPropagation()}
-      className={`w-full ${maxWidth} max-h-[92dvh] flex flex-col bg-[#081024]/98 border border-sky-400/35 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.9)] overflow-hidden`}
+      className={`w-full ${maxWidth} max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col bg-[#081024]/98 border border-sky-400/35 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.9)] overflow-hidden`}
     >
-      <div className='shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-[#0D1834] border-b border-sky-400/20'>
+      <div className='shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#0D1834] border-b border-sky-400/20'>
         <div className='flex items-center gap-2 min-w-0'>
           <button
             type='button'
@@ -281,7 +281,7 @@ export const GameModal = ({
           </button>
         </div>
       </div>
-      <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3'>
+      <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3 shortland:p-2'>
         {children}
       </div>
     </div>
