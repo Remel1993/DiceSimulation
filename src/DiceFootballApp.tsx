@@ -99,7 +99,7 @@ import {
   type AppBackSnapshot
 } from '@/lib/backNavigation';
 
-const appBackgroundBg = '/assets/aistudio/pngtree-a-soccer-ball-on-green-grass-image_21865180_4d0a4fba.webp';
+const appBackgroundBg = '/backgrounds/soccer-ball-grass.webp';
 const appBackgroundFallback = '/backgrounds/app-background.jpg';
 
 function DiceFootballApp() {
@@ -7589,25 +7589,118 @@ function DiceFootballApp() {
     const cupChampionTeam = cupTournamentEnded ? winner : null;
 
     if (!currentTeams || currentTeams.length === 0) {
+      const isWorldCupLoad = activeCompId === 'C2' || Boolean(activeComp?.isWorldCup);
       return (
-        <div className='flex-grow flex flex-col items-center justify-center text-center p-8'>
-          <div className='w-24 h-24 bg-slate-900/30 backdrop-blur-md rounded-3xl flex items-center justify-center mb-8 border border-white/10 shadow-2xl'><Trophy size={48} className='text-slate-400' /></div>
-          <h2 className='text-3xl font-black italic uppercase mb-2 text-white drop-shadow-md'>{activeComp?.name}</h2>
-          <p className='text-[10px] font-bold text-slate-300 uppercase tracking-widest mb-10 drop-shadow-md'>Configurando participantes oficiales...</p>
-          <div className='space-y-4 w-full max-w-xs'>
-            {!isLeague && (
-              <button onClick={() => {
-                 let compsState: any = null;
-                 try {
-                   const saved = window.localStorage.getItem(`${APP_ID}_comps`);
-                   if (saved) compsState = JSON.parse(saved);
-                 } catch (e) {}
-                 updateActiveComp(getAutoFillData(activeCompId, compsState || comps || getDefaultComps()));
-              }} className='w-full cn-primary-cta py-4 rounded-2xl text-[11px] font-black uppercase italic tracking-widest shadow-xl transition-all active:scale-95 flex justify-center items-center gap-2'>
-                <Shuffle size={16}/> Cargar Equipos Oficiales
-              </button>
-            )}
-            <button onClick={() => setView('hub')} className='w-full bg-slate-900/40 backdrop-blur-md border border-white/10 text-slate-200 py-4 rounded-2xl text-[11px] font-black uppercase italic tracking-widest transition-all active:scale-95'>Volver al Inicio</button>
+        <div className='flex-1 min-h-0 flex items-center justify-center p-2.5 sm:p-4 shortland:p-2 overflow-hidden'>
+          <div
+            role='dialog'
+            aria-label={activeComp?.name || 'Cargar competición'}
+            className='w-full max-w-md bg-[#06180d]/95 backdrop-blur-xl border border-emerald-400/35 rounded-md shadow-[0_24px_70px_rgba(0,0,0,0.9)] overflow-hidden relative'
+          >
+            <div className={`h-1 w-full bg-gradient-to-r from-transparent ${isWorldCupLoad ? 'via-cyan-400' : 'via-amber-400'} to-transparent`} />
+
+            <div className='flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#0b2817] border-b border-emerald-400/20'>
+              <div className='flex items-center gap-2 min-w-0'>
+                <button
+                  type='button'
+                  onClick={() => setView('hub')}
+                  aria-label='Volver al Inicio'
+                  className='p-1.5 bg-[#041109]/90 hover:bg-slate-800 rounded-sm text-amber-300 hover:text-white active:scale-95 transition-all border border-amber-400/35 shrink-0 cursor-pointer'
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <div className='min-w-0'>
+                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white leading-none truncate'>
+                    {activeComp?.name}
+                  </h2>
+                  <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/90 truncate mt-0.5'>
+                    {isWorldCupLoad ? 'Edición Oficial · Sin Sorteo' : 'Configuración de Torneo'}
+                  </p>
+                </div>
+              </div>
+              <span className={`shrink-0 px-2 py-0.5 rounded-sm text-[8.5px] font-black uppercase tracking-wider border ${
+                isWorldCupLoad
+                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+                  : 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+              }`}>
+                {isWorldCupLoad ? '32 Sel.' : 'Oficial'}
+              </span>
+            </div>
+
+            <div className='p-3 sm:p-4 shortland:p-2.5 space-y-2.5 shortland:space-y-2'>
+              <div className='flex items-center gap-3 bg-[#041109]/85 border border-emerald-400/20 rounded-sm p-2.5 shortland:p-2'>
+                <div className='w-11 h-11 shortland:w-9 shortland:h-9 rounded-sm bg-white border border-slate-200/90 p-1 flex items-center justify-center shrink-0 shadow-sm'>
+                  {activeCompId ? (
+                    <CompetitionLogo compId={activeCompId} size={30} showBackground={false} />
+                  ) : (
+                    <Trophy size={22} className='text-slate-800' />
+                  )}
+                </div>
+                <div className='min-w-0 flex-1'>
+                  <p className='text-[11px] sm:text-xs font-black uppercase italic text-white leading-tight truncate'>
+                    {isWorldCupLoad ? 'Preparar Copa del Mundo' : 'Participantes Oficiales'}
+                  </p>
+                  <p className='text-[9.5px] font-bold text-slate-300 leading-snug mt-0.5'>
+                    {isWorldCupLoad
+                      ? 'Carga las 32 selecciones oficiales y sortea los 8 grupos (A–H).'
+                      : 'Configura y sortea automáticamente los equipos oficiales.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className='grid grid-cols-3 gap-1.5'>
+                <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
+                  <p className='text-xs font-black italic text-white tabular-nums leading-none'>
+                    {isWorldCupLoad ? '32' : activeCompId === 'C3' ? '24' : '32'}
+                  </p>
+                  <p className='text-[7.5px] font-bold uppercase tracking-wider text-slate-400 mt-1'>
+                    {isWorldCupLoad ? 'Selecciones' : 'Clubes'}
+                  </p>
+                </div>
+                <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
+                  <p className='text-xs font-black italic text-cyan-300 tabular-nums leading-none'>
+                    {isWorldCupLoad ? '8' : activeCompId === 'C3' ? 'K.O.' : '8'}
+                  </p>
+                  <p className='text-[7.5px] font-bold uppercase tracking-wider text-slate-400 mt-1'>
+                    {isWorldCupLoad ? 'Grupos A–H' : activeCompId === 'C3' ? 'Eliminatoria' : 'Grupos'}
+                  </p>
+                </div>
+                <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
+                  <p className='text-xs font-black italic text-amber-300 leading-none'>
+                    {isWorldCupLoad ? 'FIFA' : 'UEFA'}
+                  </p>
+                  <p className='text-[7.5px] font-bold uppercase tracking-wider text-slate-400 mt-1'>
+                    Sorteo Auto
+                  </p>
+                </div>
+              </div>
+
+              <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-2 gap-1.5 pt-0.5'>
+                <button
+                  type='button'
+                  onClick={() => setView('hub')}
+                  className='order-2 sm:order-1 land:order-1 bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-slate-200 py-2.5 shortland:py-2 px-3 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer'
+                >
+                  <ChevronLeft size={14} className='shrink-0' /> Volver al Inicio
+                </button>
+                {!isLeague && (
+                  <button
+                    type='button'
+                    onClick={() => {
+                      let compsState: any = null;
+                      try {
+                        const saved = window.localStorage.getItem(`${APP_ID}_comps`);
+                        if (saved) compsState = JSON.parse(saved);
+                      } catch (e) {}
+                      updateActiveComp(getAutoFillData(activeCompId, compsState || comps || getDefaultComps()));
+                    }}
+                    className='order-1 sm:order-2 land:order-2 cn-primary-cta py-2.5 shortland:py-2 px-3 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider shadow-lg transition-all active:scale-95 flex justify-center items-center gap-1.5 cursor-pointer'
+                  >
+                    <Shuffle size={14} className='shrink-0' /> Cargar Equipos Oficiales
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       );
