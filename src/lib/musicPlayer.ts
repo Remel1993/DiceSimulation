@@ -32,13 +32,34 @@ export const BUILTIN_MUSIC_TRACKS: MusicTrack[] = [
     subtitle: 'Estadio & Gradas · Energía de Partido',
     durationLabel: '01:00',
     src: '/music/stadium-anthem.mp3'
+  },
+  {
+    id: 'stadium-crowd',
+    title: 'Stadium Crowd',
+    subtitle: 'Épica de Estadio · Tensión & Finales',
+    durationLabel: '01:40',
+    src: '/music/stadium-crowd.mp3'
+  },
+  {
+    id: 'game-time',
+    title: 'Game Time',
+    subtitle: 'Groove Urbano · Estrategia & Mercado',
+    durationLabel: '01:56',
+    src: '/music/game-time.mp3'
+  },
+  {
+    id: 'batucada-estadio',
+    title: 'Batucada Estadio',
+    subtitle: 'Percusión & Afición · Clásicos & Mundial',
+    durationLabel: '03:03',
+    src: '/music/batucada-estadio.mp3'
   }
 ];
 
 export const DEFAULT_MUSIC_PREFS: MusicPrefs = {
   enabled: true,
   muted: false,
-  volume: 0.45,
+  volume: 0.2,
   trackIndex: 0,
   loopMode: 'playlist'
 };

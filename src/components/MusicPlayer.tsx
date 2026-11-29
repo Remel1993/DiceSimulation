@@ -32,6 +32,7 @@ interface MusicPlayerContextValue {
   openModal: () => void;
   closeModal: () => void;
   togglePlay: () => void;
+  directTogglePlay: () => void;
   nextTrack: () => void;
   prevTrack: () => void;
   selectTrack: (index: number) => void;
@@ -53,6 +54,8 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
+  const awaitingGestureRef = useRef(awaitingGesture);
+  awaitingGestureRef.current = awaitingGesture;
   const pausedByBackgroundRef = useRef(false);
   const loadedSrcRef = useRef<string>('');
 
@@ -113,7 +116,11 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     if (!prefs.enabled || !awaitingGesture) return;
 
-    const unlock = () => {
+    const unlock = (e: Event) => {
+      const target = e.target as Element | null;
+      if (target?.closest?.('[data-music-direct-toggle="true"]')) {
+        return;
+      }
       if (prefsRef.current.enabled) {
         tryPlayAudio();
       }
@@ -189,6 +196,22 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setPrefs((prev) => toggleMusicPlaybackPrefs(prev));
   }, []);
 
+  const directTogglePlay = useCallback(() => {
+    const audio = audioRef.current;
+    if (prefsRef.current.enabled && awaitingGestureRef.current && (!audio || audio.paused)) {
+      tryPlayAudio();
+      return;
+    }
+    setPrefs((prev) => {
+      const next = toggleMusicPlaybackPrefs(prev);
+      prefsRef.current = next;
+      if (next.enabled) {
+        tryPlayAudio();
+      }
+      return next;
+    });
+  }, [tryPlayAudio]);
+
   const nextTrack = useCallback(() => {
     setPrefs((prev) => ({
       ...prev,
@@ -251,6 +274,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       openModal,
       closeModal,
       togglePlay,
+      directTogglePlay,
       nextTrack,
       prevTrack,
       selectTrack,
@@ -267,6 +291,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       openModal,
       closeModal,
       togglePlay,
+      directTogglePlay,
       nextTrack,
       prevTrack,
       selectTrack,
@@ -300,36 +325,63 @@ export const MusicTriggerButton: React.FC<{ compact?: boolean; className?: strin
   const ctx = useMusicPlayer();
   if (!ctx) return null;
 
-  const { prefs, isPlaying, openModal, currentTrack } = ctx;
+  const { prefs, isPlaying, awaitingGesture, openModal, directTogglePlay, currentTrack } = ctx;
   const activeSound = prefs.enabled && !prefs.muted;
+  const showPauseIcon = prefs.enabled && (isPlaying || !awaitingGesture);
 
   return (
-    <button
-      type='button'
-      onClick={openModal}
-      aria-label='Música del juego'
-      title={
-        currentTrack
-          ? `Música: ${currentTrack.title} (${activeSound ? (isPlaying ? 'Sonando' : 'Lista') : 'Pausada'})`
-          : 'Música del juego'
-      }
-      data-music-playing={isPlaying && !prefs.muted ? 'true' : 'false'}
-      className={`px-2 py-1.5 rounded-md border flex items-center gap-1.5 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer shrink-0 ${
+    <div
+      className={`inline-flex items-stretch rounded-md border overflow-hidden shrink-0 ${
         activeSound
-          ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-400/45 text-emerald-200 hover:text-white'
-          : 'bg-slate-800/75 hover:bg-slate-700/80 border-white/15 text-slate-300 hover:text-white'
+          ? 'border-emerald-400/45 bg-emerald-500/15'
+          : 'border-white/15 bg-slate-800/75'
       } ${className}`}
     >
-      {prefs.muted || !prefs.enabled ? (
-        <VolumeX size={13} className='shrink-0 text-slate-400' />
-      ) : (
-        <Music size={13} className='shrink-0 text-emerald-300' />
-      )}
-      {!compact && <span className='hidden sm:inline'>Música</span>}
-      {isPlaying && !prefs.muted && (
-        <span className='w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0' />
-      )}
-    </button>
+      <button
+        type='button'
+        data-music-direct-toggle='true'
+        onClick={directTogglePlay}
+        aria-label={showPauseIcon ? 'Pausar música' : 'Reproducir música'}
+        title={showPauseIcon ? 'Pausar música' : 'Reproducir música'}
+        className={`px-1.5 py-1.5 flex items-center justify-center transition-all active:scale-95 cursor-pointer border-r ${
+          activeSound
+            ? 'border-emerald-400/35 hover:bg-emerald-500/30 text-emerald-200 hover:text-white'
+            : 'border-white/10 hover:bg-slate-700/80 text-slate-300 hover:text-white'
+        }`}
+      >
+        {showPauseIcon ? (
+          <Pause size={12} className='shrink-0' />
+        ) : (
+          <Play size={12} className='shrink-0' />
+        )}
+      </button>
+      <button
+        type='button'
+        onClick={openModal}
+        aria-label='Música del juego'
+        title={
+          currentTrack
+            ? `Música: ${currentTrack.title} (${activeSound ? (isPlaying ? 'Sonando' : 'Lista') : 'Pausada'})`
+            : 'Música del juego'
+        }
+        data-music-playing={isPlaying && !prefs.muted ? 'true' : 'false'}
+        className={`px-2 py-1.5 flex items-center gap-1.5 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer shrink-0 ${
+          activeSound
+            ? 'hover:bg-emerald-500/30 text-emerald-200 hover:text-white'
+            : 'hover:bg-slate-700/80 text-slate-300 hover:text-white'
+        }`}
+      >
+        {prefs.muted || !prefs.enabled ? (
+          <VolumeX size={13} className='shrink-0 text-slate-400' />
+        ) : (
+          <Music size={13} className='shrink-0 text-emerald-300' />
+        )}
+        {!compact && <span className='hidden sm:inline'>Música</span>}
+        {isPlaying && !prefs.muted && (
+          <span className='w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0' />
+        )}
+      </button>
+    </div>
   );
 };
 
