@@ -79,22 +79,20 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
   const history = career.seasonHistory || [];
 
   const content = (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* CABECERA DE LEYENDA */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-950 to-amber-950/50 border border-amber-500/40 rounded-[2rem] p-5 shadow-2xl relative overflow-hidden">
-        <div className="absolute -right-8 -bottom-8 w-44 h-44 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="bg-gradient-to-br from-slate-900 via-slate-950 to-amber-950/50 border border-amber-500/40 rounded-md p-3.5 sm:p-4 shadow-2xl relative overflow-hidden">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-14 h-14 rounded-2xl bg-slate-800/90 border border-amber-500/30 flex items-center justify-center shrink-0">
-              <Trophy size={26} className="text-amber-400" />
+          <div className="flex items-center gap-2.5">
+            <div className="w-11 h-11 rounded-sm bg-slate-800/90 border border-amber-500/35 flex items-center justify-center shrink-0">
+              <Trophy size={22} className="text-amber-400" />
             </div>
             <div>
-              <p className="text-[9px] font-black uppercase tracking-widest text-amber-400">Historial y Rango de Leyenda</p>
-              <h2 className="text-lg font-black uppercase italic text-white leading-tight">{managerName}</h2>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-[9px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-500/40 flex items-center gap-1 shadow-sm">
-                  <Star size={10} className="fill-amber-400 text-amber-400" /> {band.label}
+              <p className="text-[8.5px] font-black uppercase tracking-widest text-amber-400">Historial y Rango de Leyenda</p>
+              <h2 className="text-base sm:text-lg font-black uppercase italic text-white leading-tight">{managerName}</h2>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-[8.5px] font-black uppercase px-2 py-0.5 rounded-xs bg-amber-500/25 text-amber-300 border border-amber-500/40 flex items-center gap-1 shadow-sm">
+                  <Star size={9} className="fill-amber-400 text-amber-400" /> {band.label}
                 </span>
                 <span className="text-[10px] font-extrabold text-slate-200 tabular-nums">
                   Rep. <strong className="text-amber-400">{reputation}</strong>/100
@@ -106,30 +104,33 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
           <div className="flex items-center gap-1.5">
             {onClose && isModal && (
               <button
+                type="button"
                 onClick={onClose}
-                className="p-2 rounded-xl bg-slate-800/80 text-slate-300 hover:text-white border border-white/10 active:scale-95 transition-all"
+                className="p-1.5 rounded-sm bg-slate-800/80 text-slate-300 hover:text-white border border-white/10 active:scale-95 transition-all cursor-pointer"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             )}
           </div>
         </div>
 
         {/* ACCIONES DE PROYECTO: HISTORIAL DE CARRERAS & ELIMINAR / REINICIAR */}
-        <div className="mt-4 flex items-center gap-2 flex-wrap pt-3 border-t border-white/10">
+        <div className="mt-3 flex items-center gap-2 flex-wrap pt-2.5 border-t border-white/10">
           {onOpenArchiveModal && (
             <button
+              type="button"
               onClick={onOpenArchiveModal}
-              className="flex-1 bg-gradient-to-r from-amber-500/20 to-yellow-500/10 hover:from-amber-500/30 hover:to-yellow-500/20 border border-amber-500/40 rounded-xl px-3 py-2 text-[9px] font-black uppercase tracking-wider text-amber-300 flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm"
+              className="flex-1 bg-gradient-to-r from-amber-500/20 to-yellow-500/10 hover:from-amber-500/30 hover:to-yellow-500/20 border border-amber-500/40 rounded-sm px-3 py-2 text-[9px] font-black uppercase tracking-wider text-amber-300 flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm cursor-pointer"
             >
-              <Archive size={13} /> Historial de Carreras Finalizadas {pastCareersCount > 0 && `(${pastCareersCount})`}
+              <Archive size={13} /> Historial de Carreras {pastCareersCount > 0 && `(${pastCareersCount})`}
             </button>
           )}
 
           {onOpenDeleteCareerModal && (
             <button
+              type="button"
               onClick={onOpenDeleteCareerModal}
-              className="bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 rounded-xl px-3 py-2 text-[9px] font-black uppercase tracking-wider text-red-300 flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm"
+              className="bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 rounded-sm px-3 py-2 text-[9px] font-black uppercase tracking-wider text-red-300 flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-sm cursor-pointer"
               title="Eliminar o archivar proyecto de carrera actual"
             >
               <Trash2 size={13} /> Eliminar Proyecto
@@ -138,7 +139,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         </div>
 
         {/* BARRA DE PROGRESO DINÁMICA DE LEYENDA (MOMENTO ACTUAL) */}
-        <div className="mt-5 bg-black/40 rounded-2xl p-3.5 border border-white/10 space-y-2.5">
+        <div className="mt-3 bg-black/40 rounded-sm p-3 border border-white/10 space-y-2">
           <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-wider">
             <span className="text-slate-300 flex items-center gap-1.5">
               <Sparkles size={11} className="text-yellow-400" /> Progreso de Reputación
@@ -191,31 +192,31 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         </div>
 
         {/* VITRINA DE TROFEOS */}
-        <div className="mt-4 pt-4 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div className="bg-black/30 rounded-2xl p-2.5 border border-white/5">
-            <Trophy size={18} className="text-yellow-400 mx-auto mb-1" />
+        <div className="mt-3 pt-3 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div className="bg-black/30 rounded-sm p-2 border border-white/10">
+            <Trophy size={16} className="text-yellow-400 mx-auto mb-0.5" />
             <p className="text-base font-black italic text-white tabular-nums">{trophies.leagues || 0}</p>
             <p className="text-[8px] font-black uppercase tracking-wider text-slate-400">Ligas</p>
           </div>
-          <div className="bg-black/30 rounded-2xl p-2.5 border border-white/5">
-            <Award size={18} className="text-blue-400 mx-auto mb-1" />
+          <div className="bg-black/30 rounded-sm p-2 border border-white/10">
+            <Award size={16} className="text-blue-400 mx-auto mb-0.5" />
             <p className="text-base font-black italic text-white tabular-nums">{trophies.champions || 0}</p>
             <p className="text-[8px] font-black uppercase tracking-wider text-slate-400">Champions</p>
           </div>
-          <div className="bg-black/30 rounded-2xl p-2.5 border border-white/5">
-            <Award size={18} className="text-amber-500 mx-auto mb-1" />
+          <div className="bg-black/30 rounded-sm p-2 border border-white/10">
+            <Award size={16} className="text-amber-500 mx-auto mb-0.5" />
             <p className="text-base font-black italic text-white tabular-nums">{trophies.uel || 0}</p>
             <p className="text-[8px] font-black uppercase tracking-wider text-slate-400">Europa L.</p>
           </div>
-          <div className="bg-black/30 rounded-2xl p-2.5 border border-white/5">
-            <TrendingUp size={18} className="text-emerald-400 mx-auto mb-1" />
+          <div className="bg-black/30 rounded-sm p-2 border border-white/10">
+            <TrendingUp size={16} className="text-emerald-400 mx-auto mb-0.5" />
             <p className="text-base font-black italic text-white tabular-nums">{trophies.promotions || 0}</p>
             <p className="text-[8px] font-black uppercase tracking-wider text-slate-400">Ascensos</p>
           </div>
         </div>
 
         {/* DATOS AGREGADOS (ESTADÍSTICAS TOTALES) */}
-        <div className="mt-3 bg-black/40 rounded-2xl p-3 border border-white/5 grid grid-cols-4 gap-1 text-center">
+        <div className="mt-2.5 bg-black/40 rounded-sm p-2.5 border border-white/10 grid grid-cols-4 gap-1 text-center">
           <div>
             <p className="text-[8px] font-black uppercase text-slate-400">PJ</p>
             <p className="text-xs font-black text-white tabular-nums">{matches}</p>
@@ -238,30 +239,30 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
       </div>
 
       {/* LÍNEA DEL TIEMPO (TIMELINE DE TEMPORADAS) */}
-      <div className="bg-slate-900/40 border border-white/10 rounded-[2rem] p-5 shadow-xl">
-        <p className="text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-2 mb-3">
+      <div className="bg-slate-900/50 border border-white/10 rounded-md p-3.5 sm:p-4 shadow-xl">
+        <p className="text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-2 mb-2.5">
           <Calendar size={13} /> Línea del Tiempo de Temporadas
         </p>
 
         {history.length > 0 ? (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {history.map((h: any, i: number) => {
               const isChamp = h.position === 1;
               const isPromo = h.promoted || (h.position <= 3 && h.div === 2);
               return (
                 <div
                   key={i}
-                  className={`rounded-2xl p-3.5 border transition-all ${
+                  className={`rounded-sm p-3 border transition-all ${
                     isChamp
-                      ? 'bg-yellow-500/10 border-yellow-500/30 shadow-[0_0_15px_rgba(234,179,8,0.1)]'
+                      ? 'bg-yellow-500/10 border-yellow-500/35'
                       : isPromo
-                      ? 'bg-emerald-500/10 border-emerald-500/30'
-                      : 'bg-black/30 border-white/5'
+                      ? 'bg-emerald-500/10 border-emerald-500/35'
+                      : 'bg-black/30 border-white/10'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-white/10">
+                      <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-amber-300 border border-white/10">
                         Temporada {h.season}
                       </span>
                       <h4 className="text-xs font-black uppercase italic text-white mt-1">
@@ -315,10 +316,10 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
             })}
           </div>
         ) : (
-          <div className="text-center py-6 bg-black/20 rounded-2xl border border-white/5">
-            <Trophy size={28} className="text-slate-600 mx-auto mb-2" />
+          <div className="text-center py-5 bg-black/20 rounded-sm border border-white/10">
+            <Trophy size={26} className="text-slate-600 mx-auto mb-1.5" />
             <p className="text-[10px] font-bold text-slate-300">Tu primera temporada está en curso.</p>
-            <p className="text-[8px] font-bold text-slate-500 mt-0.5">Al finalizar cada campaña se registrarán tus títulos y logros en tu vitrina histórica.</p>
+            <p className="text-[8px] font-bold text-slate-500 mt-0.5">Al finalizar cada campaña se registrarán tus títulos y logros.</p>
           </div>
         )}
       </div>
@@ -327,12 +328,12 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
 
   if (isModal) {
     return (
-      <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4">
         <motion.div
-          initial={{ scale: 0.9, y: 20, opacity: 0 }}
+          initial={{ scale: 0.94, y: 12, opacity: 0 }}
           animate={{ scale: 1, y: 0, opacity: 1 }}
-          exit={{ scale: 0.92, opacity: 0 }}
-          className="w-full max-w-sm max-h-[90dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar"
+          exit={{ scale: 0.94, opacity: 0 }}
+          className="w-full max-w-md max-h-[94dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar"
         >
           {content}
         </motion.div>

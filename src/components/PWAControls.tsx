@@ -38,35 +38,38 @@ export const PWAInstallButton: React.FC = () => {
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-            <div className="w-full max-w-sm rounded-2xl bg-slate-900 border border-white/15 p-5 shadow-2xl text-left">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <h3 className="text-sm font-black uppercase italic text-white">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3">
+            <div className="w-full max-w-sm rounded-md bg-[#0B1426] border border-sky-400/30 p-3.5 shadow-2xl text-left space-y-2.5">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                <h3 className="text-xs sm:text-sm font-black uppercase italic text-white">
                   Instalar en iPhone / iPad
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setShowIOSGuide(false)}
-                  className="p-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white"
+                  aria-label="Cerrar guía"
+                  className="p-1 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 cursor-pointer"
                 >
-                  <X size={16} />
+                  <X size={15} />
                 </button>
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed mb-3">
-                Instala Dice Football en tu pantalla de inicio para abrirlo y jugar sin conexión a Internet:
+              <p className="text-[11px] text-slate-300 leading-snug">
+                Instala Dice Football en tu pantalla de inicio para jugar sin conexión a Internet:
               </p>
-              <ol className="space-y-2.5 text-xs text-slate-200 mb-4">
-                <li className="flex items-center gap-2.5 bg-slate-800/70 p-2.5 rounded-xl border border-white/10">
-                  <Share size={16} className="text-blue-400 shrink-0" />
-                  <span>1. Toca el botón <strong>Compartir</strong> en la barra inferior de Safari.</span>
+              <ol className="space-y-1.5 text-[11px] text-slate-200">
+                <li className="flex items-center gap-2 bg-slate-800/70 p-2 rounded-sm border border-white/10">
+                  <Share size={15} className="text-blue-400 shrink-0" />
+                  <span>1. Toca <strong>Compartir</strong> en la barra inferior de Safari.</span>
                 </li>
-                <li className="flex items-center gap-2.5 bg-slate-800/70 p-2.5 rounded-xl border border-white/10">
-                  <PlusSquare size={16} className="text-emerald-400 shrink-0" />
-                  <span>2. Desliza y selecciona <strong>Agregar a inicio</strong>.</span>
+                <li className="flex items-center gap-2 bg-slate-800/70 p-2 rounded-sm border border-white/10">
+                  <PlusSquare size={15} className="text-emerald-400 shrink-0" />
+                  <span>2. Selecciona <strong>Agregar a inicio</strong>.</span>
                 </li>
               </ol>
               <button
+                type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="w-full rounded-xl bg-amber-500 hover:bg-amber-400 py-2.5 text-xs font-black uppercase tracking-wider text-slate-950 transition-colors cursor-pointer"
+                className="w-full rounded-sm bg-amber-500 hover:bg-amber-400 py-2.5 text-[11px] font-black uppercase tracking-wider text-slate-950 transition-colors cursor-pointer"
               >
                 Entendido
               </button>

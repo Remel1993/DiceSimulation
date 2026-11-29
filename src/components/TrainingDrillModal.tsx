@@ -243,255 +243,251 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md">
+      <div className="fixed inset-0 z-[75] flex items-center justify-center p-2 sm:p-3 shortland:p-1.5 bg-slate-950/85 backdrop-blur-md">
         <motion.div
-          initial={{ opacity: 0, scale: 0.9, y: 20 }}
+          initial={{ opacity: 0, scale: 0.94, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.9, y: 20 }}
-          className="relative w-full max-w-lg bg-slate-900/95 border border-white/10 rounded-[2.25rem] shadow-2xl flex flex-col max-h-[90dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar"
+          exit={{ opacity: 0, scale: 0.94, y: 12 }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Entrenamiento Voluntario"
+          className="relative w-full max-w-md land:max-w-2xl bg-[#0B1426] border border-sky-400/30 rounded-md shadow-2xl flex flex-col max-h-[96dvh] overflow-hidden"
         >
           {/* Barra superior de acento */}
-          <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-emerald-400 to-blue-500 shrink-0" />
+          <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-emerald-400 to-sky-400 shrink-0" />
 
-          {/* Cabecera */}
-          <div className="p-5 pb-3 border-b border-white/10 flex items-center justify-between shrink-0 bg-slate-950/40">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 shadow-md">
-                <Dumbbell size={20} />
+          {/* Cabecera compacta */}
+          <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0 bg-[#070E1C]">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35 shrink-0">
+                <Dumbbell size={15} />
               </div>
-              <div>
-                <h3 className="text-base font-black uppercase italic text-white">
-                  Entrenamiento Voluntario
+              <div className="min-w-0">
+                <h3 className="text-xs sm:text-sm font-black uppercase italic text-white leading-tight truncate">
+                  Entrenamiento 1D6
                 </h3>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                  Prueba de Intensidad Semanal (1D6)
+                <p className="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                  {immunityWeeks > 0
+                    ? `Escudo médico activo (${immunityWeeks} sem.)`
+                    : `Banco: ${currentPE} PE · 1 sesión por jornada`}
                 </p>
               </div>
             </div>
             {!rolling && !pendingDecision && (
               <button
+                type="button"
                 onClick={onClose}
-                className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 active:scale-95 transition-all"
+                aria-label="Cerrar"
+                className="w-7 h-7 rounded-sm bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/15 flex items-center justify-center active:scale-95 transition-all shrink-0 cursor-pointer"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             )}
           </div>
 
-          {/* Cuerpo */}
-          <div className="p-5 space-y-4">
-            {/* Estado de Inmunidad Médica / Banco de PE */}
-            {immunityWeeks > 0 ? (
-              <div className="bg-emerald-950/50 border border-emerald-500/30 rounded-2xl p-3 flex items-center gap-3">
-                <ShieldCheck size={20} className="text-emerald-400 shrink-0" />
-                <div className="text-[9px] text-emerald-200 font-bold leading-tight">
-                  <strong className="text-white block font-black uppercase tracking-wider">Escudo de Inmunidad Médica Activo</strong>
-                  Protege a la plantilla de lesiones durante {immunityWeeks} semana{immunityWeeks > 1 ? 's' : ''} más.
-                </div>
-              </div>
-            ) : (
-              <div className="bg-slate-800/50 border border-white/5 rounded-2xl p-3 flex items-center justify-between text-[9px] text-slate-300 font-bold">
-                <span className="flex items-center gap-1.5">
-                  <Coins size={13} className="text-amber-400" />
-                  Tu Banco de P/E: <strong className="text-emerald-400">{currentPE} P/E</strong>
-                </span>
-                <span>Frecuencia: <strong className="text-amber-300">1 sesión por jornada</strong></span>
-              </div>
-            )}
-
-            {/* Escenario de Lanzamiento de Dado */}
-            <div className="bg-slate-950/70 border border-white/10 rounded-3xl p-5 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[160px]">
-              <div className="absolute inset-0 bg-gradient-to-b from-blue-500/5 to-transparent pointer-events-none" />
-
-              {diceValue === null ? (
-                <div className="flex flex-col items-center gap-3 py-1">
-                  <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
-                    <Dices size={28} />
-                  </div>
-                  <p className="text-[10px] font-bold text-slate-300 max-w-xs">
-                    Lanza el dado 1D6 para poner a prueba la intensidad de tus jugadores en el entreno.
-                  </p>
-                  <div className="grid grid-cols-3 gap-1.5 w-full max-w-xs text-[8px] font-bold uppercase mt-1">
-                    <span className="bg-emerald-950/60 text-emerald-300 p-1.5 rounded-xl border border-emerald-500/20">Dado 1: +2 PE</span>
-                    <span className="bg-teal-950/60 text-teal-300 p-1.5 rounded-xl border border-teal-500/20">Dado 2: +1 PE</span>
-                    <span className="bg-slate-800/80 text-slate-300 p-1.5 rounded-xl border border-white/10">3-4-5: Neutro</span>
-                  </div>
-                  <div className="w-full max-w-xs text-[8px] font-black uppercase text-red-300 bg-red-950/40 p-1.5 rounded-xl border border-red-500/20">
-                    Dado 6: Sobrecarga / Decisión Médica (+3 sem. Escudo)
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-2.5">
-                  <motion.div
-                    animate={rolling ? { scale: [1, 1.25, 0.95, 1.15, 1], rotate: [0, 90, 180, 270, 360] } : { scale: 1, rotate: 0 }}
-                    transition={rolling ? { repeat: Infinity, duration: 0.35 } : { duration: 0.25 }}
-                    className={`w-20 h-20 rounded-3xl flex items-center justify-center border-2 border-white/40 p-3 shadow-2xl transition-all ${
-                      rolling
-                        ? 'bg-gradient-to-br from-amber-400 to-yellow-500 text-slate-950 shadow-[0_0_30px_rgba(245,158,11,0.6)]'
-                        : diceValue === 1 || diceValue === 2
-                        ? 'bg-gradient-to-br from-emerald-400 to-green-600 text-slate-950 shadow-[0_0_30px_rgba(16,185,129,0.5)]'
-                        : diceValue === 6
-                        ? 'bg-gradient-to-br from-red-500 to-rose-700 text-white shadow-[0_0_30px_rgba(239,68,68,0.5)]'
-                        : 'bg-gradient-to-br from-slate-700 to-slate-900 text-white shadow-[0_0_20px_rgba(255,255,255,0.1)]'
-                    }`}
-                  >
-                    <DieIcon value={diceValue} className="w-14 h-14" />
-                  </motion.div>
-                  <p className="text-[11px] font-black uppercase italic text-amber-300">
-                    {rolling ? 'Rodando dado de entrenamiento...' : `Resultado: Dado ${diceValue}`}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* MODAL DE DECISIÓN MÉDICA (CARA 6 SIN INMUNIDAD) */}
-            {pendingDecision && !rolling && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                className="bg-red-950/60 border border-red-500/40 rounded-3xl p-4.5 space-y-3.5 shadow-2xl"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center border border-red-500/30 shrink-0">
-                    <AlertTriangle size={18} />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-black uppercase italic text-white tracking-wide">
-                      ⚠️ Sobrecarga Muscular Detectada
-                    </h4>
-                    <p className="text-[10px] text-red-200 font-bold leading-tight mt-0.5">
-                      Zona afectada al azar: <span className="text-white font-black underline decoration-red-400">{pendingDecision.attrLabel}</span>. Elige cómo tratar la situación:
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                  {/* OPCIÓN A: ACEPTAR LA BAJA */}
-                  <button
-                    onClick={() => handleSelectDecision('accept_injury')}
-                    className="p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-white/10 hover:border-amber-400/40 text-left transition-all active:scale-[0.98] group flex flex-col justify-between relative shadow-lg"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10">
-                          Opción A
-                        </span>
-                        <span className="text-[8px] font-black uppercase text-emerald-400">Gratis (0 P/E)</span>
-                      </div>
-                      <h5 className="text-[11px] font-black uppercase italic text-white group-hover:text-amber-300 transition-colors flex items-center gap-1.5 pt-1">
-                        <UserX size={13} className="text-red-400 shrink-0" /> Aceptar la Baja
-                      </h5>
-                      <p className="text-[9px] text-slate-300 font-bold leading-relaxed">
-                        Juegas el siguiente partido con <strong>-1 en {pendingDecision.attrLabel}</strong>. Alta médica completa tras el partido.
+          {/* Cuerpo compacto */}
+          <div className="p-2.5 sm:p-3 shortland:p-2 space-y-2 shortland:space-y-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar">
+            {/* Si hay decisión médica (Cara 6), priorizar vista directa sin scroll */}
+            {pendingDecision && !rolling ? (
+              <div className="space-y-2">
+                <div className="bg-red-950/60 border border-red-500/45 rounded-sm p-2.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-8 h-8 rounded-sm bg-red-500/20 text-red-400 flex items-center justify-center border border-red-500/40 shrink-0">
+                      <DieIcon value={6} className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-xs font-black uppercase italic text-white leading-tight truncate">
+                        Dado 6 · Sobrecarga en {pendingDecision.attrLabel}
+                      </h4>
+                      <p className="text-[9px] text-red-200 font-bold truncate">
+                        Elige tratamiento · Banco: {currentPE} P/E
                       </p>
                     </div>
-                    <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center gap-1 text-[8px] font-black uppercase text-emerald-300">
-                      <ShieldCheck size={11} className="text-emerald-400" /> +3 sem. Inmunidad Médica
+                  </div>
+                  <AlertTriangle size={16} className="text-red-400 shrink-0" />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 gap-2">
+                  {/* OPCIÓN A: ACEPTAR LA BAJA */}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectDecision('accept_injury')}
+                    className="p-2.5 rounded-sm bg-slate-900/90 hover:bg-slate-800 border border-white/15 hover:border-amber-400/50 text-left transition-all active:scale-[0.98] flex flex-col justify-between gap-1.5 cursor-pointer"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-slate-300 border border-white/10">
+                          Opción A
+                        </span>
+                        <span className="text-[8.5px] font-black uppercase text-emerald-400">0 PE</span>
+                      </div>
+                      <h5 className="text-[11px] font-black uppercase italic text-white flex items-center gap-1.5">
+                        <UserX size={13} className="text-red-400 shrink-0" /> Aceptar la Baja
+                      </h5>
+                      <p className="text-[9px] text-slate-300 font-bold leading-snug">
+                        <strong>-1 {pendingDecision.attrLabel}</strong> en el próximo partido. Alta automática tras jugar.
+                      </p>
+                    </div>
+                    <div className="pt-1 border-t border-white/10 flex items-center gap-1 text-[8px] font-black uppercase text-emerald-300">
+                      <ShieldCheck size={11} className="text-emerald-400" /> +3 sem. Inmunidad
                     </div>
                   </button>
 
                   {/* OPCIÓN B: FISIOTERAPIA DE ÉLITE */}
                   <button
+                    type="button"
                     onClick={() => handleSelectDecision('physio_elite')}
                     disabled={!pendingDecision.canAffordPhysio}
-                    className={`p-3.5 rounded-2xl text-left transition-all relative flex flex-col justify-between shadow-lg ${
+                    className={`p-2.5 rounded-sm text-left transition-all flex flex-col justify-between gap-1.5 border ${
                       pendingDecision.canAffordPhysio
-                        ? 'bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-500/40 hover:border-emerald-400 hover:from-emerald-950 active:scale-[0.98] group'
-                        : 'bg-slate-900/60 border border-white/5 opacity-60 cursor-not-allowed'
+                        ? 'bg-emerald-950/75 hover:bg-emerald-900/70 border-emerald-500/45 hover:border-emerald-400 active:scale-[0.98] cursor-pointer'
+                        : 'bg-slate-900/60 border-white/10 opacity-55 cursor-not-allowed'
                     }`}
                   >
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">
                           Opción B · Élite
                         </span>
-                        <span className={`text-[8px] font-black uppercase ${pendingDecision.canAffordPhysio ? 'text-amber-400' : 'text-red-400'}`}>
-                          {pendingDecision.physioCost} P/E
+                        <span className={`text-[8.5px] font-black uppercase ${pendingDecision.canAffordPhysio ? 'text-amber-400' : 'text-red-400'}`}>
+                          -{pendingDecision.physioCost} PE
                         </span>
                       </div>
-                      <h5 className="text-[11px] font-black uppercase italic text-white group-hover:text-emerald-300 transition-colors flex items-center gap-1.5 pt-1">
-                        <Stethoscope size={13} className="text-emerald-400 shrink-0" /> Fisioterapia de Élite
+                      <h5 className="text-[11px] font-black uppercase italic text-white flex items-center gap-1.5">
+                        <Stethoscope size={13} className="text-emerald-400 shrink-0" /> Fisioterapia Élite
                       </h5>
-                      <p className="text-[9px] text-slate-300 font-bold leading-relaxed">
-                        Cancela la lesión. Tu equipo juega al <strong>100% sin déficit</strong> de puntos en el partido.
+                      <p className="text-[9px] text-slate-300 font-bold leading-snug">
+                        Anula la lesión: juegas al <strong>100% sin déficit</strong> de atributos.
                       </p>
                     </div>
-                    <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[8px] font-black uppercase">
+                    <div className="pt-1 border-t border-white/10 flex items-center justify-between text-[8px] font-black uppercase">
                       <span className="flex items-center gap-1 text-emerald-300">
                         <ShieldCheck size={11} className="text-emerald-400" /> +3 sem. Inmunidad
                       </span>
                       {!pendingDecision.canAffordPhysio && (
-                        <span className="text-red-400 font-bold">P/E Insuficientes</span>
+                        <span className="text-red-400">Sin PE</span>
                       )}
                     </div>
                   </button>
                 </div>
-              </motion.div>
-            )}
-
-            {/* Tarjeta de Resultado Detallada */}
-            {drillOutcome && !rolling && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={`rounded-2xl p-4 border ${
-                  drillOutcome.type === 'master' || drillOutcome.type === 'good' || drillOutcome.type === 'physio_treated'
-                    ? 'bg-emerald-950/50 border-emerald-500/40'
-                    : drillOutcome.type === 'neutral'
-                    ? 'bg-slate-900/80 border-slate-700/40'
-                    : drillOutcome.type === 'immunity'
-                    ? 'bg-blue-950/50 border-blue-400/40'
-                    : 'bg-red-950/50 border-red-500/40'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <h4 className="text-xs font-black uppercase italic text-white flex items-center gap-1.5">
-                    {drillOutcome.peGained > 0 && <Zap size={14} className="text-amber-400" />}
-                    {drillOutcome.type === 'immunity' && <ShieldCheck size={14} className="text-emerald-400" />}
-                    {drillOutcome.type === 'physio_treated' && <Sparkles size={14} className="text-emerald-400" />}
-                    {drillOutcome.type?.includes('injury') && <AlertTriangle size={14} className="text-red-400" />}
-                    {drillOutcome.title}
-                  </h4>
-                  <span className="text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-black/40 text-amber-300 border border-white/10">
-                    {drillOutcome.badge}
-                  </span>
+              </div>
+            ) : (
+              /* Escenario compacto Dado + Reglas/Resultado lado a lado en horizontal */
+              <div className="grid grid-cols-1 land:grid-cols-12 gap-2 items-stretch">
+                {/* Columna Dado */}
+                <div className="land:col-span-5 bg-[#070E1C] border border-white/10 rounded-sm p-2.5 flex flex-col items-center justify-center text-center gap-1.5">
+                  {diceValue === null ? (
+                    <>
+                      <div className="w-11 h-11 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35">
+                        <Dices size={24} />
+                      </div>
+                      <p className="text-[9.5px] font-bold text-slate-300 leading-snug">
+                        Pon a prueba la intensidad semanal con 1D6.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <motion.div
+                        animate={rolling ? { scale: [1, 1.18, 0.95, 1.1, 1], rotate: [0, 90, 180, 270, 360] } : { scale: 1, rotate: 0 }}
+                        transition={rolling ? { repeat: Infinity, duration: 0.35 } : { duration: 0.25 }}
+                        className={`w-14 h-14 rounded-sm flex items-center justify-center border-2 border-white/40 p-2 shadow-xl ${
+                          rolling
+                            ? 'bg-gradient-to-br from-amber-400 to-yellow-500 text-slate-950'
+                            : diceValue === 1 || diceValue === 2
+                            ? 'bg-gradient-to-br from-emerald-400 to-green-600 text-slate-950'
+                            : diceValue === 6
+                            ? 'bg-gradient-to-br from-red-500 to-rose-700 text-white'
+                            : 'bg-gradient-to-br from-slate-700 to-slate-900 text-white'
+                        }`}
+                      >
+                        <DieIcon value={diceValue} className="w-9 h-9" />
+                      </motion.div>
+                      <p className="text-[10px] font-black uppercase italic text-amber-300">
+                        {rolling ? 'Rodando dado...' : `Resultado: Dado ${diceValue}`}
+                      </p>
+                    </>
+                  )}
                 </div>
-                <p className="text-[10px] font-bold text-slate-300 leading-relaxed mt-1">
-                  {drillOutcome.desc}
-                </p>
-              </motion.div>
-            )}
 
-            {/* Botones de acción */}
-            <div className="pt-1">
-              {diceValue === null ? (
-                <button
-                  onClick={handleRollDrill}
-                  disabled={rolling}
-                  className="w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-4 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
-                >
-                  <Dices size={16} /> Lanzar Dado de Entrenamiento (1D6)
-                </button>
-              ) : rolling ? (
-                <button
-                  disabled
-                  className="w-full bg-slate-800 text-slate-400 py-4 rounded-2xl text-[10px] font-black uppercase italic tracking-widest flex items-center justify-center gap-2"
-                >
-                  <Dices size={16} className="animate-spin" /> Rodando...
-                </button>
-              ) : pendingDecision ? (
-                <p className="text-center text-[9px] font-bold uppercase tracking-wider text-slate-400 py-1">
-                  Selecciona una de las 2 opciones médicas arriba para continuar
-                </p>
-              ) : (
-                <button
-                  onClick={handleConfirmResult}
-                  className="w-full bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 py-4 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
-                >
-                  <Check size={16} /> Aplicar y Continuar
-                </button>
-              )}
-            </div>
+                {/* Columna Reglas / Resultado */}
+                <div className="land:col-span-7 flex flex-col justify-center">
+                  {drillOutcome && !rolling ? (
+                    <div
+                      className={`rounded-sm p-2.5 border h-full flex flex-col justify-center gap-1.5 ${
+                        drillOutcome.type === 'master' || drillOutcome.type === 'good' || drillOutcome.type === 'physio_treated'
+                          ? 'bg-emerald-950/50 border-emerald-500/40'
+                          : drillOutcome.type === 'neutral'
+                          ? 'bg-slate-900/80 border-slate-700/40'
+                          : drillOutcome.type === 'immunity'
+                          ? 'bg-blue-950/50 border-blue-400/40'
+                          : 'bg-red-950/50 border-red-500/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                        <h4 className="text-xs font-black uppercase italic text-white flex items-center gap-1.5">
+                          {drillOutcome.peGained > 0 && <Zap size={13} className="text-amber-400" />}
+                          {drillOutcome.type === 'immunity' && <ShieldCheck size={13} className="text-emerald-400" />}
+                          {drillOutcome.type === 'physio_treated' && <Sparkles size={13} className="text-emerald-400" />}
+                          {drillOutcome.type?.includes('injury') && <AlertTriangle size={13} className="text-red-400" />}
+                          {drillOutcome.title}
+                        </h4>
+                        <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-black/40 text-amber-300 border border-white/10">
+                          {drillOutcome.badge}
+                        </span>
+                      </div>
+                      <p className="text-[9.5px] font-bold text-slate-300 leading-snug">
+                        {drillOutcome.desc}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="bg-[#070E1C] border border-white/10 rounded-sm p-2.5 space-y-1.5 h-full flex flex-col justify-center">
+                      <div className="grid grid-cols-3 gap-1 text-[8px] font-black uppercase text-center">
+                        <span className="bg-emerald-950/60 text-emerald-300 p-1.5 rounded-xs border border-emerald-500/25">1: +2 PE</span>
+                        <span className="bg-teal-950/60 text-teal-300 p-1.5 rounded-xs border border-teal-500/25">2: +1 PE</span>
+                        <span className="bg-slate-800/80 text-slate-300 p-1.5 rounded-xs border border-white/10">3-5: 0 PE</span>
+                      </div>
+                      <div className="text-[8px] font-black uppercase text-center text-red-300 bg-red-950/45 p-1.5 rounded-xs border border-red-500/25">
+                        Dado 6: Sobrecarga / Decisión Médica (+3 sem. Escudo)
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Pie de acción fijo siempre visible sin scroll */}
+          <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-t border-white/10 bg-[#070E1C] shrink-0">
+            {diceValue === null ? (
+              <button
+                type="button"
+                onClick={handleRollDrill}
+                disabled={rolling}
+                className="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 py-2.5 shortland:py-1.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-amber-300/60"
+              >
+                <Dices size={15} /> Lanzar Dado (1D6)
+              </button>
+            ) : rolling ? (
+              <button
+                type="button"
+                disabled
+                className="w-full bg-slate-800 text-slate-400 py-2.5 shortland:py-1.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest flex items-center justify-center gap-1.5"
+              >
+                <Dices size={15} className="animate-spin" /> Rodando...
+              </button>
+            ) : pendingDecision ? (
+              <p className="text-center text-[8.5px] font-bold uppercase tracking-wider text-slate-300 py-1">
+                Toca Opción A u Opción B para continuar
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={handleConfirmResult}
+                className="w-full bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-slate-950 py-2.5 shortland:py-1.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-emerald-300/50"
+              >
+                <Check size={15} /> Aplicar y Continuar
+              </button>
+            )}
           </div>
         </motion.div>
       </div>

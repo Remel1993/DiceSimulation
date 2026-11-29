@@ -259,21 +259,21 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
   return (
     <div className={embedded ? 'flex flex-col gap-3 relative' : 'flex-grow px-3 sm:px-5 pb-24 relative'}>
       {drawModal && (
-          <div className='fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex flex-col p-4 sm:p-6 overflow-y-auto custom-scrollbar'>
-              <div className='max-w-4xl mx-auto w-full flex flex-col min-h-full'>
-                <h2 className='text-xl sm:text-2xl font-black uppercase italic text-yellow-400 text-center mb-4 sm:mb-6 mt-2 drop-shadow-md'>
+          <div className='fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4'>
+              <div className='max-w-4xl w-full max-h-[95dvh] bg-[#0B1426] border border-sky-400/30 rounded-md flex flex-col overflow-hidden p-3 sm:p-4'>
+                <h2 className='text-base sm:text-xl font-black uppercase italic text-yellow-400 text-center mb-2 shrink-0'>
                     {drawModal.step === 'pots' ? 'Bombos Generados' : 'Sorteo de Grupos (A - H)'}
                 </h2>
                 {drawModal.step === 'pots' ? (
-                    <div className='space-y-4 mb-6 flex-grow flex flex-col'>
-                         <p className='text-[10px] text-center text-slate-300 font-bold uppercase'>Equipos ordenados por ranking de fuerza en 4 bombos.</p>
-                         <div className='space-y-3 flex-grow'>
+                    <div className='flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden'>
+                         <p className='text-[10px] text-center text-slate-300 font-bold uppercase shrink-0'>Equipos ordenados por ranking de fuerza en 4 bombos.</p>
+                         <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-2 pr-1'>
                            {drawModal.pots.map((pot, i) => (
-                               <div key={i} className='bg-slate-900/50 p-3.5 rounded-2xl border border-white/10'>
-                                   <h3 className='text-xs sm:text-sm font-black uppercase text-blue-400 mb-2.5 flex items-center gap-2'><ShieldIcon size={14}/> Bombo {i+1}</h3>
-                                   <div className='grid grid-cols-2 gap-2'>
+                               <div key={i} className='bg-slate-900/60 p-2.5 rounded-sm border border-white/10'>
+                                   <h3 className='text-xs font-black uppercase text-blue-400 mb-1.5 flex items-center gap-1.5'><ShieldIcon size={13}/> Bombo {i+1}</h3>
+                                   <div className='grid grid-cols-2 sm:grid-cols-4 gap-1.5'>
                                        {pot.map(t => (
-                                           <div key={t.id} className='flex items-center gap-2 text-[10px] bg-black/30 p-2 rounded-xl border border-white/5'>
+                                           <div key={t.id} className='flex items-center gap-1.5 text-[10px] bg-black/35 p-1.5 rounded-xs border border-white/5'>
                                               <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
                                               <span className='font-bold uppercase truncate'>{t.name}</span>
                                            </div>
@@ -282,27 +282,27 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                                </div>
                            ))}
                          </div>
-                         <div className='sticky bottom-2 pt-2 bg-slate-950/80 backdrop-blur-md'>
-                           <button onClick={() => setDrawModal({...drawModal, step: 'groups'})} className='w-full bg-gradient-to-r from-emerald-600 to-teal-600 py-3.5 px-4 rounded-2xl font-black uppercase italic text-white text-xs sm:text-sm active:scale-95 shadow-lg shadow-emerald-500/25 transition-all border border-emerald-400/40'>Asignar a Grupos (A-H)</button>
+                         <div className='shrink-0 pt-2 border-t border-white/10'>
+                           <button type='button' onClick={() => setDrawModal({...drawModal, step: 'groups'})} className='w-full bg-gradient-to-r from-emerald-600 to-teal-600 py-2.5 px-4 rounded-sm font-black uppercase italic text-white text-xs sm:text-sm active:scale-95 shadow-lg transition-all border border-emerald-400/40 cursor-pointer'>Asignar a Grupos (A-H)</button>
                          </div>
                     </div>
                 ) : (
-                    <div className='space-y-4 mb-6 flex-grow flex flex-col'>
-                         <p className='text-[10px] text-center text-slate-300 font-bold uppercase'>
+                    <div className='flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden'>
+                         <p className='text-[10px] text-center text-slate-300 font-bold uppercase shrink-0'>
                            {isWC ? '8 Grupos formados respetando reglas continentales oficiales.' : '8 Grupos formados sin coincidencia de equipos del mismo país.'}
                          </p>
-                         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 flex-grow'>
+                         <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pr-1'>
                              {drawModal.groups.map((g, i) => (
-                                 <div key={i} className='bg-slate-900/50 p-3 rounded-2xl border border-white/10'>
-                                     <h3 className='text-[11px] font-black uppercase text-emerald-400 mb-2 flex justify-between'>
+                                 <div key={i} className='bg-slate-900/60 p-2.5 rounded-sm border border-white/10'>
+                                     <h3 className='text-[10.5px] font-black uppercase text-emerald-400 mb-1.5 flex justify-between'>
                                         <span>{g.name}</span>
                                      </h3>
-                                     <div className='space-y-1.5'>
+                                     <div className='space-y-1'>
                                          {g.teamIds.map(id => {
                                              const t = drawModal.drawData.teams.find(x => x.id === id);
                                              return (
-                                                 <div key={id} className='flex items-center justify-between text-[10px] bg-black/30 p-2 rounded-xl border border-white/5'>
-                                                     <div className='flex items-center gap-2 min-w-0'>
+                                                 <div key={id} className='flex items-center justify-between text-[10px] bg-black/35 p-1.5 rounded-xs border border-white/5'>
+                                                     <div className='flex items-center gap-1.5 min-w-0'>
                                                          <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
                                                          <span className='font-bold uppercase truncate'>{t?.name}</span>
                                                      </div>
@@ -313,9 +313,9 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                                  </div>
                              ))}
                          </div>
-                         <div className='sticky bottom-2 pt-3 bg-slate-950/80 backdrop-blur-md flex gap-2.5'>
-                            <button onClick={() => setDrawModal(null)} className='flex-1 bg-slate-900 border border-white/10 py-3.5 rounded-2xl font-black uppercase italic text-slate-300 text-xs active:scale-95 transition-all'>Cerrar</button>
-                            <button onClick={() => { setDraft(prev => ({...prev, ...drawModal.drawData})); setDrawModal(null); }} className='flex-[2] bg-gradient-to-r from-blue-600 to-indigo-600 py-3.5 px-3 rounded-2xl font-black uppercase italic text-white text-xs sm:text-sm active:scale-95 shadow-lg shadow-blue-500/25 transition-all border border-blue-400/40 flex items-center justify-center gap-1.5'><Check size={16} /> Confirmar y Guardar</button>
+                         <div className='shrink-0 pt-2 border-t border-white/10 flex gap-2'>
+                            <button type='button' onClick={() => setDrawModal(null)} className='flex-1 bg-slate-900 border border-white/10 py-2.5 rounded-sm font-black uppercase italic text-slate-300 text-xs active:scale-95 transition-all cursor-pointer'>Cerrar</button>
+                            <button type='button' onClick={() => { setDraft(prev => ({...prev, ...drawModal.drawData})); setDrawModal(null); }} className='flex-[2] bg-gradient-to-r from-blue-600 to-indigo-600 py-2.5 px-3 rounded-sm font-black uppercase italic text-white text-xs sm:text-sm active:scale-95 shadow-lg transition-all border border-blue-400/40 flex items-center justify-center gap-1.5 cursor-pointer'><Check size={15} /> Confirmar y Guardar</button>
                          </div>
                     </div>
                 )}
@@ -725,28 +725,26 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
       <AnimatePresence>
         {showResetConfirm && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md'>
-            <motion.div initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.8, y: 30 }} className='bg-gradient-to-b from-slate-900 to-slate-950 w-full max-w-sm rounded-[2rem] border border-red-500/30 shadow-2xl overflow-hidden'>
-              <div className='bg-gradient-to-r from-red-900/60 via-red-800/40 to-red-900/60 px-6 py-5 border-b border-red-500/20'>
-                <div className='flex items-center justify-center gap-3'>
-                  <div className='w-10 h-10 bg-red-500/20 rounded-full flex items-center justify-center border border-red-500/30'>
-                    <AlertTriangle size={20} className='text-red-400' />
-                  </div>
-                  <h3 className='text-lg font-black uppercase italic text-red-300 tracking-tight'>Reiniciar Competición</h3>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[80] flex items-center justify-center p-2.5 sm:p-4 bg-black/90 backdrop-blur-md'>
+            <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, y: 12 }} className='bg-[#0B1426] w-full max-w-sm rounded-md border border-red-500/40 shadow-2xl overflow-hidden'>
+              <div className='bg-red-950/60 px-4 py-2.5 border-b border-red-500/25 flex items-center gap-2.5'>
+                <div className='w-8 h-8 bg-red-500/20 rounded-sm flex items-center justify-center border border-red-500/35 shrink-0'>
+                  <AlertTriangle size={17} className='text-red-400' />
                 </div>
+                <h3 className='text-sm sm:text-base font-black uppercase italic text-red-300 tracking-tight'>Reiniciar Competición</h3>
               </div>
-              <div className='px-6 py-5'>
-                <p className='text-sm font-bold text-slate-200 text-center leading-relaxed'>
+              <div className='px-4 py-3 text-center'>
+                <p className='text-xs sm:text-sm font-bold text-slate-200 leading-snug'>
                   Esto borrará <span className='text-red-400'>todo el progreso</span> de esta competición y restaurará los equipos originales.
                 </p>
-                <p className='text-[10px] font-bold text-slate-500 text-center mt-2 uppercase tracking-wider'>Esta acción no se puede deshacer</p>
+                <p className='text-[9.5px] font-bold text-slate-400 mt-1.5 uppercase tracking-wider'>Esta acción no se puede deshacer</p>
               </div>
-              <div className='flex gap-3 px-6 pb-6'>
-                <button onClick={() => setShowResetConfirm(false)} className='flex-1 bg-slate-800/80 border border-white/10 text-slate-200 py-3.5 rounded-2xl text-[11px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>
+              <div className='grid grid-cols-2 gap-2 px-4 pb-3.5'>
+                <button type='button' onClick={() => setShowResetConfirm(false)} className='bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-slate-200 py-2.5 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'>
                   Cancelar
                 </button>
-                <button onClick={() => { onTotalReset(compId); setShowResetConfirm(false); }} className='flex-1 bg-gradient-to-r from-red-700/80 to-red-600/80 border-2 border-red-400/40 text-white py-3.5 rounded-2xl text-[11px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-[0_0_25px_rgba(239,68,68,0.35)] flex items-center justify-center gap-2'>
-                  <RotateCcw size={14} className='text-red-200'/> Reiniciar
+                <button type='button' onClick={() => { onTotalReset(compId); setShowResetConfirm(false); }} className='bg-gradient-to-r from-red-700 to-red-600 border border-red-400/45 text-white py-2.5 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-lg flex items-center justify-center gap-1.5 cursor-pointer'>
+                  <RotateCcw size={13} className='text-red-200'/> Reiniciar
                 </button>
               </div>
             </motion.div>
@@ -757,39 +755,40 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       {/* MODAL DE ADVERTENCIA DE VALIDACIÓN DE CUPO (MUNDIAL 32 SELECCIONES) */}
       <AnimatePresence>
         {validationWarningModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[110] bg-black/90 backdrop-blur-md flex items-center justify-center p-3.5 sm:p-4'>
-            <motion.div initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.85, y: 20 }} className='bg-slate-900 border-2 border-amber-500/50 rounded-3xl p-5 max-w-md w-full shadow-2xl space-y-4 max-h-[85vh] flex flex-col'>
-              <div className='flex items-start gap-3 border-b border-white/10 pb-3'>
-                <div className='w-10 h-10 rounded-2xl bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-400 shrink-0'>
-                  <AlertTriangle size={22} />
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[110] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4'>
+            <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, y: 12 }} className='bg-[#0B1426] border border-amber-500/50 rounded-md p-3.5 sm:p-4 max-w-md w-full shadow-2xl space-y-2.5 max-h-[94dvh] flex flex-col overflow-hidden'>
+              <div className='flex items-start gap-2.5 border-b border-white/10 pb-2.5 shrink-0'>
+                <div className='w-8 h-8 rounded-sm bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-400 shrink-0'>
+                  <AlertTriangle size={17} />
                 </div>
                 <div className='min-w-0 flex-1'>
-                  <h3 className='text-sm sm:text-base font-black uppercase italic text-amber-300'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-amber-300'>
                     {validationWarningModal.type === 'excess' ? 'Cupo de 32 Selecciones Excedido' : 'Cupo Incompleto'}
                   </h3>
-                  <p className='text-[10px] text-slate-300 font-bold leading-tight mt-0.5'>
+                  <p className='text-[10px] text-slate-300 font-bold leading-snug mt-0.5'>
                     {validationWarningModal.type === 'excess'
-                      ? `Tienes ${validationWarningModal.count} selecciones ingresadas (${validationWarningModal.diff} de más). Debes eliminar ${validationWarningModal.diff} selección(es) para dejar el cupo oficial en exactamente 32.`
-                      : `Tienes ${validationWarningModal.count} selecciones (faltan ${validationWarningModal.diff}). Se necesitan exactamente 32 selecciones para conformar los 8 grupos.`}
+                      ? `Tienes ${validationWarningModal.count} selecciones (${validationWarningModal.diff} de más). Elimina ${validationWarningModal.diff} para dejar el cupo en 32.`
+                      : `Tienes ${validationWarningModal.count} selecciones (faltan ${validationWarningModal.diff}). Se necesitan 32 selecciones.`}
                   </p>
                 </div>
-                <button onClick={() => setValidationWarningModal(null)} className='p-1 text-slate-400 hover:text-white rounded-lg'>
-                  <X size={18} />
+                <button type='button' onClick={() => setValidationWarningModal(null)} className='p-1 text-slate-400 hover:text-white rounded-sm border border-white/10 cursor-pointer'>
+                  <X size={15} />
                 </button>
               </div>
 
               {validationWarningModal.type === 'excess' ? (
-                <div className='flex-grow overflow-y-auto space-y-2 pr-1 custom-scrollbar max-h-[45vh]'>
-                  <p className='text-[9px] font-black uppercase text-slate-400 tracking-wider'>
-                    Selecciona cuál(es) deseas eliminar para quedar en 32:
+                <div className='flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 custom-scrollbar'>
+                  <p className='text-[8.5px] font-black uppercase text-slate-400 tracking-wider'>
+                    Selecciona cuál(es) eliminar:
                   </p>
                   {(draft.teams || []).map((t: any) => (
-                    <div key={t.id} className='flex items-center justify-between p-2 rounded-xl bg-black/40 border border-white/5'>
+                    <div key={t.id} className='flex items-center justify-between p-1.5 rounded-sm bg-black/40 border border-white/10'>
                       <div className='flex items-center gap-2 min-w-0'>
                         <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
                         <span className='text-xs font-bold text-white uppercase italic truncate'>{t.name}</span>
                       </div>
                       <button
+                        type='button'
                         onClick={() => {
                           const newTeams = (draft.teams || []).filter((x: any) => x.id !== t.id);
                           setDraft((prev: any) => ({ ...prev, teams: newTeams }));
@@ -807,44 +806,47 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                             setValidationWarningModal(null);
                           }
                         }}
-                        className='px-2.5 py-1 bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/30 rounded-lg text-[9px] font-black uppercase flex items-center gap-1 active:scale-95 transition-all'
+                        className='px-2 py-1 bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/35 rounded-xs text-[9px] font-black uppercase flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
                       >
-                        <Trash2 size={12} /> Eliminar
+                        <Trash2 size={11} /> Eliminar
                       </button>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className='space-y-3 py-2'>
-                  <p className='text-xs text-slate-300 font-bold'>
-                    Puedes autocompletar y equilibrar las 32 selecciones oficiales con 1 toque o regresar y anexar los países que gustes.
+                <div className='space-y-2 py-1 shrink-0'>
+                  <p className='text-[11px] text-slate-300 font-bold leading-snug'>
+                    Puedes autocompletar las 32 selecciones oficiales con 1 toque o volver y anexar países.
                   </p>
                   <button
+                    type='button'
                     onClick={() => {
                       setValidationWarningModal(null);
                       handleGenerateAndDrawWC();
                     }}
-                    className='w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-2 active:scale-95 shadow-lg shadow-emerald-500/25 border border-emerald-400/40'
+                    className='w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-sm text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow-lg border border-emerald-400/40 cursor-pointer'
                   >
                     <Sparkles size={14} /> Generar 32 Selecciones Oficiales
                   </button>
                 </div>
               )}
 
-              <div className='flex gap-2 pt-2 border-t border-white/10'>
+              <div className='flex gap-2 pt-2 border-t border-white/10 shrink-0'>
                 <button
+                  type='button'
                   onClick={() => setValidationWarningModal(null)}
-                  className='flex-1 py-2.5 bg-slate-800 text-slate-300 hover:text-white rounded-xl text-xs font-black uppercase active:scale-95 transition-all border border-white/10'
+                  className='flex-1 py-2 bg-slate-800 text-slate-200 hover:text-white rounded-sm text-xs font-black uppercase active:scale-95 transition-all border border-white/10 cursor-pointer'
                 >
                   Cerrar y Revisar
                 </button>
                 {(draft.teams || []).length === 32 && (
                   <button
+                    type='button'
                     onClick={() => {
                       setValidationWarningModal(null);
                       onSave(draft);
                     }}
-                    className='flex-1 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl text-xs font-black uppercase italic active:scale-95 transition-all shadow-lg shadow-blue-500/25'
+                    className='flex-1 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-sm text-xs font-black uppercase italic active:scale-95 transition-all shadow-lg cursor-pointer'
                   >
                     Guardar Cambios
                   </button>

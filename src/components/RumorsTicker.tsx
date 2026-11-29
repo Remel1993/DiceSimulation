@@ -177,45 +177,50 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
       {/* MODAL DE LECTURA COMPLETA DE RUMORES */}
       <AnimatePresence>
         {showAllModal && (
-          <div className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5">
             <motion.div
-              initial={{ scale: 0.9, y: 16, opacity: 0 }}
+              initial={{ scale: 0.94, y: 12, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-md bg-gradient-to-b from-slate-900 via-slate-950 to-black rounded-[2rem] border border-amber-500/30 p-5 shadow-2xl max-h-[85vh] flex flex-col"
+              exit={{ scale: 0.94, opacity: 0 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mercado y Rumores de Prensa"
+              className="w-full max-w-md land:max-w-lg bg-[#0B1426] rounded-md border border-amber-500/35 p-3 sm:p-4 shadow-2xl max-h-[94dvh] flex flex-col overflow-hidden"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
-                    <Radio size={16} />
+              <div className="flex items-center justify-between pb-2.5 border-b border-white/10 mb-2.5 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35 shrink-0">
+                    <Radio size={15} />
                   </div>
-                  <div>
-                    <h3 className="text-sm font-black uppercase italic text-white">Mercado y Rumores de Prensa</h3>
-                    <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400">Actualización en tiempo real ({rumors.length} informaciones)</p>
+                  <div className="min-w-0">
+                    <h3 className="text-xs sm:text-sm font-black uppercase italic text-white truncate">Mercado y Rumores de Prensa</h3>
+                    <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400 truncate">Actualización en tiempo real ({rumors.length})</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowAllModal(false)}
-                  className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all"
+                  aria-label="Cerrar rumores"
+                  className="p-1.5 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 shrink-0 cursor-pointer"
                 >
-                  <X size={16} />
+                  <X size={15} />
                 </button>
               </div>
 
-              <div className="flex-grow overflow-y-auto custom-scrollbar space-y-2.5 pr-1">
+              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-2 pr-1">
                 {rumors.map((r, i) => (
                   <div
                     key={r.id ? `${r.id}-${i}` : `rumor-card-${i}`}
-                    className="p-3 bg-slate-900/70 border border-white/10 rounded-2xl space-y-1.5 hover:border-amber-500/30 transition-all"
+                    className="p-2.5 bg-slate-900/75 border border-white/10 rounded-sm space-y-1 hover:border-amber-500/30 transition-all"
                   >
                     <div className="flex items-center justify-between">
-                      <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-md border flex items-center gap-1 ${getTagColor(r.type)}`}>
+                      <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs border flex items-center gap-1 ${getTagColor(r.type)}`}>
                         {getIcon(r.type)}
                         {r.tag}
                       </span>
                       <span className="text-[8px] font-bold uppercase text-slate-500">Jornada Activa</span>
                     </div>
-                    <p className="text-xs font-semibold text-slate-100 leading-relaxed">
+                    <p className="text-[11px] font-semibold text-slate-100 leading-snug">
                       {r.text}
                     </p>
                   </div>
@@ -223,8 +228,9 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
               </div>
 
               <button
+                type="button"
                 onClick={() => setShowAllModal(false)}
-                className="mt-4 w-full bg-slate-800 text-white py-3 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all border border-white/10"
+                className="mt-2.5 shrink-0 w-full bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all border border-white/10 cursor-pointer"
               >
                 Cerrar y Continuar
               </button>

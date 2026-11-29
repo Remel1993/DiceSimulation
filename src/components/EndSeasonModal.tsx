@@ -68,163 +68,170 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   const partialMet = objectivesMet > 0;
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-3 shortland:p-1.5">
       <motion.div
-        initial={{ scale: 0.88, y: 24, opacity: 0 }}
+        initial={{ scale: 0.94, y: 12, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.9, opacity: 0 }}
-        className="w-full max-w-sm bg-gradient-to-b from-slate-900 via-slate-950 to-black rounded-[2.25rem] border border-amber-500/40 p-6 text-center shadow-[0_0_50px_rgba(245,158,11,0.2)] relative max-h-[90dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar"
+        exit={{ scale: 0.94, opacity: 0 }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Liga Terminada"
+        className="w-full max-w-md land:max-w-xl max-h-[96dvh] bg-[#0B1426] rounded-md border border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)] flex flex-col overflow-hidden"
       >
-        {/* Botón de Atrás / Cerrar en la esquina superior */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 left-4 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 flex items-center gap-1 text-[9px] font-black uppercase tracking-wider z-10"
-          title="Volver a la vista del club"
-        >
-          <ChevronLeft size={14} /> Atrás
-        </button>
-
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 z-10"
-          title="Cerrar modal"
-        >
-          <X size={15} />
-        </button>
-
-        {/* Glow ambient de fondo */}
-        <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 h-48 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
-
-        {/* Icono Cabecera */}
-        <div className="relative mx-auto mb-4 mt-4 w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 to-yellow-600 p-0.5 shadow-xl flex items-center justify-center">
-          <div className="w-full h-full bg-slate-950 rounded-[1.4rem] flex items-center justify-center">
-            {isChampion ? (
-              <Trophy size={32} className="text-yellow-400 animate-bounce" />
-            ) : (
-              <ShieldIcon size={30} className="text-amber-400" />
-            )}
-          </div>
-        </div>
-
-        <h3 className="text-xs font-black uppercase tracking-widest text-amber-400">Temporada {season} Finalizada</h3>
-        <h2 className="text-xl font-black uppercase italic text-white tracking-tight mt-1">¡Liga Terminada!</h2>
-
-        <div className="mt-4 bg-slate-900/60 border border-white/10 rounded-2xl p-4 text-left space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              {Shield && <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size="sm" isFlag={team?.isFlag} />}
-              <div>
-                <p className="text-[11px] font-black uppercase italic text-white">{team?.name}</p>
-                <p className="text-[9px] font-bold text-slate-400">Posición en la Tabla</p>
-              </div>
+        {/* Header compacto */}
+        <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-[#0E1A33] border-b border-amber-500/25">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-sm bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+              {isChampion ? (
+                <Trophy size={17} className="text-yellow-400" />
+              ) : (
+                <ShieldIcon size={17} className="text-amber-400" />
+              )}
             </div>
-            <div className="text-right">
-              <span className={`text-base font-black italic tabular-nums ${isChampion ? 'text-yellow-400' : 'text-emerald-400'}`}>
-                {position ? `${position}º lugar` : '—'}
-              </span>
-              <p className="text-[8px] font-bold text-slate-400">de {totalTeams} equipos</p>
+            <div className="min-w-0">
+              <p className="text-[8.5px] font-black uppercase tracking-widest text-amber-400 leading-none">
+                Temporada {season} Finalizada
+              </p>
+              <h2 className="text-sm font-black uppercase italic text-white tracking-tight truncate mt-0.5">
+                ¡Liga Terminada!
+              </h2>
             </div>
           </div>
-
-          <div className="h-[1px] bg-white/10" />
-
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase text-slate-300">Estado de Objetivos</span>
-            <span className={`px-2.5 py-1 rounded-xl text-[9px] font-black uppercase italic flex items-center gap-1.5 ${
-              allMet
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                : partialMet
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                : 'bg-red-500/20 text-red-300 border border-red-500/30'
-            }`}>
-              {allMet || partialMet ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
-              {allMet ? 'Objetivo Cumplido' : partialMet ? 'Parcialmente Cumplido' : 'Objetivo No Alcanzado'}
-            </span>
-          </div>
-
-          {isChampion && (
-            <div className="bg-yellow-500/15 border border-yellow-500/30 rounded-xl p-2.5 text-center">
-              <p className="text-[10px] font-black uppercase italic text-yellow-300">🏆 ¡CAMPEÓN DE LIGA!</p>
-            </div>
-          )}
-
-          {isPromoted && !isChampion && (
-            <div className="bg-emerald-500/15 border border-emerald-500/30 rounded-xl p-2.5 text-center">
-              <p className="text-[10px] font-black uppercase italic text-emerald-300">🚀 ¡ASCENSO DIRECTO A 1ª DIVISIÓN!</p>
-            </div>
-          )}
-        </div>
-
-        {/* Mensaje de orientación destacado */}
-        <div className="mt-4 bg-slate-800/60 border border-amber-400/30 rounded-2xl p-3.5 text-center">
-          <p className="text-[10px] font-black uppercase tracking-wider text-amber-300 flex items-center justify-center gap-1.5 mb-1">
-            <Inbox size={14} /> Aviso de Contrataciones
-          </p>
-          <p className="text-[11px] font-bold text-slate-100 leading-snug">
-            {isClQualified && !championsFinished
-              ? 'Revisa tu Buzón de ofertas, consulta tu balance o continúa hacia la siguiente temporada.'
-              : isUelQualified && !uelFinished
-              ? 'Disputa tus eliminatorias de UEFA Europa League, revisa tu Buzón de ofertas o inicia la siguiente temporada.'
-              : 'Revisa tu Buzón de ofertas y firma tu nuevo contrato, revisa tu balance o inicia la siguiente temporada.'}
-          </p>
-        </div>
-
-        {/* Acciones */}
-        <div className="mt-5 space-y-2">
-          {/* Botón directo para ir y jugar la Europa League (solo si el club sigue vivo y aún está en juego) */}
-          {onOpenUel && isUelQualified && !uelFinished && !(isClQualified && !championsFinished) && (
-            <button
-              onClick={() => {
-                onClose();
-                onOpenUel();
-              }}
-              className="w-full bg-amber-600 hover:bg-amber-500 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-2 border border-amber-400/40 shadow-md"
-            >
-              <Flame size={16} className="text-yellow-200" />
-              Jugar Europa League <ArrowRight size={14} />
-            </button>
-          )}
-
-          {/* Botón directo para empezar otra temporada (sólo cuando toda la temporada global y finales concluyeron) */}
-          {onNewSeason && isGlobalSeasonOver && (
-            <button
-              onClick={() => {
-                onClose();
-                onNewSeason();
-              }}
-              className="w-full bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
-            >
-              <RotateCcw size={15} /> Iniciar Nueva Temporada
-            </button>
-          )}
-
           <button
-            onClick={() => {
-              onClose();
-              onGoToInbox();
-            }}
-            className="w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2"
-          >
-            <Inbox size={15} /> Ir a mi Buzón de Ofertas {offersCount > 0 && `(${offersCount})`} <ArrowRight size={14} />
-          </button>
-
-          <button
-            onClick={() => {
-              onClose();
-              onOpenReview();
-            }}
-            className="w-full bg-slate-800/90 hover:bg-slate-800 text-slate-200 border border-white/10 py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5"
-          >
-            <FileText size={14} /> Ver Balance Completo
-          </button>
-
-          {/* Botón explícito Atrás para no atrapar al usuario */}
-          <button
+            type="button"
             onClick={onClose}
-            className="w-full bg-black/40 hover:bg-black/60 text-slate-400 hover:text-white border border-white/5 py-2.5 rounded-2xl text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5"
+            aria-label="Cerrar"
+            className="p-1.5 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 shrink-0 cursor-pointer"
           >
-            <ChevronLeft size={13} /> Volver a la vista del club
+            <X size={14} />
           </button>
+        </div>
+
+        {/* Contenido 2 columnas en horizontal, apilado compacto en vertical */}
+        <div className="p-2.5 sm:p-3.5 grid grid-cols-1 land:grid-cols-12 gap-2.5 overflow-hidden">
+          {/* Columna Izquierda: Resumen y Aviso */}
+          <div className="land:col-span-6 space-y-2 flex flex-col justify-between">
+            <div className="bg-slate-900/75 border border-white/10 rounded-sm p-2.5 text-left space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  {Shield && <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size="sm" isFlag={team?.isFlag} />}
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-black uppercase italic text-white truncate">{team?.name}</p>
+                    <p className="text-[8.5px] font-bold text-slate-400">Posición Final</p>
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <span className={`text-sm font-black italic tabular-nums ${isChampion ? 'text-yellow-400' : 'text-emerald-400'}`}>
+                    {position ? `${position}º` : '—'}
+                  </span>
+                  <p className="text-[8px] font-bold text-slate-400">de {totalTeams}</p>
+                </div>
+              </div>
+
+              <div className="h-[1px] bg-white/10" />
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[9px] font-bold uppercase text-slate-300">Objetivos</span>
+                <span className={`px-2 py-0.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center gap-1 ${
+                  allMet
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                    : partialMet
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    : 'bg-red-500/20 text-red-300 border border-red-500/30'
+                }`}>
+                  {allMet || partialMet ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
+                  {allMet ? 'Cumplido' : partialMet ? 'Parcial' : 'No Alcanzado'}
+                </span>
+              </div>
+
+              {isChampion && (
+                <div className="bg-yellow-500/15 border border-yellow-500/35 rounded-sm px-2 py-1 text-center">
+                  <p className="text-[9.5px] font-black uppercase italic text-yellow-300">🏆 ¡CAMPEÓN DE LIGA!</p>
+                </div>
+              )}
+
+              {isPromoted && !isChampion && (
+                <div className="bg-emerald-500/15 border border-emerald-500/35 rounded-sm px-2 py-1 text-center">
+                  <p className="text-[9.5px] font-black uppercase italic text-emerald-300">🚀 ¡ASCENSO DIRECTO A 1ª DIVISIÓN!</p>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-slate-800/60 border border-amber-400/30 rounded-sm p-2.5 text-left">
+              <p className="text-[8.5px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1 mb-0.5">
+                <Inbox size={12} /> Aviso de Contrataciones
+              </p>
+              <p className="text-[10px] font-bold text-slate-100 leading-snug">
+                {isClQualified && !championsFinished
+                  ? 'Revisa tu Buzón de ofertas, consulta tu balance o continúa hacia la siguiente temporada.'
+                  : isUelQualified && !uelFinished
+                  ? 'Disputa tus eliminatorias de Europa League, revisa tu Buzón o inicia la siguiente temporada.'
+                  : 'Revisa tu Buzón de ofertas y firma tu nuevo contrato, consulta tu balance o inicia la siguiente temporada.'}
+              </p>
+            </div>
+          </div>
+
+          {/* Columna Derecha: Acciones directas */}
+          <div className="land:col-span-6 flex flex-col justify-center gap-1.5">
+            {onOpenUel && isUelQualified && !uelFinished && !(isClQualified && !championsFinished) && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenUel();
+                }}
+                className="w-full bg-amber-600 hover:bg-amber-500 text-white py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-amber-400/40 shadow-md cursor-pointer"
+              >
+                <Flame size={14} className="text-yellow-200" />
+                Jugar Europa League <ArrowRight size={13} />
+              </button>
+            )}
+
+            {onNewSeason && isGlobalSeasonOver && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onNewSeason();
+                }}
+                className="w-full bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-slate-950 py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw size={14} /> Iniciar Nueva Temporada
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onGoToInbox();
+              }}
+              className="w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Inbox size={14} /> Buzón de Ofertas {offersCount > 0 && `(${offersCount})`} <ArrowRight size={13} />
+            </button>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenReview();
+                }}
+                className="w-full bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-white/10 py-2 px-2 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <FileText size={13} /> Balance
+              </button>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full bg-black/50 hover:bg-black/70 text-slate-300 hover:text-white border border-white/10 py-2 px-2 rounded-sm text-[9.5px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <ChevronLeft size={13} /> Volver
+              </button>
+            </div>
+          </div>
         </div>
       </motion.div>
     </div>

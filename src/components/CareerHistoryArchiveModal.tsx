@@ -93,79 +93,82 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
   const globalWinRate = totalMatches > 0 ? ((totalWins / totalMatches) * 100).toFixed(1) : '0.0';
 
   return (
-    <div className='fixed inset-0 z-[85] bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto'>
+    <div className='fixed inset-0 z-[85] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5'>
       <motion.div
-        initial={{ scale: 0.93, y: 16, opacity: 0 }}
+        initial={{ scale: 0.94, y: 12, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.93, opacity: 0 }}
-        className='w-full max-w-2xl bg-gradient-to-b from-slate-900 via-slate-950 to-black rounded-[2rem] border border-amber-500/40 p-5 sm:p-6 shadow-2xl space-y-5 my-auto max-h-[92vh] flex flex-col'
+        exit={{ scale: 0.94, opacity: 0 }}
+        role='dialog'
+        aria-modal='true'
+        aria-label='Salón de la Fama e Historial'
+        className='w-full max-w-2xl bg-[#0B1426] rounded-md border border-amber-500/45 p-3 sm:p-4 shadow-2xl space-y-2.5 max-h-[95dvh] flex flex-col overflow-hidden'
       >
         {/* CABECERA */}
-        <div className='flex items-center justify-between gap-3 pb-3 border-b border-white/10 shrink-0'>
-          <div className='flex items-center gap-3'>
-            <div className='w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-300 p-0.5 shadow-lg flex items-center justify-center shrink-0'>
-              <div className='w-full h-full bg-slate-950 rounded-[0.9rem] flex items-center justify-center'>
-                <Trophy size={24} className='text-yellow-400' />
-              </div>
+        <div className='flex items-center justify-between gap-2 pb-2 border-b border-white/10 shrink-0'>
+          <div className='flex items-center gap-2.5 min-w-0'>
+            <div className='w-9 h-9 rounded-sm bg-amber-500/20 border border-amber-400/45 flex items-center justify-center shrink-0'>
+              <Trophy size={18} className='text-yellow-400' />
             </div>
-            <div>
+            <div className='min-w-0'>
               <div className='flex items-center gap-2'>
-                <h3 className='text-base sm:text-lg font-black uppercase italic text-white'>
+                <h3 className='text-sm sm:text-base font-black uppercase italic text-white truncate'>
                   Salón de la Fama & Historial
                 </h3>
-                <span className='text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30'>
+                <span className='text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/35 shrink-0'>
                   {totalCareers} {totalCareers === 1 ? 'Carrera' : 'Carreras'}
                 </span>
               </div>
-              <p className='text-[9px] font-bold uppercase tracking-widest text-slate-400 mt-0.5'>
-                Registro de proyectos finalizados y vitrina histórica de mánagers
+              <p className='text-[8.5px] font-bold uppercase tracking-wider text-slate-400 truncate'>
+                Registro de proyectos finalizados y vitrina histórica
               </p>
             </div>
           </div>
 
           <button
+            type='button'
             onClick={onClose}
-            className='p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 active:scale-95 transition-all'
+            className='p-1.5 rounded-sm bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-white/10 active:scale-95 transition-all shrink-0 cursor-pointer'
             title='Cerrar historial'
+            aria-label='Cerrar historial'
           >
-            <X size={18} />
+            <X size={15} />
           </button>
         </div>
 
         {/* RESUMEN GLOBAL HISTÓRICO */}
         {totalCareers > 0 && (
-          <div className='grid grid-cols-2 sm:grid-cols-6 gap-2 shrink-0'>
-            <div className='bg-black/40 rounded-2xl p-2.5 border border-white/5 text-center'>
-              <p className='text-[8px] font-black uppercase text-slate-400'>Proyectos</p>
-              <p className='text-base font-black italic text-white tabular-nums'>{totalCareers}</p>
+          <div className='grid grid-cols-3 sm:grid-cols-6 gap-1.5 shrink-0'>
+            <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
+              <p className='text-[7.5px] font-black uppercase text-slate-400'>Proyectos</p>
+              <p className='text-sm font-black italic text-white tabular-nums'>{totalCareers}</p>
             </div>
-            <div className='bg-black/40 rounded-2xl p-2.5 border border-white/5 text-center'>
-              <p className='text-[8px] font-black uppercase text-yellow-400 flex items-center justify-center gap-1'>
-                <Trophy size={11} /> Ligas
+            <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
+              <p className='text-[7.5px] font-black uppercase text-yellow-400 flex items-center justify-center gap-0.5'>
+                <Trophy size={10} /> Ligas
               </p>
-              <p className='text-base font-black italic text-yellow-300 tabular-nums'>{totalLeagues}</p>
+              <p className='text-sm font-black italic text-yellow-300 tabular-nums'>{totalLeagues}</p>
             </div>
-            <div className='bg-black/40 rounded-2xl p-2.5 border border-white/5 text-center'>
-              <p className='text-[8px] font-black uppercase text-blue-400 flex items-center justify-center gap-1'>
-                <Award size={11} /> UCL
+            <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
+              <p className='text-[7.5px] font-black uppercase text-blue-400 flex items-center justify-center gap-0.5'>
+                <Award size={10} /> UCL
               </p>
-              <p className='text-base font-black italic text-blue-300 tabular-nums'>{totalChampions}</p>
+              <p className='text-sm font-black italic text-blue-300 tabular-nums'>{totalChampions}</p>
             </div>
-            <div className='bg-black/40 rounded-2xl p-2.5 border border-white/5 text-center'>
-              <p className='text-[8px] font-black uppercase text-amber-400 flex items-center justify-center gap-1'>
-                <Award size={11} /> UEL
+            <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
+              <p className='text-[7.5px] font-black uppercase text-amber-400 flex items-center justify-center gap-0.5'>
+                <Award size={10} /> UEL
               </p>
-              <p className='text-base font-black italic text-amber-300 tabular-nums'>{totalUel}</p>
+              <p className='text-sm font-black italic text-amber-300 tabular-nums'>{totalUel}</p>
             </div>
-            <div className='bg-black/40 rounded-2xl p-2.5 border border-white/5 text-center'>
-              <p className='text-[8px] font-black uppercase text-emerald-400 flex items-center justify-center gap-1'>
-                <TrendingUp size={11} /> Ascensos
+            <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
+              <p className='text-[7.5px] font-black uppercase text-emerald-400 flex items-center justify-center gap-0.5'>
+                <TrendingUp size={10} /> Ascensos
               </p>
-              <p className='text-base font-black italic text-emerald-300 tabular-nums'>{totalPromotions}</p>
+              <p className='text-sm font-black italic text-emerald-300 tabular-nums'>{totalPromotions}</p>
             </div>
-            <div className='col-span-2 sm:col-span-1 bg-black/40 rounded-2xl p-2.5 border border-white/5 text-center'>
-              <p className='text-[8px] font-black uppercase text-slate-400'>% Victorias</p>
-              <p className='text-base font-black italic text-emerald-400 tabular-nums'>{globalWinRate}%</p>
+            <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
+              <p className='text-[7.5px] font-black uppercase text-slate-400'>% Vic.</p>
+              <p className='text-sm font-black italic text-emerald-400 tabular-nums'>{globalWinRate}%</p>
             </div>
           </div>
         )}
@@ -185,13 +188,13 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                 }
               }}
               placeholder='Buscar por mánager, equipo o logro...'
-              className='w-full bg-slate-900/60 border border-white/10 rounded-xl px-3.5 py-2 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-amber-400/50'
+              className='w-full bg-slate-900/70 border border-white/15 rounded-sm px-3 py-1.5 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-amber-400/60'
             />
           </div>
         )}
 
         {/* LISTADO DE CARRERAS */}
-        <div className='flex-grow overflow-y-auto custom-scrollbar space-y-3.5 pr-1'>
+        <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-2.5 pr-1'>
           {filteredCareers.length > 0 ? (
             filteredCareers.map((c, idx) => {
               const band = repBand(c.reputation || 10);
@@ -202,23 +205,23 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
               return (
                 <div
                   key={c.id ? `carch-${c.id}-${idx}` : `carch-${idx}`}
-                  className={`rounded-3xl border transition-all overflow-hidden ${
+                  className={`rounded-sm border transition-all overflow-hidden ${
                     (c.trophies?.champions || 0) > 0
                       ? 'bg-gradient-to-br from-blue-950/40 via-slate-900/90 to-yellow-950/20 border-yellow-500/40 shadow-lg'
                       : hasTrophies
                       ? 'bg-slate-900/80 border-amber-500/30'
-                      : 'bg-slate-900/60 border-white/5'
+                      : 'bg-slate-900/60 border-white/10'
                   }`}
                 >
                   {/* CABECERA DE LA CARRERA ARCHIVADA */}
-                  <div className='p-4 space-y-3'>
-                    <div className='flex items-start justify-between gap-3'>
+                  <div className='p-3 space-y-2'>
+                    <div className='flex items-start justify-between gap-2'>
                       <div className='min-w-0'>
-                        <div className='flex items-center gap-2 flex-wrap'>
-                          <h4 className='text-sm sm:text-base font-black uppercase italic text-white truncate'>
+                        <div className='flex items-center gap-1.5 flex-wrap'>
+                          <h4 className='text-sm font-black uppercase italic text-white truncate'>
                             {c.manager || 'Mánager Legendario'}
                           </h4>
-                          <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1'>
+                          <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1'>
                             <Star size={9} className='fill-amber-400 text-amber-400' /> {band.label}
                           </span>
                           <span className='text-[8px] font-bold text-slate-400'>
@@ -226,17 +229,17 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                           </span>
                         </div>
 
-                        <div className='flex items-center gap-2 text-[9px] font-bold text-slate-300 mt-1 flex-wrap'>
+                        <div className='flex items-center gap-1.5 text-[9px] font-bold text-slate-300 mt-0.5 flex-wrap'>
                           <span className='text-amber-400 font-black uppercase'>{c.teamName}</span>
                           <span>·</span>
-                          <span>{c.seasonsCount} {c.seasonsCount === 1 ? 'temporada' : 'temporadas'} (T{c.startedSeason} - T{c.finalSeason})</span>
+                          <span>{c.seasonsCount} {c.seasonsCount === 1 ? 'temp.' : 'temps.'} (T{c.startedSeason}-T{c.finalSeason})</span>
                           <span>·</span>
                           <span className='text-slate-400'>{new Date(c.archivedAt).toLocaleDateString()}</span>
                         </div>
                       </div>
 
-                      <div className='text-right shrink-0 space-y-1'>
-                        <span className={`text-[8px] font-black uppercase px-2.5 py-1 rounded-full border inline-block ${
+                      <div className='text-right shrink-0'>
+                        <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-xs border inline-block ${
                           (c.trophies?.champions || 0) > 0
                             ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40'
                             : (c.trophies?.leagues || 0) > 0
@@ -251,10 +254,10 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                     </div>
 
                     {/* VITRINA Y ESTADÍSTICAS DEL PROYECTO */}
-                    <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-center text-[9px]'>
-                      <div className='bg-black/30 rounded-xl p-2 border border-white/5'>
+                    <div className='grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center text-[9px]'>
+                      <div className='bg-black/35 rounded-sm p-1.5 border border-white/10'>
                         <p className='text-[7.5px] font-black uppercase text-slate-400'>Títulos Ganados</p>
-                        <p className='text-xs font-black text-amber-300 tabular-nums flex items-center justify-center gap-1.5 mt-0.5 flex-wrap'>
+                        <p className='text-[11px] font-black text-amber-300 tabular-nums flex items-center justify-center gap-1 mt-0.5 flex-wrap'>
                           <span>🏆 {c.trophies?.leagues || 0}L</span>
                           <span>⭐ {c.trophies?.champions || 0}UCL</span>
                           {(c.trophies?.uel || 0) > 0 && <span>🛡️ {c.trophies?.uel || 0}UEL</span>}
@@ -262,25 +265,25 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                         </p>
                       </div>
 
-                      <div className='bg-black/30 rounded-xl p-2 border border-white/5'>
+                      <div className='bg-black/35 rounded-sm p-1.5 border border-white/10'>
                         <p className='text-[7.5px] font-black uppercase text-slate-400'>Partidos</p>
-                        <p className='text-xs font-black text-white tabular-nums mt-0.5'>
+                        <p className='text-[11px] font-black text-white tabular-nums mt-0.5'>
                           {c.stats?.matches || 0} PJ
                         </p>
                       </div>
 
-                      <div className='bg-black/30 rounded-xl p-2 border border-white/5'>
+                      <div className='bg-black/35 rounded-sm p-1.5 border border-white/10'>
                         <p className='text-[7.5px] font-black uppercase text-slate-400'>V / E / D</p>
-                        <p className='text-xs font-black text-slate-200 tabular-nums mt-0.5'>
+                        <p className='text-[11px] font-black text-slate-200 tabular-nums mt-0.5'>
                           <span className='text-emerald-400'>{c.stats?.wins || 0}</span>/
                           <span className='text-slate-400'>{c.stats?.draws || 0}</span>/
                           <span className='text-red-400'>{c.stats?.losses || 0}</span>
                         </p>
                       </div>
 
-                      <div className='bg-black/30 rounded-xl p-2 border border-white/5'>
+                      <div className='bg-black/35 rounded-sm p-1.5 border border-white/10'>
                         <p className='text-[7.5px] font-black uppercase text-slate-400'>Rendimiento</p>
-                        <p className='text-xs font-black text-emerald-400 tabular-nums mt-0.5'>
+                        <p className='text-[11px] font-black text-emerald-400 tabular-nums mt-0.5'>
                           {winRate}%
                         </p>
                       </div>
@@ -289,16 +292,17 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                     {/* BOTONES DE ACCIÓN */}
                     <div className='flex items-center justify-between pt-1 border-t border-white/5'>
                       <button
+                        type='button'
                         onClick={() => setExpandedId(isExpanded ? null : c.id)}
-                        className='text-[9px] font-black uppercase tracking-wider text-amber-400 hover:text-amber-300 flex items-center gap-1.5 active:scale-95 transition-all'
+                        className='text-[9px] font-black uppercase tracking-wider text-amber-400 hover:text-amber-300 flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
                       >
                         {isExpanded ? (
                           <>
-                            <ChevronUp size={14} /> Ocultar Trayectoria Temporada a Temporada
+                            <ChevronUp size={13} /> Ocultar Trayectoria
                           </>
                         ) : (
                           <>
-                            <ChevronDown size={14} /> Ver Detalle de {c.seasonHistory?.length || c.seasonsCount} Temporadas
+                            <ChevronDown size={13} /> Ver Detalle ({c.seasonHistory?.length || c.seasonsCount} Temp.)
                           </>
                         )}
                       </button>
@@ -307,25 +311,28 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                         <div className='flex items-center gap-1.5'>
                           <span className='text-[8px] font-bold text-red-400'>¿Eliminar?</span>
                           <button
+                            type='button'
                             onClick={() => {
                               onDeletePastCareer(c.id);
                               setConfirmDeleteId(null);
                             }}
-                            className='px-2 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-[8px] font-black uppercase active:scale-95 transition-all'
+                            className='px-2 py-0.5 rounded-xs bg-red-600 hover:bg-red-500 text-white text-[8px] font-black uppercase active:scale-95 transition-all cursor-pointer'
                           >
                             Sí, Borrar
                           </button>
                           <button
+                            type='button'
                             onClick={() => setConfirmDeleteId(null)}
-                            className='px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[8px] font-black uppercase active:scale-95 transition-all'
+                            className='px-2 py-0.5 rounded-xs bg-slate-800 text-slate-300 text-[8px] font-black uppercase active:scale-95 transition-all cursor-pointer'
                           >
                             No
                           </button>
                         </div>
                       ) : (
                         <button
+                          type='button'
                           onClick={() => setConfirmDeleteId(c.id)}
-                          className='text-[9px] font-bold text-slate-500 hover:text-red-400 flex items-center gap-1 p-1 rounded hover:bg-red-500/10 transition-all'
+                          className='text-[9px] font-bold text-slate-500 hover:text-red-400 flex items-center gap-1 p-1 rounded-xs hover:bg-red-500/10 transition-all cursor-pointer'
                           title='Eliminar del historial'
                         >
                           <Trash2 size={13} />
@@ -341,14 +348,14 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
-                        className='bg-black/50 border-t border-white/5 p-4 space-y-2.5'
+                        className='bg-black/50 border-t border-white/10 p-3 space-y-2'
                       >
                         <p className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5'>
-                          <Calendar size={12} /> Registro Cronológico de Temporadas:
+                          <Calendar size={11} /> Registro Cronológico de Temporadas:
                         </p>
 
                         {c.seasonHistory && c.seasonHistory.length > 0 ? (
-                          <div className='space-y-2'>
+                          <div className='space-y-1.5'>
                             {c.seasonHistory.map((s: any, si: number) => {
                               const isChamp = s.position === 1;
                               const isPromo = s.promoted || (s.position <= 3 && s.div === 2);
@@ -356,19 +363,19 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                               return (
                                 <div
                                   key={si}
-                                  className={`rounded-2xl p-3 border text-[9px] ${
+                                  className={`rounded-sm p-2 border text-[9px] ${
                                     isChamp
                                       ? 'bg-yellow-500/10 border-yellow-500/30'
                                       : isPromo
                                       ? 'bg-emerald-500/10 border-emerald-500/30'
-                                      : 'bg-slate-900/60 border-white/5'
+                                      : 'bg-slate-900/60 border-white/10'
                                   }`}
                                 >
                                   <div className='flex items-center justify-between'>
                                     <div>
-                                      <div className='flex items-center gap-1.5'>
+                                      <div className='flex items-center gap-1.5 flex-wrap'>
                                         <span className='font-black text-amber-300 uppercase'>
-                                          Temporada {s.season}
+                                          T{s.season}
                                         </span>
                                         <span>·</span>
                                         <span className='font-bold text-white uppercase'>{s.teamName}</span>
@@ -376,33 +383,33 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                                       </div>
                                     </div>
 
-                                    <div className='text-right'>
+                                    <div className='text-right shrink-0'>
                                       <span className={`font-black italic ${isChamp ? 'text-yellow-400' : 'text-emerald-400'}`}>
-                                        {s.position ? `${s.position}º puesto` : '—'}
+                                        {s.position ? `${s.position}º` : '—'}
                                       </span>
                                       {s.pts && <span className='text-slate-400 font-bold ml-1'>({s.pts} pts)</span>}
                                     </div>
                                   </div>
 
-                                  <div className='flex items-center gap-2 mt-1.5 flex-wrap'>
+                                  <div className='flex items-center gap-1.5 mt-1 flex-wrap'>
                                     {isChamp && (
-                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300 border border-yellow-500/30'>
-                                        🏆 Campeón de Liga
+                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/30'>
+                                        🏆 Campeón
                                       </span>
                                     )}
                                     {isPromo && !isChamp && (
-                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'>
+                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'>
                                         🚀 Ascenso
                                       </span>
                                     )}
                                     {s.clResult && (
-                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30'>
+                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-blue-500/20 text-blue-300 border border-blue-500/30'>
                                         ⭐ {s.clResult}
                                       </span>
                                     )}
                                     {s.repAfter && (
                                       <span className='text-[7.5px] font-bold text-slate-400'>
-                                        Rep Final: {s.repAfter}
+                                        Rep: {s.repAfter}
                                       </span>
                                     )}
                                   </div>
@@ -422,13 +429,13 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
               );
             })
           ) : (
-            <div className='bg-slate-900/40 rounded-3xl p-8 text-center space-y-3 border border-white/5'>
-              <Trophy size={40} className='text-slate-600 mx-auto' />
+            <div className='bg-slate-900/40 rounded-sm p-6 text-center space-y-2 border border-white/10'>
+              <Trophy size={32} className='text-slate-600 mx-auto' />
               <h4 className='text-sm font-black uppercase italic text-slate-300'>
                 {filterQuery ? 'No se encontraron carreras con ese filtro' : 'Aún no hay carreras en el historial'}
               </h4>
-              <p className='text-[10px] font-bold text-slate-400 max-w-sm mx-auto leading-relaxed'>
-                Cuando concluyas o archives un proyecto de mánager, se registrará aquí para siempre con todos sus títulos de liga, trofeos de Champions League y ascensos conquistados.
+              <p className='text-[10px] font-bold text-slate-400 max-w-sm mx-auto leading-snug'>
+                Cuando concluyas o archives un proyecto de mánager, se registrará aquí con todos sus títulos y logros.
               </p>
             </div>
           )}
@@ -437,8 +444,9 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
         {/* PIE */}
         <div className='pt-2 border-t border-white/10 shrink-0 flex justify-end'>
           <button
+            type='button'
             onClick={onClose}
-            className='w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 rounded-xl text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all'
+            className='w-full sm:w-auto px-6 py-2 bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 rounded-sm text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all cursor-pointer'
           >
             Cerrar
           </button>

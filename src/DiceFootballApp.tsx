@@ -7801,33 +7801,38 @@ function DiceFootballApp() {
         {/* ELIMINATED & REPESCA MODAL - Switch team or jump to Europa League */}
         <AnimatePresence>
           {eliminatedModal && activeComp && activeComp.type !== 'league' && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md'>
-              <motion.div initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} className={`bg-slate-900/95 backdrop-blur-xl w-full max-w-sm rounded-[2.5rem] border shadow-2xl relative overflow-hidden max-h-[85vh] flex flex-col ${eliminatedModal.isRepesca ? 'border-amber-500/40 shadow-amber-500/20' : 'border-red-500/30'}`}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-black/90 backdrop-blur-md'>
+              <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} className={`bg-[#0B1426] w-full max-w-sm land:max-w-md rounded-md border shadow-2xl relative overflow-hidden max-h-[94dvh] flex flex-col ${eliminatedModal.isRepesca ? 'border-amber-500/45 shadow-amber-500/20' : 'border-red-500/40'}`}>
                 <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent ${eliminatedModal.isRepesca ? 'via-amber-500' : 'via-red-500'} to-transparent`} />
-                <div className='p-6 text-center shrink-0'>
+                <div className='p-3.5 text-center shrink-0 border-b border-white/10'>
                   {eliminatedModal.isRepesca ? (
                     <>
-                      <div className='w-14 h-14 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shadow-[0_0_20px_rgba(245,158,11,0.35)]'>
-                        <CompetitionLogo compId='C3' size={36} />
+                      <div className='flex items-center justify-center gap-2.5 mb-1.5'>
+                        <div className='w-10 h-10 rounded-sm bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0'>
+                          <CompetitionLogo compId='C3' size={26} />
+                        </div>
+                        <div className='text-left'>
+                          <h2 className='text-base font-black italic uppercase text-amber-400 leading-tight'>¡Repesca a Europa League!</h2>
+                          <p className='text-[10.5px] font-bold text-slate-200'>
+                            <span className='text-amber-300 uppercase font-black'>{eliminatedModal.userTeam?.name || 'tu club'}</span> · 3.º en Champions
+                          </p>
+                        </div>
                       </div>
-                      <h2 className='text-xl font-black italic uppercase text-amber-400 mb-1'>¡Repesca a Europa League!</h2>
-                      <p className='text-[11px] font-bold text-slate-200 mt-1'>
-                        Tu equipo, <span className='text-amber-300 uppercase font-black'>{eliminatedModal.userTeam?.name || 'tu club'}</span>, ha finalizado 3.º en Champions League.
-                      </p>
-                      <p className='text-[10px] font-medium text-amber-200/80 mt-1 bg-amber-950/40 p-2 rounded-xl border border-amber-500/20'>
-                        🛡️ ¡No quedas fuera de Europa! Obtienes plaza de repesca para disputar la <span className='font-black text-amber-300'>UEFA Europa League</span>.
+                      <p className='text-[9.5px] font-medium text-amber-200/85 bg-amber-950/40 p-2 rounded-sm border border-amber-500/25'>
+                        🛡️ Obtienes plaza de repesca para disputar la <span className='font-black text-amber-300'>UEFA Europa League</span>.
                       </p>
                     </>
                   ) : (
                     <>
-                      <AlertTriangle size={48} className='text-red-400 mx-auto mb-3 drop-shadow-[0_0_15px_rgba(239,68,68,0.4)]' />
-                      <h2 className='text-xl font-black italic uppercase text-red-400 mb-2'>¡Eliminado!</h2>
-                      <p className='text-[11px] font-bold text-slate-300'>Tu equipo fue eliminado en <span className='text-red-300 uppercase'>{eliminatedModal.phase}</span>.</p>
-                      <p className='text-[10px] font-bold text-slate-400 mt-1'>Elige un nuevo equipo para continuar el torneo.</p>
+                      <div className='flex items-center justify-center gap-2 mb-1'>
+                        <AlertTriangle size={22} className='text-red-400 shrink-0' />
+                        <h2 className='text-base font-black italic uppercase text-red-400'>¡Eliminado!</h2>
+                      </div>
+                      <p className='text-[10.5px] font-bold text-slate-300'>Eliminado en <span className='text-red-300 uppercase'>{eliminatedModal.phase}</span> · Elige un club para seguir.</p>
                     </>
                   )}
                 </div>
-                <div className='overflow-y-auto flex-grow px-4 pb-4 custom-scrollbar'>
+                <div className='overflow-y-auto flex-1 min-h-0 p-3 custom-scrollbar'>
                   {eliminatedModal.isRepesca && (
                     <div className='mb-4 space-y-2'>
                       <button
@@ -7863,12 +7868,12 @@ function DiceFootballApp() {
                           setCompView('main');
                           setView('competition');
                         }}
-                        className='w-full flex items-center justify-center gap-2 p-3.5 rounded-2xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-black uppercase text-[11px] tracking-wider shadow-lg shadow-amber-600/30 active:scale-95 transition-all border border-amber-400/40'
+                        className='w-full flex items-center justify-center gap-2 p-2.5 rounded-sm bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-black uppercase text-[10.5px] tracking-wider shadow-lg active:scale-95 transition-all border border-amber-400/40 cursor-pointer'
                       >
-                        <CompetitionLogo compId='C3' size={18} />
+                        <CompetitionLogo compId='C3' size={16} />
                         <span>Jugar Europa League con {eliminatedModal.userTeam?.name}</span>
                       </button>
-                      <div className='flex items-center gap-2 my-3'>
+                      <div className='flex items-center gap-2 my-2'>
                         <div className='h-px bg-white/10 flex-grow' />
                         <span className='text-[8px] font-black uppercase text-slate-400 tracking-wider'>O continuar en Champions</span>
                         <div className='h-px bg-white/10 flex-grow' />
@@ -7876,21 +7881,18 @@ function DiceFootballApp() {
                     </div>
                   )}
 
-                  <div className='grid gap-2'>
+                  <div className='grid gap-1.5'>
                     {(() => {
-                      // Get remaining teams based on current phase
                       const bracket = activeComp.bracket;
                       const nextPhase = activeComp.phase;
                       let remainingTeams: any[] = [];
 
                       if (bracket && bracket[nextPhase]) {
-                        // Knockout: get teams from next round bracket
                         const nextMatches = Array.isArray(bracket[nextPhase]) ? bracket[nextPhase] : [bracket[nextPhase]];
                         const remainingIds = new Set<number>();
                         nextMatches.forEach((m: any) => { if (m?.hId) remainingIds.add(m.hId); if (m?.aId) remainingIds.add(m.aId); });
                         remainingTeams = (activeComp.teams || []).filter((t: any) => remainingIds.has(t.id));
                       } else if (bracket) {
-                        // After group stage: get all teams still in bracket (any phase)
                         const allIds = new Set<number>();
                         ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'Final'].forEach(p => {
                           const matches = bracket[p];
@@ -7906,7 +7908,7 @@ function DiceFootballApp() {
                         <button key={t.id} onClick={() => {
                           updateActiveComp({ userTeamId: t.id });
                           setEliminatedModal(null);
-                        }} className='flex items-center gap-3 p-3 rounded-2xl border border-white/10 bg-slate-800/40 hover:bg-blue-600/30 hover:border-blue-400/50 active:scale-95 transition-all backdrop-blur-md'>
+                        }} className='flex items-center gap-2.5 p-2 rounded-sm border border-white/10 bg-slate-800/50 hover:bg-blue-600/30 hover:border-blue-400/50 active:scale-95 transition-all cursor-pointer'>
                           <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
                           <div className='text-left'>
                             <p className='text-[10px] font-black uppercase italic text-white'>{t.name}</p>
@@ -7925,41 +7927,41 @@ function DiceFootballApp() {
         {/* RESET CONFIRM MODAL */}
         <AnimatePresence>
           {resetConfirmModal && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md'>
-              <motion.div initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} className='bg-slate-900/95 backdrop-blur-xl w-full max-w-sm rounded-[2.5rem] border border-red-500/30 shadow-2xl relative overflow-hidden'>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-black/90 backdrop-blur-md'>
+              <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} className='bg-[#0B1426] w-full max-w-sm rounded-md border border-red-500/40 shadow-2xl relative overflow-hidden p-4 text-center space-y-3'>
                 <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-red-500 to-transparent' />
-                <div className='p-8 text-center'>
-                  <div className='w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-5 shadow-[0_0_30px_rgba(239,68,68,0.3)]'>
-                    <RotateCcw size={36} className='text-red-400' />
+                <div className='flex items-center justify-center gap-2.5'>
+                  <div className='w-9 h-9 bg-red-500/20 border border-red-500/35 rounded-sm flex items-center justify-center shrink-0'>
+                    <RotateCcw size={18} className='text-red-400' />
                   </div>
-                  <h2 className='text-xl font-black italic uppercase text-red-400 mb-3'>¿Reiniciar Temporada?</h2>
-                  {isLeague ? (
-                    <div className='space-y-2 mb-6'>
-                      <p className='text-[11px] font-bold text-slate-300'>Se reiniciarán <span className='text-white'>ambas divisiones</span> de {activeComp.name}:</p>
-                      <div className='flex gap-2 justify-center mt-3'>
-                        <div className='bg-blue-900/30 border border-blue-500/20 px-3 py-2 rounded-xl'>
-                          <p className='text-[9px] font-black text-blue-400 uppercase'>1ª División</p>
-                          <p className='text-[8px] text-slate-400 font-bold'>Jornada {activeComp.matchday}</p>
-                        </div>
-                        <div className='bg-emerald-900/30 border border-emerald-500/20 px-3 py-2 rounded-xl'>
-                          <p className='text-[9px] font-black text-emerald-400 uppercase'>2ª División</p>
-                          <p className='text-[8px] text-slate-400 font-bold'>Jornada {activeComp.matchday2 || 0}</p>
-                        </div>
+                  <h2 className='text-base font-black italic uppercase text-red-400'>¿Reiniciar Temporada?</h2>
+                </div>
+                {isLeague ? (
+                  <div className='space-y-2'>
+                    <p className='text-[11px] font-bold text-slate-200'>Se reiniciarán <span className='text-white'>ambas divisiones</span> de {activeComp.name}:</p>
+                    <div className='grid grid-cols-2 gap-2'>
+                      <div className='bg-blue-900/30 border border-blue-500/25 px-2.5 py-1.5 rounded-sm'>
+                        <p className='text-[9px] font-black text-blue-400 uppercase'>1ª División</p>
+                        <p className='text-[8.5px] text-slate-300 font-bold'>Jornada {activeComp.matchday}</p>
                       </div>
-                      <p className='text-[9px] font-bold text-red-400/80 mt-2'>⚠️ Todo el progreso, estadísticas y resultados se perderán.</p>
+                      <div className='bg-emerald-900/30 border border-emerald-500/25 px-2.5 py-1.5 rounded-sm'>
+                        <p className='text-[9px] font-black text-emerald-400 uppercase'>2ª División</p>
+                        <p className='text-[8.5px] text-slate-300 font-bold'>Jornada {activeComp.matchday2 || 0}</p>
+                      </div>
                     </div>
-                  ) : (
-                    <div className='mb-6'>
-                      <p className='text-[11px] font-bold text-slate-300'>Se reiniciará todo el torneo de <span className='text-white'>{activeComp.name}</span>.</p>
-                      <p className='text-[9px] font-bold text-red-400/80 mt-2'>⚠️ Equipos, grupos y resultados se restaurarán.</p>
-                    </div>
-                  )}
-                  <div className='flex gap-3'>
-                    <button onClick={() => setResetConfirmModal(false)} className='flex-1 bg-slate-800/80 border border-white/10 text-slate-200 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>Cancelar</button>
-                    <button onClick={() => { handleTotalReset(activeCompId); setResetConfirmModal(false); }} className='flex-1 bg-gradient-to-r from-red-700/80 to-red-600/80 border-2 border-red-400/40 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-[0_0_25px_rgba(239,68,68,0.35)] hover:shadow-[0_0_35px_rgba(239,68,68,0.5)] hover:border-red-300/60 flex items-center justify-center gap-2'>
-                      <RotateCcw size={14} className='text-red-200'/> Reiniciar
-                    </button>
+                    <p className='text-[9px] font-bold text-red-400/90'>⚠️ Todo el progreso y resultados se perderán.</p>
                   </div>
+                ) : (
+                  <div>
+                    <p className='text-[11px] font-bold text-slate-200'>Se reiniciará todo el torneo de <span className='text-white'>{activeComp.name}</span>.</p>
+                    <p className='text-[9px] font-bold text-red-400/90 mt-1'>⚠️ Equipos, grupos y resultados se restaurarán.</p>
+                  </div>
+                )}
+                <div className='grid grid-cols-2 gap-2 pt-0.5'>
+                  <button type='button' onClick={() => setResetConfirmModal(false)} className='bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'>Cancelar</button>
+                  <button type='button' onClick={() => { handleTotalReset(activeCompId); setResetConfirmModal(false); }} className='bg-gradient-to-r from-red-700 to-red-600 border border-red-400/50 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-lg flex items-center justify-center gap-1.5 cursor-pointer'>
+                    <RotateCcw size={13} className='text-red-200'/> Reiniciar
+                  </button>
                 </div>
               </motion.div>
             </motion.div>
@@ -7998,26 +8000,26 @@ function DiceFootballApp() {
               activeComp.phase
             );
             return (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/90 backdrop-blur-md' onClick={() => setShowNewsModal(false)}>
-                <motion.div initial={{ y: 100, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 100, opacity: 0 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }} onClick={e => e.stopPropagation()} className='bg-slate-900/95 backdrop-blur-xl w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shortland:rounded-xl border border-amber-500/20 shadow-2xl relative overflow-hidden max-h-[88dvh] shortland:max-h-[95dvh] flex flex-col'>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-black/90 backdrop-blur-md' onClick={() => setShowNewsModal(false)}>
+                <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.16 }} onClick={e => e.stopPropagation()} className='bg-[#0B1426] w-full max-w-2xl rounded-md border border-amber-500/30 shadow-2xl relative overflow-hidden max-h-[90dvh] shortland:max-h-[96dvh] flex flex-col'>
                   <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent' />
-                  <div className='p-4 sm:p-5 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
-                    <div className='flex items-center justify-between mb-3.5 shortland:mb-1.5 shrink-0'>
-                      <div className='flex items-center gap-2.5'>
-                        <div className='w-8 h-8 bg-amber-500/20 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(245,158,11,0.2)]'>
-                          <Megaphone size={16} className='text-amber-400' />
+                  <div className='p-3 sm:p-4 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
+                    <div className='flex items-center justify-between mb-2.5 shortland:mb-1.5 shrink-0'>
+                      <div className='flex items-center gap-2'>
+                        <div className='w-8 h-8 bg-amber-500/20 rounded-sm border border-amber-400/35 flex items-center justify-center'>
+                          <Megaphone size={15} className='text-amber-400' />
                         </div>
                         <div>
-                          <h2 className='text-sm sm:text-base font-black italic uppercase text-white drop-shadow-md'>Noticias</h2>
-                          <p className='text-[9px] font-bold text-slate-400 uppercase tracking-widest'>Jornada {isDiv2 ? (activeComp.matchday2 || 0) : (activeComp.matchday || 0)} · {activeComp.name}</p>
+                          <h2 className='text-sm sm:text-base font-black italic uppercase text-white'>Noticias</h2>
+                          <p className='text-[8.5px] font-bold text-slate-400 uppercase tracking-widest'>Jornada {isDiv2 ? (activeComp.matchday2 || 0) : (activeComp.matchday || 0)} · {activeComp.name}</p>
                         </div>
                       </div>
-                      <button onClick={() => setShowNewsModal(false)} aria-label='Cerrar noticias' className='p-2 bg-slate-800/80 rounded-xl border border-white/10 active:scale-95 transition-all'>
-                        <X size={15} className='text-slate-400' />
+                      <button type='button' onClick={() => setShowNewsModal(false)} aria-label='Cerrar noticias' className='p-1.5 bg-slate-800/80 hover:bg-slate-700 rounded-sm border border-white/10 active:scale-95 transition-all cursor-pointer'>
+                        <X size={15} className='text-slate-300' />
                       </button>
                     </div>
 
-                    <div className='grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-y-auto overscroll-y-contain touch-pan-y flex-1 min-h-0 pr-1 custom-scrollbar'>
+                    <div className='grid grid-cols-1 md:grid-cols-2 gap-2 overflow-y-auto overscroll-y-contain touch-pan-y flex-1 min-h-0 pr-1 custom-scrollbar'>
                       {newsItems.length === 0 ? (
                         <div className='md:col-span-2 text-center py-8'>
                           <Newspaper size={28} className='text-slate-600 mx-auto mb-2' />
@@ -8025,35 +8027,32 @@ function DiceFootballApp() {
                         </div>
                       ) : (
                         newsItems.map((news, i) => (
-                          <motion.div
+                          <div
                             key={i}
-                            initial={{ opacity: 0, x: -12 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: i * 0.05 }}
-                            className='bg-black/40 backdrop-blur-md rounded-xl p-3 border transition-all hover:border-opacity-60'
+                            className='bg-black/45 rounded-sm p-2.5 border transition-all hover:border-opacity-60'
                             style={{ borderColor: news.team?.color1 || '#ffffff', borderWidth: '1px', borderLeftWidth: '3px' }}
                           >
-                            <div className='flex items-start gap-2.5'>
+                            <div className='flex items-start gap-2'>
                               <div className='mt-0.5 shrink-0'>
                                 <NewsIcon type={news.type} />
                               </div>
                               <div className='flex-grow min-w-0'>
-                                <h3 className='text-[11px] font-black italic text-white leading-snug mb-1 drop-shadow-sm'>{news.title}</h3>
+                                <h3 className='text-[11px] font-black italic text-white leading-snug mb-0.5'>{news.title}</h3>
                                 <p className='text-[10px] font-semibold text-slate-300 leading-snug'>{news.desc}</p>
                                 {news.team && (
-                                  <div className='flex items-center gap-1.5 mt-1.5'>
-                                    <div className='w-2.5 h-2.5 rounded-full' style={{ background: `linear-gradient(135deg, ${news.team.color1}, ${news.team.color2})` }} />
-                                    <span className='text-[9px] font-black text-slate-400 uppercase tracking-wider'>{news.team.name}</span>
+                                  <div className='flex items-center gap-1.5 mt-1'>
+                                    <div className='w-2.5 h-2.5 rounded-xs' style={{ background: `linear-gradient(135deg, ${news.team.color1}, ${news.team.color2})` }} />
+                                    <span className='text-[8.5px] font-black text-slate-400 uppercase tracking-wider'>{news.team.name}</span>
                                   </div>
                                 )}
                               </div>
                             </div>
-                          </motion.div>
+                          </div>
                         ))
                       )}
                     </div>
 
-                    <button onClick={() => setShowNewsModal(false)} className='w-full mt-3.5 shortland:hidden shrink-0 bg-slate-800/80 border border-white/10 text-slate-200 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>
+                    <button type='button' onClick={() => setShowNewsModal(false)} className='w-full mt-2.5 shortland:hidden shrink-0 bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-100 py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'>
                       Cerrar
                     </button>
                   </div>
@@ -10209,26 +10208,26 @@ function DiceFootballApp() {
               exit={{ scale: 0.94, y: 12, opacity: 0 }}
               transition={{ duration: 0.15 }}
               onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-sm bg-[#0B1328] rounded-[2rem] border border-sky-400/35 shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden relative'
+              className='w-full max-w-sm bg-[#0B1426] rounded-md border border-sky-400/35 shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden relative'
             >
               <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-sky-400 to-transparent' />
-              <div className='p-6 text-center space-y-4'>
-                <div className='w-14 h-14 mx-auto rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shadow-inner'>
-                  <AlertCircle size={28} />
-                </div>
-                <div className='space-y-1.5'>
-                  <h2 id='exit-confirm-title' className='text-lg font-black uppercase italic text-white'>
+              <div className='p-4 text-center space-y-3'>
+                <div className='flex items-center justify-center gap-2.5'>
+                  <div className='w-9 h-9 rounded-sm bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0'>
+                    <AlertCircle size={20} />
+                  </div>
+                  <h2 id='exit-confirm-title' className='text-base font-black uppercase italic text-white'>
                     ¿Salir de Dice Football?
                   </h2>
-                  <p className='text-xs font-medium text-slate-200 leading-relaxed'>
-                    ¿En verdad quieres salir de la aplicación? Tu progreso y tus partidas guardadas permanecen seguros en tu dispositivo.
-                  </p>
                 </div>
-                <div className='grid grid-cols-2 gap-3 pt-2'>
+                <p className='text-xs font-medium text-slate-200 leading-snug'>
+                  Tu progreso y partidas guardadas permanecen seguros en tu dispositivo.
+                </p>
+                <div className='grid grid-cols-2 gap-2 pt-1'>
                   <button
                     type='button'
                     onClick={() => setShowExitConfirmModal(false)}
-                    className='py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-100 text-[11px] font-black uppercase italic tracking-wider active:scale-95 transition-all'
+                    className='py-2.5 px-3 rounded-sm bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-100 text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
                   >
                     Cancelar
                   </button>
@@ -10236,7 +10235,7 @@ function DiceFootballApp() {
                     type='button'
                     data-exit-confirm='true'
                     onClick={confirmExitApp}
-                    className='py-3 px-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 border border-red-400/50 text-white text-[11px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-lg shadow-red-600/25'
+                    className='py-2.5 px-3 rounded-sm bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 border border-red-400/50 text-white text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-lg cursor-pointer'
                   >
                     Sí, salir
                   </button>

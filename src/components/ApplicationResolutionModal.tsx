@@ -88,172 +88,168 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
     : 0;
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-3 shortland:p-1.5">
       <motion.div
-        initial={{ scale: 0.88, y: 24, opacity: 0 }}
+        initial={{ scale: 0.94, y: 12, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.9, opacity: 0 }}
-        className={`w-full max-w-sm rounded-[2.25rem] border relative max-h-[90dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar shadow-2xl ${
+        exit={{ scale: 0.94, opacity: 0 }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={isAccepted ? 'Propuesta de Contrato Formal' : 'Resolución de Candidatura'}
+        className={`w-full ${isAccepted ? 'max-w-md land:max-w-xl' : 'max-w-sm land:max-w-md'} max-h-[96dvh] rounded-md border flex flex-col overflow-hidden shadow-2xl ${
           isAccepted
-            ? 'bg-gradient-to-b from-slate-900 via-slate-950 to-black border-emerald-500/40 shadow-[0_0_50px_rgba(16,185,129,0.2)]'
-            : 'bg-gradient-to-b from-slate-900 via-slate-950 to-black border-red-500/40 shadow-[0_0_50px_rgba(239,68,68,0.2)]'
+            ? 'bg-[#0B1426] border-emerald-500/45 shadow-[0_0_40px_rgba(16,185,129,0.18)]'
+            : 'bg-[#0B1426] border-red-500/45 shadow-[0_0_40px_rgba(239,68,68,0.18)]'
         }`}
       >
         {/* Cabecera del Modal */}
         <div
-          className={`px-6 py-5 border-b relative ${
+          className={`shrink-0 px-3 py-2.5 border-b flex items-center justify-between gap-2 ${
             isAccepted
-              ? 'bg-gradient-to-r from-emerald-900/60 via-emerald-950/40 to-transparent border-emerald-500/20'
-              : 'bg-gradient-to-r from-red-900/60 via-red-950/40 to-transparent border-red-500/20'
+              ? 'bg-emerald-950/50 border-emerald-500/25'
+              : 'bg-red-950/50 border-red-500/25'
           }`}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={`px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-widest flex items-center gap-1 border ${
-                isAccepted
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                  : 'bg-red-500/20 text-red-300 border-red-500/30'
-              }`}
-            >
-              {isAccepted ? <Sparkles size={11} className="text-emerald-400" /> : <Mail size={11} className="text-red-400" />}
-              {isAccepted ? 'Propuesta de Contrato Formal' : 'Resolución de Candidatura'}
-            </span>
-
-            <button
-              onClick={isAccepted ? () => onDecideLater(offer) : onDismiss}
-              className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-all border border-white/10"
-              title="Cerrar"
-            >
-              <X size={14} />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-3.5 mt-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             {Shield && (
               <Shield
                 color1={resolution.color1}
                 color2={resolution.color2}
                 initial={resolution.teamName}
-                size="md"
+                size="sm"
                 isFlag={resolution.isFlag}
               />
             )}
             <div className="min-w-0">
-              <h3 className="text-lg font-black uppercase italic text-white leading-tight truncate">
+              <span
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[8px] font-black uppercase tracking-wider border ${
+                  isAccepted
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35'
+                    : 'bg-red-500/20 text-red-300 border-red-500/35'
+                }`}
+              >
+                {isAccepted ? <Sparkles size={10} /> : <Mail size={10} />}
+                {isAccepted ? 'Propuesta de Contrato' : 'Resolución'}
+              </span>
+              <h3 className="text-sm sm:text-base font-black uppercase italic text-white leading-tight truncate mt-0.5">
                 {resolution.teamName}
               </h3>
-              <p className="text-[9px] font-bold uppercase text-slate-300">
-                {resolution.compName} · {resolution.div === 2 ? '2ª División' : '1ª División'} · Tier {resolution.tier || 1}
+              <p className="text-[8.5px] font-bold uppercase text-slate-300 truncate">
+                {resolution.compName} · {resolution.div === 2 ? '2ª Div' : '1ª Div'} · Tier {resolution.tier || 1}
               </p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={isAccepted ? () => onDecideLater(offer) : onDismiss}
+            className="p-1.5 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white transition-all border border-white/10 shrink-0 cursor-pointer"
+            title="Cerrar"
+            aria-label="Cerrar"
+          >
+            <X size={14} />
+          </button>
         </div>
 
         {/* Cuerpo del Modal */}
-        <div className="p-6 space-y-4">
-          {/* Mensaje de la Directiva / Carta Formal */}
-          <div
-            className={`rounded-2xl p-4 border space-y-2 ${
-              isAccepted
-                ? 'bg-emerald-950/30 border-emerald-500/20'
-                : 'bg-red-950/20 border-red-500/20'
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <p
-                className={`text-[8px] font-black uppercase tracking-wider ${
-                  isAccepted ? 'text-emerald-400' : 'text-red-400'
-                }`}
-              >
-                {isAccepted ? '¡Candidatura Aprobada!' : 'Candidatura No Seleccionada'}
+        <div className={`p-3 space-y-2.5 overflow-hidden ${isAccepted ? 'grid grid-cols-1 land:grid-cols-12 gap-2.5 space-y-0' : ''}`}>
+          {/* Carta + Objetivos */}
+          <div className={isAccepted ? 'land:col-span-7 space-y-2' : 'space-y-2'}>
+            <div
+              className={`rounded-sm p-2.5 border space-y-1.5 ${
+                isAccepted
+                  ? 'bg-emerald-950/30 border-emerald-500/25'
+                  : 'bg-red-950/25 border-red-500/25'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p
+                  className={`text-[8.5px] font-black uppercase tracking-wider ${
+                    isAccepted ? 'text-emerald-400' : 'text-red-400'
+                  }`}
+                >
+                  {isAccepted ? '¡Candidatura Aprobada!' : 'Candidatura No Seleccionada'}
+                </p>
+                {resolution.standingStatus && (
+                  <span className="text-[7.5px] font-bold uppercase px-1.5 py-0.5 rounded-xs bg-black/45 text-slate-300 border border-white/10">
+                    {resolution.standingStatus}
+                  </span>
+                )}
+              </div>
+
+              <p className="text-[10.5px] font-bold text-slate-100 leading-snug italic">
+                "{resolution.message}"
               </p>
-              {resolution.standingStatus && (
-                <span className="text-[7.5px] font-bold uppercase px-2 py-0.5 rounded bg-black/40 text-slate-300 border border-white/5">
-                  {resolution.standingStatus}
-                </span>
+
+              {isAccepted && (
+                <div className="pt-1.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[9px] font-bold text-slate-300">
+                  <span>Contrato: <strong className="text-white">{CONTRACT_SEASONS} Temp.</strong></span>
+                  {repBonus > 0 && (
+                    <span className="text-amber-300 font-black">Salto: +{repBonus} Rep.</span>
+                  )}
+                </div>
               )}
             </div>
 
-            <p className="text-[11px] font-bold text-slate-100 leading-relaxed italic">
-              "{resolution.message}"
-            </p>
-
-            {isAccepted && (
-              <div className="pt-2 border-t border-white/5 space-y-1 text-[9px] font-bold text-slate-300">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Duración de Contrato:</span>
-                  <span className="text-white font-black">{CONTRACT_SEASONS} Temporadas</span>
+            {isAccepted && offer.contractObjectives && offer.contractObjectives.length > 0 && (
+              <div className="bg-black/45 rounded-sm p-2 border border-white/10 space-y-1">
+                <p className="text-[8px] font-black uppercase text-amber-400 tracking-wider flex items-center gap-1">
+                  <Target size={11} /> Objetivos Exigidos:
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 gap-1">
+                  {offer.contractObjectives.slice(0, 3).map((obj: any, i: number) => (
+                    <div key={i} className="text-[8px] font-bold text-slate-200 flex items-center justify-between bg-slate-900/80 px-2 py-1 rounded-xs border border-white/5">
+                      <span className="truncate mr-2">{obj.label}</span>
+                      <span className="text-amber-400 font-black shrink-0">{obj.targetValue}</span>
+                    </div>
+                  ))}
                 </div>
-                {repBonus > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-amber-400">Bonus por Salto de Categoría:</span>
-                    <span className="text-amber-300 font-black">+{repBonus} Reputación</span>
-                  </div>
-                )}
               </div>
             )}
           </div>
 
-          {/* Objetivos exigidos por el club (si es aceptada) */}
-          {isAccepted && offer.contractObjectives && offer.contractObjectives.length > 0 && (
-            <div className="bg-black/40 rounded-2xl p-3.5 border border-white/5 space-y-2">
-              <p className="text-[8px] font-black uppercase text-amber-400 tracking-wider flex items-center gap-1.5">
-                <Target size={12} /> Objetivos Exigidos del Proyecto:
-              </p>
-              <div className="space-y-1">
-                {offer.contractObjectives.map((obj: any, i: number) => (
-                  <div key={i} className="text-[8px] font-bold text-slate-300 flex items-center justify-between bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-white/5">
-                    <span className="truncate mr-2 text-slate-200">{obj.label}</span>
-                    <span className="text-amber-400 font-black shrink-0">{obj.targetValue}</span>
-                  </div>
-                ))}
+          {/* Aviso + Acciones */}
+          {isAccepted ? (
+            <div className="land:col-span-5 flex flex-col justify-between gap-2">
+              <div className="bg-indigo-950/35 border border-indigo-500/25 rounded-sm p-2 flex items-start gap-2">
+                <Clock size={13} className="text-indigo-400 shrink-0 mt-0.5" />
+                <p className="text-[8.5px] font-bold text-indigo-200 leading-snug">
+                  <strong>"Decidir más tarde"</strong> guarda la oferta <strong>2 semanas</strong> en tu buzón.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setConfirmAccept(true)}
+                  className="w-full bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Check size={14} /> Aceptar y Firmar
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onDecideLater(offer)}
+                  className="w-full bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white py-2 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-indigo-400/35 cursor-pointer"
+                >
+                  <Clock size={12} /> Decidir Más Tarde
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmReject(true)}
+                  className="w-full bg-black/50 hover:bg-red-950/60 text-slate-300 hover:text-red-300 border border-white/10 hover:border-red-500/35 py-2 rounded-sm text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <X size={12} /> Rechazar Oferta
+                </button>
               </div>
             </div>
-          )}
-
-          {/* Aviso sobre vigencia al decidir más tarde */}
-          {isAccepted && (
-            <div className="bg-indigo-950/30 border border-indigo-500/20 rounded-2xl p-3 flex items-start gap-2.5">
-              <Clock size={15} className="text-indigo-400 shrink-0 mt-0.5" />
-              <p className="text-[9px] font-bold text-indigo-200 leading-snug">
-                Si eliges <strong>"Decidir más tarde"</strong>, la oferta se guardará en tu buzón con <strong>2 semanas de vigencia</strong>. Pasado ese tiempo, la directiva retirará la propuesta.
-              </p>
-            </div>
-          )}
-
-          {/* Acciones para Propuesta Aceptada */}
-          {isAccepted ? (
-            <div className="space-y-2 pt-2">
-              {/* Botón 1: Aceptar y Firmar */}
-              <button
-                onClick={() => setConfirmAccept(true)}
-                className="w-full bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-lg shadow-emerald-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5"
-              >
-                <Check size={14} /> Aceptar y Firmar Contrato
-              </button>
-
-              {/* Botón 2: Decidir Más Tarde */}
-              <button
-                onClick={() => onDecideLater(offer)}
-                className="w-full bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-indigo-400/30"
-              >
-                <Clock size={13} /> Decidir Más Tarde (Guardar en Buzón)
-              </button>
-
-              {/* Botón 3: Rechazar */}
-              <button
-                onClick={() => setConfirmReject(true)}
-                className="w-full bg-black/40 hover:bg-red-950/60 text-slate-400 hover:text-red-300 border border-white/10 hover:border-red-500/30 py-2.5 rounded-2xl text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1"
-              >
-                <X size={13} /> Rechazar Oferta
-              </button>
-            </div>
           ) : (
-            /* Acciones para Candidatura Rechazada */
-            <div className="pt-2">
+            <div className="pt-0.5">
               <button
+                type="button"
                 onClick={onDismiss}
-                className="w-full bg-slate-800 hover:bg-slate-700 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-md"
+                className="w-full bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/15 cursor-pointer"
               >
                 <Check size={14} /> Entendido / Continuar
               </button>
@@ -265,35 +261,37 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
       {/* Modal de confirmación para aceptar y firmar */}
       <AnimatePresence>
         {confirmAccept && (
-          <div className="fixed inset-0 z-[90] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[90] bg-black/90 backdrop-blur-md flex items-center justify-center p-3">
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-xs bg-slate-900 rounded-3xl border border-emerald-500/40 p-5 text-center space-y-4 shadow-2xl"
+              exit={{ scale: 0.92, opacity: 0 }}
+              className="w-full max-w-xs bg-[#0B1426] rounded-md border border-emerald-500/45 p-4 text-center space-y-3 shadow-2xl"
             >
-              <FileSignature size={32} className="text-emerald-400 mx-auto" />
+              <FileSignature size={26} className="text-emerald-400 mx-auto" />
               <div>
                 <h4 className="text-sm font-black uppercase italic text-white">
                   ¿Confirmar firma con {resolution.teamName}?
                 </h4>
                 <p className="text-[10px] font-bold text-slate-300 mt-1">
-                  Firmarás por {CONTRACT_SEASONS} temporadas. Tu reputación viajará contigo y asumirás el mando inmediatamente.
+                  Firmarás por {CONTRACT_SEASONS} temporadas y asumirás el mando inmediatamente.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2">
                 <button
+                  type="button"
                   onClick={() => setConfirmAccept(false)}
-                  className="py-2.5 rounded-xl bg-slate-800 text-slate-300 text-[9px] font-black uppercase active:scale-95"
+                  className="py-2 rounded-sm bg-slate-800 text-slate-200 border border-white/10 text-[9.5px] font-black uppercase active:scale-95 cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setConfirmAccept(false);
                     onAccept(offer);
                   }}
-                  className="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[9px] font-black uppercase italic tracking-wider active:scale-95 shadow-md"
+                  className="py-2 rounded-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 shadow-md cursor-pointer"
                 >
                   Firmar Ahora
                 </button>
@@ -306,14 +304,14 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
       {/* Modal de confirmación para rechazar */}
       <AnimatePresence>
         {confirmReject && (
-          <div className="fixed inset-0 z-[90] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[90] bg-black/90 backdrop-blur-md flex items-center justify-center p-3">
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="w-full max-w-xs bg-slate-900 rounded-3xl border border-red-500/40 p-5 text-center space-y-4 shadow-2xl"
+              exit={{ scale: 0.92, opacity: 0 }}
+              className="w-full max-w-xs bg-[#0B1426] rounded-md border border-red-500/45 p-4 text-center space-y-3 shadow-2xl"
             >
-              <AlertTriangle size={32} className="text-red-400 mx-auto" />
+              <AlertTriangle size={26} className="text-red-400 mx-auto" />
               <div>
                 <h4 className="text-sm font-black uppercase italic text-white">
                   ¿Rechazar propuesta de {resolution.teamName}?
@@ -322,19 +320,21 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                   Esta propuesta se descartará permanentemente y no entrará a tu buzón.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2">
                 <button
+                  type="button"
                   onClick={() => setConfirmReject(false)}
-                  className="py-2.5 rounded-xl bg-slate-800 text-slate-300 text-[9px] font-black uppercase active:scale-95"
+                  className="py-2 rounded-sm bg-slate-800 text-slate-200 border border-white/10 text-[9.5px] font-black uppercase active:scale-95 cursor-pointer"
                 >
                   Volver
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setConfirmReject(false);
                     onReject(offer);
                   }}
-                  className="py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-[9px] font-black uppercase italic tracking-wider active:scale-95 shadow-md"
+                  className="py-2 rounded-sm bg-red-600 hover:bg-red-500 text-white text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 shadow-md cursor-pointer"
                 >
                   Confirmar Rechazo
                 </button>

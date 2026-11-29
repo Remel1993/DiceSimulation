@@ -90,109 +90,116 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 shortland:p-1.5 bg-[#040814]/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#060B19] border border-sky-400/25 rounded-3xl shortland:rounded-xl w-full max-w-4xl max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(14,165,233,0.18)] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5 bg-[#040814]/85 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="bg-[#060B19] border border-sky-400/30 rounded-md w-full max-w-4xl max-h-[94dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(14,165,233,0.18)] overflow-hidden">
         
         {/* HEADER */}
-        <div className="p-4 sm:p-5 shortland:p-2.5 border-b border-sky-400/15 flex items-center justify-between bg-gradient-to-r from-[#0E1730] via-[#0B152C] to-[#060B19] shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 shortland:w-8 shortland:h-8 rounded-2xl shortland:rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shadow-inner">
-              <Calendar size={20} />
+        <div className="p-3 sm:p-4 shortland:p-2 border-b border-sky-400/15 flex items-center justify-between bg-[#0B152C] shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 shortland:w-7 shortland:h-7 rounded-sm bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
+              <Calendar size={17} />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-[8.5px] font-black uppercase tracking-wider">
+              <div className="flex items-center gap-1.5 text-[8.5px] font-black uppercase tracking-wider">
                 <span className="text-sky-300">Temporada {seasonNumber}</span>
                 <span aria-hidden="true" className="text-slate-500">·</span>
                 <span className="text-slate-300">42 Semanas Oficiales</span>
               </div>
-              <h2 className="text-base sm:text-lg font-black uppercase italic text-white tracking-tight mt-0.5">
+              <h2 className="text-sm sm:text-base font-black uppercase italic text-white tracking-tight mt-0.5">
                 Calendario de la Temporada
               </h2>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             aria-label="Cerrar calendario"
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-sky-500/25 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-white/10"
+            className="p-1.5 rounded-sm bg-white/10 hover:bg-sky-500/25 text-slate-300 hover:text-white flex items-center justify-center transition-colors border border-white/10 cursor-pointer"
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
         {/* CONTROLES / FILTROS */}
-        <div className="p-3 sm:px-5 sm:py-3.5 bg-slate-900/60 border-b border-white/10 flex flex-col gap-2.5 shrink-0">
+        <div className="p-2.5 sm:px-4 sm:py-2.5 bg-slate-900/60 border-b border-white/10 flex flex-col gap-1.5 shrink-0">
           {/* Filtro por competición */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[9px] font-black uppercase">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none text-[8.5px] font-black uppercase">
             <button
+              type="button"
               onClick={() => setActiveFilter('ALL')}
-              className={`px-3 py-1.5 rounded-xl border transition-all shrink-0 ${
+              className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 cursor-pointer ${
                 activeFilter === 'ALL'
                   ? 'bg-blue-600 border-blue-400 text-white shadow-md'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
-              Todas las Competiciones
+              Todas
             </button>
             <button
+              type="button"
               onClick={() => setActiveFilter('LIGA')}
-              className={`px-3 py-1.5 rounded-xl border transition-all shrink-0 flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
                 activeFilter === 'LIGA'
                   ? 'bg-emerald-600 border-emerald-400 text-white shadow-md'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
-              <ShieldIcon size={12} /> Liga
+              <ShieldIcon size={11} /> Liga
             </button>
             <button
+              type="button"
               onClick={() => setActiveFilter('CHAMPIONS')}
-              className={`px-3 py-1.5 rounded-xl border transition-all shrink-0 flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
                 activeFilter === 'CHAMPIONS'
                   ? 'bg-blue-700 border-blue-400 text-white shadow-md'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
-              <CompetitionLogo compId="C1" size={12} showBackground={false} /> Champions League
+              <CompetitionLogo compId="C1" size={11} showBackground={false} /> Champions
             </button>
             <button
+              type="button"
               onClick={() => setActiveFilter('EUROPA_LEAGUE')}
-              className={`px-3 py-1.5 rounded-xl border transition-all shrink-0 flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
                 activeFilter === 'EUROPA_LEAGUE'
                   ? 'bg-amber-600 border-amber-400 text-white shadow-md'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
-              <CompetitionLogo compId="C3" size={12} showBackground={false} /> Europa League
+              <CompetitionLogo compId="C3" size={11} showBackground={false} /> Europa League
             </button>
             <button
+              type="button"
               onClick={() => setActiveFilter('MUNDIAL')}
-              className={`px-3 py-1.5 rounded-xl border transition-all shrink-0 flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
                 activeFilter === 'MUNDIAL'
                   ? 'bg-sky-600 border-sky-400 text-white shadow-md'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Globe size={12} /> Mundial
+              <Globe size={11} /> Mundial
             </button>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap text-[8px] font-bold uppercase text-slate-300">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-300">
+          <div className="flex items-center gap-1.5 flex-wrap text-[7.5px] font-bold uppercase text-slate-300">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-sky-500/15 border border-sky-500/30 text-sky-300">
               <Briefcase size={10} /> Mercado 1: {TRANSFER_WINDOWS.SUMMER.label} (Sem. {TRANSFER_WINDOWS.SUMMER.startWeek}-{TRANSFER_WINDOWS.SUMMER.endWeek})
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
               <Briefcase size={10} /> Mercado 2: {TRANSFER_WINDOWS.WINTER.label} (Sem. {TRANSFER_WINDOWS.WINTER.startWeek}-{TRANSFER_WINDOWS.WINTER.endWeek})
             </span>
           </div>
 
           {/* Filtro por Mes */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none text-[8.5px] font-bold uppercase">
-            <span className="text-slate-500 font-black mr-1 text-[8px]">Mes:</span>
+          <div className="flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none text-[8px] font-bold uppercase">
+            <span className="text-slate-500 font-black mr-1">Mes:</span>
             {months.map(m => (
               <button
                 key={m}
+                type="button"
                 onClick={() => setSelectedMonth(m)}
-                className={`px-2.5 py-1 rounded-lg border transition-all shrink-0 ${
+                className={`px-2 py-0.5 rounded-xs border transition-all shrink-0 cursor-pointer ${
                   selectedMonth === m
                     ? 'bg-slate-200 text-slate-950 font-black border-white'
                     : 'bg-black/30 text-slate-400 border-white/5 hover:text-slate-200'
@@ -205,7 +212,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
         </div>
 
         {/* LISTADO DE SEMANAS */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 divide-y divide-white/5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2.5 divide-y divide-white/5 custom-scrollbar">
           {filteredWeeks.map(week => {
             const isCurrent = week.weekIndex === currentWeek;
             const isCompleted = week.weekIndex < currentWeek;
@@ -214,16 +221,16 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
             return (
               <div
                 key={week.weekIndex}
-                className={`pt-3.5 first:pt-0 rounded-2xl transition-all ${
+                className={`pt-2.5 first:pt-0 rounded-sm transition-all ${
                   isCurrent
-                    ? 'p-3.5 bg-blue-950/30 border-2 border-blue-500/50 shadow-lg shadow-blue-500/10'
+                    ? 'p-2.5 bg-blue-950/35 border border-blue-500/55 shadow-lg shadow-blue-500/10'
                     : 'bg-transparent'
                 }`}
               >
                 {/* Header de la semana */}
-                <div className="flex items-center justify-between gap-3 mb-2.5">
+                <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black uppercase ${
+                    <span className={`px-2 py-0.5 rounded-xs text-[8.5px] font-black uppercase ${
                       isCurrent
                         ? 'bg-blue-500 text-white shadow-md'
                         : isCompleted
@@ -232,24 +239,24 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                     }`}>
                       Semana {week.weekIndex}
                     </span>
-                    <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wide">
+                    <span className="text-[9.5px] font-bold text-slate-300 uppercase tracking-wide">
                       {week.mes}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-1.5">
                     {isCompleted && (
-                      <span className="flex items-center gap-1 text-[8px] font-bold uppercase text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                      <span className="flex items-center gap-1 text-[8px] font-bold uppercase text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-xs border border-emerald-500/30">
                         <CheckCircle size={10} /> Disputada
                       </span>
                     )}
                     {isCurrent && (
-                      <span className="flex items-center gap-1 text-[8.5px] font-black uppercase text-blue-300 bg-blue-950/80 px-2.5 py-0.5 rounded-full border border-blue-400/40 animate-pulse">
-                        <Clock size={11} /> Semana Actual
+                      <span className="flex items-center gap-1 text-[8px] font-black uppercase text-blue-300 bg-blue-950/80 px-2 py-0.5 rounded-xs border border-blue-400/40">
+                        <Clock size={10} /> Actual
                       </span>
                     )}
                     {isFuture && (
-                      <span className="text-[8px] font-bold uppercase text-slate-500 bg-slate-900 px-2 py-0.5 rounded-full border border-white/5">
+                      <span className="text-[8px] font-bold uppercase text-slate-500 bg-slate-900 px-2 py-0.5 rounded-xs border border-white/5">
                         Pendiente
                       </span>
                     )}
@@ -257,13 +264,13 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                 </div>
 
                 {/* Fixtures de la semana */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {week.fixtures.map((fix: Fixture) => {
                     const badge = getCompBadge(fix.competicion);
                     return (
                       <div
                         key={fix.id}
-                        className={`p-3 rounded-xl border flex flex-col justify-between gap-2 ${
+                        className={`p-2.5 rounded-sm border flex flex-col justify-between gap-1.5 ${
                           fix.esPartido
                             ? 'bg-slate-900/60 border-white/10'
                             : 'bg-slate-950/50 border-dashed border-white/15'
@@ -271,21 +278,21 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className={`px-2 py-0.5 rounded-md text-[8px] font-black uppercase border flex items-center gap-1 ${badge.bg}`}>
+                            <span className={`px-1.5 py-0.5 rounded-xs text-[8px] font-black uppercase border flex items-center gap-1 ${badge.bg}`}>
                               {badge.icon}
                               {badge.label}
                             </span>
                             {getSlotBadge(fix.slot)}
                           </div>
                           {!fix.esPartido && (
-                            <span className="px-1.5 py-0.5 rounded bg-purple-950/80 text-purple-300 border border-purple-500/30 text-[7.5px] font-black uppercase">
-                              Hito / Evento
+                            <span className="px-1.5 py-0.5 rounded-xs bg-purple-950/80 text-purple-300 border border-purple-500/30 text-[7.5px] font-black uppercase">
+                              Hito
                             </span>
                           )}
                         </div>
 
                         <div>
-                          <p className="text-[11px] font-black text-white uppercase italic tracking-tight">
+                          <p className="text-[10.5px] font-black text-white uppercase italic tracking-tight">
                             {fix.title || fix.ronda}
                           </p>
                           {fix.desc && (
@@ -304,25 +311,27 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
         </div>
 
         {/* FOOTER */}
-        <div className="p-3.5 sm:p-4 bg-slate-900 border-t border-white/10 flex items-center justify-between gap-3 shrink-0">
-          <div className="text-[9px] text-slate-400 font-bold uppercase">
-            Semana activa: <strong className="text-white">Semana {currentWeek} de 42</strong>
+        <div className="p-2.5 sm:p-3 bg-slate-900 border-t border-white/10 flex items-center justify-between gap-2 shrink-0">
+          <div className="text-[8.5px] text-slate-400 font-bold uppercase">
+            Activa: <strong className="text-white">Semana {currentWeek}/42</strong>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
+              type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-black uppercase tracking-wider transition-colors"
+              className="px-3.5 py-1.5 rounded-sm bg-slate-800 hover:bg-slate-700 text-slate-200 text-[9.5px] font-black uppercase tracking-wider transition-colors border border-white/10 cursor-pointer"
             >
               Cerrar
             </button>
             {onSimulateWeek && currentWeek <= 42 && (
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onSimulateWeek();
                 }}
-                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10px] font-black uppercase italic tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-sm bg-amber-500 hover:bg-amber-400 text-slate-950 text-[9.5px] font-black uppercase italic tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-1 cursor-pointer"
               >
                 <span>Simular Semana {currentWeek}</span>
                 <ChevronRight size={13} className="stroke-[3]" />

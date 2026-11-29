@@ -4358,29 +4358,29 @@ export const CareerView = ({
               onClick={() => setShowCareerNewsModal(false)}
             >
               <motion.div
-                initial={{ y: 80, opacity: 0 }}
+                initial={{ y: 24, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 80, opacity: 0 }}
-                transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                exit={{ y: 24, opacity: 0 }}
+                transition={{ duration: 0.16 }}
                 onClick={(e) => e.stopPropagation()}
                 role='dialog'
                 aria-modal='true'
                 aria-label='Prensa de Carrera'
-                className='bg-slate-900/95 backdrop-blur-xl w-full max-w-3xl rounded-t-3xl sm:rounded-3xl shortland:rounded-xl border border-amber-500/30 shadow-2xl relative overflow-hidden max-h-[90dvh] shortland:max-h-[96dvh] flex flex-col'
+                className='bg-[#0B1426] w-full max-w-3xl rounded-md border border-amber-500/35 shadow-2xl relative overflow-hidden max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col'
               >
                 <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 via-amber-400 to-sky-400' />
-                <div className='p-3.5 sm:p-5 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
-                  <div className='flex items-center justify-between gap-2 mb-3 shortland:mb-1.5 shrink-0'>
-                    <div className='flex items-center gap-2.5 min-w-0'>
-                      <div className='w-8 h-8 bg-amber-500/20 border border-amber-400/35 rounded-xl flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(245,158,11,0.25)]'>
-                        <Megaphone size={16} className='text-amber-400' />
+                <div className='p-3 sm:p-4 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
+                  <div className='flex items-center justify-between gap-2 mb-2.5 shortland:mb-1.5 shrink-0'>
+                    <div className='flex items-center gap-2 min-w-0'>
+                      <div className='w-8 h-8 bg-amber-500/20 border border-amber-400/35 rounded-sm flex items-center justify-center shrink-0'>
+                        <Megaphone size={15} className='text-amber-400' />
                       </div>
                       <div className='min-w-0'>
-                        <h2 className='text-sm sm:text-base font-black italic uppercase text-white drop-shadow-md truncate'>
+                        <h2 className='text-sm sm:text-base font-black italic uppercase text-white truncate'>
                           Prensa y Primicias · {team?.name}
                         </h2>
-                        <p className='text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate'>
-                          T{season} Sem. {displayCareerWeek}/42 · {comp?.name} · Jornada {leaguePlayed}
+                        <p className='text-[8.5px] font-bold text-slate-400 uppercase tracking-widest truncate'>
+                          T{season} Sem. {displayCareerWeek}/42 · {comp?.name} · J{leaguePlayed}
                         </p>
                       </div>
                     </div>
@@ -4388,7 +4388,7 @@ export const CareerView = ({
                       type='button'
                       onClick={() => setShowCareerNewsModal(false)}
                       aria-label='Cerrar prensa'
-                      className='p-2 bg-slate-800/80 hover:bg-slate-700 rounded-xl border border-white/10 active:scale-95 transition-all cursor-pointer shrink-0'
+                      className='p-1.5 bg-slate-800/80 hover:bg-slate-700 rounded-sm border border-white/10 active:scale-95 transition-all cursor-pointer shrink-0'
                     >
                       <X size={15} className='text-slate-300' />
                     </button>
@@ -4440,16 +4440,16 @@ export const CareerView = ({
                         return (
                           <div
                             key={item.id}
-                            className='bg-black/45 backdrop-blur-md rounded-xl p-3 border transition-all flex flex-col justify-between gap-2'
+                            className='bg-black/45 backdrop-blur-md rounded-sm p-2.5 border transition-all flex flex-col justify-between gap-1.5'
                             style={{ borderColor: item.team?.color1 || '#f59e0b', borderWidth: '1px', borderLeftWidth: '4px' }}
                           >
                             <div>
-                              <div className='flex items-start justify-between gap-2 mb-1.5'>
+                              <div className='flex items-start justify-between gap-2 mb-1'>
                                 <div className='flex items-center gap-1.5 flex-wrap'>
-                                  <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm border ${badgeClass}`}>
+                                  <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${badgeClass}`}>
                                     {item.section}
                                   </span>
-                                  <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-slate-800 text-slate-200 border border-white/10'>
+                                  <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-slate-200 border border-white/10'>
                                     {item.tag}
                                   </span>
                                 </div>
@@ -4457,7 +4457,7 @@ export const CareerView = ({
                                   <NewsIcon type={item.type} />
                                 </div>
                               </div>
-                              <h3 className='text-[11.5px] font-black italic text-white leading-snug mb-1 drop-shadow-sm'>
+                              <h3 className='text-[11px] font-black italic text-white leading-snug mb-1'>
                                 {item.title}
                               </h3>
                               <p className='text-[10px] font-semibold text-slate-300 leading-snug'>
@@ -4466,15 +4466,15 @@ export const CareerView = ({
                             </div>
 
                             {item.dialogues && item.dialogues.length > 0 && (
-                              <div className='space-y-1.5 pt-1 border-t border-white/10'>
+                              <div className='space-y-1 pt-1 border-t border-white/10'>
                                 {item.dialogues.map((d, dIdx) => (
-                                  <div key={dIdx} className='bg-[#060B19]/85 rounded-lg px-2.5 py-1.5 border-l-2 border-amber-400/70'>
-                                    <p className='text-[8.5px] font-black uppercase text-amber-300 flex items-center gap-1'>
+                                  <div key={dIdx} className='bg-[#060B19]/85 rounded-xs px-2 py-1 border-l-2 border-amber-400/70'>
+                                    <p className='text-[8px] font-black uppercase text-amber-300 flex items-center gap-1'>
                                       <MessageCircle size={10} className='shrink-0' />
                                       <span className='truncate'>{d.speaker}</span>
                                       <span className='text-slate-400 font-bold'>· {d.role}</span>
                                     </p>
-                                    <p className='text-[9.5px] italic font-semibold text-slate-100 leading-snug mt-0.5'>
+                                    <p className='text-[9px] italic font-semibold text-slate-100 leading-snug mt-0.5'>
                                       {d.quote}
                                     </p>
                                   </div>
@@ -4484,7 +4484,7 @@ export const CareerView = ({
 
                             {item.team && (
                               <div className='flex items-center gap-1.5 pt-0.5'>
-                                <div className='w-2.5 h-2.5 rounded-full shrink-0' style={{ background: `linear-gradient(135deg, ${item.team.color1 || '#38bdf8'}, ${item.team.color2 || '#0284c7'})` }} />
+                                <div className='w-2.5 h-2.5 rounded-xs shrink-0' style={{ background: `linear-gradient(135deg, ${item.team.color1 || '#38bdf8'}, ${item.team.color2 || '#0284c7'})` }} />
                                 <span className='text-[8.5px] font-black text-slate-400 uppercase tracking-wider truncate'>{item.team.name}</span>
                               </div>
                             )}
@@ -4497,7 +4497,7 @@ export const CareerView = ({
                   <button
                     type='button'
                     onClick={() => setShowCareerNewsModal(false)}
-                    className='w-full mt-3 shortland:hidden shrink-0 bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-100 py-2.5 rounded-xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'
+                    className='w-full mt-2.5 shortland:hidden shrink-0 bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-100 py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'
                   >
                     Cerrar Prensa
                   </button>
@@ -4596,43 +4596,46 @@ export const CareerView = ({
       {/* MODAL DE CONFIRMACIÓN DE ENVÍO DE CANDIDATURA */}
       <AnimatePresence>
         {submissionModal && (
-          <div className='fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-4'>
+          <div className='fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4'>
             <motion.div
-              initial={{ scale: 0.9, y: 20, opacity: 0 }}
+              initial={{ scale: 0.94, y: 12, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className='w-full max-w-sm bg-gradient-to-b from-slate-900 via-slate-950 to-black rounded-[2.25rem] border border-sky-500/40 p-6 text-center shadow-2xl space-y-4'
+              exit={{ scale: 0.94, opacity: 0 }}
+              role='dialog'
+              aria-modal='true'
+              aria-label='Candidatura Registrada'
+              className='w-full max-w-sm land:max-w-md max-h-[95dvh] bg-[#0B1426] rounded-md border border-sky-500/45 p-3.5 sm:p-4 shadow-2xl space-y-2.5 overflow-hidden'
             >
-              <div className='w-14 h-14 rounded-2xl bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center mx-auto shadow-lg'>
-                <Briefcase size={28} />
-              </div>
-              <div>
-                <span className='px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[8px] font-black uppercase tracking-wider'>
-                  Candidatura Registrada
-                </span>
-                <h3 className='text-base font-black uppercase italic text-white mt-2'>
-                  {submissionModal.teamName}
-                </h3>
-                <p className='text-[9px] font-bold text-slate-300 mt-0.5 uppercase'>
-                  {submissionModal.compName} · Tier {submissionModal.tier}
-                </p>
+              <div className='flex items-center gap-2.5 pb-2 border-b border-white/10'>
+                <div className='w-9 h-9 rounded-sm bg-sky-500/20 text-sky-400 border border-sky-500/35 flex items-center justify-center shrink-0'>
+                  <Briefcase size={18} />
+                </div>
+                <div className='min-w-0 text-left'>
+                  <span className='px-1.5 py-0.5 rounded-xs bg-sky-500/20 text-sky-300 border border-sky-500/35 text-[8px] font-black uppercase tracking-wider'>
+                    Candidatura Registrada
+                  </span>
+                  <h3 className='text-sm sm:text-base font-black uppercase italic text-white truncate mt-0.5'>
+                    {submissionModal.teamName}
+                  </h3>
+                  <p className='text-[8.5px] font-bold text-slate-300 uppercase truncate'>
+                    {submissionModal.compName} · Tier {submissionModal.tier}
+                  </p>
+                </div>
               </div>
 
-              <div className='bg-black/40 rounded-2xl p-3.5 border border-white/5 space-y-2 text-left'>
-                <div className='flex items-center gap-2 text-sky-300 text-[9px] font-black uppercase'>
-                  <Clock size={13} /> Proceso de Evaluación: 3 Semanas
+              <div className='bg-black/45 rounded-sm p-2.5 border border-white/10 space-y-1.5 text-left'>
+                <div className='flex items-center gap-1.5 text-sky-300 text-[9px] font-black uppercase'>
+                  <Clock size={12} /> Evaluación: 3 Semanas
                 </div>
-                <p className='text-[9px] font-bold text-slate-300 leading-relaxed'>
-                  La junta directiva de <strong>{submissionModal.teamName}</strong> evaluará tu trayectoria y rendimiento durante las próximas <strong>3 semanas de juego</strong>.
-                </p>
-                <p className='text-[8.5px] font-bold text-slate-400 leading-snug'>
-                  Recibirás una alerta emergente formal en pantalla con la resolución de la directiva y opciones para aceptar, rechazar o decidir más tarde.
+                <p className='text-[10px] font-bold text-slate-200 leading-snug'>
+                  La junta de <strong>{submissionModal.teamName}</strong> evaluará tu trayectoria durante <strong>3 semanas</strong> y recibirás la resolución en pantalla.
                 </p>
               </div>
 
               <button
+                type='button'
                 onClick={() => setSubmissionModal(null)}
-                className='w-full bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-lg shadow-sky-500/25'
+                className='w-full bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-lg cursor-pointer'
               >
                 Entendido
               </button>
@@ -4706,147 +4709,168 @@ export const CareerSeasonReviewModal = ({ review, onAcceptOffer, onRenew, onStay
       : 'Mercado de entrenadores';
 
   return (
-    <div className='fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4'>
-      <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} className='w-full max-w-2xl bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl border border-amber-500/30 max-h-[90dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar relative'>
-        {/* CABECERA CON BOTONES DE RETORNO / ATRÁS */}
-        <div className='px-5 py-3.5 bg-gradient-to-r from-amber-900/50 to-transparent border-b border-white/10 relative flex items-center justify-between gap-3'>
+    <div className='fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-3 shortland:p-1.5'>
+      <motion.div
+        initial={{ scale: 0.94, y: 12 }}
+        animate={{ scale: 1, y: 0 }}
+        role='dialog'
+        aria-modal='true'
+        aria-label={`Balance de temporada ${review.season}`}
+        className='w-full max-w-2xl bg-[#0B1426] rounded-md border border-amber-500/35 max-h-[95dvh] flex flex-col overflow-hidden shadow-2xl'
+      >
+        {/* CABECERA FIJA */}
+        <div className='shrink-0 px-3.5 py-2.5 bg-[#0E1A33] border-b border-white/10 flex items-center justify-between gap-2'>
           <div className='min-w-0'>
-            <p className='text-[9.5px] font-black uppercase tracking-widest text-amber-400'>Balance de temporada {review.season}</p>
-            <h3 className='text-base font-black uppercase italic text-white truncate'>{review.teamName} — {review.position}º</h3>
-            <p className='text-[9.5px] font-bold uppercase text-slate-300'>{review.performance} · esperado {review.expected}º</p>
+            <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 leading-none'>Balance Temporada {review.season}</p>
+            <h3 className='text-sm sm:text-base font-black uppercase italic text-white truncate mt-0.5'>{review.teamName} — {review.position}º</h3>
+            <p className='text-[8.5px] font-bold uppercase text-slate-300 truncate'>{review.performance} · esperado {review.expected}º</p>
           </div>
-          <div className='flex items-center gap-2 shrink-0'>
+          <div className='flex items-center gap-1.5 shrink-0'>
             <button
+              type='button'
               onClick={onStay}
-              className='px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 flex items-center gap-1 text-[9.5px] font-black uppercase tracking-wider'
+              className='px-2 py-1 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 flex items-center gap-1 text-[9px] font-black uppercase tracking-wider cursor-pointer'
               title='Volver a la vista del club sin perder nada'
             >
-              <ChevronLeft size={14} /> Atrás
+              <ChevronLeft size={13} /> Atrás
             </button>
             <button
+              type='button'
               onClick={onStay}
-              className='p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10'
+              aria-label='Cerrar balance'
+              className='p-1.5 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 cursor-pointer'
               title='Cerrar balance'
             >
-              <X size={15} />
+              <X size={14} />
             </button>
           </div>
         </div>
-        <div className='p-4 sm:p-5 space-y-3'>
-          <div className='flex gap-2'>
+
+        {/* CUERPO SCROLLEABLE SI HAY MUCHAS OFERTAS */}
+        <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-2.5'>
+          <div className='grid grid-cols-2 gap-2'>
             <Stat label='Reputación' value={review.repAfter} hint={`${review.repDelta > 0 ? '+' : ''}${review.repDelta}`} accent='amber' />
             <Stat
               label='PE ganados'
               value={`+${review.peGain}`}
-              hint={review.peRoom === 0 ? 'Sin margen de mejora' : review.peGain === 0 ? 'Club al máximo' : 'Del club'}
+              hint={review.peRoom === 0 ? 'Sin margen' : review.peGain === 0 ? 'Al máximo' : 'Del club'}
             />
           </div>
-          <div className='bg-black/40 rounded-2xl px-4 py-3 border border-white/5'>
-            <p className='text-[9px] font-black uppercase tracking-widest text-slate-400'>Veredicto</p>
-            <p className='text-[11px] font-bold text-white mt-1'>{review.note}</p>
-            {typeof review.objectivesMet === 'number' && (
-              <p className={`text-[10px] font-black uppercase italic mt-2 ${review.objectivesMet === 0 ? 'text-red-400' : review.objectivesMet === review.objectivesTotal ? 'text-emerald-400' : 'text-amber-300'}`}>
-                Objetivos cumplidos: {review.objectivesMet}/{review.objectivesTotal}
-              </p>
-            )}
-            {review.clResult && <p className='text-[10px] font-black uppercase italic text-blue-300 mt-2'>{review.clResult}</p>}
-            {review.clQualified && <p className='text-[10px] font-black uppercase italic text-blue-400 mt-2'>Clasificado a la Champions global</p>}
-            {review.uelQualified && !review.clQualified && <p className='text-[10px] font-black uppercase italic text-amber-400 mt-2'>Clasificado a la UEFA Europa League</p>}
-            {review.promote && <p className='text-[10px] font-black uppercase italic text-emerald-400 mt-2'>Ascenso a Tier {review.newTier}</p>}
-            {review.fired && <p className='text-[10px] font-black uppercase italic text-red-400 mt-2 flex items-center gap-1'><AlertTriangle size={12} /> Has sido despedido</p>}
+
+          <div className='bg-black/45 rounded-sm px-3 py-2 border border-white/10 space-y-1'>
+            <p className='text-[8.5px] font-black uppercase tracking-widest text-slate-400'>Veredicto</p>
+            <p className='text-[10.5px] font-bold text-white leading-snug'>{review.note}</p>
+            <div className='flex flex-wrap gap-x-3 gap-y-1 pt-0.5'>
+              {typeof review.objectivesMet === 'number' && (
+                <p className={`text-[9.5px] font-black uppercase italic ${review.objectivesMet === 0 ? 'text-red-400' : review.objectivesMet === review.objectivesTotal ? 'text-emerald-400' : 'text-amber-300'}`}>
+                  Objetivos: {review.objectivesMet}/{review.objectivesTotal}
+                </p>
+              )}
+              {review.clResult && <p className='text-[9.5px] font-black uppercase italic text-blue-300'>{review.clResult}</p>}
+              {review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-blue-400'>Clasificado Champions</p>}
+              {review.uelQualified && !review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-amber-400'>Clasificado Europa League</p>}
+              {review.promote && <p className='text-[9.5px] font-black uppercase italic text-emerald-400'>Ascenso a Tier {review.newTier}</p>}
+            </div>
             {review.fired && (
-              <p className='text-[10px] font-bold text-slate-300 mt-1'>
-                Pierdes los PE del club anterior, pero clubes modestos te ofrecen un proyecto de rescate para relanzar tu carrera.
+              <p className='text-[9.5px] font-black uppercase italic text-red-400 flex items-center gap-1 pt-0.5'>
+                <AlertTriangle size={12} /> Has sido despedido — Clubes de rescate disponibles
               </p>
             )}
-            {review.unemployed && <p className='text-[10px] font-black uppercase italic text-red-300 mt-2'>Ningún club te ofrece banquillo: te quedas sin equipo.</p>}
+            {review.unemployed && <p className='text-[9.5px] font-black uppercase italic text-red-300'>Ningún club te ofrece banquillo.</p>}
             {!review.fired && review.contractEnd && (
-              <p className='text-[10px] font-black uppercase italic text-amber-300 mt-2 flex items-center gap-1'>
+              <p className='text-[9.5px] font-black uppercase italic text-amber-300 flex items-center gap-1'>
                 <FileSignature size={12} /> Contrato cumplido ({CONTRACT_SEASONS} temporadas)
               </p>
             )}
           </div>
 
-          {!review.fired && review.contractEnd && (
-            <button onClick={() => setConfirmRenew(true)} className='w-full bg-gradient-to-r from-emerald-500 to-green-600 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>
-              Renovar {CONTRACT_SEASONS} temporadas en {review.teamName}
-            </button>
-          )}
-
           {review.offers?.length > 0 && (
             <div>
-              <div className='flex items-center justify-between mb-2'>
-                <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>{marketTitle}</p>
+              <div className='flex items-center justify-between mb-1.5'>
+                <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>{marketTitle}</p>
                 {review.fired && (
-                  <span className='text-[8px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20'>
-                    {review.offers.length} proyectos listos
+                  <span className='text-[8px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-xs border border-emerald-500/20'>
+                    {review.offers.length} proyectos
                   </span>
                 )}
               </div>
-              <div className='space-y-2'>
+              <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                 {review.offers.map((o, oIdx) => (
                   <button
                     key={o.id ? `renew-${o.id}-${oIdx}` : `renew-${oIdx}`}
+                    type='button'
                     onClick={() => setPendingOffer(o)}
-                    className='w-full flex items-center gap-3 bg-black/40 hover:bg-amber-600/20 rounded-2xl p-3 border border-white/10 text-left active:scale-95 transition-all'
+                    className='w-full flex items-center gap-2.5 bg-black/45 hover:bg-amber-600/20 rounded-sm p-2 border border-white/10 text-left active:scale-95 transition-all cursor-pointer'
                   >
                     <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='sm' isFlag={o.isFlag} />
                     <div className='flex-grow min-w-0'>
-                      <div className='flex items-center gap-1.5'>
+                      <div className='flex items-center gap-1'>
                         <p className='text-[10px] font-black uppercase italic text-white truncate'>{o.teamName}</p>
                         {o.isRescue && (
-                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30'>
+                          <span className='text-[7px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30'>
                             Rescate
                           </span>
                         )}
                       </div>
                       <p className='text-[8px] font-bold uppercase text-slate-300 truncate'>
-                        {o.compName} · {o.div === 2 ? '2ª' : '1ª'} · Tier {o.tier} {o.standingStatus ? `· ${o.standingStatus}` : ''}
+                        {o.compName} · {o.div === 2 ? '2ª' : '1ª'} · T{o.tier}
                       </p>
                     </div>
-                    <Check size={14} className='text-emerald-400 shrink-0' />
+                    <Check size={13} className='text-emerald-400 shrink-0' />
                   </button>
                 ))}
               </div>
-              <p className='text-[8px] font-bold uppercase text-slate-400 tracking-wider mt-2'>
-                {review.fired
-                  ? 'Toca cualquier club de rescate para firmar tu nuevo contrato y continuar la carrera.'
-                  : 'Se te pedirá confirmación antes de firmar.'}
-              </p>
             </div>
           )}
+        </div>
 
-          {/* ACCIONES PRINCIPALES Y BOTÓN ATRÁS GARANTIZADO */}
-          <div className='space-y-2 pt-2'>
+        {/* FOOTER FIJO SIEMPRE VISIBLE SIN SCROLL */}
+        <div className='shrink-0 px-3 py-2.5 bg-[#081020] border-t border-white/10 space-y-1.5'>
+          <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 gap-1.5'>
+            {!review.fired && review.contractEnd && (
+              <button
+                type='button'
+                onClick={() => setConfirmRenew(true)}
+                className='w-full bg-gradient-to-r from-emerald-500 to-green-600 text-slate-950 py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+              >
+                Renovar {CONTRACT_SEASONS} Temp. en {review.teamName}
+              </button>
+            )}
             {pendingNewSeason && !review.fired && onProceedNewSeason && (
               <button
+                type='button'
                 onClick={onProceedNewSeason}
-                className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
               >
-                <RotateCcw size={14} /> {review.contractEnd ? `Decidir más tarde · Iniciar Temporada ${review.season + 1}` : `Iniciar Temporada ${review.season + 1}`}
+                <RotateCcw size={13} /> {review.contractEnd ? `Decidir luego · Temp. ${review.season + 1}` : `Iniciar Temporada ${review.season + 1}`}
               </button>
             )}
             {review.fired ? (
               <button
+                type='button'
                 onClick={onStay}
-                className='w-full bg-slate-800 hover:bg-slate-700 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/10 cursor-pointer'
               >
-                <Briefcase size={14} className='text-amber-400' />
-                {review.offers?.length > 0 ? 'Ver Buzón / Buscar Nuevo Club' : 'Buscar otro proyecto desde cero'}
+                <Briefcase size={13} className='text-amber-400' />
+                {review.offers?.length > 0 ? 'Ver Buzón / Buscar Club' : 'Buscar otro proyecto'}
               </button>
             ) : (
               !pendingNewSeason && (
-                <button onClick={onStay} className='w-full bg-slate-800 hover:bg-slate-700 text-white py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all'>
+                <button
+                  type='button'
+                  onClick={onStay}
+                  className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-white/10 cursor-pointer'
+                >
                   {review.contractEnd ? 'Decidir más tarde' : 'Continuar en el club'}
                 </button>
               )
             )}
-
             <button
+              type='button'
               onClick={onStay}
-              className='w-full bg-black/40 hover:bg-black/60 text-slate-400 hover:text-white border border-white/5 py-2.5 rounded-2xl text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5'
+              className='w-full bg-black/50 hover:bg-black/70 text-slate-300 hover:text-white border border-white/10 py-2 px-3 rounded-sm text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
             >
-              <ChevronLeft size={13} /> Volver a la vista del club / tablas
+              <ChevronLeft size={12} /> Volver al club
             </button>
           </div>
         </div>

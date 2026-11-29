@@ -63,74 +63,91 @@ export const DeleteCareerModal: React.FC<DeleteCareerModalProps> = ({
   };
 
   return (
-    <div className='fixed inset-0 z-[90] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto'>
+    <div className='fixed inset-0 z-[90] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4'>
       <motion.div
-        initial={{ scale: 0.92, y: 16, opacity: 0 }}
+        initial={{ scale: 0.94, y: 12, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ opacity: 0, scale: 0.92 }}
-        className='w-full max-w-md bg-gradient-to-b from-slate-900 via-slate-950 to-black rounded-[2rem] border border-red-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto'
+        exit={{ opacity: 0, scale: 0.94 }}
+        role='dialog'
+        aria-modal='true'
+        aria-label='Finalizar o eliminar proyecto de carrera'
+        className='w-full max-w-md land:max-w-lg max-h-[96dvh] bg-[#0B1426] rounded-md border border-red-500/45 p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden'
       >
-        <div className='w-12 h-12 rounded-2xl bg-red-500/20 text-red-400 border border-red-500/30 flex items-center justify-center mx-auto'>
-          <Trash2 size={24} />
+        <div className='flex items-center justify-between gap-2.5 pb-2 border-b border-white/10 shrink-0'>
+          <div className='flex items-center gap-2.5 min-w-0'>
+            <div className='w-9 h-9 rounded-sm bg-red-500/20 text-red-400 border border-red-500/35 flex items-center justify-center shrink-0'>
+              <Trash2 size={18} />
+            </div>
+            <div className='min-w-0'>
+              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight truncate'>
+                ¿Finalizar o Eliminar Proyecto?
+              </h3>
+              <p className='text-[10px] font-bold text-amber-300 uppercase tracking-wider truncate'>
+                {managerName} · {teamName}
+              </p>
+            </div>
+          </div>
+          <button
+            type='button'
+            onClick={onClose}
+            aria-label='Cerrar modal'
+            className='p-1.5 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 active:scale-95 transition-all shrink-0 cursor-pointer'
+          >
+            <X size={14} />
+          </button>
         </div>
 
-        <div className='text-center space-y-1.5'>
-          <h3 className='text-base sm:text-lg font-black uppercase italic text-white'>
-            ¿Finalizar o Eliminar Proyecto de Carrera?
-          </h3>
-          <p className='text-xs font-bold text-amber-300 uppercase tracking-wider'>
-            {managerName} · {teamName}
-          </p>
-          <p className='text-[10px] font-bold text-slate-300 leading-relaxed max-w-sm mx-auto'>
-            Esta acción concluirá tu ciclo actual de mánager. Puedes archivar todos tus logros y vitrina de trofeos en el <strong>Salón de la Fama histórico</strong> antes de iniciar una nueva aventura.
-          </p>
-        </div>
+        <p className='text-[10px] font-bold text-slate-300 leading-snug shrink-0'>
+          Concluirá tu ciclo actual de mánager. Puedes archivar tus logros en el <strong className='text-amber-300'>Salón de la Fama</strong> antes de iniciar una nueva aventura.
+        </p>
 
         {hasHistory && (
-          <div className='bg-black/40 rounded-2xl p-3.5 border border-white/5 space-y-1.5'>
-            <p className='text-[8px] font-black uppercase tracking-widest text-amber-400'>
-              Balance del Proyecto Actual:
-            </p>
-            <div className='flex items-center justify-around text-center text-[9px] pt-1'>
+          <div className='bg-black/45 rounded-sm px-3 py-2 border border-white/10 shrink-0'>
+            <div className='grid grid-cols-3 gap-2 text-center'>
               <div>
-                <p className='text-xs font-black text-white'>{career?.reputation || 10}</p>
+                <p className='text-xs font-black text-white tabular-nums'>{career?.reputation || 10}</p>
                 <p className='text-[7.5px] text-slate-400 uppercase font-bold'>Reputación</p>
               </div>
               <div>
-                <p className='text-xs font-black text-yellow-300'>
+                <p className='text-[11px] font-black text-yellow-300 tabular-nums'>
                   🏆 {leagues}L · ⭐ {champions}UCL {uel > 0 && `· 🛡️ ${uel}UEL`}
                 </p>
                 <p className='text-[7.5px] text-slate-400 uppercase font-bold'>Palmarés</p>
               </div>
               <div>
-                <p className='text-xs font-black text-emerald-300'>{career?.seasonHistory?.length || 1} Temp.</p>
+                <p className='text-xs font-black text-emerald-300 tabular-nums'>{career?.seasonHistory?.length || 1} Temp.</p>
                 <p className='text-[7.5px] text-slate-400 uppercase font-bold'>Trayectoria</p>
               </div>
             </div>
           </div>
         )}
 
-        <div className='space-y-2.5 pt-2'>
+        <div className='space-y-1.5 pt-0.5 shrink-0'>
           <button
+            type='button'
             onClick={handleArchive}
-            className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase tracking-wider shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'
+            className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2.5 rounded-sm text-[10px] font-black uppercase tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
           >
-            <Archive size={15} /> Archivar en Historial y Empezar Nueva Carrera
+            <Archive size={14} /> Archivar en Historial y Empezar Nueva Carrera
           </button>
 
-          <button
-            onClick={handleHard}
-            className='w-full bg-red-600/20 hover:bg-red-600/30 text-red-300 border border-red-500/40 py-3 rounded-2xl text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-2'
-          >
-            <Trash2 size={14} /> Eliminar Definitivamente sin Guardar
-          </button>
+          <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 gap-1.5'>
+            <button
+              type='button'
+              onClick={handleHard}
+              className='w-full bg-red-600/20 hover:bg-red-600/30 text-red-300 border border-red-500/40 py-2 rounded-sm text-[9.5px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+            >
+              <Trash2 size={13} /> Eliminar Sin Guardar
+            </button>
 
-          <button
-            onClick={onClose}
-            className='w-full bg-slate-800/80 hover:bg-slate-700 text-slate-300 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all'
-          >
-            Cancelar
-          </button>
+            <button
+              type='button'
+              onClick={onClose}
+              className='w-full bg-slate-800/85 hover:bg-slate-700 text-slate-200 border border-white/10 py-2 rounded-sm text-[9.5px] font-black uppercase tracking-wider active:scale-95 transition-all cursor-pointer'
+            >
+              Cancelar
+            </button>
+          </div>
         </div>
       </motion.div>
     </div>
