@@ -1,0 +1,113 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getDefaultComps } from './knockoutEngine';
+import { LEAGUE_IDS } from './leagueEngine';
+import {
+  buildStarterDrawPool,
+  computeStarterCandidateWeight,
+  drawLuckyStarterClub
+} from './careerDraw';
+
+test('buildStarterDrawPool includes 5 worst-ranked 2nd division teams from all 6 national leagues and both Misceláneas', () => {
+  const comps = getDefaultComps();
+  const pool = buildStarterDrawPool(comps);
+
+  assert.equal(pool.length, LEAGUE_IDS.length * 5);
+
+  for (const compId of LEAGUE_IDS) {
+    const fromLeague = pool.filter(c => c.compId === compId);
+    assert.equal(fromLeague.length, 5, `Expected 5 teams from ${compId}`);
+  }
+
+  const probSum = pool.reduce((sum, item) => sum + item.probability, 0);
+  assert.ok(Math.abs(probSum - 1) < 1e-9);
+});
+
+test('weaker clubs always receive strictly higher weight and probability than stronger clubs', () => {
+  const w5 = computeStarterCandidateWeight(5, 8);
+  const w6 = computeStarterCandidateWeight(6, 8);
+  const w7 = computeStarterCandidateWeight(7, 8);
+  const w8 = computeStarterCandidateWeight(8, 8);
+
+  assert.ok(w5 > w6);
+  assert.ok(w6 > w7);
+  assert.ok(w7 > w8);
+  assert.equal(w8, 1);
+
+  const comps = getDefaultComps();
+  const pool = buildStarterDrawPool(comps);
+  const str5 = pool.find(c => c.strength === 5);
+  const str6 = pool.find(c => c.strength === 6);
+  assert.ok(str5 && str6);
+  assert.ok(str5.probability > str6.probability);
+});
+
+test('buildStarterDrawPool uses bottom 5 in standings when a second division has already played matches', () => {
+  const comps = getDefaultComps();
+  comps.L1.matchday2 = 10;
+  // Make the two strongest L1 Div 2 clubs sit at the bottom of the standings with 0 pts
+  const racing = comps.L1.teams2.find((t: any) => t.name === 'Racing Santander');
+  const depor = comps.L1.teams2.find((t: any) => t.name === 'Dep. La Coruña');
+  comps.L1.teams2.forEach((t: any) => {
+    t.p = 10;
+    t.pts = t === racing ? 1 : t === depor ? 2 : 20;
+  });
+
+  const pool = buildStarterDrawPool(comps);
+  const l1Names = pool.filter(c => c.compId === 'L1').map(c => c.team.name);
+
+  assert.ok(l1Names.includes('Racing Santander'));
+  assert.ok(l1Names.includes('Dep. La Coruña'));
+});
+
+test('drawLuckyStarterClub favors lower-strength clubs over higher-strength clubs', () => {
+  const pool = [
+    {
+      team: { id: 1, name: 'Club Débil', att: 1, opp: 2, def: 2 },
+      compId: 'L7',
+      leagueName: 'Miscelánea',
+      totalTeams: 18,
+      totalRounds: 34,
+      strength: 5,
+      weight: computeStarterCandidateWeight(5, 8),
+      probability: 0,
+      rankLabel: 'Top 1'
+    },
+    {
+      team: { id: 2, name: 'Club Medio', att: 2, opp: 2, def: 2 },
+      compId: 'L1',
+      leagueName: 'Liga Española',
+      totalTeams: 20,
+      totalRounds: 38,
+      strength: 6,
+      weight: computeStarterCandidateWeight(6, 8),
+      probability: 0,
+      rankLabel: 'Top 1'
+    },
+    {
+      team: { id: 3, name: 'Club Fuerte', att: 3, opp: 3, def: 2 },
+      compId: 'L3',
+      leagueName: 'Liga Inglesa',
+      totalTeams: 20,
+      totalRounds: 38,
+      strength: 8,
+      weight: computeStarterCandidateWeight(8, 8),
+      probability: 0,
+      rankLabel: 'Top 1'
+    }
+  ];
+
+  // Low roll picks weakest team; very high roll can still pick strongest team
+  assert.equal(drawLuckyStarterClub(pool, () => 0.01)?.team.name, 'Club Débil');
+  assert.equal(drawLuckyStarterClub(pool, () => 0.999)?.team.name, 'Club Fuerte');
+
+  let weakHits = 0;
+  let strongHits = 0;
+  const steps = 1000;
+  for (let i = 0; i < steps; i++) {
+    const picked = drawLuckyStarterClub(pool, () => (i + 0.5) / steps);
+    if (picked?.team.id === 1) weakHits++;
+    if (picked?.team.id === 3) strongHits++;
+  }
+  assert.ok(weakHits > strongHits * 10);
+});

@@ -47,7 +47,9 @@ import { CareerHistoryArchiveModal } from './CareerHistoryArchiveModal';
 import { GameModal, NewsIcon } from './ui/GameUI';
 import { buildCareerNews, CareerNewsItem } from '../lib/careerNews';
 import { CareerStandingsTable } from './CareerStandingsTable';
-import { formatGoalDiff, getLeagueZoneMeta } from '../lib/careerStandingsView';
+import { formatGoalDiff, getLeagueZoneMeta, computeClubTableStats, getLeagueZoneLegend } from '../lib/careerStandingsView';
+import { CompetitionLogo } from './CompetitionLogo';
+import { buildStarterDrawPool, drawLuckyStarterClub, getTeamStrength, type LuckyStarterCandidate } from '../lib/careerDraw';
 
 const Panel = ({ children, className = '' }) => (
   <div className={`cn-stadium-panel backdrop-blur-xl rounded-lg ${className}`}>
@@ -86,37 +88,102 @@ const TabButton = ({ active, onClick, icon, label, badge }) => (
 
 const strengthOf = t => (t?.att || 0) + (t?.opp || 0) + (t?.def || 0);
 
-/* ============================ SELECCIÓN DE CLUB ============================ */
-export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSetupVillarrealScenario, pastCareers = [], onDeletePastCareer, ui }) => {
+/* ============================ SELECCIÓN DE CLUB POR SUERTE ============================ */
+export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStart, onSetupVillarrealScenario, pastCareers = [], onDeletePastCareer, ui }) => {
   const { Shield } = ui;
-  const [teamId, setTeamId] = useState(candidates?.[0]?.id ?? null);
   const [manager, setManager] = useState('');
+  const [drawnCandidate, setDrawnCandidate] = useState<LuckyStarterCandidate | null>(null);
+  const [isRolling, setIsRolling] = useState(false);
+  const [rollingCandidate, setRollingCandidate] = useState<LuckyStarterCandidate | null>(null);
+  const [leagueFilter, setLeagueFilter] = useState<string>('ALL');
   const [confirming, setConfirming] = useState(false);
   const [showArchiveModal, setShowArchiveModal] = useState(false);
   useBackHandler(confirming, () => setConfirming(false));
   useBackHandler(showArchiveModal, () => setShowArchiveModal(false));
-  const selected = (candidates || []).find(t => t.id === teamId);
+
+  const starterPool = useMemo(() => {
+    const built = buildStarterDrawPool(comps);
+    if (built.length > 0) return built;
+    const fallbackList = (candidates || []).filter(Boolean);
+    if (fallbackList.length === 0) return [];
+    const maxStrength = fallbackList.reduce((m, t) => Math.max(m, getTeamStrength(t)), getTeamStrength(fallbackList[0]));
+    const raw = fallbackList.map((t, idx) => ({
+      team: t,
+      compId: 'L7',
+      leagueName: leagueName || 'Miscelánea',
+      totalTeams: fallbackList.length,
+      totalRounds: Math.max(2, (fallbackList.length - 1) * 2),
+      strength: getTeamStrength(t),
+      weight: Math.pow(3, Math.max(0, maxStrength - getTeamStrength(t))),
+      probability: 0,
+      rankLabel: `Top ${idx + 1} menor fuerza`
+    }));
+    const totalW = raw.reduce((s, r) => s + r.weight, 0);
+    return raw.map(r => ({ ...r, probability: totalW > 0 ? r.weight / totalW : 1 / raw.length }));
+  }, [comps, candidates, leagueName]);
+
+  const leagueTabs = useMemo(() => {
+    const seen = new Map<string, string>();
+    starterPool.forEach(item => {
+      if (!seen.has(item.compId)) seen.set(item.compId, item.leagueName);
+    });
+    return Array.from(seen.entries()).map(([id, name]) => ({ id, name }));
+  }, [starterPool]);
+
+  const visiblePool = useMemo(
+    () => (leagueFilter === 'ALL' ? starterPool : starterPool.filter(c => c.compId === leagueFilter)),
+    [starterPool, leagueFilter]
+  );
+
+  useEffect(() => {
+    if (!isRolling || starterPool.length === 0) return;
+    let ticks = 0;
+    const intervalId = window.setInterval(() => {
+      ticks += 1;
+      const preview = starterPool[Math.floor(Math.random() * starterPool.length)];
+      setRollingCandidate(preview);
+      if (ticks >= 7) {
+        window.clearInterval(intervalId);
+        const winner = drawLuckyStarterClub(starterPool);
+        setRollingCandidate(null);
+        setDrawnCandidate(winner);
+        setIsRolling(false);
+      }
+    }, 75);
+    return () => window.clearInterval(intervalId);
+  }, [isRolling, starterPool]);
+
+  const activePreview = isRolling ? rollingCandidate : drawnCandidate;
+  const selected = drawnCandidate?.team || null;
 
   const selectedObjectives = useMemo(() => {
-    if (!selected) return [];
+    if (!drawnCandidate?.team) return [];
     return getContractObjectivesForTeam({
-      team: selected,
+      team: drawnCandidate.team,
       div: 2,
       tier: 1,
-      totalTeams: candidates?.length || 20,
+      totalTeams: drawnCandidate.totalTeams || 20,
       coachRep: 10,
-      totalRounds: ((candidates?.length || 20) - 1) * 2
+      totalRounds: drawnCandidate.totalRounds || 38
     });
-  }, [selected, candidates?.length]);
+  }, [drawnCandidate]);
+
+  const handleDrawClub = () => {
+    if (isRolling || starterPool.length === 0) return;
+    setConfirming(false);
+    setIsRolling(true);
+  };
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2.5 sm:px-4 py-1.5 gap-1.5 overflow-hidden'>
       <div className='flex items-center justify-between py-1 border-b border-emerald-400/20 shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
-          <button onClick={onBack} className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
+          <button onClick={onBack} aria-label='Volver al menú principal' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0'>
             <h2 className='text-sm sm:text-base font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-tight truncate'>Modo Carrera</h2>
-            <p className='text-[8.5px] font-bold uppercase tracking-widest text-cyan-300 truncate'>Elige tu proyecto · {leagueName}</p>
+            <p className='text-[8.5px] font-bold uppercase tracking-widest text-cyan-300 truncate'>
+              Sorteo de Club · 2ª División ({leagueTabs.length || 8} Ligas)
+            </p>
           </div>
         </div>
 
@@ -134,23 +201,18 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
       </div>
 
       <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-2 overflow-hidden'>
-        {/* COLUMNA IZQUIERDA CON FOOTER FIJO PARA QUE "FIRMAR CONTRATO" NUNCA TAPE LOS OBJETIVOS */}
-        <div className='land:col-span-5 shrink-0 max-h-[44dvh] land:max-h-none land:h-full min-h-0 flex flex-col gap-1.5 overflow-hidden'>
+        {/* COLUMNA IZQUIERDA: SORTEO POR SUERTE + OBJETIVOS + CTA */}
+        <div className='land:col-span-5 shrink-0 max-h-[52dvh] land:max-h-none land:h-full min-h-0 flex flex-col gap-1.5 overflow-hidden'>
           <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar space-y-1.5 pr-0.5 pb-0.5'>
-            <Panel className='p-2.5 shortland:hidden'>
-              <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-400'>{leagueName} · 2ª División · Clase C</p>
-              <h3 className='text-xs sm:text-sm font-black italic uppercase text-white mt-0.5'>Elige tu equipo</h3>
-              <p className='text-[9.5px] font-bold text-slate-300 mt-0.5 leading-snug'>
-                Empiezas abajo, como Tier 1: sobrevivir, desarrollar y ascender. Contratos de {CONTRACT_SEASONS} temporadas.
-              </p>
-            </Panel>
-
             <Panel className='p-2 shortland:p-1.5'>
               <div className='flex items-center justify-between gap-2 mb-1 shortland:mb-0.5'>
-                <p className='text-[8.5px] font-black uppercase tracking-widest text-slate-300'>Nombre del técnico</p>
-                <span className='hidden shortland:inline text-[8px] font-black uppercase text-sky-400'>2ª Div · Tier 1</span>
+                <label htmlFor='career-manager-input' className='text-[8.5px] font-black uppercase tracking-widest text-slate-300'>
+                  Nombre del técnico
+                </label>
+                <span className='text-[8px] font-black uppercase text-sky-400'>2ª Div · Tier 1</span>
               </div>
               <input
+                id='career-manager-input'
                 type='text'
                 enterKeyHint='done'
                 value={manager}
@@ -166,28 +228,71 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
               />
             </Panel>
 
-            {/* Vista previa de objetivos de temporada del club seleccionado */}
-            {selected && selectedObjectives.length > 0 && (
-              <div className='bg-gradient-to-br from-slate-900/90 to-black/80 rounded-lg p-2 shortland:p-1.5 border border-amber-500/35 shadow-xl space-y-1.5 shortland:space-y-1'>
+            {/* Tarjeta de club sorteado / invitación al sorteo */}
+            {activePreview ? (
+              <div className={`bg-[#05140b]/95 rounded-md p-2.5 shortland:p-2 border ${isRolling ? 'border-cyan-400/60' : 'border-amber-400/45'} shadow-xl space-y-2`}>
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='text-[8px] font-black uppercase tracking-widest text-amber-300'>
+                    {isRolling ? 'Sorteando destino...' : 'Club Asignado por Suerte'}
+                  </span>
+                  <span className='text-[8px] font-bold uppercase text-emerald-300 tabular-nums'>
+                    Prob. {(activePreview.probability * 100).toFixed(1)}%
+                  </span>
+                </div>
+                <div className='flex items-center gap-2.5 bg-[#092214] border border-emerald-400/20 rounded-sm p-2 shortland:p-1.5'>
+                  <Shield color1={activePreview.team.color1} color2={activePreview.team.color2} initial={activePreview.team.name} size='md' isFlag={activePreview.team.isFlag} />
+                  <div className='min-w-0 flex-1'>
+                    <p className='text-sm shortland:text-xs font-black uppercase italic text-white truncate leading-tight'>
+                      {activePreview.team.name}
+                    </p>
+                    <div className='flex items-center gap-1.5 mt-0.5 min-w-0'>
+                      <div className='w-4 h-4 rounded-sm bg-white p-0.5 flex items-center justify-center shrink-0'>
+                        <CompetitionLogo compId={activePreview.compId} size={12} showBackground={false} />
+                      </div>
+                      <span className='text-[9px] font-bold uppercase text-cyan-300 truncate'>
+                        {activePreview.leagueName} · 2ª División
+                      </span>
+                    </div>
+                    <div className='flex items-center gap-2 mt-1 text-[8.5px] font-black uppercase text-slate-200 tabular-nums'>
+                      <span>ATT {activePreview.team.att ?? 1} / OPP {activePreview.team.opp ?? 1} / DEF {activePreview.team.def ?? 1}</span>
+                      <span className='text-amber-300'>· Fuerza {activePreview.strength}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <Panel className='p-2.5 shortland:p-2 border border-amber-400/25'>
+                <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-300'>
+                  Destino Aleatorio Ponderado
+                </p>
+                <h3 className='text-xs sm:text-sm font-black italic uppercase text-white mt-0.5'>
+                  La suerte decide tu primer banquillo
+                </h3>
+                <p className='text-[9.5px] font-bold text-slate-300 mt-1 leading-snug'>
+                  El bombo reúne a los 5 clubes peor rankeados de 2ª División en las 6 ligas nacionales y ambas Misceláneas ({starterPool.length} clubes). Cuanta menor fuerza tenga el club, más probable es que te toque.
+                </p>
+              </Panel>
+            )}
+
+            {/* Vista previa de objetivos de temporada del club sorteado */}
+            {!isRolling && drawnCandidate && selectedObjectives.length > 0 && (
+              <div className='bg-[#05140b]/95 rounded-md p-2 shortland:p-1.5 border border-amber-500/35 shadow-xl space-y-1.5 shortland:space-y-1'>
                 <div className='flex items-center justify-between gap-2'>
                   <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 truncate'>
-                    <Target size={11} /> Objetivos · {selected.name}
+                    <Target size={11} /> Objetivos · {drawnCandidate.team.name}
                   </p>
                   <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
-                    Contrato Inicial
+                    {CONTRACT_SEASONS} Temp.
                   </span>
                 </div>
                 <div className='space-y-1'>
                   {selectedObjectives.map((obj, i) => (
-                    <div key={i} className='bg-black/45 rounded-md p-1.5 shortland:px-1.5 shortland:py-1 border border-white/10 flex items-center justify-between gap-2'>
+                    <div key={i} className='bg-[#092214]/80 rounded-sm p-1.5 shortland:px-1.5 shortland:py-1 border border-white/10 flex items-center justify-between gap-2'>
                       <div className='min-w-0'>
-                        <div className='flex items-center gap-1'>
-                          <span className='text-[7px] font-black uppercase px-1 py-0.2 rounded-sm bg-slate-800 text-amber-300'>
-                            {obj.category}
-                          </span>
-                          <span className={`text-[7px] font-black uppercase px-1 py-0.2 rounded-sm ${
-                            obj.priority === 'Crítica' ? 'bg-red-500/20 text-red-300' : 'bg-blue-500/20 text-blue-300'
-                          }`}>
+                        <div className='flex items-center gap-1.5 text-[7px] font-black uppercase text-slate-300'>
+                          <span className='text-amber-300'>{obj.category}</span>
+                          <span>·</span>
+                          <span className={obj.priority === 'Crítica' ? 'text-red-300' : 'text-sky-300'}>
                             {obj.priority}
                           </span>
                         </div>
@@ -203,52 +308,131 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
             )}
           </div>
 
-          <button
-            onClick={() => setConfirming(true)}
-            disabled={!teamId}
-            className='shrink-0 w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all disabled:opacity-40 flex items-center justify-center gap-2 cursor-pointer border border-amber-300/60'
-          >
-            <Briefcase size={14} /> Firmar contrato
-          </button>
+          {/* BOTONERA DE ACCIÓN FIJA */}
+          {!drawnCandidate || isRolling ? (
+            <button
+              type='button'
+              onClick={handleDrawClub}
+              disabled={isRolling || starterPool.length === 0}
+              className='shrink-0 w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer border border-amber-300/60'
+            >
+              <Dices size={15} />
+              {isRolling ? 'Sorteando club...' : 'Sortear mi Club'}
+            </button>
+          ) : (
+            <div className='shrink-0 flex items-center gap-1.5'>
+              <button
+                type='button'
+                onClick={handleDrawClub}
+                className='px-3 py-2 bg-[#0b2817] hover:bg-slate-800 text-amber-200 hover:text-white rounded-md text-[10px] font-black uppercase italic tracking-wider border border-amber-400/35 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0'
+                title='Realizar un nuevo sorteo aleatorio'
+              >
+                <Dices size={14} /> Resortear
+              </button>
+              <button
+                type='button'
+                onClick={() => setConfirming(true)}
+                className='flex-1 bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer border border-amber-300/60'
+              >
+                <Briefcase size={14} /> Firmar contrato
+              </button>
+            </div>
+          )}
         </div>
 
+        {/* COLUMNA DERECHA: BOMBO INFORMATIVO DE LOS 5 PEORES DE CADA 2ª DIVISIÓN */}
         <Panel className='land:col-span-7 flex-1 min-h-0 land:h-full flex flex-col p-2.5 shortland:p-2 overflow-hidden'>
-          <div className='flex items-center justify-between mb-1.5 px-0.5 shrink-0'>
-            <p className='text-[9px] font-black uppercase tracking-widest text-sky-300'>Clubes Disponibles ({(candidates || []).filter(Boolean).length})</p>
-            <span className='text-[8.5px] font-bold uppercase text-slate-400'>2ª División · Tier 1</span>
+          <div className='flex items-center justify-between gap-2 mb-1.5 px-0.5 shrink-0'>
+            <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 truncate'>
+              Bombo de Destino ({visiblePool.length}/{starterPool.length} clubes)
+            </p>
+            <span className='text-[8px] font-bold uppercase text-amber-300/90 shrink-0'>
+              Menor fuerza = mayor suerte
+            </span>
           </div>
-          <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-1 md:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-1'>
-            {(candidates || []).filter(Boolean).map(t => (
+
+          {/* Filtro por liga del bombo */}
+          <div className='flex items-center gap-1 overflow-x-auto sm:overflow-visible sm:flex-wrap custom-scrollbar pb-1.5 shrink-0'>
+            <button
+              type='button'
+              onClick={() => setLeagueFilter('ALL')}
+              className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
+                leagueFilter === 'ALL'
+                  ? 'bg-amber-400 text-slate-950 border-amber-300'
+                  : 'bg-[#041109]/80 text-slate-300 border-emerald-400/20 hover:text-white'
+              }`}
+            >
+              Todas ({starterPool.length})
+            </button>
+            {leagueTabs.map(tab => (
               <button
-                key={t.id}
-                onClick={() => setTeamId(t.id)}
-                className={`w-full flex items-center gap-2 p-2 rounded-md border transition-all active:scale-95 backdrop-blur-md text-left ${
-                  t.id === teamId ? 'bg-cyan-500/20 border-cyan-400 border-l-2 border-l-amber-300 shadow-[0_0_16px_rgba(34,211,238,0.22)]' : 'bg-[#041109]/70 border-emerald-400/15 hover:border-amber-400/35'
+                key={tab.id}
+                type='button'
+                onClick={() => setLeagueFilter(tab.id)}
+                className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer border flex items-center gap-1 ${
+                  leagueFilter === tab.id
+                    ? 'bg-amber-400 text-slate-950 border-amber-300'
+                    : 'bg-[#041109]/80 text-slate-300 border-emerald-400/20 hover:text-white'
                 }`}
               >
-                <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
-                <div className='flex-grow min-w-0'>
-                  <p className='text-[10px] font-black uppercase italic text-white drop-shadow-md truncate'>{t.name}</p>
-                  <p className='text-[8px] font-bold text-slate-200 uppercase bg-black/45 px-1.5 py-0.5 rounded-sm inline-block mt-0.5 tabular-nums'>
-                    {(t.att ?? 3)}/{(t.opp ?? 3)}/{(t.def ?? 3)} · Fuerza {strengthOf(t)}
-                  </p>
-                </div>
-                {t.id === teamId && <div className='bg-sky-400/30 p-1 rounded-sm shrink-0'><Check size={11} className='text-white' /></div>}
+                <span className='w-3.5 h-3.5 rounded-sm bg-white p-[1px] flex items-center justify-center shrink-0'>
+                  <CompetitionLogo compId={tab.id} size={10} showBackground={false} />
+                </span>
+                <span>{tab.name.replace('Liga ', '')}</span>
               </button>
             ))}
+          </div>
+
+          <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 md:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-1'>
+            {visiblePool.map(entry => {
+              const t = entry.team;
+              const isHighlighted = activePreview?.compId === entry.compId && activePreview?.team?.id === t.id;
+              return (
+                <div
+                  key={`${entry.compId}-${t.id}`}
+                  className={`w-full flex items-center gap-2 p-2 rounded-sm border transition-colors text-left ${
+                    isHighlighted
+                      ? 'bg-amber-500/20 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.28)]'
+                      : 'bg-[#041109]/75 border-emerald-400/15'
+                  }`}
+                >
+                  <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
+                  <div className='flex-grow min-w-0'>
+                    <div className='flex items-center justify-between gap-1'>
+                      <p className='text-[10px] font-black uppercase italic text-white truncate'>{t.name}</p>
+                      <span className={`text-[8px] font-black tabular-nums shrink-0 ${
+                        entry.strength <= 5 ? 'text-emerald-300' : 'text-amber-300'
+                      }`}>
+                        {(entry.probability * 100).toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className='flex items-center gap-1.5 mt-0.5 text-[8px] font-bold text-slate-300 uppercase tabular-nums truncate'>
+                      <span className='text-cyan-300 truncate'>{entry.leagueName.replace('Liga ', '')}</span>
+                      <span>·</span>
+                      <span>{(t.att ?? 1)}/{(t.opp ?? 1)}/{(t.def ?? 1)}</span>
+                      <span>·</span>
+                      <span className='text-white'>Fza {entry.strength}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </Panel>
       </div>
 
       <AnimatePresence>
-        {confirming && selected && (
+        {confirming && drawnCandidate && selected && (
           <ConfirmSignModal
             title='Confirmar Proyecto'
             teamName={selected.name}
-            detail={`${leagueName} · 2ª División · Contrato de ${CONTRACT_SEASONS} temporadas`}
+            detail={`${drawnCandidate.leagueName} · 2ª División · Contrato de ${CONTRACT_SEASONS} temporadas`}
             contractObjectives={selectedObjectives}
             onCancel={() => setConfirming(false)}
-            onConfirm={() => { setConfirming(false); onStart(teamId, manager.trim() || 'Nuevo Técnico'); }}
+            onConfirm={() => {
+              setConfirming(false);
+              onStart(selected.id, manager.trim() || 'Nuevo Técnico', drawnCandidate.compId);
+            }}
           />
         )}
       </AnimatePresence>
@@ -4535,6 +4719,9 @@ export const CareerView = ({
         isChampion={position === 1}
         isPromoted={career.div === 2 && position <= 3}
         offersCount={career.offers?.length || 0}
+        standings={standings}
+        isDiv2={career.div === 2}
+        compName={comp?.name}
         ui={ui}
       />
 
@@ -4694,13 +4881,45 @@ export const CareerView = ({
 };
 
 /* ========================== BALANCE DE TEMPORADA ========================== */
-export const CareerSeasonReviewModal = ({ review, onAcceptOffer, onRenew, onStay, pendingNewSeason = false, onProceedNewSeason, ui }: { review: any; onAcceptOffer: any; onRenew: any; onStay: any; pendingNewSeason?: boolean; onProceedNewSeason?: () => void; ui: any }) => {
+export const CareerSeasonReviewModal = ({
+  review,
+  onAcceptOffer,
+  onRenew,
+  onStay,
+  pendingNewSeason = false,
+  onProceedNewSeason,
+  standings = [],
+  teamId = null,
+  isDiv2 = false,
+  compName = '',
+  ui
+}: {
+  review: any;
+  onAcceptOffer: any;
+  onRenew: any;
+  onStay: any;
+  pendingNewSeason?: boolean;
+  onProceedNewSeason?: () => void;
+  standings?: any[];
+  teamId?: any;
+  isDiv2?: boolean;
+  compName?: string;
+  ui: any;
+}) => {
   const { Shield } = ui || {};
   const [pendingOffer, setPendingOffer] = useState(null);
   const [confirmRenew, setConfirmRenew] = useState(false);
+  const [reviewTab, setReviewTab] = useState<'summary' | 'table'>('summary');
   useBackHandler(!!pendingOffer, () => setPendingOffer(null));
   useBackHandler(confirmRenew, () => setConfirmRenew(false));
   if (!review) return null;
+
+  const hasStandings = Array.isArray(standings) && standings.length > 0;
+  const myTeamRow = hasStandings
+    ? standings.find(t => (teamId != null && t?.id === teamId) || (review.teamName && t?.name === review.teamName))
+    : null;
+  const myTeamStats = myTeamRow ? computeClubTableStats(myTeamRow) : null;
+  const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, isDiv2) : [];
 
   const marketTitle = review.fired
     ? '🛟 Banquillos de Rescate Disponibles'
@@ -4709,27 +4928,64 @@ export const CareerSeasonReviewModal = ({ review, onAcceptOffer, onRenew, onStay
       : 'Mercado de entrenadores';
 
   return (
-    <div className='fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-3 shortland:p-1.5'>
+    <div className='fixed inset-0 z-50 bg-[#030c06]/88 backdrop-blur-md flex items-center justify-center p-1.5 sm:p-3 shortland:p-1'>
       <motion.div
         initial={{ scale: 0.94, y: 12 }}
         animate={{ scale: 1, y: 0 }}
         role='dialog'
         aria-modal='true'
         aria-label={`Balance de temporada ${review.season}`}
-        className='w-full max-w-2xl bg-[#06180d] rounded-md border border-amber-500/35 max-h-[95dvh] flex flex-col overflow-hidden shadow-2xl'
+        className={`w-full ${reviewTab === 'table' ? 'max-w-3xl' : 'max-w-2xl'} bg-[#06180d]/98 rounded-md border border-amber-500/40 max-h-[95dvh] shortland:max-h-[97dvh] flex flex-col overflow-hidden shadow-2xl transition-[max-width] duration-150`}
       >
         {/* CABECERA FIJA */}
-        <div className='shrink-0 px-3.5 py-2.5 bg-[#0b2817] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
+        <div className='shrink-0 px-3 py-2 shortland:py-1.5 bg-[#0b2817] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
           <div className='min-w-0'>
-            <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 leading-none'>Balance Temporada {review.season}</p>
-            <h3 className='text-sm sm:text-base font-black uppercase italic text-white truncate mt-0.5'>{review.teamName} — {review.position}º</h3>
-            <p className='text-[8.5px] font-bold uppercase text-slate-300 truncate'>{review.performance} · esperado {review.expected}º</p>
+            <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 leading-none truncate'>
+              Balance Temporada {review.season}{(compName || review.compName) ? ` · ${compName || review.compName}` : ''}
+            </p>
+            <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate mt-0.5'>
+              {review.teamName} — {review.position}º
+            </h3>
+            <p className='text-[8.5px] font-bold uppercase text-slate-300 truncate shortland:hidden'>
+              {review.performance} · esperado {review.expected}º
+            </p>
           </div>
           <div className='flex items-center gap-1.5 shrink-0'>
+            {hasStandings && (
+              <div
+                role='tablist'
+                aria-label='Vistas de balance'
+                className='flex bg-[#041109] p-0.5 rounded-sm border border-emerald-400/25'
+              >
+                <button
+                  type='button'
+                  role='tab'
+                  aria-selected={reviewTab === 'summary'}
+                  onClick={() => setReviewTab('summary')}
+                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
+                    reviewTab === 'summary' ? 'bg-amber-400 text-[#041109]' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  Balance
+                </button>
+                <button
+                  type='button'
+                  role='tab'
+                  aria-selected={reviewTab === 'table'}
+                  onClick={() => setReviewTab('table')}
+                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
+                    reviewTab === 'table' ? 'bg-amber-400 text-[#041109]' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  Clasificación
+                </button>
+              </div>
+            )}
+
             <button
               type='button'
               onClick={onStay}
-              className='px-2 py-1 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 flex items-center gap-1 text-[9px] font-black uppercase tracking-wider cursor-pointer'
+              className='hidden sm:flex px-2 py-1 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 items-center gap-1 text-[9px] font-black uppercase tracking-wider cursor-pointer'
               title='Volver a la vista del club sin perder nada'
             >
               <ChevronLeft size={13} /> Atrás
@@ -4738,7 +4994,7 @@ export const CareerSeasonReviewModal = ({ review, onAcceptOffer, onRenew, onStay
               type='button'
               onClick={onStay}
               aria-label='Cerrar balance'
-              className='p-1.5 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 cursor-pointer'
+              className='p-1.5 shortland:p-1 rounded-sm bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/10 cursor-pointer'
               title='Cerrar balance'
             >
               <X size={14} />
@@ -4746,78 +5002,190 @@ export const CareerSeasonReviewModal = ({ review, onAcceptOffer, onRenew, onStay
           </div>
         </div>
 
-        {/* CUERPO SCROLLEABLE SI HAY MUCHAS OFERTAS */}
-        <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-2.5'>
-          <div className='grid grid-cols-2 gap-2'>
-            <Stat label='Reputación' value={review.repAfter} hint={`${review.repDelta > 0 ? '+' : ''}${review.repDelta}`} accent='amber' />
-            <Stat
-              label='PE ganados'
-              value={`+${review.peGain}`}
-              hint={review.peRoom === 0 ? 'Sin margen' : review.peGain === 0 ? 'Al máximo' : 'Del club'}
-            />
-          </div>
-
-          <div className='bg-black/45 rounded-sm px-3 py-2 border border-white/10 space-y-1'>
-            <p className='text-[8.5px] font-black uppercase tracking-widest text-slate-400'>Veredicto</p>
-            <p className='text-[10.5px] font-bold text-white leading-snug'>{review.note}</p>
-            <div className='flex flex-wrap gap-x-3 gap-y-1 pt-0.5'>
-              {typeof review.objectivesMet === 'number' && (
-                <p className={`text-[9.5px] font-black uppercase italic ${review.objectivesMet === 0 ? 'text-red-400' : review.objectivesMet === review.objectivesTotal ? 'text-emerald-400' : 'text-amber-300'}`}>
-                  Objetivos: {review.objectivesMet}/{review.objectivesTotal}
-                </p>
-              )}
-              {review.clResult && <p className='text-[9.5px] font-black uppercase italic text-blue-300'>{review.clResult}</p>}
-              {review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-blue-400'>Clasificado Champions</p>}
-              {review.uelQualified && !review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-amber-400'>Clasificado Europa League</p>}
-              {review.promote && <p className='text-[9.5px] font-black uppercase italic text-emerald-400'>Ascenso a Tier {review.newTier}</p>}
-            </div>
-            {review.fired && (
-              <p className='text-[9.5px] font-black uppercase italic text-red-400 flex items-center gap-1 pt-0.5'>
-                <AlertTriangle size={12} /> Has sido despedido — Clubes de rescate disponibles
-              </p>
-            )}
-            {review.unemployed && <p className='text-[9.5px] font-black uppercase italic text-red-300'>Ningún club te ofrece banquillo.</p>}
-            {!review.fired && review.contractEnd && (
-              <p className='text-[9.5px] font-black uppercase italic text-amber-300 flex items-center gap-1'>
-                <FileSignature size={12} /> Contrato cumplido ({CONTRACT_SEASONS} temporadas)
-              </p>
-            )}
-          </div>
-
-          {review.offers?.length > 0 && (
-            <div>
-              <div className='flex items-center justify-between mb-1.5'>
-                <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>{marketTitle}</p>
-                {review.fired && (
-                  <span className='text-[8px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-xs border border-emerald-500/20'>
-                    {review.offers.length} proyectos
-                  </span>
+        {/* CUERPO SCROLLEABLE */}
+        <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3.5 shortland:p-2 space-y-2.5'>
+          {reviewTab === 'summary' ? (
+            <>
+              <div className={`grid gap-2 ${myTeamStats && myTeamStats.played > 0 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
+                <Stat label='Reputación' value={review.repAfter} hint={`${review.repDelta > 0 ? '+' : ''}${review.repDelta}`} accent='amber' />
+                <Stat
+                  label='PE ganados'
+                  value={`+${review.peGain}`}
+                  hint={review.peRoom === 0 ? 'Sin margen' : review.peGain === 0 ? 'Al máximo' : 'Del club'}
+                />
+                {myTeamStats && myTeamStats.played > 0 && (
+                  <div className='col-span-2 sm:col-span-1 bg-[#041109]/85 rounded-md px-2.5 py-1.5 border border-emerald-400/20 flex items-center justify-between gap-2 tabular-nums'>
+                    <div>
+                      <p className='text-[8px] font-black uppercase tracking-wider text-emerald-400'>Liga</p>
+                      <p className='text-[11px] font-black text-white'>{myTeamStats.pts} PTS</p>
+                    </div>
+                    <div className='text-right'>
+                      <p className='text-[9.5px] font-bold text-slate-200'>{myTeamStats.won}V-{myTeamStats.drawn}E-{myTeamStats.lost}D</p>
+                      <p className='text-[8.5px] font-bold text-slate-400'>{myTeamStats.gf}:{myTeamStats.ga} ({myTeamStats.gdText})</p>
+                    </div>
+                  </div>
                 )}
               </div>
-              <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
-                {review.offers.map((o, oIdx) => (
-                  <button
-                    key={o.id ? `renew-${o.id}-${oIdx}` : `renew-${oIdx}`}
-                    type='button'
-                    onClick={() => setPendingOffer(o)}
-                    className='w-full flex items-center gap-2.5 bg-black/45 hover:bg-amber-600/20 rounded-sm p-2 border border-white/10 text-left active:scale-95 transition-all cursor-pointer'
-                  >
-                    <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='sm' isFlag={o.isFlag} />
-                    <div className='flex-grow min-w-0'>
-                      <div className='flex items-center gap-1'>
-                        <p className='text-[10px] font-black uppercase italic text-white truncate'>{o.teamName}</p>
-                        {o.isRescue && (
-                          <span className='text-[7px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30'>
-                            Rescate
-                          </span>
-                        )}
-                      </div>
-                      <p className='text-[8px] font-bold uppercase text-slate-300 truncate'>
-                        {o.compName} · {o.div === 2 ? '2ª' : '1ª'} · T{o.tier}
-                      </p>
-                    </div>
-                    <Check size={13} className='text-emerald-400 shrink-0' />
-                  </button>
+
+              <div className='bg-[#05140b] rounded-sm px-3 py-2 border border-emerald-400/20 space-y-1'>
+                <p className='text-[8.5px] font-black uppercase tracking-widest text-slate-400'>Veredicto</p>
+                <p className='text-[10.5px] font-bold text-white leading-snug'>{review.note}</p>
+                <div className='flex flex-wrap gap-x-3 gap-y-1 pt-0.5'>
+                  {typeof review.objectivesMet === 'number' && (
+                    <p className={`text-[9.5px] font-black uppercase italic ${review.objectivesMet === 0 ? 'text-red-400' : review.objectivesMet === review.objectivesTotal ? 'text-emerald-400' : 'text-amber-300'}`}>
+                      Objetivos: {review.objectivesMet}/{review.objectivesTotal}
+                    </p>
+                  )}
+                  {review.clResult && <p className='text-[9.5px] font-black uppercase italic text-blue-300'>{review.clResult}</p>}
+                  {review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-blue-400'>Clasificado Champions</p>}
+                  {review.uelQualified && !review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-amber-400'>Clasificado Europa League</p>}
+                  {review.promote && <p className='text-[9.5px] font-black uppercase italic text-emerald-400'>Ascenso a Tier {review.newTier}</p>}
+                </div>
+                {review.fired && (
+                  <p className='text-[9.5px] font-black uppercase italic text-red-400 flex items-center gap-1 pt-0.5'>
+                    <AlertTriangle size={12} /> Has sido despedido — Clubes de rescate disponibles
+                  </p>
+                )}
+                {review.unemployed && <p className='text-[9.5px] font-black uppercase italic text-red-300'>Ningún club te ofrece banquillo.</p>}
+                {!review.fired && review.contractEnd && (
+                  <p className='text-[9.5px] font-black uppercase italic text-amber-300 flex items-center gap-1'>
+                    <FileSignature size={12} /> Contrato cumplido ({CONTRACT_SEASONS} temporadas)
+                  </p>
+                )}
+              </div>
+
+              {review.offers?.length > 0 && (
+                <div>
+                  <div className='flex items-center justify-between mb-1.5'>
+                    <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>{marketTitle}</p>
+                    {review.fired && (
+                      <span className='text-[8px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-xs border border-emerald-500/20'>
+                        {review.offers.length} proyectos
+                      </span>
+                    )}
+                  </div>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
+                    {review.offers.map((o, oIdx) => (
+                      <button
+                        key={o.id ? `renew-${o.id}-${oIdx}` : `renew-${oIdx}`}
+                        type='button'
+                        onClick={() => setPendingOffer(o)}
+                        className='w-full flex items-center gap-2.5 bg-[#05140b] hover:bg-amber-600/20 rounded-sm p-2 border border-emerald-400/20 text-left active:scale-95 transition-all cursor-pointer'
+                      >
+                        <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='sm' isFlag={o.isFlag} />
+                        <div className='flex-grow min-w-0'>
+                          <div className='flex items-center gap-1'>
+                            <p className='text-[10px] font-black uppercase italic text-white truncate'>{o.teamName}</p>
+                            {o.isRescue && (
+                              <span className='text-[7px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30'>
+                                Rescate
+                              </span>
+                            )}
+                          </div>
+                          <p className='text-[8px] font-bold uppercase text-slate-300 truncate'>
+                            {o.compName} · {o.div === 2 ? '2ª' : '1ª'} · T{o.tier}
+                          </p>
+                        </div>
+                        <Check size={13} className='text-emerald-400 shrink-0' />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className='space-y-2'>
+              <div className='flex items-center justify-between gap-2'>
+                <p className='text-[10.5px] font-black uppercase italic text-emerald-300'>
+                  Clasificación Final · {isDiv2 ? '2ª División' : '1ª División'}
+                </p>
+                <span className='text-[9px] font-bold text-slate-400 tabular-nums'>
+                  {standings.length} clubes
+                </span>
+              </div>
+
+              <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain custom-scrollbar'>
+                <table className='w-full text-left border-collapse min-w-[440px]'>
+                  <thead>
+                    <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] font-black uppercase tracking-wider text-slate-300'>
+                      <th className='sticky left-0 z-30 bg-[#092214] px-1.5 py-1.5 text-center w-[32px] min-w-[32px]'>#</th>
+                      <th className='sticky left-[32px] z-30 bg-[#092214] px-2 py-1.5 min-w-[136px] sm:min-w-[172px] border-r border-emerald-400/15'>Club</th>
+                      <th className='px-1.5 py-1.5 text-center w-[30px]'>PJ</th>
+                      <th className='px-1.5 py-1.5 text-center w-[28px] text-emerald-300'>G</th>
+                      <th className='px-1.5 py-1.5 text-center w-[28px]'>E</th>
+                      <th className='px-1.5 py-1.5 text-center w-[28px] text-rose-300'>P</th>
+                      <th className='px-1.5 py-1.5 text-center w-[36px] text-amber-300'>PTS</th>
+                      <th className='px-1.5 py-1.5 text-center w-[34px]'>DG</th>
+                      <th className='px-1.5 py-1.5 text-center w-[32px]'>GF</th>
+                      <th className='px-1.5 py-1.5 text-center w-[32px]'>GC</th>
+                    </tr>
+                  </thead>
+                  <tbody className='divide-y divide-white/[0.06]'>
+                    {standings.map((row: any, idx: number) => {
+                      const rank = idx + 1;
+                      const isUser = (teamId != null && row?.id === teamId) || (review.teamName && row?.name === review.teamName);
+                      const zoneMeta = getLeagueZoneMeta(rank, standings.length, isDiv2);
+                      const stats = computeClubTableStats(row);
+
+                      const stickyBg = isUser
+                        ? 'bg-[#144428]'
+                        : idx % 2 === 1
+                        ? 'bg-[#081d11]'
+                        : 'bg-[#05140b]';
+                      const rowBg = isUser
+                        ? 'bg-[#144428]'
+                        : idx % 2 === 1
+                        ? 'bg-[#081d11]/85'
+                        : 'bg-transparent';
+
+                      return (
+                        <tr key={row?.id || idx} className={rowBg}>
+                          <td className={`sticky left-0 z-20 ${stickyBg} px-1 py-1.5 text-center w-[32px] min-w-[32px]`}>
+                            <div className='flex items-center justify-center gap-1'>
+                              <span className={`w-[2.5px] h-3.5 rounded-xs shrink-0 ${zoneMeta.markerClass}`} />
+                              <span className={`text-[9.5px] font-black tabular-nums ${zoneMeta.rankClass}`}>
+                                {rank}
+                              </span>
+                            </div>
+                          </td>
+                          <td className={`sticky left-[32px] z-20 ${stickyBg} px-2 py-1.5 min-w-[136px] sm:min-w-[172px] border-r border-white/10`}>
+                            <div className='flex items-center gap-1.5 min-w-0'>
+                              {Shield && <Shield color1={row?.color1} color2={row?.color2} initial={row?.name} size='xs' isFlag={row?.isFlag} />}
+                              <span className={`text-[10px] font-black uppercase italic truncate max-w-[92px] sm:max-w-[130px] ${
+                                isUser ? 'text-amber-300' : rank === 1 ? 'text-yellow-200' : 'text-white'
+                              }`}>
+                                {row?.name}
+                              </span>
+                              {rank === 1 && <Trophy size={9} className='text-amber-400 shrink-0' />}
+                              {isUser && <span className='text-[7px] font-black uppercase text-sky-300 shrink-0'>TÚ</span>}
+                            </div>
+                          </td>
+                          <td className='px-1.5 py-1.5 text-center text-[10px] font-bold text-slate-200 tabular-nums'>{stats.played}</td>
+                          <td className='px-1.5 py-1.5 text-center text-[10px] font-bold text-emerald-300 tabular-nums'>{stats.won}</td>
+                          <td className='px-1.5 py-1.5 text-center text-[10px] font-bold text-slate-300 tabular-nums'>{stats.drawn}</td>
+                          <td className='px-1.5 py-1.5 text-center text-[10px] font-bold text-rose-300 tabular-nums'>{stats.lost}</td>
+                          <td className='px-1.5 py-1.5 text-center text-[10.5px] font-black text-amber-300 tabular-nums'>{stats.pts}</td>
+                          <td className={`px-1.5 py-1.5 text-center text-[10px] font-bold tabular-nums ${
+                            stats.gd > 0 ? 'text-emerald-300' : stats.gd < 0 ? 'text-rose-300' : 'text-slate-400'
+                          }`}>
+                            {stats.gdText}
+                          </td>
+                          <td className='px-1.5 py-1.5 text-center text-[10px] font-semibold text-slate-300 tabular-nums'>{stats.gf}</td>
+                          <td className='px-1.5 py-1.5 text-center text-[10px] font-semibold text-slate-400 tabular-nums'>{stats.ga}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] font-semibold text-slate-300'>
+                {legendItems.map(item => (
+                  <div key={item.zone} className='flex items-center gap-1.5'>
+                    <span className={`w-2 h-2 rounded-xs shrink-0 ${item.dotClass}`} />
+                    <span className='font-bold text-white tabular-nums'>{item.range}</span>
+                    <span className='text-slate-400'>{item.label}</span>
+                  </div>
                 ))}
               </div>
             </div>
@@ -4825,7 +5193,7 @@ export const CareerSeasonReviewModal = ({ review, onAcceptOffer, onRenew, onStay
         </div>
 
         {/* FOOTER FIJO SIEMPRE VISIBLE SIN SCROLL */}
-        <div className='shrink-0 px-3 py-2.5 bg-[#041109] border-t border-emerald-400/20 space-y-1.5'>
+        <div className='shrink-0 px-3 py-2 shortland:py-1.5 bg-[#041109] border-t border-emerald-400/20'>
           <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 gap-1.5'>
             {!review.fired && review.contractEnd && (
               <button

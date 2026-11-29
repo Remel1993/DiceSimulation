@@ -1,7 +1,24 @@
 // End Season Modal
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Trophy, CheckCircle2, XCircle, Inbox, FileText, ArrowRight, Shield as ShieldIcon, RotateCcw, X, ChevronLeft, Flame } from 'lucide-react';
+import {
+  Trophy,
+  CheckCircle2,
+  XCircle,
+  Inbox,
+  FileText,
+  ArrowRight,
+  Shield as ShieldIcon,
+  RotateCcw,
+  X,
+  ChevronLeft,
+  Flame,
+} from 'lucide-react';
+import {
+  computeClubTableStats,
+  getLeagueZoneMeta,
+  getLeagueZoneLegend,
+} from '../lib/careerStandingsView';
 
 interface EndSeasonModalProps {
   isOpen: boolean;
@@ -25,6 +42,9 @@ interface EndSeasonModalProps {
   isChampion: boolean;
   isPromoted: boolean;
   offersCount: number;
+  standings?: any[];
+  isDiv2?: boolean;
+  compName?: string;
   ui: any;
 }
 
@@ -50,10 +70,16 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   isChampion,
   isPromoted,
   offersCount,
-  ui
+  standings = [],
+  isDiv2 = false,
+  compName = '',
+  ui,
 }) => {
+  const [activeTab, setActiveTab] = useState<'summary' | 'table'>('summary');
+
   useEffect(() => {
     if (!isOpen) return;
+    setActiveTab('summary');
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -66,9 +92,12 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
 
   const allMet = objectivesMet >= objectivesTotal && objectivesTotal > 0;
   const partialMet = objectivesMet > 0;
+  const hasStandings = Array.isArray(standings) && standings.length > 0;
+  const teamStats = team ? computeClubTableStats(team) : null;
+  const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, isDiv2) : [];
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-3 shortland:p-1.5">
+    <div className="fixed inset-0 z-[70] bg-[#030c06]/88 backdrop-blur-md flex items-center justify-center p-1.5 sm:p-3 shortland:p-1">
       <motion.div
         initial={{ scale: 0.94, y: 12, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
@@ -76,162 +105,329 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Liga Terminada"
-        className="w-full max-w-md land:max-w-xl max-h-[96dvh] bg-[#06180d] rounded-md border border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)] flex flex-col overflow-hidden"
+        className={`w-full ${
+          activeTab === 'table' ? 'max-w-3xl' : 'max-w-lg land:max-w-2xl'
+        } max-h-[95dvh] shortland:max-h-[97dvh] bg-[#06180d]/98 rounded-md border border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)] flex flex-col overflow-hidden transition-[max-width] duration-150`}
       >
         {/* Header compacto */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-[#0b2817] border-b border-amber-500/25">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:py-1.5 bg-[#0b2817] border-b border-amber-500/25">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-sm bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-sm bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
               {isChampion ? (
-                <Trophy size={17} className="text-yellow-400" />
+                <Trophy size={16} className="text-yellow-400" />
               ) : (
-                <ShieldIcon size={17} className="text-amber-400" />
+                <ShieldIcon size={16} className="text-amber-400" />
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-[8.5px] font-black uppercase tracking-widest text-amber-400 leading-none">
-                Temporada {season} Finalizada
+              <p className="text-[8.5px] font-black uppercase tracking-widest text-amber-400 leading-none truncate">
+                Temporada {season}{compName ? ` · ${compName}` : ''}
               </p>
-              <h2 className="text-sm font-black uppercase italic text-white tracking-tight truncate mt-0.5">
+              <h2 className="text-xs sm:text-sm font-black uppercase italic text-white tracking-tight truncate mt-0.5">
                 ¡Liga Terminada!
               </h2>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="p-1.5 rounded-sm bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white active:scale-95 transition-all border border-white/10 shrink-0 cursor-pointer"
-          >
-            <X size={14} />
-          </button>
-        </div>
 
-        {/* Contenido 2 columnas en horizontal, apilado compacto en vertical */}
-        <div className="p-2.5 sm:p-3.5 grid grid-cols-1 land:grid-cols-12 gap-2.5 overflow-hidden">
-          {/* Columna Izquierda: Resumen y Aviso */}
-          <div className="land:col-span-6 space-y-2 flex flex-col justify-between">
-            <div className="bg-slate-900/75 border border-white/10 rounded-sm p-2.5 text-left space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  {Shield && <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size="sm" isFlag={team?.isFlag} />}
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-black uppercase italic text-white truncate">{team?.name}</p>
-                    <p className="text-[8.5px] font-bold text-slate-400">Posición Final</p>
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <span className={`text-sm font-black italic tabular-nums ${isChampion ? 'text-yellow-400' : 'text-emerald-400'}`}>
-                    {position ? `${position}º` : '—'}
-                  </span>
-                  <p className="text-[8px] font-bold text-slate-400">de {totalTeams}</p>
-                </div>
-              </div>
-
-              <div className="h-[1px] bg-white/10" />
-
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[9px] font-bold uppercase text-slate-300">Objetivos</span>
-                <span className={`px-2 py-0.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center gap-1 ${
-                  allMet
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                    : partialMet
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    : 'bg-red-500/20 text-red-300 border border-red-500/30'
-                }`}>
-                  {allMet || partialMet ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
-                  {allMet ? 'Cumplido' : partialMet ? 'Parcial' : 'No Alcanzado'}
-                </span>
-              </div>
-
-              {isChampion && (
-                <div className="bg-yellow-500/15 border border-yellow-500/35 rounded-sm px-2 py-1 text-center">
-                  <p className="text-[9.5px] font-black uppercase italic text-yellow-300">🏆 ¡CAMPEÓN DE LIGA!</p>
-                </div>
-              )}
-
-              {isPromoted && !isChampion && (
-                <div className="bg-emerald-500/15 border border-emerald-500/35 rounded-sm px-2 py-1 text-center">
-                  <p className="text-[9.5px] font-black uppercase italic text-emerald-300">🚀 ¡ASCENSO DIRECTO A 1ª DIVISIÓN!</p>
-                </div>
-              )}
-            </div>
-
-            <div className="bg-slate-800/60 border border-amber-400/30 rounded-sm p-2.5 text-left">
-              <p className="text-[8.5px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1 mb-0.5">
-                <Inbox size={12} /> Aviso de Contrataciones
-              </p>
-              <p className="text-[10px] font-bold text-slate-100 leading-snug">
-                {isClQualified && !championsFinished
-                  ? 'Revisa tu Buzón de ofertas, consulta tu balance o continúa hacia la siguiente temporada.'
-                  : isUelQualified && !uelFinished
-                  ? 'Disputa tus eliminatorias de Europa League, revisa tu Buzón o inicia la siguiente temporada.'
-                  : 'Revisa tu Buzón de ofertas y firma tu nuevo contrato, consulta tu balance o inicia la siguiente temporada.'}
-              </p>
-            </div>
-          </div>
-
-          {/* Columna Derecha: Acciones directas */}
-          <div className="land:col-span-6 flex flex-col justify-center gap-1.5">
-            {onOpenUel && isUelQualified && !uelFinished && !(isClQualified && !championsFinished) && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenUel();
-                }}
-                className="w-full bg-amber-600 hover:bg-amber-500 text-white py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-amber-400/40 shadow-md cursor-pointer"
+          <div className="flex items-center gap-1.5 shrink-0">
+            {hasStandings && (
+              <div
+                role="tablist"
+                aria-label="Vista fin de liga"
+                className="flex bg-[#041109] p-0.5 rounded-sm border border-emerald-400/25"
               >
-                <Flame size={14} className="text-yellow-200" />
-                Jugar Europa League <ArrowRight size={13} />
-              </button>
-            )}
-
-            {onNewSeason && isGlobalSeasonOver && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onNewSeason();
-                }}
-                className="w-full bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-slate-950 py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <RotateCcw size={14} /> Iniciar Nueva Temporada
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'summary'}
+                  onClick={() => setActiveTab('summary')}
+                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
+                    activeTab === 'summary' ? 'bg-amber-400 text-[#041109]' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  Resumen
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'table'}
+                  onClick={() => setActiveTab('table')}
+                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
+                    activeTab === 'table' ? 'bg-amber-400 text-[#041109]' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  Clasificación
+                </button>
+              </div>
             )}
 
             <button
               type="button"
-              onClick={() => {
-                onClose();
-                onGoToInbox();
-              }}
-              className="w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="p-1.5 rounded-sm bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/10 shrink-0 cursor-pointer"
             >
-              <Inbox size={14} /> Buzón de Ofertas {offersCount > 0 && `(${offersCount})`} <ArrowRight size={13} />
+              <X size={14} />
             </button>
-
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenReview();
-                }}
-                className="w-full bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-white/10 py-2 px-2 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <FileText size={13} /> Balance
-              </button>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full bg-black/50 hover:bg-black/70 text-slate-300 hover:text-white border border-white/10 py-2 px-2 rounded-sm text-[9.5px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <ChevronLeft size={13} /> Volver
-              </button>
-            </div>
           </div>
+        </div>
+
+        {/* Contenido scrolleable */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3.5 shortland:p-2">
+          {activeTab === 'summary' ? (
+            <div className="grid grid-cols-1 land:grid-cols-12 gap-2.5">
+              {/* Columna Izquierda: Resumen y Aviso */}
+              <div className="land:col-span-6 space-y-2 flex flex-col justify-between">
+                <div className="bg-[#05140b] border border-emerald-400/25 rounded-sm p-2.5 text-left space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {Shield && <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size="sm" isFlag={team?.isFlag} />}
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-black uppercase italic text-white truncate">{team?.name}</p>
+                        <p className="text-[8.5px] font-bold text-slate-400">
+                          {isDiv2 ? '2ª División' : '1ª División'} · Posición Final
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className={`text-base font-black italic tabular-nums ${isChampion ? 'text-yellow-400' : 'text-emerald-400'}`}>
+                        {position ? `${position}º` : '—'}
+                      </span>
+                      <p className="text-[8px] font-bold text-slate-400">de {totalTeams}</p>
+                    </div>
+                  </div>
+
+                  {teamStats && teamStats.played > 0 && (
+                    <div className="grid grid-cols-4 gap-1 bg-[#081d11] rounded-xs p-1.5 border border-white/10 text-center tabular-nums">
+                      <div>
+                        <p className="text-[7.5px] font-bold uppercase text-slate-400">PTS</p>
+                        <p className="text-[11px] font-black text-amber-300">{teamStats.pts}</p>
+                      </div>
+                      <div>
+                        <p className="text-[7.5px] font-bold uppercase text-slate-400">Balance</p>
+                        <p className="text-[10px] font-black text-white">
+                          {teamStats.won}-{teamStats.drawn}-{teamStats.lost}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[7.5px] font-bold uppercase text-slate-400">Goles</p>
+                        <p className="text-[10px] font-black text-slate-200">
+                          {teamStats.gf}:{teamStats.ga}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[7.5px] font-bold uppercase text-slate-400">DG</p>
+                        <p className={`text-[10px] font-black ${
+                          teamStats.gd > 0 ? 'text-emerald-300' : teamStats.gd < 0 ? 'text-rose-300' : 'text-slate-300'
+                        }`}>
+                          {teamStats.gdText}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-white/10">
+                    <span className="text-[9px] font-bold uppercase text-slate-300">Objetivos</span>
+                    <span className={`px-2 py-0.5 rounded-xs text-[8.5px] font-black uppercase italic flex items-center gap-1 ${
+                      allMet
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : partialMet
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        : 'bg-red-500/20 text-red-300 border border-red-500/30'
+                    }`}>
+                      {allMet || partialMet ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
+                      {allMet ? 'Cumplido' : partialMet ? 'Parcial' : 'No Alcanzado'}
+                    </span>
+                  </div>
+
+                  {isChampion && (
+                    <div className="bg-yellow-500/15 border border-yellow-500/35 rounded-xs px-2 py-1 text-center">
+                      <p className="text-[9.5px] font-black uppercase italic text-yellow-300">🏆 ¡CAMPEÓN DE LIGA!</p>
+                    </div>
+                  )}
+
+                  {isPromoted && !isChampion && (
+                    <div className="bg-emerald-500/15 border border-emerald-500/35 rounded-xs px-2 py-1 text-center">
+                      <p className="text-[9.5px] font-black uppercase italic text-emerald-300">🚀 ¡ASCENSO DIRECTO A 1ª DIVISIÓN!</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-[#081d11] border border-amber-400/30 rounded-sm p-2.5 text-left">
+                  <p className="text-[8.5px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1 mb-0.5">
+                    <Inbox size={12} /> Aviso de Contrataciones
+                  </p>
+                  <p className="text-[10px] font-bold text-slate-100 leading-snug">
+                    {isClQualified && !championsFinished
+                      ? 'Revisa tu Buzón de ofertas, consulta tu balance o continúa hacia la siguiente temporada.'
+                      : isUelQualified && !uelFinished
+                      ? 'Disputa tus eliminatorias de Europa League, revisa tu Buzón o inicia la siguiente temporada.'
+                      : 'Revisa tu Buzón de ofertas y firma tu nuevo contrato, consulta tu balance o inicia la siguiente temporada.'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Columna Derecha: Acciones directas */}
+              <div className="land:col-span-6 flex flex-col justify-center gap-1.5">
+                {onOpenUel && isUelQualified && !uelFinished && !(isClQualified && !championsFinished) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenUel();
+                    }}
+                    className="w-full bg-amber-600 hover:bg-amber-500 text-white py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-amber-400/40 shadow-md cursor-pointer"
+                  >
+                    <Flame size={14} className="text-yellow-200" />
+                    Jugar Europa League <ArrowRight size={13} />
+                  </button>
+                )}
+
+                {onNewSeason && isGlobalSeasonOver && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onNewSeason();
+                    }}
+                    className="w-full cn-primary-cta py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw size={14} /> Iniciar Nueva Temporada
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onGoToInbox();
+                  }}
+                  className="w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Inbox size={14} /> Buzón de Ofertas {offersCount > 0 && `(${offersCount})`} <ArrowRight size={13} />
+                </button>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenReview();
+                    }}
+                    className="w-full bg-[#092214] hover:bg-[#0e311d] text-slate-100 border border-emerald-400/25 py-2 px-2 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <FileText size={13} className="text-amber-300" /> Balance
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="w-full bg-black/50 hover:bg-black/70 text-slate-300 hover:text-white border border-white/15 py-2 px-2 rounded-sm text-[9.5px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <ChevronLeft size={13} /> Volver
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10.5px] font-black uppercase italic text-emerald-300">
+                  Tabla Final · {isDiv2 ? '2ª División' : '1ª División'}
+                </p>
+                <span className="text-[9px] font-bold text-slate-400 tabular-nums">
+                  {standings.length} clubes
+                </span>
+              </div>
+
+              <div className="bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain custom-scrollbar">
+                <table className="w-full text-left border-collapse min-w-[440px]">
+                  <thead>
+                    <tr className="bg-[#092214] border-b border-emerald-400/20 text-[9px] font-black uppercase tracking-wider text-slate-300">
+                      <th className="sticky left-0 z-30 bg-[#092214] px-1.5 py-1.5 text-center w-[32px] min-w-[32px]">#</th>
+                      <th className="sticky left-[32px] z-30 bg-[#092214] px-2 py-1.5 min-w-[136px] sm:min-w-[172px] border-r border-emerald-400/15">Club</th>
+                      <th className="px-1.5 py-1.5 text-center w-[30px]">PJ</th>
+                      <th className="px-1.5 py-1.5 text-center w-[28px] text-emerald-300">G</th>
+                      <th className="px-1.5 py-1.5 text-center w-[28px]">E</th>
+                      <th className="px-1.5 py-1.5 text-center w-[28px] text-rose-300">P</th>
+                      <th className="px-1.5 py-1.5 text-center w-[36px] text-amber-300">PTS</th>
+                      <th className="px-1.5 py-1.5 text-center w-[34px]">DG</th>
+                      <th className="px-1.5 py-1.5 text-center w-[32px]">GF</th>
+                      <th className="px-1.5 py-1.5 text-center w-[32px]">GC</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06]">
+                    {standings.map((row: any, idx: number) => {
+                      const rank = idx + 1;
+                      const isUser = row?.id === team?.id;
+                      const zoneMeta = getLeagueZoneMeta(rank, standings.length, isDiv2);
+                      const stats = computeClubTableStats(row);
+
+                      const stickyBg = isUser
+                        ? 'bg-[#144428]'
+                        : idx % 2 === 1
+                        ? 'bg-[#081d11]'
+                        : 'bg-[#05140b]';
+                      const rowBg = isUser
+                        ? 'bg-[#144428]'
+                        : idx % 2 === 1
+                        ? 'bg-[#081d11]/85'
+                        : 'bg-transparent';
+
+                      return (
+                        <tr key={row?.id || idx} className={rowBg}>
+                          <td className={`sticky left-0 z-20 ${stickyBg} px-1 py-1.5 text-center w-[32px] min-w-[32px]`}>
+                            <div className="flex items-center justify-center gap-1">
+                              <span className={`w-[2.5px] h-3.5 rounded-xs shrink-0 ${zoneMeta.markerClass}`} />
+                              <span className={`text-[9.5px] font-black tabular-nums ${zoneMeta.rankClass}`}>
+                                {rank}
+                              </span>
+                            </div>
+                          </td>
+                          <td className={`sticky left-[32px] z-20 ${stickyBg} px-2 py-1.5 min-w-[136px] sm:min-w-[172px] border-r border-white/10`}>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {Shield && <Shield color1={row?.color1} color2={row?.color2} initial={row?.name} size="xs" isFlag={row?.isFlag} />}
+                              <span className={`text-[10px] font-black uppercase italic truncate max-w-[92px] sm:max-w-[130px] ${
+                                isUser ? 'text-amber-300' : rank === 1 ? 'text-yellow-200' : 'text-white'
+                              }`}>
+                                {row?.name}
+                              </span>
+                              {rank === 1 && <Trophy size={9} className="text-amber-400 shrink-0" />}
+                              {isUser && <span className="text-[7px] font-black uppercase text-sky-300 shrink-0">TÚ</span>}
+                            </div>
+                          </td>
+                          <td className="px-1.5 py-1.5 text-center text-[10px] font-bold text-slate-200 tabular-nums">{stats.played}</td>
+                          <td className="px-1.5 py-1.5 text-center text-[10px] font-bold text-emerald-300 tabular-nums">{stats.won}</td>
+                          <td className="px-1.5 py-1.5 text-center text-[10px] font-bold text-slate-300 tabular-nums">{stats.drawn}</td>
+                          <td className="px-1.5 py-1.5 text-center text-[10px] font-bold text-rose-300 tabular-nums">{stats.lost}</td>
+                          <td className="px-1.5 py-1.5 text-center text-[10.5px] font-black text-amber-300 tabular-nums">{stats.pts}</td>
+                          <td className={`px-1.5 py-1.5 text-center text-[10px] font-bold tabular-nums ${
+                            stats.gd > 0 ? 'text-emerald-300' : stats.gd < 0 ? 'text-rose-300' : 'text-slate-400'
+                          }`}>
+                            {stats.gdText}
+                          </td>
+                          <td className="px-1.5 py-1.5 text-center text-[10px] font-semibold text-slate-300 tabular-nums">{stats.gf}</td>
+                          <td className="px-1.5 py-1.5 text-center text-[10px] font-semibold text-slate-400 tabular-nums">{stats.ga}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[9px] font-semibold text-slate-300">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {legendItems.map(item => (
+                    <div key={item.zone} className="flex items-center gap-1.5">
+                      <span className={`w-2 h-2 rounded-xs shrink-0 ${item.dotClass}`} />
+                      <span className="font-bold text-white tabular-nums">{item.range}</span>
+                      <span className="text-slate-400">{item.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </motion.div>
     </div>
