@@ -14,6 +14,8 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static final float DEFAULT_GAME_SCREEN_BRIGHTNESS = 0.9f;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -38,16 +40,21 @@ public class MainActivity extends BridgeActivity {
         if (getWindow() == null) {
             return;
         }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setKeepScreenOn(true);
+        }
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.screenBrightness = DEFAULT_GAME_SCREEN_BRIGHTNESS;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            WindowManager.LayoutParams lp = getWindow().getAttributes();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
             } else {
                 lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             }
-            getWindow().setAttributes(lp);
         }
+        getWindow().setAttributes(lp);
         View decorView = getWindow().getDecorView();
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), decorView);
         if (controller != null) {
@@ -84,6 +91,10 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
+    companion object {
+        private const val DEFAULT_GAME_SCREEN_BRIGHTNESS = 0.9f
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableImmersiveFullscreen()
@@ -103,16 +114,19 @@ class MainActivity : BridgeActivity() {
 
     private fun enableImmersiveFullscreen() {
         val w = window ?: return
+        w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        bridge?.webView?.keepScreenOn = true
         WindowCompat.setDecorFitsSystemWindows(w, false)
+        val lp = w.attributes
+        lp.screenBrightness = DEFAULT_GAME_SCREEN_BRIGHTNESS
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val lp = w.attributes
             lp.layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             } else {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
-            w.attributes = lp
         }
+        w.attributes = lp
         val decorView = w.decorView
         val controller = WindowCompat.getInsetsController(w, decorView)
         if (controller != null) {

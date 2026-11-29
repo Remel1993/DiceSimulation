@@ -15,6 +15,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 
 import { playClick, playBackClick, playActionClick, playSigningSound, initAudioLifecycle, resolveButtonSfxKind, resumeAudioEngine } from '@/lib/audio';
 import { initFullscreenLifecycle } from '@/lib/fullscreen';
+import { initScreenWakeLockLifecycle } from '@/lib/screenWakeLock';
 import { 
   getPresetStatsForTeam, getAuthenticTeamStats, restoreClubOriginalStatsInComps 
 } from '@/lib/teamStats';
@@ -7308,7 +7309,12 @@ function DiceFootballApp() {
   }, []);
 
   useEffect(() => {
-    return initFullscreenLifecycle();
+    const cleanupFullscreen = initFullscreenLifecycle();
+    const cleanupWakeLock = initScreenWakeLockLifecycle();
+    return () => {
+      cleanupWakeLock();
+      cleanupFullscreen();
+    };
   }, []);
 
   const openChampionModal = (targetDiv?: 1 | 2) => {

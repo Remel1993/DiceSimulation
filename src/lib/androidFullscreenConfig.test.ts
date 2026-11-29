@@ -10,9 +10,13 @@ import {
   patchStylesXml,
 } from '../../scripts/configure-android-fullscreen.mjs';
 
-test('buildJavaMainActivity enables sticky immersive fullscreen and cutout edge-to-edge', () => {
+test('buildJavaMainActivity enables sticky immersive fullscreen, cutout edge-to-edge, keep screen on, and high brightness', () => {
   const src = buildJavaMainActivity('com.simulacionhub.dicefootball');
   assert.match(src, /package com\.simulacionhub\.dicefootball;/);
+  assert.match(src, /WindowManager\.LayoutParams\.FLAG_KEEP_SCREEN_ON/);
+  assert.match(src, /setKeepScreenOn\(true\)/);
+  assert.match(src, /lp\.screenBrightness = DEFAULT_GAME_SCREEN_BRIGHTNESS/);
+  assert.match(src, /DEFAULT_GAME_SCREEN_BRIGHTNESS = 0\.9f/);
   assert.match(src, /WindowCompat\.setDecorFitsSystemWindows\(getWindow\(\), false\)/);
   assert.match(src, /LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS/);
   assert.match(src, /LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES/);
@@ -21,9 +25,13 @@ test('buildJavaMainActivity enables sticky immersive fullscreen and cutout edge-
   assert.match(src, /onWindowFocusChanged\(boolean hasFocus\)/);
 });
 
-test('buildKotlinMainActivity enables sticky immersive fullscreen and cutout edge-to-edge', () => {
+test('buildKotlinMainActivity enables sticky immersive fullscreen, cutout edge-to-edge, keep screen on, and high brightness', () => {
   const src = buildKotlinMainActivity('com.simulacionhub.dicefootball');
   assert.match(src, /package com\.simulacionhub\.dicefootball/);
+  assert.match(src, /WindowManager\.LayoutParams\.FLAG_KEEP_SCREEN_ON/);
+  assert.match(src, /keepScreenOn = true/);
+  assert.match(src, /lp\.screenBrightness = DEFAULT_GAME_SCREEN_BRIGHTNESS/);
+  assert.match(src, /DEFAULT_GAME_SCREEN_BRIGHTNESS = 0\.9f/);
   assert.match(src, /BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE/);
   assert.match(src, /onWindowFocusChanged\(hasFocus: Boolean\)/);
 });
