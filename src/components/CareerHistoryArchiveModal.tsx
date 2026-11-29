@@ -101,7 +101,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
         role='dialog'
         aria-modal='true'
         aria-label='Salón de la Fama e Historial'
-        className='w-full max-w-2xl bg-[#0B1426] rounded-md border border-amber-500/45 p-3 sm:p-4 shadow-2xl space-y-2.5 max-h-[95dvh] flex flex-col overflow-hidden'
+        className='w-full max-w-2xl bg-[#06180d] rounded-md border border-amber-500/45 p-3 sm:p-4 shadow-2xl space-y-2.5 max-h-[95dvh] flex flex-col overflow-hidden'
       >
         {/* CABECERA */}
         <div className='flex items-center justify-between gap-2 pb-2 border-b border-white/10 shrink-0'>

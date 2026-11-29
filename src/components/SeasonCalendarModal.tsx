@@ -90,11 +90,11 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5 bg-[#040814]/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#060B19] border border-sky-400/30 rounded-md w-full max-w-4xl max-h-[94dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(14,165,233,0.18)] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5 bg-[#030c06]/85 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="bg-[#06180d] border border-emerald-400/30 rounded-md w-full max-w-4xl max-h-[94dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(4,17,9,0.75)] overflow-hidden">
         
         {/* HEADER */}
-        <div className="p-3 sm:p-4 shortland:p-2 border-b border-sky-400/15 flex items-center justify-between bg-[#0B152C] shrink-0">
+        <div className="p-3 sm:p-4 shortland:p-2 border-b border-emerald-400/20 flex items-center justify-between bg-[#0b2817] shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 shortland:w-7 shortland:h-7 rounded-sm bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
               <Calendar size={17} />
@@ -141,7 +141,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
               onClick={() => setActiveFilter('LIGA')}
               className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
                 activeFilter === 'LIGA'
-                  ? 'bg-emerald-600 border-emerald-400 text-white shadow-md'
+                  ? 'bg-cyan-600 border-cyan-400 text-white shadow-md'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >

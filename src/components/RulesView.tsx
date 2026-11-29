@@ -7,7 +7,7 @@ export const RulesView = ({ setView, embedded = false }: { setView: (v: string) 
     {!embedded && (
       <header className='flex items-center justify-between gap-3 mb-3 fm-panel rounded-xl px-3 py-2'>
         <div className='flex items-center gap-2.5'>
-          <button onClick={() => setView('hub')} className='p-1.5 bg-[#0E1730]/80 hover:bg-slate-800 rounded-lg text-slate-200 hover:text-white active:scale-95 transition-all border border-sky-400/20'>
+          <button onClick={() => setView('hub')} className='p-1.5 bg-[#082012]/85 hover:bg-[#0e311d] rounded-lg text-slate-200 hover:text-amber-200 active:scale-95 transition-all border border-emerald-400/25'>
             <ChevronLeft size={16} />
           </button>
           <div>

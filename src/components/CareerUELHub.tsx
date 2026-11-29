@@ -1383,7 +1383,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 {onOpenTraining && (
                   <button
                     onClick={onOpenTraining}
-                    className='p-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow cursor-pointer'
+                    className='p-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow border border-cyan-300/40 cursor-pointer'
                   >
                     <Dumbbell size={14} /> Subir Atributos ({career?.pe || 0} PE)
                   </button>

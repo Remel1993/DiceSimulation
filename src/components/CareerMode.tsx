@@ -56,7 +56,7 @@ const Panel = ({ children, className = '' }) => (
 );
 
 const Stat = ({ label, value, hint, accent = 'sky' }) => (
-  <div className='flex-1 bg-[#060B19]/75 rounded-md px-2 py-1 border border-sky-300/15 min-w-0'>
+  <div className='flex-1 bg-[#041109]/80 rounded-md px-2 py-1 border border-emerald-400/20 min-w-0'>
     <p className={`text-[8px] font-black uppercase tracking-wider text-${accent}-400 truncate leading-tight`}>{label}</p>
     <p className='text-xs sm:text-sm font-black italic text-white tabular-nums leading-tight'>{value}</p>
     {hint && <p className='text-[8px] font-bold uppercase text-slate-400 tracking-wide truncate shortland:hidden'>{hint}</p>}
@@ -67,7 +67,7 @@ const TabButton = ({ active, onClick, icon, label, badge }) => (
   <button
     onClick={onClick}
     className={`px-1 land:px-2 land:py-1.5 shortland:px-2 shortland:py-1 py-1.5 flex flex-col land:flex-row items-center justify-center land:justify-between gap-0.5 land:gap-1.5 rounded-md shrink-0 transition-all relative w-full ${
-      active ? 'cn-primary-cta shadow-[0_0_12px_rgba(56,189,248,0.28)]' : 'text-slate-300 hover:text-white hover:bg-sky-400/10 border border-transparent hover:border-sky-400/20'
+      active ? 'cn-primary-cta shadow-[0_0_12px_rgba(251,191,36,0.28)]' : 'text-slate-200 hover:text-white hover:bg-amber-400/10 border border-transparent hover:border-amber-400/25'
     }`}
   >
     <span className='flex flex-col land:flex-row items-center gap-0.5 land:gap-1.5 min-w-0'>
@@ -76,7 +76,7 @@ const TabButton = ({ active, onClick, icon, label, badge }) => (
     </span>
     {badge != null && badge !== 0 && badge !== '' && (
       <span className={`land:static absolute -top-0.5 right-0.5 px-1 py-0.5 rounded-sm text-[7px] font-black leading-none shadow-sm shrink-0 ${
-        active ? 'bg-[#060B19] text-sky-300 border border-sky-400/35' : 'bg-sky-400/90 text-[#060B19]'
+        active ? 'bg-[#041109] text-amber-300 border border-amber-400/40' : 'bg-cyan-400/90 text-[#041109]'
       }`}>
         {badge}
       </span>
@@ -111,12 +111,12 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2.5 sm:px-4 py-1.5 gap-1.5 overflow-hidden'>
-      <div className='flex items-center justify-between py-1 border-b border-sky-400/15 shrink-0'>
+      <div className='flex items-center justify-between py-1 border-b border-emerald-400/20 shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
-          <button onClick={onBack} className='p-1.5 bg-[#0E1730]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-sky-400/25 text-slate-200 hover:text-white shrink-0'><ChevronLeft size={15} /></button>
+          <button onClick={onBack} className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0'>
-            <h2 className='text-sm sm:text-base font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-sky-300 drop-shadow-md leading-tight truncate'>Modo Carrera</h2>
-            <p className='text-[8.5px] font-bold uppercase tracking-widest text-sky-400 truncate'>Elige tu proyecto · {leagueName}</p>
+            <h2 className='text-sm sm:text-base font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-tight truncate'>Modo Carrera</h2>
+            <p className='text-[8.5px] font-bold uppercase tracking-widest text-cyan-300 truncate'>Elige tu proyecto · {leagueName}</p>
           </div>
         </div>
 
@@ -162,7 +162,7 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
                   }
                 }}
                 placeholder='Tu nombre'
-                className='w-full bg-[#060B19]/85 border border-sky-300/25 rounded-md px-2.5 py-1.5 shortland:py-1 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-sky-400'
+                className='w-full bg-[#041109]/85 border border-emerald-400/25 rounded-md px-2.5 py-1.5 shortland:py-1 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-amber-400'
               />
             </Panel>
 
@@ -223,7 +223,7 @@ export const CareerSelectView = ({ candidates, leagueName, onBack, onStart, onSe
                 key={t.id}
                 onClick={() => setTeamId(t.id)}
                 className={`w-full flex items-center gap-2 p-2 rounded-md border transition-all active:scale-95 backdrop-blur-md text-left ${
-                  t.id === teamId ? 'bg-sky-500/20 border-sky-400 border-l-2 border-l-sky-300 shadow-[0_0_16px_rgba(56,189,248,0.25)]' : 'bg-[#060B19]/65 border-white/10 hover:border-sky-400/30'
+                  t.id === teamId ? 'bg-cyan-500/20 border-cyan-400 border-l-2 border-l-amber-300 shadow-[0_0_16px_rgba(34,211,238,0.22)]' : 'bg-[#041109]/70 border-emerald-400/15 hover:border-amber-400/35'
                 }`}
               >
                 <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
@@ -1345,12 +1345,12 @@ export const CareerView = ({
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
-      <header className='flex items-center justify-between gap-2 py-1 shortland:py-0.5 border-b border-sky-400/15 shrink-0'>
+      <header className='flex items-center justify-between gap-2 py-1 shortland:py-0.5 border-b border-emerald-400/20 shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
-          <button onClick={onBack} aria-label='Volver al hub' className='p-1.5 bg-[#0E1730]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-sky-400/25 text-slate-200 hover:text-white shrink-0'><ChevronLeft size={15} /></button>
+          <button onClick={onBack} aria-label='Volver al hub' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0 flex items-center gap-2 flex-wrap'>
             <div className='flex items-center gap-1.5'>
-              <h1 className='text-sm sm:text-base font-black uppercase italic tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-sky-300 drop-shadow-md leading-none'>Modo Carrera</h1>
+              <h1 className='text-sm sm:text-base font-black uppercase italic tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-none'>Modo Carrera</h1>
               <span className='text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-300 border border-amber-500/30'>
                 T{season} · Sem {displayCareerWeek}/42
               </span>
@@ -1377,11 +1377,11 @@ export const CareerView = ({
                       e.currentTarget.blur();
                     }
                   }}
-                  className='bg-[#0E1730] border border-sky-400/30 rounded-md px-2 py-0.5 text-[10px] font-bold text-white outline-none focus:border-sky-400'
+                  className='bg-[#082012] border border-emerald-400/35 rounded-md px-2 py-0.5 text-[10px] font-bold text-white outline-none focus:border-amber-400'
                 />
                 <button
                   onClick={() => { onRenameManager(nameDraft); setEditingName(false); }}
-                  className='p-1 rounded-md bg-sky-400 text-[#060B19] active:scale-95 transition-all'
+                  className='p-1 rounded-md bg-amber-400 text-[#041109] active:scale-95 transition-all'
                 >
                   <Check size={11} />
                 </button>
@@ -1662,9 +1662,9 @@ export const CareerView = ({
                     </div>
                   </div>
                   <div className='flex items-center gap-1.5 shrink-0'>
-                    <span className='px-1.5 py-0.5 rounded bg-[#060B19]/80 border border-amber-400/25 text-[8.5px] font-black text-amber-300 tabular-nums'>Rep {career.reputation}</span>
-                    <span className='px-1.5 py-0.5 rounded bg-[#060B19]/80 border border-sky-400/25 text-[8.5px] font-black text-sky-300 tabular-nums'>{maxed ? 'PE Max' : `${career.pe} PE`}</span>
-                    <span className='px-1.5 py-0.5 rounded bg-[#060B19]/80 border border-blue-400/25 text-[8.5px] font-black text-blue-300 tabular-nums'>{hasLeagueStarted && position ? `${position}º` : '—'}</span>
+                    <span className='px-1.5 py-0.5 rounded bg-[#041109]/85 border border-amber-400/30 text-[8.5px] font-black text-amber-300 tabular-nums'>Rep {career.reputation}</span>
+                    <span className='px-1.5 py-0.5 rounded bg-[#041109]/85 border border-cyan-400/30 text-[8.5px] font-black text-cyan-300 tabular-nums'>{maxed ? 'PE Max' : `${career.pe} PE`}</span>
+                    <span className='px-1.5 py-0.5 rounded bg-[#041109]/85 border border-blue-400/30 text-[8.5px] font-black text-blue-300 tabular-nums'>{hasLeagueStarted && position ? `${position}º` : '—'}</span>
                   </div>
                 </div>
               </Panel>
@@ -1854,7 +1854,7 @@ export const CareerView = ({
                           </div>
                         ) : (
                           <div className='px-2.5 py-1.5 rounded-md bg-blue-950/50 border border-blue-400/30 text-[8.5px] font-black uppercase tracking-wider text-blue-200'>
-                            Próxima ronda UCL ({clInfo?.phaseLabel || 'Eliminatoria'}) · Semana {nextClWeek}
+                            Próxima ronda UCL ({clInfo?.phaseLabel || 'Eliminatoria'}){nextClWeek ? ` · Semana ${nextClWeek}` : ''}
                           </div>
                         )}
                         <button
@@ -1916,7 +1916,7 @@ export const CareerView = ({
                           <div className='space-y-1'>
                             {!uelFinished && uelInfo?.alive && (
                               <div className='px-2.5 py-1 rounded-md bg-amber-950/40 border border-amber-500/25 text-[8.5px] font-black uppercase tracking-wider text-amber-200'>
-                                Próxima ronda UEL ({uelPhaseLabel(uelComp?.phase)}) · Semana {nextUelWeek}
+                                Próxima ronda UEL ({uelPhaseLabel(uelComp?.phase)}){nextUelWeek ? ` · Semana ${nextUelWeek}` : ''}
                               </div>
                             )}
                             <button
@@ -1961,10 +1961,10 @@ export const CareerView = ({
 
               ) : isPreseasonWeek ? (
                 /* PRETEMPORADA NO BLOQUEANTE Y VENTANA DE MERCADO DE VERANO */
-                <Panel className='p-2.5 space-y-2 border-sky-400/30 bg-gradient-to-br from-[#0E1730] via-[#111D3E] to-sky-950/45'>
+                <Panel className='p-2.5 space-y-2 border-cyan-400/35 bg-gradient-to-br from-[#082012] via-[#0d2d1b] to-cyan-950/55'>
                   <div className='flex items-center justify-between gap-2'>
                     <div className='min-w-0'>
-                      <span className='text-[8px] font-black uppercase tracking-wider text-sky-300 block'>
+                      <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300 block'>
                         Semana {displayCareerWeek} de 42 · Pretemporada
                       </span>
                       <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
@@ -1978,7 +1978,7 @@ export const CareerView = ({
                           : 'Primera ventana anual de traspasos abierta. Puedes explorar ofertas o saltar directo al debut liguero.'}
                       </p>
                     </div>
-                    <div className='w-8 h-8 rounded-md bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 border border-sky-400/35'>
+                    <div className='w-8 h-8 rounded-md bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0 border border-cyan-400/35'>
                       <Briefcase size={15} />
                     </div>
                   </div>
@@ -1987,17 +1987,17 @@ export const CareerView = ({
                   <div className='grid grid-cols-3 gap-1.5'>
                     <button
                       onClick={() => setShowTrainingModal(true)}
-                      className='p-1.5 bg-[#060B19]/65 hover:bg-[#060B19]/85 rounded-md border border-white/10 text-center active:scale-95 transition-all cursor-pointer'
+                      className='p-1.5 bg-[#041109]/70 hover:bg-[#0b2817]/90 rounded-md border border-emerald-400/20 text-center active:scale-95 transition-all cursor-pointer'
                     >
-                      <Dumbbell size={13} className='text-emerald-400 mx-auto mb-0.5' />
+                      <Dumbbell size={13} className='text-amber-400 mx-auto mb-0.5' />
                       <p className='text-[8px] font-black uppercase text-white'>Entreno</p>
-                      <p className='text-[7px] font-bold text-emerald-400'>{career.pe} PE</p>
+                      <p className='text-[7px] font-bold text-amber-300'>{career.pe} PE</p>
                     </button>
                     <button
                       onClick={() => setTab('squad')}
-                      className='p-1.5 bg-[#060B19]/65 hover:bg-[#060B19]/85 rounded-md border border-white/10 text-center active:scale-95 transition-all cursor-pointer'
+                      className='p-1.5 bg-[#041109]/70 hover:bg-[#0b2817]/90 rounded-md border border-emerald-400/20 text-center active:scale-95 transition-all cursor-pointer'
                     >
-                      <Target size={13} className='text-sky-400 mx-auto mb-0.5' />
+                      <Target size={13} className='text-cyan-400 mx-auto mb-0.5' />
                       <p className='text-[8px] font-black uppercase text-white'>Táctica</p>
                       <p className='text-[7px] font-bold text-sky-300'>{(career.tactic || base).att}-{(career.tactic || base).opp}-{(career.tactic || base).def}</p>
                     </button>
@@ -2222,12 +2222,12 @@ export const CareerView = ({
                       </div>
 
                       {/* Táctica rápida de 1 toque directamente en la tarjeta de partido */}
-                      <div className='bg-[#060B19]/65 rounded-md p-1.5 shortland:p-1 border border-sky-400/15 space-y-1 shortland:space-y-0.5'>
+                      <div className='bg-[#041109]/70 rounded-md p-1.5 shortland:p-1 border border-emerald-400/20 space-y-1 shortland:space-y-0.5'>
                         <div className='flex items-center justify-between px-0.5'>
-                          <span className='text-[7.5px] font-black uppercase tracking-widest text-sky-300'>Táctica Rápida</span>
+                          <span className='text-[7.5px] font-black uppercase tracking-widest text-cyan-300'>Táctica Rápida</span>
                           <button
                             onClick={() => setTab('squad')}
-                            className='text-[7.5px] font-bold text-slate-400 hover:text-white uppercase cursor-pointer'
+                            className='text-[7.5px] font-bold text-amber-300/90 hover:text-amber-200 uppercase cursor-pointer'
                           >
                             Plantilla & PE →
                           </button>
@@ -2241,8 +2241,8 @@ export const CareerView = ({
                                 onClick={() => onSetTactic(o)}
                                 className={`px-2 py-0.5 rounded-sm border text-[9px] font-black italic tabular-nums shrink-0 transition-all active:scale-95 cursor-pointer ${
                                   active
-                                    ? 'bg-sky-400 text-[#060B19] border-sky-200'
-                                    : 'bg-[#0E1730]/80 hover:bg-slate-800 text-slate-200 border-white/10'
+                                    ? 'bg-cyan-400 text-[#041109] border-cyan-200'
+                                    : 'bg-[#082012]/85 hover:bg-[#0e311d] text-slate-200 border-emerald-400/20'
                                 }`}
                               >
                                 {o.att}-{o.opp}-{o.def}
@@ -2263,12 +2263,12 @@ export const CareerView = ({
                       )}
 
                       {/* Previa y atajo de entrenamiento */}
-                      <div className='bg-gradient-to-r from-sky-500/10 via-[#0E1730]/80 to-blue-500/10 rounded-md px-2 py-1.5 shortland:py-1 border border-sky-400/20 flex items-center justify-between gap-2'>
+                      <div className='bg-gradient-to-r from-cyan-950/35 via-[#082012]/90 to-amber-950/25 rounded-md px-2 py-1.5 shortland:py-1 border border-emerald-400/20 flex items-center justify-between gap-2'>
                         <div className='flex items-center gap-1.5 min-w-0'>
-                          <Dumbbell size={12} className='text-sky-400 shrink-0' />
+                          <Dumbbell size={12} className='text-amber-400 shrink-0' />
                           <div className='min-w-0'>
                             <div className='flex items-center gap-1'>
-                              <p className='text-[8px] font-black uppercase tracking-widest text-sky-300'>
+                              <p className='text-[8px] font-black uppercase tracking-widest text-amber-300'>
                                 Entreno
                               </p>
                               {career.medicalImmunityWeeks > 0 && (
@@ -2286,13 +2286,13 @@ export const CareerView = ({
                           <button
                             onClick={() => setShowDrillModal(true)}
                             disabled={hasTrainedThisMatchday}
-                            className='px-2 py-1 rounded-sm bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-[8px] font-black uppercase italic tracking-wider disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1 active:scale-95 cursor-pointer'
+                            className='px-2 py-1 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[8px] font-black uppercase italic tracking-wider disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1 active:scale-95 cursor-pointer'
                           >
                             <Dices size={10} /> 1D6
                           </button>
                           <button
                             onClick={() => setShowTrainingModal(true)}
-                            className='px-2 py-1 rounded-sm bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 cursor-pointer'
+                            className='px-2 py-1 rounded-sm bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 cursor-pointer'
                           >
                             <Zap size={10} /> PE
                           </button>
@@ -2301,7 +2301,7 @@ export const CareerView = ({
 
                       {hasPendingEuropeanMatch ? (
                         <div className='space-y-1'>
-                          <div className='w-full py-1.5 px-2 rounded-md bg-[#060B19]/80 border border-sky-400/30 text-sky-200 text-center flex items-center justify-center gap-1.5 text-[8px] font-black uppercase tracking-wider'>
+                          <div className='w-full py-1.5 px-2 rounded-md bg-[#041109]/85 border border-cyan-400/35 text-cyan-200 text-center flex items-center justify-center gap-1.5 text-[8px] font-black uppercase tracking-wider'>
                             <Lock size={11} className='text-sky-400 shrink-0' />
                             <span className='truncate'>Liga en Pausa · Resuelve antes tu partido continental</span>
                           </div>
@@ -2441,7 +2441,7 @@ export const CareerView = ({
                   </p>
                   <button
                     onClick={onSimulateMatch}
-                    className='w-full bg-gradient-to-r from-emerald-500 via-teal-600 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                    className='cn-primary-cta w-full py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                   >
                     <FastForward size={14} /> {displayCareerWeek >= 42 ? 'Cerrar Semana 42 → Fin de Temporada' : `Avanzar a Semana ${displayCareerWeek + 1}`}
                   </button>
@@ -2601,20 +2601,20 @@ export const CareerView = ({
 
                     <Panel className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-5 shortland:col-span-6 flex flex-col overflow-hidden p-2 sm:p-2.5'>
                       {/* SELECTOR FTS UNIFICADO: EVITA SCROLL ANIDADO Y DA ACCESO INSTANTÁNEO A TABLA, OBJETIVOS Y PRENSA */}
-                      <div className='grid grid-cols-3 gap-1 bg-[#060B19]/85 p-0.5 rounded-md border border-sky-400/20 shrink-0'>
+                      <div className='grid grid-cols-3 gap-1 bg-[#041109]/85 p-0.5 rounded-md border border-emerald-400/20 shrink-0'>
                         <button
                           type='button'
                           onClick={() => setRightPanelTab('table')}
                           className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                             rightPanelTab === 'table'
-                              ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                              ? 'bg-cyan-400 text-[#041109] shadow-sm'
                               : 'text-slate-300 hover:text-white hover:bg-white/5'
                           }`}
                         >
                           <BarChart3 size={11} className='shrink-0' />
                           <span>Tabla</span>
                           <span className={`px-1 py-0.2 rounded-xs text-[7.5px] font-black not-italic tabular-nums ${
-                            rightPanelTab === 'table' ? 'bg-slate-950/20 text-slate-950' : 'bg-white/10 text-emerald-300'
+                            rightPanelTab === 'table' ? 'bg-slate-950/20 text-[#041109]' : 'bg-white/10 text-cyan-300'
                           }`}>
                             {hasLeagueStarted && position ? `${position}º` : (standings || []).length || 20}
                           </span>
@@ -2625,20 +2625,20 @@ export const CareerView = ({
                           onClick={() => setRightPanelTab('board')}
                           className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                             rightPanelTab === 'board'
-                              ? 'bg-amber-400 text-slate-950 shadow-sm'
+                              ? 'bg-amber-400 text-[#041109] shadow-sm'
                               : 'text-slate-300 hover:text-white hover:bg-white/5'
                           }`}
                         >
                           {boardConfidence.score >= 75 ? (
-                            <CheckCircle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-slate-950' : 'text-emerald-400'}`} />
+                            <CheckCircle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : 'text-emerald-400'}`} />
                           ) : boardConfidence.score >= 50 ? (
-                            <TrendingUp size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-slate-950' : 'text-sky-400'}`} />
+                            <TrendingUp size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : 'text-sky-400'}`} />
                           ) : (
-                            <AlertTriangle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-slate-950' : 'text-rose-400'}`} />
+                            <AlertTriangle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : 'text-rose-400'}`} />
                           )}
                           <span>Directiva</span>
                           <span className={`px-1 py-0.2 rounded-xs text-[7.5px] font-black not-italic tabular-nums ${
-                            rightPanelTab === 'board' ? 'bg-slate-950/20 text-slate-950' : 'bg-white/10 text-amber-300'
+                            rightPanelTab === 'board' ? 'bg-slate-950/20 text-[#041109]' : 'bg-white/10 text-amber-300'
                           }`}>
                             {boardConfidence.score}%
                           </span>
@@ -2649,14 +2649,14 @@ export const CareerView = ({
                           onClick={() => setRightPanelTab('news')}
                           className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                             rightPanelTab === 'news'
-                              ? 'bg-sky-400 text-slate-950 shadow-sm'
+                              ? 'bg-orange-400 text-[#041109] shadow-sm'
                               : 'text-slate-300 hover:text-white hover:bg-white/5'
                           }`}
                         >
                           <Megaphone size={11} className='shrink-0' />
                           <span>Prensa</span>
                           <span className={`px-1 py-0.2 rounded-xs text-[7.5px] font-black not-italic tabular-nums ${
-                            rightPanelTab === 'news' ? 'bg-slate-950/20 text-slate-950' : 'bg-white/10 text-sky-300'
+                            rightPanelTab === 'news' ? 'bg-slate-950/20 text-[#041109]' : 'bg-white/10 text-orange-300'
                           }`}>
                             {news.length}
                           </span>
@@ -2668,24 +2668,24 @@ export const CareerView = ({
                         {rightPanelTab === 'table' && (
                           <div className='space-y-1'>
                             <div className='flex items-center justify-between gap-1.5 px-0.5 pb-1'>
-                              <p className='text-[9px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1 whitespace-nowrap'>
+                              <p className='text-[9px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1 whitespace-nowrap'>
                                 <BarChart3 size={11} className='shrink-0' /> {career.div === 2 ? '2ª' : '1ª'} Div · {(standings || []).length} clubes
                               </p>
                               <button
                                 type='button'
                                 onClick={() => setTab('table')}
-                                className='px-2 py-0.5 rounded-sm bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
+                                className='px-2 py-0.5 rounded-sm bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
                               >
                                 Completa <ArrowRight size={9} />
                               </button>
                             </div>
                             <div className='space-y-0.5'>
-                              <div className='grid grid-cols-[20px_1fr_24px_30px_30px] gap-1 px-1.5 py-1 border-b border-white/10 text-[8px] font-black uppercase text-slate-400 sticky top-0 bg-[#0A1328]/95 z-10'>
+                              <div className='grid grid-cols-[20px_1fr_24px_30px_30px] gap-1 px-1.5 py-1 border-b border-emerald-400/20 text-[8px] font-black uppercase text-slate-300 sticky top-0 bg-[#092214]/95 z-10'>
                                 <span>#</span>
                                 <span>Club</span>
                                 <span className='text-center'>PJ</span>
                                 <span className='text-center'>DG</span>
-                                <span className='text-right text-emerald-400'>Pts</span>
+                                <span className='text-right text-amber-300'>Pts</span>
                               </div>
                               {(standings || []).map((t, idx) => {
                                 const rows = standings || [];
@@ -2875,7 +2875,7 @@ export const CareerView = ({
                                   <p className='text-[10px] font-black italic text-white leading-snug'>{item.title}</p>
                                   <p className='text-[9px] font-semibold text-slate-300 mt-0.5 leading-snug'>{item.desc}</p>
                                   {leadDialogue && (
-                                    <div className='mt-1.5 bg-[#060B19]/80 rounded px-2 py-1 border-l-2 border-amber-400/60'>
+                                    <div className='mt-1.5 bg-[#041109]/85 rounded px-2 py-1 border-l-2 border-amber-400/60'>
                                       <p className='text-[8px] font-black uppercase text-amber-300 flex items-center gap-1'>
                                         <MessageCircle size={9} /> {leadDialogue.speaker} · <span className='text-slate-400'>{leadDialogue.role}</span>
                                       </p>
@@ -3099,7 +3099,7 @@ export const CareerView = ({
                           </span>
                           <button
                             onClick={() => setShowTrainingModal(true)}
-                            className='px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 rounded-xl border border-emerald-500/40 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all'
+                            className='px-3 py-1.5 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 rounded-xl border border-cyan-400/45 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all'
                           >
                             <Zap size={10} /> Entrenar Plantilla
                           </button>
@@ -3244,7 +3244,7 @@ export const CareerView = ({
 
               <button
                 onClick={() => setShowTrainingModal(true)}
-                className='w-full bg-gradient-to-r from-emerald-500 via-green-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 p-3 rounded-md text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'
+                className='w-full cn-primary-cta p-3 rounded-md text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer'
               >
                 <Zap size={16} /> Abrir Ventana de Entrenamiento (Steppers + / -)
               </button>
@@ -3316,7 +3316,7 @@ export const CareerView = ({
                   onClick={() => setCompSubTab('table')}
                   className={`flex-1 py-2 shortland:py-1 px-3 rounded-xl shortland:rounded-lg text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer ${
                     compSubTab === 'table'
-                      ? 'bg-emerald-500 text-slate-950 shadow'
+                      ? 'bg-cyan-400 text-[#041109] shadow'
                       : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
@@ -3326,7 +3326,7 @@ export const CareerView = ({
                   onClick={() => setCompSubTab('calendar')}
                   className={`flex-1 py-2 shortland:py-1 px-3 rounded-xl shortland:rounded-lg text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer ${
                     compSubTab === 'calendar'
-                      ? 'bg-emerald-500 text-slate-950 shadow'
+                      ? 'bg-amber-400 text-[#041109] shadow'
                       : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
@@ -4366,7 +4366,7 @@ export const CareerView = ({
                 role='dialog'
                 aria-modal='true'
                 aria-label='Prensa de Carrera'
-                className='bg-[#0B1426] w-full max-w-3xl rounded-md border border-amber-500/35 shadow-2xl relative overflow-hidden max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col'
+                className='bg-[#06180d] w-full max-w-3xl rounded-md border border-amber-500/35 shadow-2xl relative overflow-hidden max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col'
               >
                 <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 via-amber-400 to-sky-400' />
                 <div className='p-3 sm:p-4 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
@@ -4468,7 +4468,7 @@ export const CareerView = ({
                             {item.dialogues && item.dialogues.length > 0 && (
                               <div className='space-y-1 pt-1 border-t border-white/10'>
                                 {item.dialogues.map((d, dIdx) => (
-                                  <div key={dIdx} className='bg-[#060B19]/85 rounded-xs px-2 py-1 border-l-2 border-amber-400/70'>
+                                  <div key={dIdx} className='bg-[#041109]/85 rounded-xs px-2 py-1 border-l-2 border-amber-400/70'>
                                     <p className='text-[8px] font-black uppercase text-amber-300 flex items-center gap-1'>
                                       <MessageCircle size={10} className='shrink-0' />
                                       <span className='truncate'>{d.speaker}</span>
@@ -4604,7 +4604,7 @@ export const CareerView = ({
               role='dialog'
               aria-modal='true'
               aria-label='Candidatura Registrada'
-              className='w-full max-w-sm land:max-w-md max-h-[95dvh] bg-[#0B1426] rounded-md border border-sky-500/45 p-3.5 sm:p-4 shadow-2xl space-y-2.5 overflow-hidden'
+              className='w-full max-w-sm land:max-w-md max-h-[95dvh] bg-[#06180d] rounded-md border border-cyan-400/45 p-3.5 sm:p-4 shadow-2xl space-y-2.5 overflow-hidden'
             >
               <div className='flex items-center gap-2.5 pb-2 border-b border-white/10'>
                 <div className='w-9 h-9 rounded-sm bg-sky-500/20 text-sky-400 border border-sky-500/35 flex items-center justify-center shrink-0'>
@@ -4716,10 +4716,10 @@ export const CareerSeasonReviewModal = ({ review, onAcceptOffer, onRenew, onStay
         role='dialog'
         aria-modal='true'
         aria-label={`Balance de temporada ${review.season}`}
-        className='w-full max-w-2xl bg-[#0B1426] rounded-md border border-amber-500/35 max-h-[95dvh] flex flex-col overflow-hidden shadow-2xl'
+        className='w-full max-w-2xl bg-[#06180d] rounded-md border border-amber-500/35 max-h-[95dvh] flex flex-col overflow-hidden shadow-2xl'
       >
         {/* CABECERA FIJA */}
-        <div className='shrink-0 px-3.5 py-2.5 bg-[#0E1A33] border-b border-white/10 flex items-center justify-between gap-2'>
+        <div className='shrink-0 px-3.5 py-2.5 bg-[#0b2817] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
           <div className='min-w-0'>
             <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 leading-none'>Balance Temporada {review.season}</p>
             <h3 className='text-sm sm:text-base font-black uppercase italic text-white truncate mt-0.5'>{review.teamName} — {review.position}º</h3>
@@ -4825,13 +4825,13 @@ export const CareerSeasonReviewModal = ({ review, onAcceptOffer, onRenew, onStay
         </div>
 
         {/* FOOTER FIJO SIEMPRE VISIBLE SIN SCROLL */}
-        <div className='shrink-0 px-3 py-2.5 bg-[#081020] border-t border-white/10 space-y-1.5'>
+        <div className='shrink-0 px-3 py-2.5 bg-[#041109] border-t border-emerald-400/20 space-y-1.5'>
           <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 gap-1.5'>
             {!review.fired && review.contractEnd && (
               <button
                 type='button'
                 onClick={() => setConfirmRenew(true)}
-                className='w-full bg-gradient-to-r from-emerald-500 to-green-600 text-slate-950 py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+                className='w-full cn-primary-cta py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
               >
                 Renovar {CONTRACT_SEASONS} Temp. en {review.teamName}
               </button>
@@ -4922,7 +4922,7 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
             type='button'
             onClick={onBack}
             aria-label='Atrás'
-            className='min-h-[32px] px-2.5 py-1 bg-[#0E1730]/90 hover:bg-slate-800 backdrop-blur-md border border-sky-400/25 rounded-md text-slate-100 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider cursor-pointer'
+            className='min-h-[32px] px-2.5 py-1 bg-[#082012]/90 hover:bg-[#0e311d] backdrop-blur-md border border-emerald-400/25 rounded-md text-slate-100 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider cursor-pointer'
           >
             <ChevronLeft size={14} />
             <span>Atrás</span>

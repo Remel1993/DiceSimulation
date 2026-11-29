@@ -77,13 +77,13 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
         </div>
 
         {hasPrevious && (
-          <div className='flex items-center gap-1 p-0.5 bg-[#060B19]/90 rounded-lg border border-white/10 shrink-0'>
+          <div className='flex items-center gap-1 p-0.5 bg-[#041109]/90 rounded-lg border border-emerald-400/20 shrink-0'>
             <button
               type='button'
               onClick={() => setStandingsView('current')}
               className={`px-2.5 py-1 rounded-md text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 effectiveView === 'current'
-                  ? 'bg-sky-400 text-[#060B19]'
+                  ? 'bg-cyan-400 text-[#041109]'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -94,7 +94,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
               onClick={() => setStandingsView('previous')}
               className={`px-2.5 py-1 rounded-md text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 effectiveView === 'previous'
-                  ? 'bg-amber-400 text-[#060B19]'
+                  ? 'bg-amber-400 text-[#041109]'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -107,7 +107,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
       {/* Resumen compacto de rendimiento de tu club */}
       {myRow && myStats && myZone && (
         <div className='grid grid-cols-2 sm:grid-cols-3 shortland:grid-cols-3 gap-1.5 sm:gap-2'>
-          <div className='bg-[#060B19]/75 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-white/10 flex items-center justify-between gap-1.5'>
+          <div className='bg-[#041109]/80 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-1.5'>
             <div className='min-w-0'>
               <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide truncate'>Tu posición</p>
               <p className={`text-[10px] sm:text-[11px] font-black uppercase truncate ${myZone.badgeClass}`}>
@@ -124,7 +124,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
             </div>
           </div>
 
-          <div className='bg-[#060B19]/75 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-white/10 flex items-center justify-between gap-1.5'>
+          <div className='bg-[#041109]/80 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-1.5'>
             <div className='min-w-0'>
               <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide truncate'>Balance</p>
               <p className='text-[10.5px] sm:text-xs font-black text-white tabular-nums whitespace-nowrap'>
@@ -147,7 +147,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
             </div>
           </div>
 
-          <div className='col-span-2 sm:col-span-1 shortland:col-span-1 bg-[#060B19]/75 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-white/10 flex items-center justify-between gap-2'>
+          <div className='col-span-2 sm:col-span-1 shortland:col-span-1 bg-[#041109]/80 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-2'>
             <div className='min-w-0'>
               <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide mb-0.5'>Últimos 5</p>
               <div className='flex justify-start'>
@@ -175,17 +175,17 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
       </div>
 
       {/* Tabla completa: en móvil 390px muestra limpio # | Club | PJ | G | E | P | PTS sin cortes y desliza para DG · GF · GC · Últ. 5 */}
-      <div className='bg-[#081022] rounded-xl border border-white/10 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner relative'>
+      <div className='bg-[#05140b] rounded-xl border border-emerald-400/20 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner relative'>
         <table className='w-full text-left border-collapse min-w-[532px]'>
           <thead>
-            <tr className='bg-[#0B162C] border-b border-white/10 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>
-              <th className='sticky left-0 z-30 bg-[#0B162C] px-1.5 py-2 shortland:py-1.5 text-center w-[34px] min-w-[34px]'>#</th>
-              <th className='sticky left-[34px] z-30 bg-[#0B162C] px-2 py-2 shortland:py-1.5 min-w-[126px] sm:min-w-[172px] border-r border-white/10'>Club</th>
+            <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>
+              <th className='sticky left-0 z-30 bg-[#092214] px-1.5 py-2 shortland:py-1.5 text-center w-[34px] min-w-[34px]'>#</th>
+              <th className='sticky left-[34px] z-30 bg-[#092214] px-2 py-2 shortland:py-1.5 min-w-[126px] sm:min-w-[172px] border-r border-emerald-400/15'>Club</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[32px]'>PJ</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px] text-emerald-300'>G</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px]'>E</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px] text-rose-300'>P</th>
-              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[38px] text-emerald-400'>PTS</th>
+              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[38px] text-amber-300'>PTS</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[36px]'>DG</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[34px]'>GF</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[34px]'>GC</th>
@@ -201,15 +201,15 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
               const form = effectiveView === 'previous' ? [] : getLast5(t?.id, leagueHistory);
 
               const stickyBg = isUser
-                ? 'bg-[#12294D]'
+                ? 'bg-[#144428]'
                 : i % 2 === 1
-                ? 'bg-[#0C172D]'
-                : 'bg-[#081022]';
+                ? 'bg-[#081d11]'
+                : 'bg-[#05140b]';
               const rowBg = isUser
-                ? 'bg-[#12294D]'
+                ? 'bg-[#144428]'
                 : i % 2 === 1
-                ? 'bg-[#0C172D]/70 hover:bg-[#101E3A]'
-                : 'bg-transparent hover:bg-white/[0.03]';
+                ? 'bg-[#081d11]/80 hover:bg-[#0e311d]'
+                : 'bg-transparent hover:bg-white/[0.04]';
 
               return (
                 <tr key={t?.id || `${t?.name}-${i}`} className={`${rowBg} transition-colors`}>

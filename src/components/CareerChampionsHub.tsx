@@ -838,7 +838,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                         {onOpenTraining && (
                           <button
                             onClick={onOpenTraining}
-                            className='px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[8px] font-black uppercase italic active:scale-95'
+                            className='px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-[8px] font-black uppercase italic active:scale-95'
                           >
                             PE
                           </button>
@@ -896,11 +896,11 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                     <div className='p-3.5 bg-gradient-to-r from-blue-950/50 via-slate-900/80 to-blue-950/40 border border-blue-500/30 rounded-2xl space-y-2 text-left'>
                       <div className='flex items-center gap-2'>
                         <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30'>
-                          Modo Informativo · Semana Oficial {nextClWeek || 7}
+                          Modo Informativo · {nextClWeek ? `Semana Oficial ${nextClWeek}` : 'Recta Final'}
                         </span>
                       </div>
                       <p className='text-[10px] font-medium text-slate-300 leading-relaxed'>
-                        Tu partido de Champions League se disputará en la <strong>Semana {nextClWeek || 7}</strong> del calendario oficial UEFA (Semana actual: <strong>{currentWeek}</strong>).
+                        Tu partido de Champions League se disputará {nextClWeek ? <>en la <strong>Semana {nextClWeek}</strong></> : 'en la recta final'} del calendario oficial UEFA (Semana actual: <strong>{currentWeek}</strong>).
                       </p>
                     </div>
 
@@ -1158,7 +1158,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 {onOpenTraining && (
                   <button
                     onClick={onOpenTraining}
-                    className='p-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow'
+                    className='p-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow border border-cyan-300/40'
                   >
                     <Dumbbell size={14} /> Subir Atributos ({career.pe || 0} PE)
                   </button>

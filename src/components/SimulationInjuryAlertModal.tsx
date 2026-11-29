@@ -71,10 +71,10 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
         role='dialog'
         aria-modal='true'
         aria-label='Alerta Médica Previa a Simular'
-        className='w-full max-w-lg land:max-w-2xl bg-[#0B1426] rounded-md border border-red-500/45 shadow-2xl overflow-hidden max-h-[96dvh] flex flex-col'
+        className='w-full max-w-lg land:max-w-2xl bg-[#06180d] rounded-md border border-red-500/45 shadow-2xl overflow-hidden max-h-[96dvh] flex flex-col'
       >
         {/* CABECERA COMPACTA DE ALERTA MÉDICA */}
-        <div className='shrink-0 px-3 py-2 shortland:py-1.5 bg-gradient-to-r from-red-950/85 via-red-900/50 to-[#070E1C] border-b border-red-500/35 flex items-center justify-between gap-2'>
+        <div className='shrink-0 px-3 py-2 shortland:py-1.5 bg-gradient-to-r from-red-950/85 via-red-900/50 to-[#041109] border-b border-red-500/35 flex items-center justify-between gap-2'>
           <div className='flex items-center gap-2 min-w-0'>
             <div className='w-8 h-8 rounded-sm bg-red-500/20 text-red-400 border border-red-500/40 flex items-center justify-center shrink-0'>
               <DieIcon value={die} className='w-5 h-5' />
@@ -137,7 +137,7 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
               disabled={!canAffordPhysio}
               className={`w-full text-left rounded-sm p-2.5 transition-all border flex flex-col justify-between gap-2 ${
                 canAffordPhysio
-                  ? 'bg-emerald-950/65 hover:bg-emerald-900/60 border-emerald-500/45 hover:border-emerald-400 cursor-pointer active:scale-[0.98]'
+                  ? 'bg-cyan-950/65 hover:bg-cyan-900/60 border-cyan-400/45 hover:border-cyan-300 cursor-pointer active:scale-[0.98]'
                   : 'bg-slate-950/60 border-white/10 opacity-50 cursor-not-allowed'
               }`}
             >
@@ -145,23 +145,23 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
                 <div className='flex items-center justify-between gap-1'>
                   <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${
                     canAffordPhysio
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35'
+                      ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/35'
                       : 'bg-slate-800 text-slate-400 border-white/10'
                   }`}>
                     Opción B · {categoryLabel}
                   </span>
                   <span className={`text-[9.5px] font-black italic tabular-nums ${
-                    canAffordPhysio ? 'text-emerald-400' : 'text-red-400'
+                    canAffordPhysio ? 'text-cyan-300' : 'text-red-400'
                   }`}>
                     -{physioCost} PE
                   </span>
                 </div>
                 <h4 className='text-xs font-black uppercase italic text-white flex items-center gap-1.5'>
-                  <Stethoscope size={14} className='text-emerald-400 shrink-0' /> Fisioterapia Élite
+                  <Stethoscope size={14} className='text-cyan-400 shrink-0' /> Fisioterapia Élite
                 </h4>
                 <ul className='text-[9px] font-bold text-slate-300 space-y-1 border-t border-white/10 pt-1.5'>
-                  <li className='text-emerald-300'>• <strong className='text-white'>Anula la lesión:</strong> 100% sin déficit.</li>
-                  <li className='text-emerald-300'>• Escudo médico <strong className='text-white'>3 semanas</strong>.</li>
+                  <li className='text-cyan-200'>• <strong className='text-white'>Anula la lesión:</strong> 100% sin déficit.</li>
+                  <li className='text-cyan-200'>• Escudo médico <strong className='text-white'>3 semanas</strong>.</li>
                   {!canAffordPhysio && (
                     <li className='text-red-400 font-bold'>• Faltan {physioCost - currentPE} PE.</li>
                   )}
@@ -169,7 +169,7 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
               </div>
               <span className={`w-full py-1.5 rounded-xs border text-center text-[9px] font-black uppercase italic ${
                 canAffordPhysio
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-300/60'
+                  ? 'bg-cyan-400 text-[#041109] border-cyan-200/70'
                   : 'bg-slate-800 text-slate-500 border-white/10'
               }`}>
                 {canAffordPhysio ? `Pagar ${physioCost} PE` : 'PE Insuficientes'}

@@ -172,7 +172,7 @@ export const MenuButton = ({ icon, label, onClick, disabled = false, isDanger = 
       ${isWide ? 'flex-row gap-2' : 'flex-col'}
       ${disabled ? 'opacity-30 cursor-not-allowed bg-slate-900/20 border-white/5' : 
         isDanger ? 'bg-red-900/25 border-red-500/35 text-red-400 hover:bg-red-900/45 active:scale-95' : 
-        'bg-slate-800/55 border-white/15 text-white hover:bg-slate-700/70 active:scale-95 hover:border-sky-400/40 backdrop-blur-md'}
+        'bg-slate-800/65 border-emerald-400/20 text-white hover:bg-slate-700/75 active:scale-95 hover:border-amber-400/50 backdrop-blur-md'}
     `}
   >
     <div className={isWide ? 'mb-0' : 'mb-1'}>{icon}</div>
@@ -237,7 +237,7 @@ export const GameModal = ({
   maxWidth?: string;
 }) => (
   <div
-    className='fixed inset-0 z-[70] bg-[#040814]/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'
+    className='fixed inset-0 z-[70] bg-[#030c06]/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'
     onClick={onClose}
   >
     <div
@@ -245,15 +245,15 @@ export const GameModal = ({
       aria-modal='true'
       aria-label={title}
       onClick={(e) => e.stopPropagation()}
-      className={`w-full ${maxWidth} max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col bg-[#081024]/98 border border-sky-400/35 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.9)] overflow-hidden`}
+      className={`w-full ${maxWidth} max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col bg-[#06180d]/98 border border-emerald-400/30 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.9)] overflow-hidden`}
     >
-      <div className='shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#0D1834] border-b border-sky-400/20'>
+      <div className='shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#0b2817] border-b border-emerald-400/20'>
         <div className='flex items-center gap-2 min-w-0'>
           <button
             type='button'
             onClick={onClose}
             aria-label='Cerrar ventana'
-            className='p-1.5 bg-[#060B19]/90 hover:bg-slate-800 rounded-md text-slate-200 hover:text-white active:scale-95 transition-all border border-sky-400/30 shrink-0 cursor-pointer'
+            className='p-1.5 bg-[#041109]/90 hover:bg-slate-800 rounded-md text-amber-300 hover:text-white active:scale-95 transition-all border border-amber-400/35 shrink-0 cursor-pointer'
           >
             <ChevronLeft size={15} />
           </button>
@@ -263,7 +263,7 @@ export const GameModal = ({
               {title}
             </h2>
             {subtitle && (
-              <p className='text-[9px] font-bold uppercase tracking-wider text-sky-300/85 truncate mt-0.5'>
+              <p className='text-[9px] font-bold uppercase tracking-wider text-amber-300/90 truncate mt-0.5'>
                 {subtitle}
               </p>
             )}
@@ -275,7 +275,7 @@ export const GameModal = ({
             type='button'
             onClick={onClose}
             aria-label={`Cerrar ${title}`}
-            className='p-1.5 bg-white/5 hover:bg-white/15 rounded-md text-slate-300 hover:text-white active:scale-95 transition-all border border-white/15 cursor-pointer'
+            className='p-1.5 bg-white/5 hover:bg-rose-500/20 rounded-md text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/15 hover:border-rose-400/40 cursor-pointer'
           >
             <X size={15} />
           </button>

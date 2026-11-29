@@ -76,10 +76,10 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Liga Terminada"
-        className="w-full max-w-md land:max-w-xl max-h-[96dvh] bg-[#0B1426] rounded-md border border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)] flex flex-col overflow-hidden"
+        className="w-full max-w-md land:max-w-xl max-h-[96dvh] bg-[#06180d] rounded-md border border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)] flex flex-col overflow-hidden"
       >
         {/* Header compacto */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-[#0E1A33] border-b border-amber-500/25">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-[#0b2817] border-b border-amber-500/25">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-8 h-8 rounded-sm bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
               {isChampion ? (

@@ -123,8 +123,8 @@ export const ChampionsHistoryModal = ({
 
   return (
     <div className='fixed inset-0 z-[120] bg-black/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-3 shortland:p-1.5' onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} className='w-full max-w-lg bg-[#0B1426] border border-amber-400/35 rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[94dvh]'>
-        <div className='flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/10 bg-[#0E1A33] shrink-0'>
+      <div onClick={e => e.stopPropagation()} className='w-full max-w-lg bg-[#06180d] border border-amber-400/35 rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[94dvh]'>
+        <div className='flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-emerald-400/20 bg-[#0b2817] shrink-0'>
           <div className='flex min-w-0 items-center gap-2'>
             <Trophy size={17} className='shrink-0 text-amber-400' />
             <h3 className='truncate text-sm font-black uppercase italic text-amber-300'>{title}</h3>

@@ -154,10 +154,10 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Centro de Entrenamiento"
-        className="relative w-full max-w-md land:max-w-2xl bg-[#0B1426] border border-sky-400/30 rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[96dvh]"
+        className="relative w-full max-w-md land:max-w-2xl bg-[#06180d] border border-emerald-400/30 rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[96dvh]"
       >
         {/* Cabecera compacta */}
-        <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0 bg-[#070E1C]">
+        <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-emerald-400/20 flex items-center justify-between gap-2 shrink-0 bg-[#0b2817]">
           <div className="flex items-center gap-2 min-w-0">
             <Shield
               color1={team?.color1}
@@ -202,7 +202,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
         <div className="p-2.5 sm:p-3 shortland:p-2 space-y-2 shortland:space-y-1.5 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex-1 min-h-0">
           {/* Resumen compacto de Fuerza y PE */}
           <div className="grid grid-cols-2 gap-1.5">
-            <div className="bg-[#070E1C] rounded-sm px-2.5 py-1.5 border border-white/10">
+            <div className="bg-[#041109] rounded-sm px-2.5 py-1.5 border border-emerald-400/15">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[8.5px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
                   <Dumbbell size={10} className="text-sky-400 shrink-0" /> Fuerza
@@ -224,14 +224,14 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
                 </div>
                 <div className="flex-1 bg-slate-800 h-1.5 rounded-xs overflow-hidden">
                   <div
-                    className="bg-gradient-to-r from-sky-500 to-emerald-400 h-full rounded-xs transition-all duration-300"
+                    className="bg-gradient-to-r from-cyan-400 to-amber-400 h-full rounded-xs transition-all duration-300"
                     style={{ width: `${Math.min(100, (stagedStrength / effectiveMaxStrength) * 100)}%` }}
                   />
                 </div>
               </div>
             </div>
 
-            <div className="bg-[#070E1C] rounded-sm px-2.5 py-1.5 border border-white/10 flex flex-col justify-between">
+            <div className="bg-[#041109] rounded-sm px-2.5 py-1.5 border border-emerald-400/15 flex flex-col justify-between">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[8.5px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1">
                   <Zap size={10} className="text-amber-400 shrink-0" /> Banco PE
@@ -278,8 +278,8 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
               return (
                 <div
                   key={stat.key}
-                  className={`bg-[#070E1C] rounded-sm px-2.5 py-1.5 border transition-colors ${
-                    diff > 0 ? 'border-emerald-400/50 bg-emerald-950/20' : 'border-white/10'
+                  className={`bg-[#041109] rounded-sm px-2.5 py-1.5 border transition-colors ${
+                    diff > 0 ? 'border-amber-400/55 bg-amber-950/20' : 'border-emerald-400/15'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 land:flex-col land:items-stretch land:gap-1">
@@ -330,7 +330,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
                         onClick={() => handleIncrement(stat.key)}
                         disabled={!canAdd}
                         aria-label={`Subir ${stat.short}`}
-                        className="w-7 h-7 rounded-sm bg-emerald-600 hover:bg-emerald-500 disabled:opacity-25 disabled:pointer-events-none text-white border border-emerald-400/40 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                        className="w-7 h-7 rounded-sm bg-cyan-500 hover:bg-cyan-400 disabled:opacity-25 disabled:pointer-events-none text-[#041109] border border-cyan-300/60 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
                       >
                         <Plus size={13} />
                       </button>
@@ -371,7 +371,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
         </div>
 
         {/* Pie del modal siempre visible */}
-        <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-t border-white/10 bg-[#070E1C] shrink-0 flex items-center gap-2">
+        <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-t border-emerald-400/20 bg-[#0b2817] shrink-0 flex items-center gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -383,7 +383,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
             type="button"
             onClick={handleApply}
             disabled={!hasChanges || !canAfford}
-            className="flex-[2] py-2 shortland:py-1.5 rounded-sm bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-slate-950 font-black text-[10px] uppercase italic tracking-wider shadow-lg active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center gap-1.5 cursor-pointer border border-emerald-300/50"
+            className="flex-[2] py-2 shortland:py-1.5 rounded-sm cn-primary-cta font-black text-[10px] uppercase italic tracking-wider shadow-lg active:scale-95 transition-all disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Check size={14} /> Aplicar {totalCost > 0 ? `(${totalCost} PE)` : ''}
           </button>

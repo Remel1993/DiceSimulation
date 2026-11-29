@@ -98,8 +98,8 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
         aria-label={isAccepted ? 'Propuesta de Contrato Formal' : 'Resolución de Candidatura'}
         className={`w-full ${isAccepted ? 'max-w-md land:max-w-xl' : 'max-w-sm land:max-w-md'} max-h-[96dvh] rounded-md border flex flex-col overflow-hidden shadow-2xl ${
           isAccepted
-            ? 'bg-[#0B1426] border-emerald-500/45 shadow-[0_0_40px_rgba(16,185,129,0.18)]'
-            : 'bg-[#0B1426] border-red-500/45 shadow-[0_0_40px_rgba(239,68,68,0.18)]'
+            ? 'bg-[#06180d] border-amber-400/45 shadow-[0_0_40px_rgba(245,158,11,0.18)]'
+            : 'bg-[#06180d] border-red-500/45 shadow-[0_0_40px_rgba(239,68,68,0.18)]'
         }`}
       >
         {/* Cabecera del Modal */}
@@ -222,7 +222,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                 <button
                   type="button"
                   onClick={() => setConfirmAccept(true)}
-                  className="w-full bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full cn-primary-cta py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Check size={14} /> Aceptar y Firmar
                 </button>
@@ -266,9 +266,9 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
-              className="w-full max-w-xs bg-[#0B1426] rounded-md border border-emerald-500/45 p-4 text-center space-y-3 shadow-2xl"
+              className="w-full max-w-xs bg-[#06180d] rounded-md border border-amber-400/45 p-4 text-center space-y-3 shadow-2xl"
             >
-              <FileSignature size={26} className="text-emerald-400 mx-auto" />
+              <FileSignature size={26} className="text-amber-400 mx-auto" />
               <div>
                 <h4 className="text-sm font-black uppercase italic text-white">
                   ¿Confirmar firma con {resolution.teamName}?
@@ -291,7 +291,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                     setConfirmAccept(false);
                     onAccept(offer);
                   }}
-                  className="py-2 rounded-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 shadow-md cursor-pointer"
+                  className="py-2 rounded-sm cn-primary-cta text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 shadow-md cursor-pointer"
                 >
                   Firmar Ahora
                 </button>
@@ -309,7 +309,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
-              className="w-full max-w-xs bg-[#0B1426] rounded-md border border-red-500/45 p-4 text-center space-y-3 shadow-2xl"
+              className="w-full max-w-xs bg-[#06180d] rounded-md border border-red-500/45 p-4 text-center space-y-3 shadow-2xl"
             >
               <AlertTriangle size={26} className="text-red-400 mx-auto" />
               <div>

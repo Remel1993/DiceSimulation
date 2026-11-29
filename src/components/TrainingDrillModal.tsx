@@ -251,13 +251,13 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Entrenamiento Voluntario"
-          className="relative w-full max-w-md land:max-w-2xl bg-[#0B1426] border border-sky-400/30 rounded-md shadow-2xl flex flex-col max-h-[96dvh] overflow-hidden"
+          className="relative w-full max-w-md land:max-w-2xl bg-[#06180d] border border-emerald-400/30 rounded-md shadow-2xl flex flex-col max-h-[96dvh] overflow-hidden"
         >
           {/* Barra superior de acento */}
-          <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-emerald-400 to-sky-400 shrink-0" />
+          <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-cyan-400 to-amber-500 shrink-0" />
 
           {/* Cabecera compacta */}
-          <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0 bg-[#070E1C]">
+          <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-emerald-400/20 flex items-center justify-between gap-2 shrink-0 bg-[#0b2817]">
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-7 h-7 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35 shrink-0">
                 <Dumbbell size={15} />
@@ -340,13 +340,13 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                     disabled={!pendingDecision.canAffordPhysio}
                     className={`p-2.5 rounded-sm text-left transition-all flex flex-col justify-between gap-1.5 border ${
                       pendingDecision.canAffordPhysio
-                        ? 'bg-emerald-950/75 hover:bg-emerald-900/70 border-emerald-500/45 hover:border-emerald-400 active:scale-[0.98] cursor-pointer'
+                        ? 'bg-cyan-950/75 hover:bg-cyan-900/70 border-cyan-400/45 hover:border-cyan-300 active:scale-[0.98] cursor-pointer'
                         : 'bg-slate-900/60 border-white/10 opacity-55 cursor-not-allowed'
                     }`}
                   >
                     <div className="space-y-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">
+                        <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-cyan-500/20 text-cyan-200 border border-cyan-400/35">
                           Opción B · Élite
                         </span>
                         <span className={`text-[8.5px] font-black uppercase ${pendingDecision.canAffordPhysio ? 'text-amber-400' : 'text-red-400'}`}>
@@ -354,15 +354,15 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                         </span>
                       </div>
                       <h5 className="text-[11px] font-black uppercase italic text-white flex items-center gap-1.5">
-                        <Stethoscope size={13} className="text-emerald-400 shrink-0" /> Fisioterapia Élite
+                        <Stethoscope size={13} className="text-cyan-400 shrink-0" /> Fisioterapia Élite
                       </h5>
                       <p className="text-[9px] text-slate-300 font-bold leading-snug">
                         Anula la lesión: juegas al <strong>100% sin déficit</strong> de atributos.
                       </p>
                     </div>
                     <div className="pt-1 border-t border-white/10 flex items-center justify-between text-[8px] font-black uppercase">
-                      <span className="flex items-center gap-1 text-emerald-300">
-                        <ShieldCheck size={11} className="text-emerald-400" /> +3 sem. Inmunidad
+                      <span className="flex items-center gap-1 text-cyan-200">
+                        <ShieldCheck size={11} className="text-cyan-400" /> +3 sem. Inmunidad
                       </span>
                       {!pendingDecision.canAffordPhysio && (
                         <span className="text-red-400">Sin PE</span>
@@ -375,7 +375,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
               /* Escenario compacto Dado + Reglas/Resultado lado a lado en horizontal */
               <div className="grid grid-cols-1 land:grid-cols-12 gap-2 items-stretch">
                 {/* Columna Dado */}
-                <div className="land:col-span-5 bg-[#070E1C] border border-white/10 rounded-sm p-2.5 flex flex-col items-center justify-center text-center gap-1.5">
+                <div className="land:col-span-5 bg-[#041109] border border-emerald-400/15 rounded-sm p-2.5 flex flex-col items-center justify-center text-center gap-1.5">
                   {diceValue === null ? (
                     <>
                       <div className="w-11 h-11 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35">
@@ -440,10 +440,10 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                       </p>
                     </div>
                   ) : (
-                    <div className="bg-[#070E1C] border border-white/10 rounded-sm p-2.5 space-y-1.5 h-full flex flex-col justify-center">
+                    <div className="bg-[#041109] border border-emerald-400/15 rounded-sm p-2.5 space-y-1.5 h-full flex flex-col justify-center">
                       <div className="grid grid-cols-3 gap-1 text-[8px] font-black uppercase text-center">
-                        <span className="bg-emerald-950/60 text-emerald-300 p-1.5 rounded-xs border border-emerald-500/25">1: +2 PE</span>
-                        <span className="bg-teal-950/60 text-teal-300 p-1.5 rounded-xs border border-teal-500/25">2: +1 PE</span>
+                        <span className="bg-amber-950/60 text-amber-300 p-1.5 rounded-xs border border-amber-500/25">1: +2 PE</span>
+                        <span className="bg-cyan-950/60 text-cyan-300 p-1.5 rounded-xs border border-cyan-500/25">2: +1 PE</span>
                         <span className="bg-slate-800/80 text-slate-300 p-1.5 rounded-xs border border-white/10">3-5: 0 PE</span>
                       </div>
                       <div className="text-[8px] font-black uppercase text-center text-red-300 bg-red-950/45 p-1.5 rounded-xs border border-red-500/25">
@@ -457,13 +457,13 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
           </div>
 
           {/* Pie de acción fijo siempre visible sin scroll */}
-          <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-t border-white/10 bg-[#070E1C] shrink-0">
+          <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-t border-emerald-400/20 bg-[#0b2817] shrink-0">
             {diceValue === null ? (
               <button
                 type="button"
                 onClick={handleRollDrill}
                 disabled={rolling}
-                className="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 py-2.5 shortland:py-1.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-amber-300/60"
+                className="w-full cn-primary-cta py-2.5 shortland:py-1.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Dices size={15} /> Lanzar Dado (1D6)
               </button>
@@ -483,7 +483,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
               <button
                 type="button"
                 onClick={handleConfirmResult}
-                className="w-full bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-slate-950 py-2.5 shortland:py-1.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-emerald-300/50"
+                className="w-full cn-primary-cta py-2.5 shortland:py-1.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Check size={15} /> Aplicar y Continuar
               </button>

@@ -71,7 +71,7 @@ export const DeleteCareerModal: React.FC<DeleteCareerModalProps> = ({
         role='dialog'
         aria-modal='true'
         aria-label='Finalizar o eliminar proyecto de carrera'
-        className='w-full max-w-md land:max-w-lg max-h-[96dvh] bg-[#0B1426] rounded-md border border-red-500/45 p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden'
+        className='w-full max-w-md land:max-w-lg max-h-[96dvh] bg-[#06180d] rounded-md border border-red-500/45 p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden'
       >
         <div className='flex items-center justify-between gap-2.5 pb-2 border-b border-white/10 shrink-0'>
           <div className='flex items-center gap-2.5 min-w-0'>

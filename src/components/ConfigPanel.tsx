@@ -260,7 +260,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
     <div className={embedded ? 'flex flex-col gap-3 relative' : 'flex-grow px-3 sm:px-5 pb-24 relative'}>
       {drawModal && (
           <div className='fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4'>
-              <div className='max-w-4xl w-full max-h-[95dvh] bg-[#0B1426] border border-sky-400/30 rounded-md flex flex-col overflow-hidden p-3 sm:p-4'>
+              <div className='max-w-4xl w-full max-h-[95dvh] bg-[#06180d] border border-emerald-400/30 rounded-md flex flex-col overflow-hidden p-3 sm:p-4'>
                 <h2 className='text-base sm:text-xl font-black uppercase italic text-yellow-400 text-center mb-2 shrink-0'>
                     {drawModal.step === 'pots' ? 'Bombos Generados' : 'Sorteo de Grupos (A - H)'}
                 </h2>
@@ -283,7 +283,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                            ))}
                          </div>
                          <div className='shrink-0 pt-2 border-t border-white/10'>
-                           <button type='button' onClick={() => setDrawModal({...drawModal, step: 'groups'})} className='w-full bg-gradient-to-r from-emerald-600 to-teal-600 py-2.5 px-4 rounded-sm font-black uppercase italic text-white text-xs sm:text-sm active:scale-95 shadow-lg transition-all border border-emerald-400/40 cursor-pointer'>Asignar a Grupos (A-H)</button>
+                           <button type='button' onClick={() => setDrawModal({...drawModal, step: 'groups'})} className='w-full cn-primary-cta py-2.5 px-4 rounded-sm font-black uppercase italic text-xs sm:text-sm active:scale-95 shadow-lg transition-all cursor-pointer'>Asignar a Grupos (A-H)</button>
                          </div>
                     </div>
                 ) : (
@@ -486,7 +486,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               className={`w-full py-3.5 px-4 rounded-2xl text-[10px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-2 transition-all shadow-xl active:scale-95 ${
                 hasStarted
                   ? 'opacity-40 cursor-not-allowed bg-indigo-950/20 border border-indigo-500/10 text-indigo-400/50'
-                  : 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-white border-2 border-emerald-400/50 shadow-emerald-500/25'
+                  : 'bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-blue-500 text-white border-2 border-cyan-400/50 shadow-cyan-500/25'
               }`}
             >
               <ShieldIcon size={16} className='text-yellow-400' /> Sorteo por Bombos
@@ -726,7 +726,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       <AnimatePresence>
         {showResetConfirm && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[80] flex items-center justify-center p-2.5 sm:p-4 bg-black/90 backdrop-blur-md'>
-            <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, y: 12 }} className='bg-[#0B1426] w-full max-w-sm rounded-md border border-red-500/40 shadow-2xl overflow-hidden'>
+            <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, y: 12 }} className='bg-[#06180d] w-full max-w-sm rounded-md border border-red-500/40 shadow-2xl overflow-hidden'>
               <div className='bg-red-950/60 px-4 py-2.5 border-b border-red-500/25 flex items-center gap-2.5'>
                 <div className='w-8 h-8 bg-red-500/20 rounded-sm flex items-center justify-center border border-red-500/35 shrink-0'>
                   <AlertTriangle size={17} className='text-red-400' />
@@ -756,7 +756,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       <AnimatePresence>
         {validationWarningModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[110] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4'>
-            <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, y: 12 }} className='bg-[#0B1426] border border-amber-500/50 rounded-md p-3.5 sm:p-4 max-w-md w-full shadow-2xl space-y-2.5 max-h-[94dvh] flex flex-col overflow-hidden'>
+            <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, y: 12 }} className='bg-[#06180d] border border-amber-500/50 rounded-md p-3.5 sm:p-4 max-w-md w-full shadow-2xl space-y-2.5 max-h-[94dvh] flex flex-col overflow-hidden'>
               <div className='flex items-start gap-2.5 border-b border-white/10 pb-2.5 shrink-0'>
                 <div className='w-8 h-8 rounded-sm bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-400 shrink-0'>
                   <AlertTriangle size={17} />

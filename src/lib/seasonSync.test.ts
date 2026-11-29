@@ -11,6 +11,8 @@ import {
   canAutoOpenCareerEndSeasonModals,
   computeNextWeekAfterCupRound,
   computePostRemainingLeaguesPlan,
+  formatCupPhaseLabel,
+  getHubCupBadgeMeta,
   isCupDateActiveForWeek,
   isCupTournamentFinished,
   isGlobalSeasonComplete
@@ -263,3 +265,56 @@ test('42-week calendar invariants: leagues finish by W40, UEL Final W39, UCL Fin
   assert.equal(getLeagueMatchdayForWeek(40), 38);
   assert.equal(getLeagueMatchdayForWeek(41), null);
 });
+
+test('getHubCupBadgeMeta returns Info when cup final finished, Final only when pending, and never S.null', () => {
+  const c1PendingFinal = makeCup('C1', 12, 'Final', { bracket: { Final: [{ hId: 1, aId: 2, sh: null, sa: null }] } });
+  const c1Done = makeCup('C1', 13, 'Terminado', { showWinner: false, bracket: { Final: [{ hId: 1, aId: 2, sh: 2, sa: 0 }] } });
+  const c3Done = makeCup('C3', 9, 'Terminado', { showWinner: true, bracket: { Final: [{ hId: 3, aId: 4, sh: 1, sa: 0 }] } });
+  const c2Done = makeCup('C2', 7, 'Terminado', { bracket: { Final: [{ hId: 1, aId: 2, sh: 3, sa: 1 }] } });
+
+  // Pending Final on match week -> shows 'Final'
+  assert.deepEqual(
+    getHubCupBadgeMeta({ compId: 'C1', comp: c1PendingFinal, isDateActive: true, nextWeek: null }),
+    { label: 'Final', isFinished: false }
+  );
+
+  // Finished Final -> MUST show 'Info', never 'Final'
+  assert.deepEqual(
+    getHubCupBadgeMeta({ compId: 'C1', comp: c1Done, isDateActive: false, nextWeek: null }),
+    { label: 'Info', isFinished: true }
+  );
+  assert.deepEqual(
+    getHubCupBadgeMeta({ compId: 'C3', comp: c3Done, isDateActive: false, nextWeek: null }),
+    { label: 'Info', isFinished: true }
+  );
+  assert.deepEqual(
+    getHubCupBadgeMeta({ compId: 'C2', comp: c2Done }),
+    { label: 'Info', isFinished: true }
+  );
+  assert.deepEqual(
+    getHubCupBadgeMeta({ compId: 'C2', comp: { id: 'C2', teams: [], phase: 'groups', showWinner: false } }),
+    { label: '32 Sel.', isFinished: false }
+  );
+  assert.deepEqual(
+    getHubCupBadgeMeta({ compId: 'C2', comp: { id: 'C2', teams: [], phase: 'Terminado', showWinner: false } }),
+    { label: 'Info', isFinished: true }
+  );
+
+  // Off-week with null nextWeek & unfinished final -> never renders 'S.null'
+  const c3UnfinishedLate = makeCup('C3', 8, 'Final');
+  const lateBadge = getHubCupBadgeMeta({ compId: 'C3', comp: c3UnfinishedLate, isDateActive: false, nextWeek: null });
+  assert.equal(lateBadge.label.includes('null'), false);
+  assert.equal(lateBadge.label, 'Final');
+
+  // Off-week upcoming -> S.<week>
+  assert.deepEqual(
+    getHubCupBadgeMeta({ compId: 'C3', comp: makeCup('C3', 0, 'Dieciseisavos'), isDateActive: false, nextWeek: 22 }),
+    { label: 'S.22', isFinished: false }
+  );
+
+  // Phase label localization
+  assert.equal(formatCupPhaseLabel('groups'), 'Fase de Grupos');
+  assert.equal(formatCupPhaseLabel('TercerPuesto'), '3º Puesto');
+  assert.equal(formatCupPhaseLabel('Final'), 'Gran Final');
+});
+

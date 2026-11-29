@@ -185,7 +185,7 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
               role="dialog"
               aria-modal="true"
               aria-label="Mercado y Rumores de Prensa"
-              className="w-full max-w-md land:max-w-lg bg-[#0B1426] rounded-md border border-amber-500/35 p-3 sm:p-4 shadow-2xl max-h-[94dvh] flex flex-col overflow-hidden"
+              className="w-full max-w-md land:max-w-lg bg-[#06180d] rounded-md border border-amber-500/40 p-3 sm:p-4 shadow-2xl max-h-[94dvh] flex flex-col overflow-hidden"
             >
               <div className="flex items-center justify-between pb-2.5 border-b border-white/10 mb-2.5 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">

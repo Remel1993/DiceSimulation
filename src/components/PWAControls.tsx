@@ -17,10 +17,10 @@ export const PWAInstallButton: React.FC = () => {
     return (
       <button
         onClick={install}
-        className="mt-2.5 inline-flex items-center gap-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-300 shadow-md transition-all active:scale-95 cursor-pointer"
+        className="mt-2.5 inline-flex items-center gap-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-amber-200 shadow-md transition-all active:scale-95 cursor-pointer"
         title="Instalar en el teléfono para jugar sin conexión"
       >
-        <Download size={13} className="text-emerald-400 shrink-0" />
+        <Download size={13} className="text-amber-300 shrink-0" />
         <span>Instalar App Offline</span>
       </button>
     );
@@ -39,7 +39,7 @@ export const PWAInstallButton: React.FC = () => {
 
         {showIOSGuide && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3">
-            <div className="w-full max-w-sm rounded-md bg-[#0B1426] border border-sky-400/30 p-3.5 shadow-2xl text-left space-y-2.5">
+            <div className="w-full max-w-sm rounded-md bg-[#06180d] border border-emerald-400/30 p-3.5 shadow-2xl text-left space-y-2.5">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
                 <h3 className="text-xs sm:text-sm font-black uppercase italic text-white">
                   Instalar en iPhone / iPad

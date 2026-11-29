@@ -209,3 +209,75 @@ export const computeNextWeekAfterCupRound = ({
     shouldAdvanceWeek
   };
 };
+
+export const formatCupPhaseLabel = (phase?: string | null): string => {
+  if (!phase) return 'Por Definir';
+  if (phase === 'groups') return 'Fase de Grupos';
+  if (phase === 'Dieciseisavos') return 'Dieciseisavos (1/16)';
+  if (phase === 'TercerPuesto') return '3º Puesto';
+  if (phase === 'Final') return 'Gran Final';
+  if (phase === 'Terminado') return 'Finalizado';
+  return phase;
+};
+
+export const getHubCupBadgeMeta = ({
+  compId,
+  comp,
+  isDateActive,
+  nextWeek,
+  finishedOverride = false
+}: {
+  compId: 'C1' | 'C3' | 'C2';
+  comp?: any;
+  isDateActive?: boolean;
+  nextWeek?: number | null;
+  finishedOverride?: boolean;
+}): { label: string; isFinished: boolean } => {
+  const isFinished = Boolean(
+    finishedOverride ||
+    comp?.phase === 'Terminado' ||
+    comp?.showWinner === true ||
+    isCupTournamentFinished(comp)
+  );
+  if (isFinished) {
+    return { label: 'Info', isFinished: true };
+  }
+
+  if (compId === 'C2') {
+    if (!Array.isArray(comp?.teams) || comp.teams.length === 0) {
+      return { label: '32 Sel.', isFinished: false };
+    }
+    const phase = comp?.phase;
+    const label =
+      phase === 'groups'
+        ? 'Grupos'
+        : phase === 'TercerPuesto'
+          ? '3º Puesto'
+          : (phase || '32 Sel.');
+    return { label, isFinished: false };
+  }
+
+  if (isDateActive) {
+    const phase = comp?.phase;
+    if (compId === 'C1') {
+      return {
+        label: phase === 'groups' ? 'Grupos' : (phase || 'Jugar'),
+        isFinished: false
+      };
+    }
+    return {
+      label: phase === 'Dieciseisavos' ? '1/16' : (phase || 'Jugar'),
+      isFinished: false
+    };
+  }
+
+  if (nextWeek) {
+    return { label: `S.${nextWeek}`, isFinished: false };
+  }
+
+  return {
+    label: comp?.phase === 'Final' ? 'Final' : 'Pend.',
+    isFinished: false
+  };
+};
+

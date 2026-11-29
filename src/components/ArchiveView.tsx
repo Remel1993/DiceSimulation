@@ -40,7 +40,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
     {!embedded && (
       <header className='flex items-center justify-between gap-3 mb-3 fm-panel rounded-xl px-3 py-2'>
         <div className='flex items-center gap-2.5'>
-          <button onClick={() => selectedArchiveEntry ? setSelectedArchiveEntry(null) : setView('hub')} className='p-1.5 bg-[#0E1730]/80 hover:bg-slate-800 rounded-lg text-slate-200 hover:text-white active:scale-95 transition-all border border-sky-400/20'>
+          <button onClick={() => selectedArchiveEntry ? setSelectedArchiveEntry(null) : setView('hub')} className='p-1.5 bg-[#082012]/85 hover:bg-[#0e311d] rounded-lg text-slate-200 hover:text-amber-200 active:scale-95 transition-all border border-emerald-400/25'>
             <ChevronLeft size={16} />
           </button>
           <div>
@@ -72,16 +72,16 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                 <Trophy size={14} className='text-amber-300' />
                 <h3 className='text-[11px] font-black text-sky-200 uppercase tracking-wider italic'>Palmarés y Estrellas</h3>
               </div>
-              <div className='flex bg-[#060B19]/90 rounded-lg p-0.5 border border-sky-400/20'>
+              <div className='flex bg-[#041109]/90 rounded-lg p-0.5 border border-emerald-400/25'>
                 <button
                   onClick={() => setArchiveLeagueDiv(1)}
-                  className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider transition-all ${archiveLeagueDiv === 1 ? 'cn-primary-cta shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                  className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider transition-all ${archiveLeagueDiv === 1 ? 'cn-primary-cta shadow-sm' : 'text-slate-300 hover:text-white'}`}
                 >
                   1ª Div
                 </button>
                 <button
                   onClick={() => setArchiveLeagueDiv(2)}
-                  className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider transition-all ${archiveLeagueDiv === 2 ? 'bg-emerald-400 text-[#060B19] font-black shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                  className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider transition-all ${archiveLeagueDiv === 2 ? 'bg-gradient-to-b from-cyan-400 to-blue-500 text-[#041109] font-black shadow-sm' : 'text-slate-300 hover:text-white'}`}
                 >
                   2ª Div
                 </button>

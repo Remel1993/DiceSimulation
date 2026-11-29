@@ -19,6 +19,7 @@ import {
   getTransferMarketWindow, findNextPlayableWeek
 } from '@/lib/seasonCalendar';
 import {
+  getHubCupBadgeMeta,
   isCupDateActiveForWeek,
   isCupTournamentFinished,
   isGlobalSeasonComplete,
@@ -76,6 +77,24 @@ export const HubView = ({
   const nextClWeek = getNextChampionsWeek(currentWeek);
   const isEuropaDate = isCupDateActiveForWeek({ compId: 'C3', currentWeek, comp: comps?.['C3'], allComps: comps });
   const nextUelWeek = getNextEuropaLeagueWeek(currentWeek);
+  const clBadge = getHubCupBadgeMeta({
+    compId: 'C1',
+    comp: comps?.['C1'],
+    isDateActive: isChampionsDate,
+    nextWeek: nextClWeek,
+    finishedOverride: clFinished
+  });
+  const uelBadge = getHubCupBadgeMeta({
+    compId: 'C3',
+    comp: comps?.['C3'],
+    isDateActive: isEuropaDate,
+    nextWeek: nextUelWeek,
+    finishedOverride: uelFinished
+  });
+  const wcBadge = getHubCupBadgeMeta({
+    compId: 'C2',
+    comp: comps?.['C2']
+  });
   const marketWindow = useMemo(() => getTransferMarketWindow(currentWeek), [currentWeek]);
   const hasWorldCupActive = isWorldCupActive(comps?.['C2']);
   const nextPlayableWeek = useMemo(() => findNextPlayableWeek(currentWeek, {
@@ -189,7 +208,7 @@ export const HubView = ({
     }
     if (fix.competicion === 'CHAMPIONS') {
       const c1 = comps?.['C1'];
-      if (c1?.showWinner || c1?.phase === 'Terminado') {
+      if (isCupTournamentFinished(c1)) {
         return (
           <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
             <Check size={8} className='text-blue-400' /> Jugado
@@ -213,7 +232,7 @@ export const HubView = ({
     }
     if (fix.competicion === 'EUROPA_LEAGUE') {
       const c3 = comps?.['C3'];
-      if (c3?.showWinner || c3?.phase === 'Terminado') {
+      if (isCupTournamentFinished(c3)) {
         return (
           <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
             <Check size={8} className='text-amber-400' /> Jugado
@@ -237,7 +256,7 @@ export const HubView = ({
     }
     if (fix.competicion === 'MUNDIAL' || fix.competicion === 'SELECCIONES') {
       const c2 = comps?.['C2'];
-      if (c2?.showWinner || c2?.phase === 'Terminado') {
+      if (isCupTournamentFinished(c2)) {
         return (
           <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
             <Check size={8} className='text-sky-400' /> Jugado
@@ -269,9 +288,9 @@ export const HubView = ({
   return (
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
       {/* BARRA SUPERIOR COMPACTA ESTILO FIRST TOUCH SOCCER */}
-      <header className='shrink-0 fm-panel backdrop-blur-xl rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 flex items-center justify-between gap-2 border-l-2 border-l-sky-400'>
+      <header className='shrink-0 fm-panel backdrop-blur-xl rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 flex items-center justify-between gap-2 border-l-2 border-l-amber-400'>
         <div className='flex items-center gap-2 min-w-0'>
-          <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-md bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-[#060B19] shadow-md shrink-0'>
+          <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-md bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-[#09110a] shadow-md shrink-0'>
             <Dices size={15} strokeWidth={2.5} />
           </div>
           <div className='min-w-0'>
@@ -279,10 +298,10 @@ export const HubView = ({
               <h1 className='text-xs sm:text-sm font-black uppercase italic tracking-tight text-white leading-none'>
                 DICE FOOTBALL
               </h1>
-              <span className='text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-sky-500/20 text-sky-300 border border-sky-400/35 tabular-nums'>
+              <span className='text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-400/40 tabular-nums'>
                 T.{seasonState?.season || 1}
               </span>
-              <span className='text-[9px] font-bold uppercase tracking-wider text-slate-300 tabular-nums'>
+              <span className='text-[9px] font-bold uppercase tracking-wider text-emerald-200/85 tabular-nums'>
                 S.{Math.min(42, currentWeek)}/42
               </span>
               {marketWindow.isOpen && (
@@ -301,28 +320,28 @@ export const HubView = ({
             onClick={onOpenSeasonCalendar}
             title="Abrir Calendario Oficial de 42 Semanas"
             aria-label="Calendario"
-            className='px-2 py-1.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
+            className='px-2 py-1.5 rounded-md bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
           >
             <Calendar size={12} />
           </button>
           <button
             onClick={() => setView('archive')}
             aria-label="Historial"
-            className='px-2 py-1.5 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
+            className='px-2 py-1.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
           >
             <History size={12} />
           </button>
           <button
             onClick={() => setView('rules')}
             aria-label="Reglas"
-            className='px-2 py-1.5 rounded-md bg-slate-800/85 hover:bg-slate-700 border border-white/15 text-slate-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
+            className='px-2 py-1.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
           >
             <Info size={12} />
           </button>
         </div>
 
         <div className='hidden land:flex items-center gap-2 shrink-0'>
-          <span className='text-[9px] font-black uppercase tracking-widest text-sky-300/90'>
+          <span className='text-[9px] font-black uppercase tracking-widest text-emerald-300/95'>
             {weekData?.mes || 'Agosto'}
           </span>
           <PWAInstallButton />
@@ -335,18 +354,18 @@ export const HubView = ({
         <aside className='hidden land:flex land:w-[158px] shortland:w-[138px] lg:w-[186px] shrink-0 fm-panel rounded-lg p-1.5 shortland:p-1 flex-col gap-1.5 shortland:gap-1 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
           <button
             onClick={onOpenCareer}
-            className='w-full px-2 py-2 shortland:px-1.5 shortland:py-1 bg-gradient-to-r from-[#0E1730] via-[#152852] to-sky-950/75 rounded-md border border-sky-400/45 border-l-2 border-l-sky-300 flex items-center justify-between hover:border-sky-300 active:scale-[0.98] transition-all text-left cursor-pointer shrink-0'
+            className='w-full px-2 py-2 shortland:px-1.5 shortland:py-1 bg-gradient-to-r from-[#092418] via-[#0c2d2a] to-cyan-950/80 rounded-md border border-cyan-400/45 border-l-2 border-l-cyan-300 flex items-center justify-between hover:border-cyan-300 active:scale-[0.98] transition-all text-left cursor-pointer shrink-0'
           >
             <div className='flex items-center gap-1.5 min-w-0'>
-              <Briefcase size={14} className='text-sky-300 shrink-0' />
+              <Briefcase size={14} className='text-cyan-300 shrink-0' />
               <div className='min-w-0'>
                 <h3 className='text-[10px] shortland:text-[8.5px] font-black uppercase italic text-white leading-tight truncate'>Carrera DT</h3>
-                <p className='shortland:hidden text-[8px] text-sky-200/85 font-bold uppercase truncate'>
+                <p className='shortland:hidden text-[8px] text-cyan-200/90 font-bold uppercase truncate'>
                   {career?.active ? `${career.manager} · ${career.reputation}p` : '2ª División'}
                 </p>
               </div>
             </div>
-            <ArrowRight size={11} className='text-sky-300 shrink-0 ml-1' />
+            <ArrowRight size={11} className='text-cyan-300 shrink-0 ml-1' />
           </button>
 
           {!isGlobalSeasonOver ? (
@@ -357,15 +376,15 @@ export const HubView = ({
                     onClick={onSimulateWeek || onSimulateAll}
                     className='cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
                   >
-                    <Dices size={13} className='text-[#060B19] stroke-[2.5] shrink-0' />
+                    <Dices size={13} className='text-[#09110a] stroke-[2.5] shrink-0' />
                     <span className='truncate'>Simular S.{currentWeek}</span>
                   </button>
                   {onSimulateUntilNextMatch && (
                     <button
                       onClick={onSimulateUntilNextMatch}
-                      className='w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-100 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-amber-400/25 cursor-pointer'
+                      className='w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-orange-950/65 hover:bg-orange-900/75 text-orange-100 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-orange-400/40 cursor-pointer'
                     >
-                      <FastForward size={12} className='text-amber-400 shrink-0' />
+                      <FastForward size={12} className='text-orange-300 shrink-0' />
                       <span className='truncate'>Fin Temp.</span>
                     </button>
                   )}
@@ -376,15 +395,15 @@ export const HubView = ({
                     onClick={onSimulateWeek || onSimulateAll}
                     className='cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
                   >
-                    <Dices size={13} className='text-[#060B19] stroke-[2.5] shrink-0' />
+                    <Dices size={13} className='text-[#09110a] stroke-[2.5] shrink-0' />
                     <span className='truncate'>Simular S.{currentWeek}</span>
                   </button>
                   {onSimulateUntilNextMatch && (
                     <button
                       onClick={onSimulateUntilNextMatch}
-                      className='w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-100 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-sky-400/20 cursor-pointer'
+                      className='w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-cyan-950/65 hover:bg-cyan-900/75 text-cyan-100 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-cyan-400/35 cursor-pointer'
                     >
-                      <FastForward size={12} className='text-sky-400 shrink-0' />
+                      <FastForward size={12} className='text-cyan-300 shrink-0' />
                       <span className='truncate'>
                         {nextPlayableWeek && nextPlayableWeek > currentWeek ? `Ir a S.${nextPlayableWeek}` : 'Próx. Partido'}
                       </span>
@@ -396,7 +415,7 @@ export const HubView = ({
           ) : (
             <button
               onClick={() => onNewSeason()}
-              className='shrink-0 w-full py-2 shortland:py-1 px-2 shortland:px-1.5 bg-gradient-to-r from-amber-400 to-yellow-500 text-[#060B19] rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center gap-1.5 border border-amber-200/60 cursor-pointer'
+              className='shrink-0 w-full py-2 shortland:py-1 px-2 shortland:px-1.5 bg-gradient-to-r from-amber-400 to-orange-500 text-[#09110a] rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center gap-1.5 border border-amber-200/70 cursor-pointer'
             >
               <RotateCcw size={13} className='shrink-0' />
               <span className='truncate'>Nueva Temp. {seasonState?.season ? seasonState.season + 1 : 2}</span>
@@ -456,26 +475,26 @@ export const HubView = ({
             )}
           </AnimatePresence>
 
-          <div className='border-t border-white/10 pt-1.5 shortland:pt-1 mt-auto space-y-1 shrink-0'>
+          <div className='border-t border-emerald-400/15 pt-1.5 shortland:pt-1 mt-auto space-y-1 shrink-0'>
             <button
               onClick={onOpenSeasonCalendar}
-              className='w-full px-2 py-1.5 shortland:px-1.5 shortland:py-1 rounded-md bg-slate-800/75 hover:bg-slate-700/90 border border-white/15 hover:border-sky-400/40 text-slate-100 text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider flex items-center gap-2 shortland:gap-1.5 active:scale-95 transition-all cursor-pointer'
+              className='w-full px-2 py-1.5 shortland:px-1.5 shortland:py-1 rounded-md bg-blue-950/55 hover:bg-blue-900/70 border border-blue-400/30 hover:border-blue-300/55 text-blue-50 text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider flex items-center gap-2 shortland:gap-1.5 active:scale-95 transition-all cursor-pointer'
             >
-              <Calendar size={13} className='text-sky-400 shrink-0' />
+              <Calendar size={13} className='text-blue-300 shrink-0' />
               <span className='truncate'>Calendario</span>
             </button>
             <button
               onClick={() => setView('archive')}
-              className='w-full px-2 py-1.5 shortland:px-1.5 shortland:py-1 rounded-md bg-slate-800/75 hover:bg-slate-700/90 border border-white/15 hover:border-amber-400/40 text-slate-100 text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider flex items-center gap-2 shortland:gap-1.5 active:scale-95 transition-all cursor-pointer'
+              className='w-full px-2 py-1.5 shortland:px-1.5 shortland:py-1 rounded-md bg-amber-950/50 hover:bg-amber-900/65 border border-amber-400/30 hover:border-amber-300/55 text-amber-50 text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider flex items-center gap-2 shortland:gap-1.5 active:scale-95 transition-all cursor-pointer'
             >
-              <History size={13} className='text-amber-400 shrink-0' />
+              <History size={13} className='text-amber-300 shrink-0' />
               <span className='truncate'>Historial</span>
             </button>
             <button
               onClick={() => setView('rules')}
-              className='w-full px-2 py-1.5 shortland:px-1.5 shortland:py-1 rounded-md bg-slate-800/75 hover:bg-slate-700/90 border border-white/15 hover:border-slate-300/40 text-slate-100 text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider flex items-center gap-2 shortland:gap-1.5 active:scale-95 transition-all cursor-pointer'
+              className='w-full px-2 py-1.5 shortland:px-1.5 shortland:py-1 rounded-md bg-indigo-950/50 hover:bg-indigo-900/65 border border-indigo-400/30 hover:border-indigo-300/55 text-indigo-50 text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider flex items-center gap-2 shortland:gap-1.5 active:scale-95 transition-all cursor-pointer'
             >
-              <Info size={13} className='text-slate-300 shrink-0' />
+              <Info size={13} className='text-indigo-300 shrink-0' />
               <span className='truncate'>Reglas</span>
             </button>
           </div>
@@ -487,22 +506,22 @@ export const HubView = ({
           <div className='land:col-span-5 land:h-full flex flex-col gap-1.5 min-h-0 overflow-hidden'>
             <button
               onClick={onOpenCareer}
-              className='land:hidden shrink-0 w-full px-2.5 py-2 bg-gradient-to-r from-[#0E1730]/95 via-[#132248]/90 to-sky-950/70 backdrop-blur-xl rounded-lg border border-sky-400/35 border-l-2 border-l-sky-300 flex items-center justify-between hover:border-sky-300/70 active:scale-[0.98] transition-all group text-left cursor-pointer'
+              className='land:hidden shrink-0 w-full px-2.5 py-2 bg-gradient-to-r from-[#092418]/95 via-[#0c2d2a]/90 to-cyan-950/75 backdrop-blur-xl rounded-lg border border-cyan-400/40 border-l-2 border-l-cyan-300 flex items-center justify-between hover:border-cyan-300/75 active:scale-[0.98] transition-all group text-left cursor-pointer'
             >
               <div className='flex items-center gap-2 min-w-0'>
-                <div className='w-7 h-7 rounded-md bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0'>
+                <div className='w-7 h-7 rounded-md bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shrink-0'>
                   <Briefcase size={14} />
                 </div>
                 <div className='min-w-0'>
                   <h3 className='text-[11px] font-black uppercase italic text-white tracking-wide truncate'>Carrera DT</h3>
-                  <p className='text-[9px] text-slate-300 font-bold uppercase tracking-wider truncate'>
+                  <p className='text-[9px] text-cyan-100/85 font-bold uppercase tracking-wider truncate'>
                     {career?.active
                       ? `${career.manager} · ${career.reputation} pts`
                       : '2ª Div · Nuevo DT'}
                   </p>
                 </div>
               </div>
-              <div className='w-6 h-6 rounded-md bg-sky-400/15 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0 ml-1.5'>
+              <div className='w-6 h-6 rounded-md bg-cyan-400/15 border border-cyan-400/35 flex items-center justify-center text-cyan-300 shrink-0 ml-1.5'>
                 <ArrowRight size={12} />
               </div>
             </button>
@@ -510,7 +529,7 @@ export const HubView = ({
             <section className='flex-1 min-h-0 fm-panel backdrop-blur-xl rounded-lg p-2 flex flex-col gap-1.5 overflow-hidden'>
               <div className='shrink-0 flex items-center justify-between gap-2 min-w-0'>
                 <div className='min-w-0 flex-1'>
-                  <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-300'>
+                  <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-300'>
                     Semana {Math.min(42, currentWeek)} · {weekData?.mes || 'Agosto'}
                   </p>
                   <h2 className='text-xs sm:text-sm font-black uppercase italic text-white tracking-tight truncate'>
@@ -527,7 +546,7 @@ export const HubView = ({
                   onClick={onOpenSeasonCalendar}
                   title="Calendario"
                   aria-label="Calendario"
-                  className='land:hidden w-7 h-7 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 flex items-center justify-center text-sky-300 hover:text-white shrink-0 active:scale-95 transition-all'
+                  className='land:hidden w-7 h-7 rounded-md bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 flex items-center justify-center text-blue-300 hover:text-white shrink-0 active:scale-95 transition-all'
                 >
                   <Calendar size={13} />
                 </button>
@@ -542,15 +561,15 @@ export const HubView = ({
                         onClick={onSimulateWeek || onSimulateAll}
                         className='cn-primary-cta w-full py-2 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
-                        <Dices size={14} className='text-[#060B19] stroke-[2.5] shrink-0' />
+                        <Dices size={14} className='text-[#09110a] stroke-[2.5] shrink-0' />
                         <span className='truncate'>Simular Semana {currentWeek}</span>
                       </button>
                       {onSimulateUntilNextMatch && (
                         <button
                           onClick={onSimulateUntilNextMatch}
-                          className='w-full py-1.5 px-2.5 bg-slate-800/85 hover:bg-slate-700/85 text-slate-200 hover:text-white rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-amber-400/25 cursor-pointer'
+                          className='w-full py-1.5 px-2.5 bg-orange-950/65 hover:bg-orange-900/75 text-orange-100 hover:text-white rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-orange-400/35 cursor-pointer'
                         >
-                          <FastForward size={12} className='text-amber-400 shrink-0' />
+                          <FastForward size={12} className='text-orange-300 shrink-0' />
                           <span className='truncate'>Completar Temporada</span>
                         </button>
                       )}
@@ -561,16 +580,16 @@ export const HubView = ({
                         onClick={onSimulateWeek || onSimulateAll}
                         className='cn-primary-cta w-full py-2 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
-                        <Dices size={14} className='text-[#060B19] stroke-[2.5] shrink-0' />
+                        <Dices size={14} className='text-[#09110a] stroke-[2.5] shrink-0' />
                         <span className='truncate'>Simular Semana {currentWeek}</span>
                       </button>
 
                       {onSimulateUntilNextMatch && (
                         <button
                           onClick={onSimulateUntilNextMatch}
-                          className='w-full py-1.5 px-2.5 bg-slate-800/85 hover:bg-slate-700/85 text-slate-200 hover:text-white rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-sky-400/15 cursor-pointer'
+                          className='w-full py-1.5 px-2.5 bg-cyan-950/65 hover:bg-cyan-900/75 text-cyan-100 hover:text-white rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-cyan-400/35 cursor-pointer'
                         >
-                          <FastForward size={12} className='text-sky-400 shrink-0' />
+                          <FastForward size={12} className='text-cyan-300 shrink-0' />
                           <span className='truncate'>
                             {nextPlayableWeek && nextPlayableWeek > currentWeek
                               ? `Ir a Sem. ${nextPlayableWeek}`
@@ -584,9 +603,9 @@ export const HubView = ({
               ) : (
                 <button
                   onClick={() => onNewSeason()}
-                  className='land:hidden shrink-0 w-full py-2 px-3 bg-gradient-to-r from-amber-400 to-yellow-500 text-[#060B19] rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center justify-center gap-1.5 border border-amber-200/60 shadow-lg cursor-pointer'
+                  className='land:hidden shrink-0 w-full py-2 px-3 bg-gradient-to-r from-amber-400 to-orange-500 text-[#09110a] rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center justify-center gap-1.5 border border-amber-200/70 shadow-lg cursor-pointer'
                 >
-                  <RotateCcw size={14} className='text-[#060B19] stroke-[2.5] shrink-0' />
+                  <RotateCcw size={14} className='text-[#09110a] stroke-[2.5] shrink-0' />
                   <span className='truncate'>Iniciar Temporada {seasonState?.season ? seasonState.season + 1 : 2}</span>
                 </button>
               )}
@@ -652,7 +671,7 @@ export const HubView = ({
                   <span className='truncate'>Agenda · S.{Math.min(42, currentWeek)}</span>
                   <button 
                     onClick={onOpenSeasonCalendar} 
-                    className='text-sky-300 hover:text-sky-200 hover:underline flex items-center gap-0.5 shrink-0 text-[8.5px]'
+                    className='text-amber-300 hover:text-amber-200 hover:underline flex items-center gap-0.5 shrink-0 text-[8.5px]'
                   >
                     <span>Calendario</span>
                     <ArrowRight size={9} />
@@ -664,12 +683,12 @@ export const HubView = ({
                       key={fix.id || idx}
                       className={`px-2 py-1 rounded-sm border flex flex-col gap-0.5 ${
                         fix.competicion === 'CHAMPIONS'
-                          ? 'bg-blue-950/45 border-blue-500/30 text-blue-100'
+                          ? 'bg-blue-950/50 border-blue-400/35 text-blue-100'
                           : fix.competicion === 'EUROPA_LEAGUE'
-                          ? 'bg-amber-950/45 border-amber-500/30 text-amber-100'
+                          ? 'bg-amber-950/50 border-amber-400/35 text-amber-100'
                           : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES')
-                          ? 'bg-cyan-950/45 border-cyan-500/30 text-cyan-100'
-                          : 'bg-emerald-950/45 border-emerald-500/30 text-emerald-100'
+                          ? 'bg-cyan-950/50 border-cyan-400/35 text-cyan-100'
+                          : 'bg-emerald-950/55 border-emerald-400/30 text-emerald-100'
                       }`}
                     >
                       <div className='flex items-center justify-between gap-1.5 min-w-0'>
@@ -702,10 +721,10 @@ export const HubView = ({
                       {upcomingSchedule.map((item) => (
                         <div
                           key={item.semana}
-                          className='px-2 py-1 rounded-sm bg-black/30 border border-white/5 flex items-center justify-between gap-1.5 text-[8.5px]'
+                          className='px-2 py-1 rounded-sm bg-black/35 border border-emerald-400/10 flex items-center justify-between gap-1.5 text-[8.5px]'
                         >
                           <div className='flex items-center gap-1.5 min-w-0'>
-                            <span className='font-black text-sky-300 tabular-nums shrink-0'>S.{item.semana}</span>
+                            <span className='font-black text-amber-300 tabular-nums shrink-0'>S.{item.semana}</span>
                             <span className='font-bold text-slate-200 truncate uppercase'>{item.label}</span>
                           </div>
                           <span className='text-[7.5px] font-bold uppercase text-slate-400 shrink-0'>{item.mes}</span>
@@ -747,7 +766,7 @@ export const HubView = ({
                 onClick={() => { 
                   setActiveCompId('C1'); setCompView('main'); setView('competition'); 
                 }}
-                className='p-1.5 rounded-md border transition-all flex items-center gap-1.5 text-left group bg-gradient-to-r from-blue-950/65 to-slate-900/90 border-blue-500/35 hover:border-blue-400/75 active:scale-[0.98] cursor-pointer min-w-0'
+                className='p-1.5 rounded-md border transition-all flex items-center gap-1.5 text-left group bg-gradient-to-r from-blue-950/75 to-[#06180d]/90 border-blue-400/40 hover:border-blue-300/75 active:scale-[0.98] cursor-pointer min-w-0'
                 title='Champions League'
               >
                 <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
@@ -758,17 +777,15 @@ export const HubView = ({
                     Champions
                   </h4>
                   <span className={`text-[8px] font-black uppercase px-1 py-0.2 rounded-sm border truncate inline-block max-w-full mt-0.5 ${
-                    career?.active && careerPlaysCl
-                      ? 'bg-blue-500/30 text-blue-200 border-blue-300/50'
-                      : isChampionsDate
-                        ? 'bg-blue-500/25 text-blue-300 border-blue-400/30'
-                        : 'bg-blue-950/60 text-blue-300/85 border-blue-500/30'
+                    clBadge.isFinished
+                      ? 'bg-slate-700/60 text-slate-200 border-white/15'
+                      : career?.active && careerPlaysCl
+                        ? 'bg-blue-500/30 text-blue-200 border-blue-300/50'
+                        : isChampionsDate
+                          ? 'bg-blue-500/25 text-blue-300 border-blue-400/30'
+                          : 'bg-blue-950/60 text-blue-300/85 border-blue-500/30'
                   }`}>
-                    {clFinished
-                      ? 'Final'
-                      : isChampionsDate
-                        ? (comps['C1']?.phase === 'groups' ? 'Grupos' : (comps['C1']?.phase || 'Jugar'))
-                        : `S.${nextClWeek}`}
+                    {clBadge.label}
                   </span>
                 </div>
               </button>
@@ -777,7 +794,7 @@ export const HubView = ({
                 onClick={() => { 
                   setActiveCompId('C3'); setCompView('main'); setView('competition'); 
                 }}
-                className='p-1.5 rounded-md border transition-all flex items-center gap-1.5 text-left group bg-gradient-to-r from-amber-950/65 to-slate-900/90 border-amber-500/35 hover:border-amber-400/75 active:scale-[0.98] cursor-pointer min-w-0'
+                className='p-1.5 rounded-md border transition-all flex items-center gap-1.5 text-left group bg-gradient-to-r from-orange-950/70 to-[#06180d]/90 border-amber-400/40 hover:border-amber-300/75 active:scale-[0.98] cursor-pointer min-w-0'
                 title='Europa League'
               >
                 <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
@@ -788,24 +805,22 @@ export const HubView = ({
                     Europa
                   </h4>
                   <span className={`text-[8px] font-black uppercase px-1 py-0.2 rounded-sm border truncate inline-block max-w-full mt-0.5 ${
-                    career?.active && careerPlaysUel
-                      ? 'bg-amber-500/30 text-amber-200 border-amber-300/50'
-                      : isEuropaDate
-                        ? 'bg-amber-500/25 text-amber-300 border-amber-400/30'
-                        : 'bg-amber-950/60 text-amber-300/85 border-amber-500/30'
+                    uelBadge.isFinished
+                      ? 'bg-slate-700/60 text-slate-200 border-white/15'
+                      : career?.active && careerPlaysUel
+                        ? 'bg-amber-500/30 text-amber-200 border-amber-300/50'
+                        : isEuropaDate
+                          ? 'bg-amber-500/25 text-amber-300 border-amber-400/30'
+                          : 'bg-amber-950/60 text-amber-300/85 border-amber-500/30'
                   }`}>
-                    {uelFinished
-                      ? 'Final'
-                      : isEuropaDate
-                        ? (comps['C3']?.phase === 'Dieciseisavos' ? '1/16' : (comps['C3']?.phase || 'Jugar'))
-                        : `S.${nextUelWeek}`}
+                    {uelBadge.label}
                   </span>
                 </div>
               </button>
 
               <button
                 onClick={() => { setActiveCompId('C2'); setCompView('main'); setView('competition'); }}
-                className='p-1.5 bg-gradient-to-r from-sky-950/65 to-slate-900/90 rounded-md border border-sky-500/35 hover:border-sky-400/75 active:scale-[0.98] transition-all flex items-center gap-1.5 text-left group cursor-pointer min-w-0'
+                className='p-1.5 bg-gradient-to-r from-cyan-950/70 to-[#06180d]/90 rounded-md border border-cyan-400/40 hover:border-cyan-300/75 active:scale-[0.98] transition-all flex items-center gap-1.5 text-left group cursor-pointer min-w-0'
                 title='Copa Mundial'
               >
                 <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
@@ -815,10 +830,12 @@ export const HubView = ({
                   <h4 className='text-[9.5px] sm:text-[10px] font-black uppercase italic text-white truncate'>
                     Mundial
                   </h4>
-                  <span className='text-[8px] font-black uppercase px-1 py-0.2 rounded-sm bg-sky-500/25 text-sky-300 border border-sky-400/30 truncate inline-block max-w-full mt-0.5'>
-                    {comps['C2']?.showWinner || comps['C2']?.phase === 'Terminado'
-                      ? 'Final'
-                      : (comps['C2']?.phase === 'groups' ? 'Grupos' : (comps['C2']?.phase || '32 Sel.'))}
+                  <span className={`text-[8px] font-black uppercase px-1 py-0.2 rounded-sm border truncate inline-block max-w-full mt-0.5 ${
+                    wcBadge.isFinished
+                      ? 'bg-slate-700/60 text-slate-200 border-white/15'
+                      : 'bg-cyan-500/25 text-cyan-300 border-cyan-400/30'
+                  }`}>
+                    {wcBadge.label}
                   </span>
                 </div>
               </button>
@@ -828,7 +845,7 @@ export const HubView = ({
             {topLeagueSnapshots.length > 0 && (
               <section className='flex-1 min-h-0 fm-panel backdrop-blur-xl rounded-lg p-2 flex flex-col gap-1.5 overflow-hidden'>
                 <div className='shrink-0 flex items-center justify-between gap-2 px-0.5'>
-                  <span className='text-[9px] font-black uppercase tracking-widest text-sky-300'>
+                  <span className='text-[9px] font-black uppercase tracking-widest text-emerald-300'>
                     {topLeagueSnapshots.some(s => s.played) ? 'Líderes en Vivo' : 'Cabeza de Ligas'}
                   </span>
                   <span className='text-[8.5px] font-bold uppercase text-slate-400 tabular-nums'>
@@ -841,14 +858,14 @@ export const HubView = ({
                       key={id}
                       type='button'
                       onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
-                      className='px-2 py-1.5 rounded-md bg-black/30 hover:bg-slate-800/70 border border-white/10 hover:border-sky-400/40 flex items-center justify-between gap-1.5 text-left transition-all cursor-pointer min-w-0'
+                      className='px-2 py-1.5 rounded-md bg-[#04130a]/70 hover:bg-[#0d2b19]/85 border border-emerald-400/15 hover:border-amber-400/45 flex items-center justify-between gap-1.5 text-left transition-all cursor-pointer min-w-0'
                     >
                       <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                        <span className='text-[7.5px] font-black uppercase text-sky-300/90 w-5 shrink-0'>{tag}</span>
+                        <span className='text-[7.5px] font-black uppercase text-cyan-300/90 w-5 shrink-0'>{tag}</span>
                         <Shield color1={leader.color1} color2={leader.color2} initial={leader.name} size='xs' isFlag={leader.isFlag} />
                         <span className='text-[9.5px] font-black uppercase italic text-white truncate'>{leader.name}</span>
                       </div>
-                      <span className='text-[9px] font-black text-emerald-400 tabular-nums shrink-0'>
+                      <span className='text-[9px] font-black text-amber-300 tabular-nums shrink-0'>
                         {played ? `${leader.pts}p` : `${leader.att}/${leader.opp}/${leader.def}`}
                       </span>
                     </button>
@@ -861,7 +878,7 @@ export const HubView = ({
             <section className='shrink-0 flex flex-col gap-1'>
               <div className='shrink-0 flex items-center justify-between gap-2 px-1'>
                 <div className='flex items-center gap-1.5 min-w-0'>
-                  <ShieldIcon size={12} className='text-sky-300 shrink-0' />
+                  <ShieldIcon size={12} className='text-emerald-300 shrink-0' />
                   <h3 className='text-[10px] font-black uppercase italic text-white tracking-wide truncate'>
                     Ligas
                   </h3>
@@ -871,9 +888,9 @@ export const HubView = ({
                     initializedLeagues.length === 0
                       ? 'text-slate-400'
                       : allLeaguesFinished
-                        ? 'text-sky-300'
+                        ? 'text-amber-300'
                         : pending.length > 0 && pending.length < leagues.length
-                          ? 'text-amber-300'
+                          ? 'text-orange-300'
                           : 'text-emerald-300'
                   }`}>
                     {leaguesMatchdayLabel}
