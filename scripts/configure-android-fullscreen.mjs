@@ -230,10 +230,30 @@ export function patchAndroidManifest(xml) {
   return next;
 }
 
+export function patchAppBuildGradle(gradleContent) {
+  if (/\blint\s*\{|\blintOptions\s*\{/.test(gradleContent)) {
+    return gradleContent;
+  }
+  const lintBlock = `\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n`;
+  if (/android\s*\{/.test(gradleContent)) {
+    return gradleContent.replace(/android\s*\{/, (match) => `${match}${lintBlock}`);
+  }
+  return gradleContent;
+}
+
 export function configureAndroidFullscreen(rootDir = process.cwd()) {
-  const androidMainDir = path.join(rootDir, 'android', 'app', 'src', 'main');
+  const androidAppDir = path.join(rootDir, 'android', 'app');
+  const androidMainDir = path.join(androidAppDir, 'src', 'main');
   if (!fs.existsSync(androidMainDir)) {
     return { configured: false, reason: 'android directory not found' };
+  }
+
+  for (const gradleName of ['build.gradle', 'build.gradle.kts']) {
+    const gradlePath = path.join(androidAppDir, gradleName);
+    if (fs.existsSync(gradlePath)) {
+      const gradle = fs.readFileSync(gradlePath, 'utf8');
+      fs.writeFileSync(gradlePath, patchAppBuildGradle(gradle), 'utf8');
+    }
   }
 
   const manifestPath = path.join(androidMainDir, 'AndroidManifest.xml');

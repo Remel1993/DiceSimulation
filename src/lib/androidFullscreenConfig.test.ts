@@ -8,6 +8,7 @@ import {
   buildKotlinMainActivity,
   configureAndroidFullscreen,
   patchAndroidManifest,
+  patchAppBuildGradle,
   patchStylesXml,
 } from '../../scripts/configure-android-fullscreen.mjs';
 
@@ -111,4 +112,13 @@ test('patchAndroidManifest overrides allowBackup/cleartext flags safely and idem
   assert.match(once, /android:enableOnBackInvokedCallback="false"/);
   assert.doesNotMatch(once, /android:allowBackup="true"/);
   assert.doesNotMatch(once, /android:usesCleartextTraffic="true"/);
+});
+
+test('patchAppBuildGradle disables release lintVital aborts cleanly and idempotently', () => {
+  const raw = `apply plugin: 'com.android.application'\n\nandroid {\n    namespace = "com.simulacionhub.dicefootball"\n    compileSdk = 36\n}\n`;
+  const once = patchAppBuildGradle(raw);
+  const twice = patchAppBuildGradle(once);
+  assert.equal(once, twice);
+  assert.match(once, /checkReleaseBuilds\s*=\s*false/);
+  assert.match(once, /abortOnError\s*=\s*false/);
 });
