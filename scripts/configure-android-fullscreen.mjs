@@ -208,6 +208,28 @@ function findMainActivity(dir) {
   return null;
 }
 
+export function patchAndroidManifest(xml) {
+  let next = xml;
+  const attrs = [
+    ['android:enableOnBackInvokedCallback', 'false'],
+    ['android:allowBackup', 'false'],
+    ['android:usesCleartextTraffic', 'false'],
+  ];
+
+  for (const [attr, value] of attrs) {
+    const attrRegex = new RegExp(`\\s*${attr.replace(':', '\\:')}\\s*=\\s*"[^"]*"`, 'g');
+    if (attrRegex.test(next)) {
+      next = next.replace(attrRegex, (match) => {
+        const leading = match.match(/^\s*/)?.[0] ?? ' ';
+        return `${leading}${attr}="${value}"`;
+      });
+    } else {
+      next = next.replace('<application', `<application\n        ${attr}="${value}"`);
+    }
+  }
+  return next;
+}
+
 export function configureAndroidFullscreen(rootDir = process.cwd()) {
   const androidMainDir = path.join(rootDir, 'android', 'app', 'src', 'main');
   if (!fs.existsSync(androidMainDir)) {
@@ -216,11 +238,8 @@ export function configureAndroidFullscreen(rootDir = process.cwd()) {
 
   const manifestPath = path.join(androidMainDir, 'AndroidManifest.xml');
   if (fs.existsSync(manifestPath)) {
-    let xml = fs.readFileSync(manifestPath, 'utf8');
-    if (!xml.includes('android:enableOnBackInvokedCallback')) {
-      xml = xml.replace('<application', '<application\n        android:enableOnBackInvokedCallback="false"');
-      fs.writeFileSync(manifestPath, xml, 'utf8');
-    }
+    const xml = fs.readFileSync(manifestPath, 'utf8');
+    fs.writeFileSync(manifestPath, patchAndroidManifest(xml), 'utf8');
   }
 
   const javaRoot = path.join(androidMainDir, 'java');

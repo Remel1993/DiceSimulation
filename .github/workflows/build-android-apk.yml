@@ -70,16 +70,62 @@ jobs:
           cat android/app/src/main/assets/capacitor.plugins.json
           grep -q "AppPlugin" android/app/src/main/assets/capacitor.plugins.json
 
-      - name: Build Debug APK
+      - name: Build Release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Prepare APK Artifact
+      - name: Sign & Align Release APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p release-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/DiceFootball.apk
+          BUILD_TOOLS="${ANDROID_HOME}/build-tools/36.0.0"
+          RAW_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ ! -f "$RAW_APK" ]; then
+            RAW_APK="android/app/build/outputs/apk/release/app-release.apk"
+          fi
+          "$BUILD_TOOLS/zipalign" -p -f -v 4 "$RAW_APK" release-apk/DiceFootball-aligned.apk
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
+            KEYSTORE_PATH="/tmp/release.keystore"
+            KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+            ALIAS="$ANDROID_KEY_ALIAS"
+          else
+            KEYSTORE_PATH="/tmp/dicefootball-release.keystore"
+            KS_PASS="DiceFootballRelease2026!"
+            KEY_PASS="DiceFootballRelease2026!"
+            ALIAS="dicefootball"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias "$ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$KS_PASS" \
+              -keypass "$KEY_PASS" \
+              -dname "CN=Dice Football, OU=SimulacionHub, O=SimulacionHub, L=Madrid, ST=Madrid, C=ES"
+          fi
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-pass "pass:$KS_PASS" \
+            --key-pass "pass:$KEY_PASS" \
+            --ks-key-alias "$ALIAS" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out release-apk/DiceFootball.apk \
+            release-apk/DiceFootball-aligned.apk
+
+          rm -f release-apk/DiceFootball-aligned.apk /tmp/release.keystore /tmp/dicefootball-release.keystore
+          "$BUILD_TOOLS/apksigner" verify --verbose release-apk/DiceFootball.apk
 
       - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4

@@ -7,6 +7,7 @@ import {
   buildJavaMainActivity,
   buildKotlinMainActivity,
   configureAndroidFullscreen,
+  patchAndroidManifest,
   patchStylesXml,
 } from '../../scripts/configure-android-fullscreen.mjs';
 
@@ -87,6 +88,8 @@ test('configureAndroidFullscreen patches generated Capacitor Android directory c
 
     const manifest = fs.readFileSync(path.join(mainDir, 'AndroidManifest.xml'), 'utf8');
     assert.match(manifest, /android:enableOnBackInvokedCallback="false"/);
+    assert.match(manifest, /android:allowBackup="false"/);
+    assert.match(manifest, /android:usesCleartextTraffic="false"/);
 
     const mainActivity = fs.readFileSync(path.join(pkgDir, 'MainActivity.java'), 'utf8');
     assert.match(mainActivity, /BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE/);
@@ -96,4 +99,16 @@ test('configureAndroidFullscreen patches generated Capacitor Android directory c
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('patchAndroidManifest overrides allowBackup/cleartext flags safely and idempotently', () => {
+  const raw = `<manifest><application android:allowBackup="true" android:usesCleartextTraffic="true" android:label="Dice Football"></application></manifest>`;
+  const once = patchAndroidManifest(raw);
+  const twice = patchAndroidManifest(once);
+  assert.equal(once, twice);
+  assert.match(once, /android:allowBackup="false"/);
+  assert.match(once, /android:usesCleartextTraffic="false"/);
+  assert.match(once, /android:enableOnBackInvokedCallback="false"/);
+  assert.doesNotMatch(once, /android:allowBackup="true"/);
+  assert.doesNotMatch(once, /android:usesCleartextTraffic="true"/);
 });
