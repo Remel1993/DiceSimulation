@@ -54,7 +54,7 @@ export const PWAInstallButton: React.FC = () => {
                 </button>
               </div>
               <p className="text-[11px] text-slate-300 leading-snug">
-                Instala Dice Football en tu pantalla de inicio para jugar sin conexión a Internet:
+                Instala Dice Simulation en tu pantalla de inicio para jugar sin conexión a Internet:
               </p>
               <ol className="space-y-1.5 text-[11px] text-slate-200">
                 <li className="flex items-center gap-2 bg-slate-800/70 p-2 rounded-sm border border-white/10">

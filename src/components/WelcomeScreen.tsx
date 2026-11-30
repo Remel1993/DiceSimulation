@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Settings, FolderOpen, X, Trash2, Play, Calendar, Briefcase, AlertTriangle, Lock
+  Settings, FolderOpen, X, Trash2, Play, Pause, SkipForward, Music, Calendar, Briefcase, AlertTriangle, Lock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
 import { PWAInstallButton } from '@/components/PWAControls';
+import { useMusicPlayer } from '@/components/MusicPlayer';
 import { WelcomeSettingsModal } from '@/components/WelcomeSettingsModal';
 import { useBackHandler } from '@/lib/backNavigation';
 import {
@@ -142,6 +143,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [confirmDeleteSlotId, setConfirmDeleteSlotId] = useState<SlotId | null>(null);
+  const musicCtx = useMusicPlayer();
 
   useBackHandler(showLoadModal, () => {
     setConfirmDeleteSlotId(null);
@@ -163,7 +165,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   // Support Enter / Space shortcut on the welcome screen when no modal is open
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (showLoadModal || showSettingsModal || showOverwriteModal) return;
+      if (showLoadModal || showSettingsModal || showOverwriteModal || musicCtx?.isModalOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
         return;
@@ -183,12 +185,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       <div
         className='fixed inset-0 bg-cover bg-center bg-no-repeat z-0 pointer-events-none'
         style={{
-          backgroundImage: `url('/backgrounds/welcome-stadium.svg')`
+          backgroundImage: `url('/backgrounds/welcome-stadium.jpg')`
         }}
       />
 
-      {/* Contrast Scrim for crisp legibility while letting floodlights, ball & pitch shine */}
-      <div className='fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-black/45 via-black/15 to-black/60' />
+      {/* Contrast Scrim for crisp legibility while letting stadium floodlights & corner pitch shine */}
+      <div className='fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-black/55 via-black/30 to-black/70' />
 
       {/* Foreground Safe Container */}
       <div className='relative z-10 flex-1 min-h-0 flex flex-col cn-safe-screen p-3 sm:p-5'>
@@ -289,6 +291,68 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </motion.div>
         </main>
       </div>
+
+      {/* Botón flotante compacto de música en la interfaz de bienvenida (pausar/reproducir, pasar canción y abrir playlist) */}
+      {musicCtx && (() => {
+        const { prefs, isPlaying, awaitingGesture, directTogglePlay, nextTrack, openModal, currentTrack } = musicCtx;
+        const activeSound = prefs.enabled && !prefs.muted;
+        const showPauseIcon = prefs.enabled && (isPlaying || !awaitingGesture);
+
+        return (
+          <div
+            role='region'
+            aria-label='Control de música'
+            data-testid='welcome-floating-music'
+            style={{
+              bottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.85rem)',
+              right: 'calc(env(safe-area-inset-right, 0px) + 0.85rem)'
+            }}
+            className='fixed z-20 inline-flex items-stretch rounded-full bg-[#05180d]/85 backdrop-blur-md border border-emerald-400/45 shadow-[0_10px_24px_rgba(0,0,0,0.75)] overflow-hidden'
+          >
+            <button
+              type='button'
+              data-music-direct-toggle='true'
+              onClick={directTogglePlay}
+              aria-label={showPauseIcon ? 'Pausar música' : 'Reproducir música'}
+              title={showPauseIcon ? 'Pausar música' : 'Reproducir música'}
+              className={`px-3 py-2 flex items-center justify-center transition-colors active:scale-95 cursor-pointer border-r ${
+                activeSound
+                  ? 'border-emerald-400/30 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/35 hover:text-white'
+                  : 'border-white/15 bg-black/25 text-slate-300 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              {showPauseIcon ? <Pause size={15} /> : <Play size={15} fill='currentColor' />}
+            </button>
+
+            <button
+              type='button'
+              onClick={openModal}
+              aria-label='Abrir reproductor de música'
+              title={currentTrack ? `${currentTrack.title} · Abrir reproductor` : 'Música'}
+              data-music-playing={isPlaying && !prefs.muted ? 'true' : 'false'}
+              className='px-2.5 py-2 flex items-center gap-1.5 hover:bg-emerald-500/20 text-left transition-colors active:scale-95 cursor-pointer border-r border-emerald-400/25 max-w-[145px] sm:max-w-[180px]'
+            >
+              <Music size={14} className={`shrink-0 ${activeSound ? 'text-emerald-300' : 'text-slate-400'}`} />
+              <span className='text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wide text-white truncate'>
+                {currentTrack?.title || 'Música'}
+              </span>
+              {isPlaying && !prefs.muted && (
+                <span className='w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 animate-pulse' />
+              )}
+            </button>
+
+            <button
+              type='button'
+              onClick={nextTrack}
+              aria-label='Pasar a la siguiente canción'
+              title='Siguiente canción'
+              className='px-3 py-2 flex items-center justify-center text-emerald-200 hover:text-white hover:bg-emerald-500/25 active:scale-95 transition-colors cursor-pointer'
+            >
+              <SkipForward size={15} />
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Sub-interfaz: Cargar Partida (3 Slots, vacíos atenuados sin permitir iniciar partida nueva) */}
       <AnimatePresence>

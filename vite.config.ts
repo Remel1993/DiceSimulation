@@ -100,6 +100,8 @@ export default defineConfig(() => {
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
           'backgrounds/*.svg',
+          'backgrounds/*.jpg',
+          'backgrounds/*.webp',
           'music/*.mp3',
           'sfx/*.mp3',
         ],

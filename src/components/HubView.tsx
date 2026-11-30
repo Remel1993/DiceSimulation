@@ -138,7 +138,7 @@ export const HubView = ({
   const upcomingSchedule = useMemo(() => {
     return SEASON_CALENDAR_42_WEEKS
       .filter(w => w.weekIndex > currentWeek)
-      .slice(0, 3)
+      .slice(0, 12)
       .map(w => {
         const primary = w.fixtures?.find(f => f.esPartido) || w.fixtures?.[0];
         return {
@@ -152,13 +152,15 @@ export const HubView = ({
 
   const topLeagueSnapshots = useMemo(() => {
     return [
-      { id: 'L1', tag: 'ESP' },
-      { id: 'L3', tag: 'ING' },
-      { id: 'L2', tag: 'ITA' },
-      { id: 'L4', tag: 'ALE' },
-      { id: 'L5', tag: 'NED' },
-      { id: 'L6', tag: 'FRA' }
-    ].map(({ id, tag }) => {
+      { id: 'L1', tag: 'ESP', leagueName: 'LaLiga' },
+      { id: 'L3', tag: 'ING', leagueName: 'Premier' },
+      { id: 'L2', tag: 'ITA', leagueName: 'Serie A' },
+      { id: 'L4', tag: 'ALE', leagueName: 'Bundesliga' },
+      { id: 'L5', tag: 'NED', leagueName: 'Eredivisie' },
+      { id: 'L6', tag: 'FRA', leagueName: 'Ligue 1' },
+      { id: 'L7', tag: 'POR', leagueName: 'Miscelánea' },
+      { id: 'L8', tag: 'EUR', leagueName: 'Miscelánea B' }
+    ].map(({ id, tag, leagueName }) => {
       const comp = comps?.[id];
       const played = (comp?.matchday || 0) > 0;
       const teams = comp?.teams || [];
@@ -168,7 +170,7 @@ export const HubView = ({
           : [...teams].sort((a, b) => ((b.att + b.opp + b.def) - (a.att + a.opp + a.def)) || (a.name || '').localeCompare(b.name || ''))
         : [];
       const leader = sorted[0];
-      return { id, tag, leader, played };
+      return { id, tag, leagueName, leader, played };
     }).filter(x => x.leader);
   }, [comps]);
 
@@ -289,9 +291,9 @@ export const HubView = ({
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
-      {/* BARRA SUPERIOR COMPACTA ESTILO FIRST TOUCH SOCCER */}
-      <header className='shrink-0 fm-panel backdrop-blur-xl rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 flex items-center justify-between gap-2 border-l-2 border-l-amber-400'>
-        <div className='flex items-center gap-2 min-w-0'>
+      {/* BARRA SUPERIOR COMPACTA CON IDENTIDAD DICE SIMULATION */}
+      <header className='shrink-0 fm-panel backdrop-blur-xl rounded-lg px-2 sm:px-2.5 py-1.5 shortland:px-2 shortland:py-1 flex items-center justify-between gap-1.5 sm:gap-2 border-l-2 border-l-emerald-400'>
+        <div className='flex items-center gap-1.5 sm:gap-2 min-w-0'>
           {onOpenWelcome && (
             <button
               type='button'
@@ -299,24 +301,26 @@ export const HubView = ({
               onClick={onOpenWelcome}
               title='Atrás (Volver a la pantalla principal)'
               aria-label='Atrás'
-              className='px-2 py-1.5 shortland:py-1 rounded-md bg-emerald-950/80 hover:bg-emerald-900/90 border border-emerald-400/45 hover:border-emerald-300/75 text-emerald-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
+              className='p-1.5 shortland:p-1 rounded-md bg-emerald-950/80 hover:bg-emerald-900/90 border border-emerald-400/45 hover:border-emerald-300/75 text-emerald-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0'
             >
-              <ChevronLeft size={14} strokeWidth={2.5} className='shrink-0' />
-              <span>Atrás</span>
+              <ChevronLeft size={16} strokeWidth={2.5} />
             </button>
           )}
-          <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-md bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-[#09110a] shadow-md shrink-0'>
-            <Dices size={15} strokeWidth={2.5} />
-          </div>
+          <img
+            src='/icon.svg'
+            alt='Logo Dice Simulation'
+            className='w-7 h-7 sm:w-8 sm:h-8 shortland:w-6 shortland:h-6 rounded-md shadow-md border border-emerald-400/45 shrink-0 select-none'
+          />
           <div className='min-w-0'>
             <div className='flex items-center gap-1.5 flex-wrap'>
-              <h1 className='text-xs sm:text-sm font-black uppercase italic tracking-tight text-white leading-none'>
-                DICE FOOTBALL
+              <h1 className='text-[11px] sm:text-sm font-black uppercase italic tracking-tight leading-none whitespace-nowrap'>
+                <span className='text-white'>DICE </span>
+                <span className='text-emerald-400'>SIMULATION</span>
               </h1>
-              <span className='text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-400/40 tabular-nums'>
+              <span className='text-[8px] sm:text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-400/40 tabular-nums'>
                 T.{seasonState?.season || 1}
               </span>
-              <span className='text-[9px] font-bold uppercase tracking-wider text-emerald-200/85 tabular-nums'>
+              <span className='text-[8.5px] sm:text-[9px] font-bold uppercase tracking-wider text-emerald-200/85 tabular-nums'>
                 S.{Math.min(42, currentWeek)}/42
               </span>
               {marketWindow.isOpen && (
@@ -328,39 +332,41 @@ export const HubView = ({
           </div>
         </div>
 
-        {/* Botones en header para vertical; en horizontal pasan al rail lateral izquierdo */}
+        {/* Botones iconográficos en vertical; en horizontal pasan al rail lateral izquierdo */}
         <div className='flex items-center gap-1 shrink-0 land:hidden'>
           <MusicTriggerButton compact />
           <PWAInstallButton />
           <button
+            type='button'
             onClick={onOpenSeasonCalendar}
-            title="Abrir Calendario Oficial de 42 Semanas"
-            aria-label="Calendario"
-            className='px-2 py-1.5 rounded-md bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
+            title='Calendario Oficial (42 Semanas)'
+            aria-label='Calendario'
+            className='p-1.5 rounded-md bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
           >
-            <Calendar size={12} />
+            <Calendar size={13} />
           </button>
           <button
+            type='button'
             onClick={() => setView('archive')}
-            aria-label="Historial"
-            className='px-2 py-1.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
+            title='Historial y Palmarés'
+            aria-label='Historial'
+            className='p-1.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
           >
-            <History size={12} />
+            <History size={13} />
           </button>
           <button
+            type='button'
             onClick={() => setView('rules')}
-            aria-label="Reglas"
-            className='px-2 py-1.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
+            title='Reglas del Juego'
+            aria-label='Reglas'
+            className='p-1.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
           >
-            <Info size={12} />
+            <Info size={13} />
           </button>
         </div>
 
-        <div className='hidden land:flex items-center gap-2 shrink-0'>
-          <span className='text-[9px] font-black uppercase tracking-widest text-emerald-300/95'>
-            {weekData?.mes || 'Agosto'}
-          </span>
-          <MusicTriggerButton />
+        <div className='hidden land:flex items-center gap-1.5 shrink-0'>
+          <MusicTriggerButton compact />
           <PWAInstallButton />
         </div>
       </header>
@@ -496,27 +502,33 @@ export const HubView = ({
             )}
           </AnimatePresence>
 
-          <div className='border-t border-emerald-400/15 pt-1.5 shortland:pt-1 mt-auto space-y-1 shrink-0'>
+          <div className='border-t border-emerald-400/15 pt-1.5 shortland:pt-1 mt-auto grid grid-cols-3 gap-1 shrink-0'>
             <button
+              type='button'
               onClick={onOpenSeasonCalendar}
-              className='w-full px-2 py-1.5 shortland:px-1.5 shortland:py-1 rounded-md bg-blue-950/55 hover:bg-blue-900/70 border border-blue-400/30 hover:border-blue-300/55 text-blue-50 text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider flex items-center gap-2 shortland:gap-1.5 active:scale-95 transition-all cursor-pointer'
+              title='Calendario Oficial (42 Semanas)'
+              aria-label='Calendario'
+              className='py-2 shortland:py-1.5 rounded-md bg-blue-950/55 hover:bg-blue-900/70 border border-blue-400/30 hover:border-blue-300/55 text-blue-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
             >
-              <Calendar size={13} className='text-blue-300 shrink-0' />
-              <span className='truncate'>Calendario</span>
+              <Calendar size={15} />
             </button>
             <button
+              type='button'
               onClick={() => setView('archive')}
-              className='w-full px-2 py-1.5 shortland:px-1.5 shortland:py-1 rounded-md bg-amber-950/50 hover:bg-amber-900/65 border border-amber-400/30 hover:border-amber-300/55 text-amber-50 text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider flex items-center gap-2 shortland:gap-1.5 active:scale-95 transition-all cursor-pointer'
+              title='Historial y Palmarés'
+              aria-label='Historial'
+              className='py-2 shortland:py-1.5 rounded-md bg-amber-950/50 hover:bg-amber-900/65 border border-amber-400/30 hover:border-amber-300/55 text-amber-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
             >
-              <History size={13} className='text-amber-300 shrink-0' />
-              <span className='truncate'>Historial</span>
+              <History size={15} />
             </button>
             <button
+              type='button'
               onClick={() => setView('rules')}
-              className='w-full px-2 py-1.5 shortland:px-1.5 shortland:py-1 rounded-md bg-indigo-950/50 hover:bg-indigo-900/65 border border-indigo-400/30 hover:border-indigo-300/55 text-indigo-50 text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider flex items-center gap-2 shortland:gap-1.5 active:scale-95 transition-all cursor-pointer'
+              title='Reglas del Juego'
+              aria-label='Reglas'
+              className='py-2 shortland:py-1.5 rounded-md bg-indigo-950/50 hover:bg-indigo-900/65 border border-indigo-400/30 hover:border-indigo-300/55 text-indigo-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
             >
-              <Info size={13} className='text-indigo-300 shrink-0' />
-              <span className='truncate'>Reglas</span>
+              <Info size={15} />
             </button>
           </div>
         </aside>
@@ -563,14 +575,6 @@ export const HubView = ({
                           : `${playableFixtures.map(f => f.ronda).join(' · ')}`}
                   </h2>
                 </div>
-                <button
-                  onClick={onOpenSeasonCalendar}
-                  title="Calendario"
-                  aria-label="Calendario"
-                  className='land:hidden w-7 h-7 rounded-md bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 flex items-center justify-center text-blue-300 hover:text-white shrink-0 active:scale-95 transition-all'
-                >
-                  <Calendar size={13} />
-                </button>
               </div>
 
               {/* BOTONES DE ACCIÓN PARA VERTICAL (en horizontal viven en el rail izquierdo) */}
@@ -694,13 +698,9 @@ export const HubView = ({
               <div className='flex-1 min-h-0 fm-subpanel rounded-md p-1.5 flex flex-col gap-1.5 overflow-hidden'>
                 <div className='shrink-0 flex items-center justify-between gap-2 text-[8.5px] font-black uppercase tracking-wider text-slate-400 px-0.5'>
                   <span className='truncate'>Agenda · S.{Math.min(42, currentWeek)}</span>
-                  <button 
-                    onClick={onOpenSeasonCalendar} 
-                    className='text-amber-300 hover:text-amber-200 hover:underline flex items-center gap-0.5 shrink-0 text-[8.5px]'
-                  >
-                    <span>Calendario</span>
-                    <ArrowRight size={9} />
-                  </button>
+                  <span className='text-[8px] font-bold text-emerald-300/85 tabular-nums shrink-0'>
+                    {42 - Math.min(42, currentWeek)} sem. rest.
+                  </span>
                 </div>
                 <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 space-y-1'>
                   {weekData?.fixtures?.map((fix, idx) => (
@@ -866,40 +866,50 @@ export const HubView = ({
               </button>
             </div>
 
-            {/* PANORAMA EN VIVO: LÍDERES / CABEZA DE LIGAS (APROVECHA EL ESPACIO CENTRAL EN HORIZONTAL) */}
+            {/* PANORAMA EN VIVO: LÍDERES / CABEZA DE LAS 8 LIGAS */}
             {topLeagueSnapshots.length > 0 && (
-              <section className='flex-1 min-h-0 fm-panel backdrop-blur-xl rounded-lg p-2 flex flex-col gap-1.5 overflow-hidden'>
+              <section className='shrink-0 land:flex-1 land:min-h-0 fm-panel backdrop-blur-xl rounded-lg p-1.5 land:p-2.5 flex flex-col gap-1 land:gap-2 overflow-hidden'>
                 <div className='shrink-0 flex items-center justify-between gap-2 px-0.5'>
                   <span className='text-[9px] font-black uppercase tracking-widest text-emerald-300'>
                     {topLeagueSnapshots.some(s => s.played) ? 'Líderes en Vivo' : 'Cabeza de Ligas'}
                   </span>
                   <span className='text-[8.5px] font-bold uppercase text-slate-400 tabular-nums'>
-                    Top 6 Ligas
+                    8 Ligas
                   </span>
                 </div>
-                <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar grid grid-cols-2 gap-1.5 content-start'>
-                  {topLeagueSnapshots.map(({ id, tag, leader, played }) => (
+                <div className='land:flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar grid grid-cols-2 land:grid-rows-4 gap-1 land:gap-2'>
+                  {topLeagueSnapshots.map(({ id, tag, leagueName, leader, played }) => (
                     <button
                       key={id}
                       type='button'
                       onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
-                      className='px-2 py-1.5 rounded-md bg-[#04130a]/70 hover:bg-[#0d2b19]/85 border border-emerald-400/15 hover:border-amber-400/45 flex items-center justify-between gap-1.5 text-left transition-all cursor-pointer min-w-0'
+                      className='px-1.5 py-1 land:px-3 land:py-2 rounded-md bg-[#04130a]/70 hover:bg-[#0d2b19]/85 border border-emerald-400/15 hover:border-amber-400/45 flex flex-col justify-center gap-0.5 land:gap-1.5 text-left transition-all cursor-pointer min-w-0'
                     >
-                      <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                        <span className='text-[7.5px] font-black uppercase text-cyan-300/90 w-5 shrink-0'>{tag}</span>
-                        <Shield color1={leader.color1} color2={leader.color2} initial={leader.name} size='xs' isFlag={leader.isFlag} />
-                        <span className='text-[9.5px] font-black uppercase italic text-white truncate'>{leader.name}</span>
+                      <div className='hidden land:flex items-center justify-between gap-1.5 w-full'>
+                        <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300/90 truncate'>
+                          {tag} · {leagueName}
+                        </span>
+                        <span className='text-[7.5px] font-bold uppercase text-emerald-300/80 shrink-0'>
+                          {played ? 'Líder' : 'Favorito'}
+                        </span>
                       </div>
-                      <span className='text-[9px] font-black text-amber-300 tabular-nums shrink-0'>
-                        {played ? `${leader.pts}p` : `${leader.att}/${leader.opp}/${leader.def}`}
-                      </span>
+                      <div className='flex items-center justify-between gap-1.5 w-full min-w-0'>
+                        <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                          <span className='land:hidden text-[7px] font-black uppercase text-cyan-300/90 w-5 shrink-0'>{tag}</span>
+                          <Shield color1={leader.color1} color2={leader.color2} initial={leader.name} size='xs' isFlag={leader.isFlag} />
+                          <span className='text-[9px] land:text-[10.5px] font-black uppercase italic text-white truncate'>{leader.name}</span>
+                        </div>
+                        <span className='text-[8.5px] land:text-[10px] font-black text-amber-300 tabular-nums shrink-0'>
+                          {played ? `${leader.pts}p` : `${leader.att}/${leader.opp}/${leader.def}`}
+                        </span>
+                      </div>
                     </button>
                   ))}
                 </div>
               </section>
             )}
 
-            {/* RIEL DE LIGAS NACIONALES (SOLO LOGOS SIN CUADROS ALREDEDOR + JORNADA ARRIBA) */}
+            {/* RIEL DE LIGAS NACIONALES (2x4 EN MÓVIL VERTICAL PARA MAYOR COMODIDAD TÁCTIL, 1x8 COMPACTO EN HORIZONTAL) */}
             <section className='shrink-0 flex flex-col gap-1'>
               <div className='shrink-0 flex items-center justify-between gap-2 px-1'>
                 <div className='flex items-center gap-1.5 min-w-0'>
@@ -930,7 +940,7 @@ export const HubView = ({
 
               <div
                 data-testid='hub-leagues-logo-grid'
-                className='bg-gradient-to-b from-white via-slate-50 to-slate-200/95 rounded-xl px-2 py-1.5 shortland:py-1 shadow-[0_8px_22px_rgba(0,0,0,0.45)] border border-white/60 grid grid-cols-8 items-center gap-1'
+                className='bg-gradient-to-b from-white via-slate-50 to-slate-200/95 rounded-xl px-2 py-1 shortland:py-1 shadow-[0_8px_22px_rgba(0,0,0,0.45)] border border-white/60 grid grid-cols-4 sm:grid-cols-8 items-center gap-1'
               >
                 {leagues.map(({ id, name }) => {
                   const comp = comps[id];
@@ -947,9 +957,9 @@ export const HubView = ({
                       onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
                       title={compTitle}
                       aria-label={compTitle}
-                      className='group relative min-h-[42px] sm:min-h-[46px] shortland:min-h-[38px] flex flex-col items-center justify-center gap-0.5 rounded-lg hover:bg-sky-500/10 active:scale-90 transition-all cursor-pointer'
+                      className='group relative min-h-[38px] sm:min-h-[48px] shortland:min-h-[38px] flex flex-col items-center justify-center gap-0.5 rounded-lg hover:bg-sky-500/10 active:scale-90 transition-all cursor-pointer'
                     >
-                      <CompetitionLogo compId={id} size={28} showBackground={false} className='group-hover:scale-110 transition-transform' />
+                      <CompetitionLogo compId={id} size={28} showBackground={false} className='sm:scale-110 shortland:scale-100 group-hover:scale-120 transition-transform' />
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
                           finished
