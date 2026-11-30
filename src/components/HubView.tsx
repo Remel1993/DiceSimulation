@@ -164,7 +164,7 @@ export const HubView = ({
       { id: 'L4', tag: 'ALE', leagueName: 'Bundesliga' },
       { id: 'L5', tag: 'NED', leagueName: 'Eredivisie' },
       { id: 'L6', tag: 'FRA', leagueName: 'Ligue 1' },
-      { id: 'L7', tag: 'POR', leagueName: 'Miscelánea' },
+      { id: 'L7', tag: 'EUR', leagueName: 'Miscelánea' },
       { id: 'L8', tag: 'EUR', leagueName: 'Miscelánea B' }
     ].map(({ id, tag, leagueName }) => {
       const comp = comps?.[id];
