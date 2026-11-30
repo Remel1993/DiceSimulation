@@ -1120,7 +1120,7 @@ function DiceFootballApp() {
           ]
         : (c.seasonHistory || []);
 
-      const endSeasonDismissalModal = summaryApplied && summaryReview?.fired
+      const endSeasonDismissalModal = summaryApplied && summaryReview?.fired && !c.fired
         ? {
             id: `dismiss-end-${seasonNow}-${c.teamId}`,
             season: seasonNow,
@@ -1922,7 +1922,8 @@ function DiceFootballApp() {
         season: seasonState?.season || 1,
         leagueNames,
         kind: 'fired',
-        objectivesMet: 0
+        objectivesMet: 0,
+        currentTeamStrength: careerTeam ? ((careerTeam.att || 0) + (careerTeam.opp || 0) + (careerTeam.def || 0)) : undefined
       });
       if (rescueOffers.length > 0) {
         setCareer(c => ({
@@ -1931,7 +1932,7 @@ function DiceFootballApp() {
         }));
       }
     }
-  }, [career.active, career.fired, career.offers?.length, comps, seasonState?.season]);
+  }, [career.active, career.fired, career.offers?.length, careerTeam, comps, seasonState?.season]);
 
   const openCareer = () => {
     if (career.active && careerTeam) {
@@ -2533,30 +2534,11 @@ function DiceFootballApp() {
     const posAfterIdx = sortedAfter.findIndex(t => t.id === career.teamId);
     const posAfter = posAfterIdx >= 0 ? posAfterIdx + 1 : posBefore;
 
-    setComps(prev => {
-      const comp = prev[compId];
-      if (!comp) return prev;
-      const finished = careerMd >= careerSchedule.length - 1;
-      return {
-        ...prev,
-        [compId]: {
-          ...comp,
-          [careerTeamsKey]: updatedTeams,
-          [careerMdKey]: careerMd + 1,
-          [careerHistKey]: [{ day: careerMd + 1, results: matchdayResults }, ...(comp[careerHistKey] || [])],
-          ...(career.div === 2 ? { showWinner2: finished ? true : comp.showWinner2 } : { showWinner: finished ? true : comp.showWinner })
-        }
-      };
-    });
-
     const currentWk = seasonState.currentWeek || 1;
     const hasChampions = isChampionsMatchWeek(currentWk);
     const hasEuropa = isEuropaLeagueMatchWeek(currentWk);
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const targetLeagueMd = expLeagueMd ?? (careerMd + 1);
-
-    // El mundo sigue jugando: el resto de ligas se pone al día sincronizadamente
-    syncLeaguesToGlobal(LEAGUE_IDS.filter(id => id !== compId), targetLeagueMd);
 
     // Simular copas europeas hasta la semana actual (poniéndolas al día si quedaron atrás y protegiendo partidos activos del usuario)
     const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
@@ -2571,9 +2553,63 @@ function DiceFootballApp() {
     const uelPhaseNow = comps['C3']?.phase || 'Dieciseisavos';
     const isUelReadyNow = uelPhaseNow === 'Dieciseisavos' || isClGroupsDoneNow;
 
-    if (latestExpCl > c1CurMd || latestExpUel > c3CurMd || hasChampions || hasEuropa) {
-      setComps(prev => {
-        let next = { ...prev };
+    // Construir snapshot síncrono completo (liga del usuario + resto de ligas + copas europeas)
+    // para que evaluación de directiva/ultimátum/despido use exactamente el mismo estado que CareerMode.
+    const nextCompsSnapshot: Record<string, any> = (() => {
+      const next: Record<string, any> = { ...comps };
+
+      // 1. Jornada de la división del usuario
+      const userComp = next[compId];
+      if (userComp) {
+        const finished = careerMd >= careerSchedule.length - 1;
+        const updUserComp = {
+          ...userComp,
+          [careerTeamsKey]: updatedTeams,
+          [careerMdKey]: careerMd + 1,
+          [careerHistKey]: [{ day: careerMd + 1, results: matchdayResults }, ...(userComp[careerHistKey] || [])],
+          ...(career.div === 2 ? { showWinner2: finished ? true : userComp.showWinner2 } : { showWinner: finished ? true : userComp.showWinner })
+        };
+        if (leagueSeasonOver(updUserComp)) {
+          updUserComp.previousStandings = buildStandingsSnapshot(updUserComp.teams) || updUserComp.previousStandings || null;
+          updUserComp.previousStandings2 = buildStandingsSnapshot(updUserComp.teams2) || updUserComp.previousStandings2 || null;
+        }
+        next[compId] = updUserComp;
+      }
+
+      // 2. El mundo sigue jugando: el resto de ligas se pone al día sincronizadamente
+      LEAGUE_IDS.filter(id => id !== compId).forEach(otherCompId => {
+        const comp = next[otherCompId];
+        if (!comp || comp.type !== 'league') return;
+        let upd = { ...comp };
+        let touched = false;
+        const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, isDiv2?: boolean) => {
+          let guard = 0;
+          while (divPendingAt(upd[teamsKey], upd[mdKey], targetLeagueMd) && guard++ < 60) {
+            const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], otherCompId, isDiv2);
+            if (!res) break;
+            touched = true;
+            upd = {
+              ...upd,
+              [teamsKey]: res.updatedTeams,
+              [mdKey]: res.nextMatchday,
+              [histKey]: res.newHistory,
+              [winKey]: res.isFinished ? true : upd[winKey]
+            };
+          }
+        };
+        runDiv('teams', 'matchday', 'history', 'showWinner', false);
+        runDiv('teams2', 'matchday2', 'history2', 'showWinner2', true);
+        if (touched) {
+          if (leagueSeasonOver(upd)) {
+            upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
+            upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
+          }
+          next[otherCompId] = upd;
+        }
+      });
+
+      // 3. Copas europeas C1 y C3 hasta currentWk
+      if (latestExpCl > c1CurMd || latestExpUel > c3CurMd || hasChampions || hasEuropa) {
         let c1 = next['C1'];
         if (latestExpCl > 0 && (!c1 || !c1.teams || c1.teams.length === 0)) {
           const autoData = getAutoFillData('C1', next);
@@ -2614,9 +2650,10 @@ function DiceFootballApp() {
             next['C3'] = c3;
           }
         }
-        return next;
-      });
-    }
+      }
+
+      return next;
+    })();
 
     const userPendingClThisWeek = isCareerAliveInC1 && (c1CurMd < latestExpCl);
     const userPendingUelThisWeek = isCareerAliveInC3 && isUelReadyNow && (c3CurMd < latestExpUel);
@@ -2708,7 +2745,9 @@ function DiceFootballApp() {
     const nextSeasonLogSnapshot = [newMatchdayLogEntry, ...(career.seasonLog || [])].slice(0, 60);
     const playedAfterMatch = sortedAfter.find(t => t.id === career.teamId)?.p ?? (careerMd + 1);
     const totalRoundsForDiv = Math.max(0, ((updatedTeams.length || 20) - 1) * 2);
-    const leagueNamesMap = Object.fromEntries(LEAGUE_IDS.map(id => [id, comps[id]?.name]));
+    const leagueNamesMap = Object.fromEntries(LEAGUE_IDS.map(id => [id, nextCompsSnapshot[id]?.name || comps[id]?.name]));
+    const postMatchClInfo = resolveCupSummaryForTeam(nextCompsSnapshot['C1'], careerTeam?.name, 'C1') || careerClInfo;
+    const postMatchUelInfo = resolveCupSummaryForTeam(nextCompsSnapshot['C3'], careerTeam?.name, 'C3') || careerUelInfo;
 
     const prevBoardState = !career.fired
       ? resolveCareerBoardState({
@@ -2737,19 +2776,20 @@ function DiceFootballApp() {
           played: playedAfterMatch,
           totalRounds: totalRoundsForDiv,
           season: seasonState.season || 1,
-          comps,
+          comps: nextCompsSnapshot,
           leagueNames: leagueNamesMap,
-          clInfo: careerClInfo,
-          uelInfo: careerUelInfo,
-          clQualified: Boolean(careerClInfo && !careerClInfo.notQualified),
-          uelQualified: Boolean(careerUelInfo && !careerUelInfo.notQualified),
+          clInfo: postMatchClInfo,
+          uelInfo: postMatchUelInfo,
+          clQualified: Boolean(postMatchClInfo && !postMatchClInfo.notQualified),
+          uelQualified: Boolean(postMatchUelInfo && !postMatchUelInfo.notQualified),
           previousBoardConfidenceScore: prevBoardState?.boardConfidence?.score
         })
       : { shouldFire: false };
 
-    if (midSeasonDismissal?.shouldFire && (career.originalTeamStats || careerTeam)) {
-      setComps(prev => restoreClubOriginalStatsInComps(prev, career.originalTeamStats, careerTeam?.name));
-    }
+    const finalCompsSnapshot = (midSeasonDismissal?.shouldFire && (career.originalTeamStats || careerTeam))
+      ? restoreClubOriginalStatsInComps(nextCompsSnapshot, career.originalTeamStats, careerTeam?.name)
+      : nextCompsSnapshot;
+    setComps(finalCompsSnapshot);
 
     setCareer(c => {
       const newStats = accumulateCareerStats(c.stats, {
@@ -7166,7 +7206,7 @@ function DiceFootballApp() {
           : null,
         badStreak: review.badStreak,
         offers: review.offers,
-        pendingDismissalModal: review.fired
+        pendingDismissalModal: (review.fired && !c.fired)
           ? {
               id: `dismiss-end-${review.season}-${c.teamId}`,
               season: review.season,
@@ -7191,7 +7231,7 @@ function DiceFootballApp() {
         activeUltimatum: null,
         ultimatumCooldownUntilMatchday: 0,
         pendingUltimatumModal: null,
-        seasonLog: [],
+        seasonLog: c.seasonLog,
         clQualifiedFor: review.clQualified ? review.season + 1 : null,
         uelQualifiedFor: review.uelQualified ? review.season + 1 : null,
         lastProcessedSeason: review.season,
@@ -9395,11 +9435,15 @@ function DiceFootballApp() {
           <div className='flex items-center gap-2 min-w-0'>
             <button data-sfx='back' onClick={() => setView('hub')} aria-label='Volver al menú principal' className='p-1.5 bg-[#041109]/85 hover:bg-slate-800 rounded-md text-amber-300 hover:text-white border border-amber-400/35 active:scale-95 transition-all shrink-0' title='Volver al Menú Principal'><ChevronLeft size={15} /></button>
             {activeCompId && (
-              <div className='w-7 h-7 sm:w-8 sm:h-8 rounded-md bg-white border border-slate-200/90 shadow-md p-0.5 flex items-center justify-center shrink-0'>
-                <CompetitionLogo compId={activeCompId} size={22} showBackground={false} />
+              <div
+                className='w-8 h-8 rounded-md bg-white border border-slate-200/90 shadow-md p-0.5 flex items-center justify-center shrink-0'
+                title={activeComp?.name || 'Competición'}
+                aria-label={activeComp?.name || 'Competición'}
+              >
+                <CompetitionLogo compId={activeCompId} size={24} showBackground={false} />
               </div>
             )}
-            <div className='min-w-0'>
+            <div className='hidden sm:block min-w-0'>
               <h2 className='text-xs sm:text-sm font-black italic uppercase truncate drop-shadow-md text-white leading-tight'>{activeComp?.name}</h2>
               <span className='text-[8.5px] font-black text-emerald-300 uppercase tracking-widest block truncate'>
                 {isLeague

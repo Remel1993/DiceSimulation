@@ -22,7 +22,9 @@ import {
   evaluateMidSeasonDismissal,
   resolveCareerBoardState,
   buildCareerArchiveEntry,
-  mergeCareerSnapshotWithEndSummary
+  mergeCareerSnapshotWithEndSummary,
+  expectedPosition,
+  strengthOf
 } from './career';
 import {
   getLeagueMatchdayForWeek,
@@ -38,7 +40,7 @@ import {
 import { buildCLPool, buildUELKnockout, getAutoFillData } from './knockoutEngine';
 import { sanitizeEuropaLeagueTeams } from './championsSanitizer';
 import { LEAGUE_IDS, generateLeagueSchedule, pruneCompsForStorage, sortStandings, computeLeagueNewSeason } from './leagueEngine';
-import { PRESETS } from './presets';
+import { PRESETS, PRESETS_2 } from './presets';
 
 const buildMockLeagues = () => {
   const comps: Record<string, any> = {};
@@ -1724,6 +1726,271 @@ test('computeCareerSeasonEndSummary supports managing a World Cup C2 national te
   assert.equal(summary!.seasonHistoryEntry.isWcChampion, true);
   assert.equal(summary!.trophyDeltas.worldCup, 1);
   assert.ok(summary!.review.repDelta > 0);
+});
+
+const buildRealPresetLeagues = () => {
+  const codeMap: Record<string, string> = {
+    L1: 'ES', L2: 'IT', L3: 'EN', L4: 'DE', L5: 'NL', L6: 'FR', L7: 'MI', L8: 'MB'
+  };
+  const comps: Record<string, any> = {};
+  LEAGUE_IDS.forEach((id, idx) => {
+    const code = codeMap[id];
+    const teams1 = (PRESETS[code] || []).map((t, i) => ({
+      ...t,
+      id: idx * 100 + i + 1,
+      p: 38,
+      w: Math.max(0, 25 - i),
+      d: 6,
+      l: Math.min(38, 7 + i),
+      gf: 65 - i * 2,
+      ga: 30 + i * 2,
+      pts: 81 - i * 3
+    }));
+    const teams2 = (PRESETS_2[code] || []).map((t, i) => ({
+      ...t,
+      id: idx * 100 + 50 + i + 1,
+      p: 34,
+      w: Math.max(0, 20 - i),
+      d: 6,
+      l: Math.min(34, 8 + i),
+      gf: 52 - i * 2,
+      ga: 28 + i * 2,
+      pts: 66 - i * 3
+    }));
+    comps[id] = {
+      id,
+      name: `Liga ${code}`,
+      type: 'league',
+      teams: teams1,
+      teams2
+    };
+  });
+  return comps;
+};
+
+test('expectedPosition and resolveCareerBoardState remain identical across standings order, preset order, isWorldCup logs, and open pendingUltimatumModal', () => {
+  const comps = buildRealPresetLeagues();
+  const esTeams = comps.L1.teams;
+  const valencia = esTeams.find((t: any) => t.name === 'Valencia CF');
+  const getafe = esTeams.find((t: any) => t.name === 'Getafe');
+  const mallorca = esTeams.find((t: any) => t.name === 'Mallorca');
+  assert.ok(valencia && getafe && mallorca);
+
+  const standingsOrder = [...esTeams].reverse().map((t: any, i: number) => ({
+    ...t,
+    p: 22,
+    pts: t.name === 'Getafe' ? 40 : t.name === 'Valencia CF' ? 18 : 30 - (i % 10)
+  }));
+
+  for (const club of [valencia, getafe, mallorca]) {
+    assert.equal(
+      expectedPosition(standingsOrder, club.id),
+      expectedPosition(esTeams, club.id),
+      `expectedPosition for ${club.name} must not shift when standings order changes`
+    );
+  }
+
+  const seasonLogWithWc = [
+    ...Array.from({ length: 18 }, (_, i) => ({
+      matchday: i + 1,
+      result: (i % 4 === 0 ? 'D' : 'L') as 'W' | 'D' | 'L'
+    })),
+    { matchday: 1, result: 'W' as const, isWorldCup: true },
+    { matchday: 2, result: 'W' as const, isWorldCup: true }
+  ];
+
+  const careerState = {
+    active: true,
+    compId: 'L1',
+    div: 1,
+    teamId: valencia.id,
+    teamName: valencia.name,
+    tier: 1,
+    reputation: 32,
+    pe: 2,
+    contractStart: 1,
+    contractSeasons: 3,
+    seasonLog: seasonLogWithWc,
+    pendingUltimatumModal: {
+      status: 'issued',
+      boardConfidenceScore: 37,
+      boardConfidenceLabel: 'Crítica',
+      targetPoints: 4,
+      matchesTotal: 3,
+      matchesLeft: 3,
+      pointsEarned: 0,
+      results: [],
+      issuedAtMatchday: 18
+    }
+  };
+
+  const uiBoardWithOpenModal = resolveCareerBoardState({
+    career: careerState,
+    teams: standingsOrder,
+    position: 19,
+    reputation: 32,
+    pe: 2,
+    seasonLog: seasonLogWithWc,
+    played: 22,
+    totalRounds: 38,
+    season: 1,
+    respectFrozenDismissal: true
+  });
+  assert.equal(uiBoardWithOpenModal.boardConfidence.score, 37);
+
+  const careerNoFrozenModal = { ...careerState, pendingUltimatumModal: null };
+  const uiDirectiva = resolveCareerBoardState({
+    career: careerNoFrozenModal,
+    teams: standingsOrder,
+    position: 19,
+    reputation: 32,
+    pe: 2,
+    seasonLog: seasonLogWithWc,
+    played: 22,
+    totalRounds: 38,
+    season: 1,
+    respectFrozenDismissal: false
+  });
+  const evalResult = evaluateMidSeasonDismissal({
+    career: careerNoFrozenModal,
+    teams: esTeams.map((t: any) => (t.id === valencia.id ? { ...t, p: 22, pts: 18 } : t)),
+    position: 19,
+    reputation: 32,
+    seasonLog: seasonLogWithWc,
+    played: 22,
+    totalRounds: 38,
+    season: 1,
+    comps,
+    leagueNames: { L1: 'LaLiga' }
+  });
+  assert.ok(evalResult.boardConfidence, 'evaluateMidSeasonDismissal should return boardConfidence');
+  assert.equal(
+    uiDirectiva.boardConfidence.score,
+    evalResult.boardConfidence!.score,
+    'Directiva UI confidence and mid-season alert confidence must match 1:1 even with tied strengths and isWorldCup log entries'
+  );
+});
+
+test('buildOffers prevents unrealistic strength, league class, or division jumps with real PRESETS/PRESETS_2', () => {
+  const comps = buildRealPresetLeagues();
+  comps['C2'] = getAutoFillData('C2', comps);
+  const leagueNames = Object.fromEntries(LEAGUE_IDS.map(id => [id, comps[id]?.name || id]));
+  const getOfferedTeamStrength = (off: any) => {
+    const comp = comps[off.compId];
+    const list = off.compId === 'C2' ? comp?.teams : (off.div === 2 ? comp?.teams2 : comp?.teams);
+    const found = (list || []).find((t: any) => t.id === off.teamId || t.name === off.teamName);
+    return found ? strengthOf(found) : 0;
+  };
+
+  const estoril = comps.L7.teams2.find((t: any) => t.name === 'Estoril Praia');
+  assert.ok(estoril);
+  assert.equal(strengthOf(estoril), 5);
+  const estorilCareer = {
+    compId: 'L7',
+    div: 2,
+    teamId: estoril.id,
+    teamName: estoril.name,
+    tier: 1,
+    reputation: 18,
+    pe: 0,
+    contractStart: 1,
+    contractSeasons: 3,
+    seasonLog: []
+  };
+
+  for (let sample = 0; sample < 8; sample++) {
+    const offers = buildOffers({
+      comps,
+      career: estorilCareer,
+      performance: { key: 'mid', label: 'Cumplió', score: 0 },
+      reputation: 18,
+      season: 1,
+      leagueNames,
+      kind: 'performance',
+      objectivesMet: 1,
+      isSeasonEnd: true,
+      currentTeamStrength: 5
+    });
+    assert.ok(offers.length > 0);
+    for (const off of offers) {
+      const str = getOfferedTeamStrength(off);
+      assert.ok(str <= 8, `Estoril normal season should not get strength ${str} (${off.teamName})`);
+      if (off.compId !== 'C2') {
+        assert.equal(
+          ['L1', 'L2', 'L3', 'L4'].includes(off.compId) && off.div === 1,
+          false,
+          `Estoril normal season should not jump straight to Class A 1st Div (${off.teamName})`
+        );
+      }
+    }
+  }
+
+  for (let sample = 0; sample < 8; sample++) {
+    const champOffers = buildOffers({
+      comps,
+      career: { ...estorilCareer, reputation: 25 },
+      performance: { key: 'milagro', label: 'Sorpresa mayúscula', score: 3 },
+      reputation: 25,
+      season: 1,
+      leagueNames,
+      kind: 'performance',
+      objectivesMet: 2,
+      isSeasonEnd: true,
+      isChampion: true,
+      isPromoted: true,
+      currentTeamStrength: 5
+    });
+    assert.ok(champOffers.length > 0);
+    for (const off of champOffers) {
+      const str = getOfferedTeamStrength(off);
+      assert.ok(str <= 9, `Estoril Div 2 champion should not get strength ${str} (${off.teamName})`);
+      assert.ok(off.tier <= 2, `Estoril Div 2 champion should not get Tier ${off.tier} (${off.teamName})`);
+      if (off.compId !== 'C2') {
+        assert.equal(
+          ['L1', 'L2', 'L3', 'L4'].includes(off.compId) && off.div === 1,
+          false,
+          `Estoril Div 2 champion must not jump straight to Class A 1st Div (${off.teamName})`
+        );
+      }
+    }
+  }
+
+  const villarreal = comps.L1.teams.find((t: any) => t.name === 'Villarreal CF');
+  assert.ok(villarreal);
+  assert.equal(strengthOf(villarreal), 11);
+  const villarrealCareer = {
+    compId: 'L1',
+    div: 1,
+    teamId: villarreal.id,
+    teamName: villarreal.name,
+    tier: 2,
+    reputation: 35,
+    pe: 5,
+    contractStart: 1,
+    contractSeasons: 3,
+    seasonLog: []
+  };
+
+  for (let sample = 0; sample < 8; sample++) {
+    const vOffers = buildOffers({
+      comps,
+      career: villarrealCareer,
+      performance: { key: 'destacado', label: 'Actuación destacada', score: 1 },
+      reputation: 35,
+      season: 1,
+      leagueNames,
+      kind: 'performance',
+      objectivesMet: 2,
+      isSeasonEnd: true,
+      currentTeamStrength: 11
+    });
+    assert.ok(vOffers.length > 0);
+    for (const off of vOffers) {
+      const str = getOfferedTeamStrength(off);
+      assert.ok(str < 14, `Villarreal rep 35 good season should not get Tier 4 giant ${off.teamName} (${str})`);
+      assert.ok(off.tier <= 3, `Villarreal rep 35 should not get Tier 4 offer (${off.teamName})`);
+    }
+  }
 });
 
 

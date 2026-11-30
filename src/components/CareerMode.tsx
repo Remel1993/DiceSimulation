@@ -3148,10 +3148,10 @@ export const CareerView = ({
                               : 'text-slate-300 hover:text-white hover:bg-white/5'
                           }`}
                         >
-                          {boardConfidence.score >= 75 ? (
-                            <CheckCircle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : 'text-emerald-400'}`} />
+                          {boardConfidence.score >= 70 ? (
+                            <CheckCircle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : boardConfidence.score >= 85 ? 'text-emerald-400' : 'text-sky-400'}`} />
                           ) : boardConfidence.score >= 50 ? (
-                            <TrendingUp size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : 'text-sky-400'}`} />
+                            <TrendingUp size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : 'text-amber-400'}`} />
                           ) : (
                             <AlertTriangle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : 'text-rose-400'}`} />
                           )}
@@ -3246,10 +3246,12 @@ export const CareerView = ({
                             <div className='bg-black/35 rounded-md p-2 border border-amber-500/20 space-y-1.5'>
                               <div className='flex items-center justify-between gap-2'>
                                 <div className='flex items-center gap-1.5 min-w-0'>
-                                  {boardConfidence.score >= 75 ? (
+                                  {boardConfidence.score >= 85 ? (
                                     <CheckCircle size={15} className='text-emerald-400 shrink-0' />
+                                  ) : boardConfidence.score >= 70 ? (
+                                    <CheckCircle size={15} className='text-sky-400 shrink-0' />
                                   ) : boardConfidence.score >= 50 ? (
-                                    <TrendingUp size={15} className='text-sky-400 shrink-0' />
+                                    <TrendingUp size={15} className='text-amber-400 shrink-0' />
                                   ) : (
                                     <AlertTriangle size={15} className='text-rose-400 shrink-0' />
                                   )}
@@ -3271,8 +3273,10 @@ export const CareerView = ({
                                   initial={{ width: 0 }}
                                   animate={{ width: `${boardConfidence.score}%` }}
                                   className={`h-full rounded-sm ${
-                                    boardConfidence.score >= 75
+                                    boardConfidence.score >= 85
                                       ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                                      : boardConfidence.score >= 70
+                                      ? 'bg-gradient-to-r from-sky-500 to-cyan-400'
                                       : boardConfidence.score >= 50
                                       ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
                                       : 'bg-gradient-to-r from-red-500 to-rose-400'
@@ -3501,7 +3505,8 @@ export const CareerView = ({
                           Confianza de la Directiva
                         </p>
                         <h4 className={`text-sm sm:text-base font-black italic mt-0.5 ${
-                          boardConfidence.score >= 75 ? 'text-emerald-400' :
+                          boardConfidence.score >= 85 ? 'text-emerald-400' :
+                          boardConfidence.score >= 70 ? 'text-sky-400' :
                           boardConfidence.score >= 50 ? 'text-amber-400' : 'text-red-400'
                         }`}>
                           {boardConfidence.score}% · {boardConfidence.badge}
@@ -3509,7 +3514,8 @@ export const CareerView = ({
                       </div>
                       <p className='text-[8px] font-bold text-slate-300 text-right max-w-[140px] leading-tight'>
                         {career.fired ? '❌ Cese ejecutado por la directiva' :
-                         boardConfidence.score >= 75 ? 'Puesto seguro y respaldado' :
+                         boardConfidence.score >= 85 ? 'Puesto seguro y respaldado' :
+                         boardConfidence.score >= 70 ? 'Respaldo sólido de la directiva' :
                          boardConfidence.score >= 50 ? 'Bajo observación deportiva' :
                          '⚠️ Riesgo de despido'}
                       </p>
@@ -3520,8 +3526,10 @@ export const CareerView = ({
                         initial={{ width: 0 }}
                         animate={{ width: `${boardConfidence.score}%` }}
                         className={`h-full rounded-xs ${
-                          boardConfidence.score >= 75
+                          boardConfidence.score >= 85
                             ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                            : boardConfidence.score >= 70
+                            ? 'bg-gradient-to-r from-sky-500 to-cyan-400'
                             : boardConfidence.score >= 50
                             ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
                             : 'bg-gradient-to-r from-red-500 to-rose-400'
