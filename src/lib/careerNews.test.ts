@@ -281,4 +281,95 @@ test('real getDefaultComps() without explicit .id fields produces 5 distinct Eur
   assert.ok(!uniqueLeagues.has('Miscelánea'), 'Should exclude the user own league L7');
 });
 
+test('climbing to 1st place generates dramatic primer lugar headline for the manager', () => {
+  const user = mkTeam(1, 'Betis', 24, 18, 8, 4, 4, 3);
+  const oldLeader = mkTeam(2, 'Atlético Madrid', 22, 16, 9, 4, 4, 4);
+  const third = mkTeam(3, 'Sevilla', 19, 13, 10, 4, 3, 3);
+
+  const news = buildCareerNews({
+    managerName: 'Pellegrini',
+    team: user,
+    comp: {
+      id: 'L1',
+      name: 'LaLiga',
+      teams: [user, oldLeader, third],
+      matchday: 10,
+      history: [
+        {
+          day: 10,
+          results: [
+            { hId: 1, aId: 3, sh: 3, sa: 0 }, // Betis gains +3 pts (was 21, 2nd) -> now 24 (1st)
+            { hId: 2, aId: 3, sh: 0, sa: 1 }  // Atletico loses (was 22, 1st) -> stays 22 (2nd)
+          ]
+        }
+      ]
+    },
+    standings: [user, oldLeader, third],
+    position: 1,
+    expected: 5,
+    rival: third,
+    career: { manager: 'Pellegrini', div: 1, tier: 2, reputation: 45, compId: 'L1', seasonLog: [{ rival: 'Sevilla', gf: 3, ga: 0, result: 'W' }] },
+    seasonState: { season: 1, currentWeek: 12 },
+    leaguePlayed: 10
+  });
+
+  const climbFirst = news.find(n => n.id.startsWith('career-climb-first-'));
+  assert.ok(climbFirst, 'Expected career-climb-first news item');
+  assert.ok(climbFirst.title.includes('PRIMER LUGAR'), 'Title should mention PRIMER LUGAR');
+  assert.ok(climbFirst.title.includes('PELLEGRINI'), 'Title should highlight manager name');
+  assert.equal(climbFirst.priority, 1);
+});
+
+test('2nd division team near promotion generates próximo para el ascenso drama', () => {
+  const t1 = mkTeam(1, 'Levante', 45, 30, 12, 3, 3, 3);
+  const t2 = mkTeam(2, 'Granada', 43, 28, 14, 3, 3, 3);
+  const t3 = mkTeam(3, 'Elche', 41, 25, 16, 3, 3, 3);
+  const user = mkTeam(4, 'Albacete', 40, 24, 15, 3, 3, 2);
+  const t5 = mkTeam(5, 'Sporting', 36, 20, 18, 3, 2, 2);
+  const t6 = mkTeam(6, 'Oviedo', 33, 18, 20, 2, 2, 2);
+
+  const news = buildCareerNews({
+    managerName: 'Rubén',
+    team: user,
+    comp: { id: 'L1', name: 'LaLiga', teams2: [t1, t2, t3, user, t5, t6], matchday2: 22, history2: [] },
+    standings: [t1, t2, t3, user, t5, t6],
+    position: 4,
+    expected: 8,
+    rival: t3,
+    career: { manager: 'Rubén', div: 2, tier: 1, reputation: 22, compId: 'L1', seasonLog: [{ rival: 'Oviedo', gf: 2, ga: 1, result: 'W' }] },
+    seasonState: { season: 1, currentWeek: 24 },
+    leaguePlayed: 22
+  });
+
+  const nearPromo = news.find(n => n.id.startsWith('career-promo-near-'));
+  assert.ok(nearPromo, 'Expected near promotion news item');
+  assert.ok(nearPromo.title.includes('ASCENSO'), 'Title should mention ASCENSO');
+  assert.ok(nearPromo.title.includes('1 pt(s)'), 'Title should mention exact 1 pt gap to promotion');
+});
+
+test('1st division team near relegation generates próximo al descenso drama', () => {
+  const teams = Array.from({ length: 12 }, (_, idx) =>
+    mkTeam(idx + 1, `Club ${idx + 1}`, 40 - idx * 2, 20 - idx, 10 + idx, 3, 3, 3)
+  );
+  // Rank 9 (safe, 24 pts) is 1 spot above rank 10 (relegCutoff for 12 teams = 10, 22 pts)
+  const user = teams[8];
+  const news = buildCareerNews({
+    managerName: 'Javier',
+    team: user,
+    comp: { id: 'L1', name: 'LaLiga', teams, matchday: 20, history: [] },
+    standings: teams,
+    position: 9,
+    expected: 8,
+    rival: teams[9],
+    career: { manager: 'Javier', div: 1, tier: 1, reputation: 18, compId: 'L1', seasonLog: [{ rival: 'Club 10', gf: 0, ga: 1, result: 'L' }] },
+    seasonState: { season: 1, currentWeek: 22 },
+    leaguePlayed: 20
+  });
+
+  const nearReleg = news.find(n => n.id.startsWith('career-releg-near-'));
+  assert.ok(nearReleg, 'Expected near relegation news item');
+  assert.ok(nearReleg.title.includes('PRÓXIMO AL DESCENSO'), 'Title should highlight proximity to relegation');
+});
+
+
 

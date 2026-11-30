@@ -43,7 +43,7 @@ const SoccerBallIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6
 const DSBrandEmblem: React.FC = () => (
   <svg
     viewBox='0 0 400 220'
-    className='w-[235px] sm:w-[300px] md:w-[350px] h-auto drop-shadow-[0_14px_28px_rgba(0,0,0,0.88)] select-none'
+    className='w-[235px] sm:w-[300px] md:w-[350px] shortland:w-[155px] h-auto drop-shadow-[0_14px_28px_rgba(0,0,0,0.88)] select-none'
     role='img'
     aria-label='DS Dice Simulation'
   >
@@ -193,7 +193,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       <div className='fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-black/55 via-black/30 to-black/70' />
 
       {/* Foreground Safe Container */}
-      <div className='relative z-10 flex-1 min-h-0 flex flex-col cn-safe-screen p-3 sm:p-5'>
+      <div className='relative z-10 flex-1 min-h-0 flex flex-col cn-safe-screen p-3 sm:p-5 shortland:px-4 shortland:py-2'>
         {/* Top Bar: Optional PWA Install on left, Chamfered Settings Gear on right */}
         <header className='shrink-0 flex items-center justify-between gap-3'>
           <div className='flex items-center gap-2'>
@@ -205,7 +205,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             onClick={() => setShowSettingsModal(true)}
             aria-label='Configuración'
             title='Configuración (Sonido y Atributos de Equipos)'
-            className='group relative w-12 h-12 flex items-center justify-center text-emerald-100 hover:text-white active:scale-95 transition-transform cursor-pointer'
+            className='group relative w-12 h-12 shortland:w-9 shortland:h-9 flex items-center justify-center text-emerald-100 hover:text-white active:scale-95 transition-transform cursor-pointer'
           >
             <svg
               viewBox='0 0 48 48'
@@ -219,47 +219,50 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 strokeLinejoin='round'
               />
             </svg>
-            <Settings size={21} className='relative z-10 group-hover:rotate-45 transition-transform duration-300' />
+            <Settings size={21} className='relative z-10 shortland:w-4 shortland:h-4 group-hover:rotate-45 transition-transform duration-300' />
           </button>
         </header>
 
         {/* Center Hero Lockup & 2 Main Actions */}
-        <main className='flex-1 min-h-0 flex flex-col items-center justify-center px-3 pb-8 sm:pb-12'>
+        <main className='flex-1 min-h-0 flex flex-col items-center justify-center px-3 pb-8 sm:pb-12 shortland:px-4 shortland:pb-10'>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className='w-full max-w-md flex flex-col items-center text-center'
+            className='w-full max-w-md shortland:max-w-2xl flex flex-col shortland:flex-row items-center justify-center text-center shortland:gap-7'
           >
-            {/* DS Soccer Emblem */}
-            <DSBrandEmblem />
+            {/* Brand Lockup */}
+            <div className='flex flex-col items-center text-center shrink-0'>
+              {/* DS Soccer Emblem */}
+              <DSBrandEmblem />
 
-            {/* Game Title */}
-            <h1 className='mt-1 text-3xl sm:text-4xl md:text-5xl font-black italic uppercase tracking-tight leading-none drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)]'>
-              <span className='text-white'>DICE </span>
-              <span className='text-emerald-400'>SIMULATION</span>
-            </h1>
+              {/* Game Title */}
+              <h1 className='mt-1 text-3xl sm:text-4xl md:text-5xl shortland:text-2xl font-black italic uppercase tracking-tight leading-none drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)]'>
+                <span className='text-white'>DICE </span>
+                <span className='text-emerald-400'>SIMULATION</span>
+              </h1>
 
-            {/* Subtitle (unboxed, typographic separators) */}
-            <p className='mt-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-[0.28em] text-slate-200/90 drop-shadow'>
-              FOOTBALL · SIMULATION · COMPETITION
-            </p>
+              {/* Subtitle (unboxed, typographic separators) */}
+              <p className='mt-1.5 shortland:mt-1 text-[10px] sm:text-xs shortland:text-[9px] font-bold uppercase tracking-[0.28em] shortland:tracking-[0.18em] text-slate-200/90 drop-shadow'>
+                FOOTBALL · SIMULATION · COMPETITION
+              </p>
+            </div>
 
             {/* Two Primary Skewed Action Buttons (complete 4-edge glowing border) */}
-            <div className='mt-7 sm:mt-8 w-full max-w-[330px] sm:max-w-[370px] px-3 flex flex-col gap-3'>
+            <div className='mt-7 sm:mt-8 shortland:mt-0 w-full max-w-[330px] sm:max-w-[370px] shortland:max-w-[260px] px-3 shortland:px-0 flex flex-col gap-3 shortland:gap-2.5 shrink-0'>
               <button
                 type='button'
                 data-start='true'
                 data-sfx='action'
                 onClick={handleNewGameClick}
-                className='group relative w-full h-14 sm:h-[60px] -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-emerald-600 via-emerald-500 to-green-600 hover:from-emerald-500 hover:to-green-500 border-2 border-emerald-300/85 shadow-[0_12px_28px_-6px_rgba(16,185,129,0.55)] active:scale-[0.98] transition-all cursor-pointer text-left px-5 sm:px-6 flex items-center'
+                className='group relative w-full h-14 sm:h-[60px] shortland:h-11 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-emerald-600 via-emerald-500 to-green-600 hover:from-emerald-500 hover:to-green-500 border-2 border-emerald-300/85 shadow-[0_12px_28px_-6px_rgba(16,185,129,0.55)] active:scale-[0.98] transition-all cursor-pointer text-left px-5 sm:px-6 shortland:px-4 flex items-center'
               >
                 <div className='skew-x-[12deg] flex items-center w-full'>
-                  <div className='w-9 flex items-center justify-center shrink-0'>
-                    <SoccerBallIcon className='w-7 h-7 drop-shadow-sm group-hover:scale-110 transition-transform' />
+                  <div className='w-9 shortland:w-6 flex items-center justify-center shrink-0'>
+                    <SoccerBallIcon className='w-7 h-7 shortland:w-5 shortland:h-5 drop-shadow-sm group-hover:scale-110 transition-transform' />
                   </div>
-                  <div className='h-7 w-[1.5px] bg-white/45 mx-3.5 shrink-0' aria-hidden='true' />
-                  <span className='text-base sm:text-lg font-black italic uppercase tracking-wider text-white drop-shadow'>
+                  <div className='h-7 shortland:h-5 w-[1.5px] bg-white/45 mx-3.5 shortland:mx-2.5 shrink-0' aria-hidden='true' />
+                  <span className='text-base sm:text-lg shortland:text-sm font-black italic uppercase tracking-wider text-white drop-shadow'>
                     NUEVA PARTIDA
                   </span>
                 </div>
@@ -268,19 +271,19 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               <button
                 type='button'
                 onClick={() => setShowLoadModal(true)}
-                className='group relative w-full h-14 sm:h-[60px] -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-[#0f291d] hover:to-[#0a1d14] border-2 border-emerald-400/55 hover:border-emerald-300/85 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.8)] active:scale-[0.98] transition-all cursor-pointer text-left px-5 sm:px-6 flex items-center'
+                className='group relative w-full h-14 sm:h-[60px] shortland:h-11 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-[#0f291d] hover:to-[#0a1d14] border-2 border-emerald-400/55 hover:border-emerald-300/85 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.8)] active:scale-[0.98] transition-all cursor-pointer text-left px-5 sm:px-6 shortland:px-4 flex items-center'
               >
                 <div className='skew-x-[12deg] flex items-center w-full'>
-                  <div className='w-9 flex items-center justify-center shrink-0'>
-                    <FolderOpen size={24} className='text-slate-200 group-hover:text-emerald-300 transition-colors' />
+                  <div className='w-9 shortland:w-6 flex items-center justify-center shrink-0'>
+                    <FolderOpen size={24} className='shortland:w-5 shortland:h-5 text-slate-200 group-hover:text-emerald-300 transition-colors' />
                   </div>
-                  <div className='h-7 w-[1.5px] bg-emerald-400/35 mx-3.5 shrink-0' aria-hidden='true' />
+                  <div className='h-7 shortland:h-5 w-[1.5px] bg-emerald-400/35 mx-3.5 shortland:mx-2.5 shrink-0' aria-hidden='true' />
                   <div className='flex items-center justify-between flex-1 min-w-0 pr-1'>
-                    <span className='text-base sm:text-lg font-black italic uppercase tracking-wider text-slate-100'>
+                    <span className='text-base sm:text-lg shortland:text-sm font-black italic uppercase tracking-wider text-slate-100'>
                       CARGAR PARTIDA
                     </span>
                     {occupiedCount > 0 && (
-                      <span className='text-[11px] font-black text-emerald-300 tabular-nums'>
+                      <span className='text-[11px] shortland:text-[10px] font-black text-emerald-300 tabular-nums'>
                         {occupiedCount}/3
                       </span>
                     )}
@@ -304,10 +307,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             aria-label='Control de música'
             data-testid='welcome-floating-music'
             style={{
-              bottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.85rem)',
-              right: 'calc(env(safe-area-inset-right, 0px) + 0.85rem)'
+              bottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.65rem)',
+              right: 'calc(env(safe-area-inset-right, 0px) + 0.75rem)'
             }}
-            className='fixed z-20 inline-flex items-stretch rounded-full bg-[#05180d]/85 backdrop-blur-md border border-emerald-400/45 shadow-[0_10px_24px_rgba(0,0,0,0.75)] overflow-hidden'
+            className='fixed z-20 inline-flex items-stretch rounded-full bg-[#05180d]/85 backdrop-blur-md border border-emerald-400/45 shadow-[0_10px_24px_rgba(0,0,0,0.75)] overflow-hidden shortland:scale-90 shortland:origin-bottom-right'
           >
             <button
               type='button'

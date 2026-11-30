@@ -7,7 +7,7 @@ import {
   Briefcase, Target, Sparkles, AlertTriangle, AlertOctagon, Trash2, Check, X, Globe, History, Newspaper, Play,
   FileSignature, ShieldCheck, Pencil, CalendarPlus, Dumbbell, Zap, HeartPulse,
   Calendar, Award, ArrowUp, ArrowDown, Minus, CheckCircle, XCircle, ArrowRight, Lock,
-  Plane, Mail, FastForward, Clock, RotateCcw, Flame, Megaphone, MessageCircle
+  Plane, Mail, FastForward, Clock, RotateCcw, Flame, Megaphone, MessageCircle, Navigation
 } from 'lucide-react';
 import {
   TIERS, CLASS_INFO, classOf, tierCaps, tacticalOptions, sameDist, peCostFor,
@@ -52,6 +52,7 @@ import { CareerStandingsTable } from './CareerStandingsTable';
 import { formatGoalDiff, getLeagueZoneMeta, computeClubTableStats, getLeagueZoneLegend } from '../lib/careerStandingsView';
 import { CompetitionLogo } from './CompetitionLogo';
 import { buildStarterDrawPool, drawLuckyStarterClub, getTeamStrength, type LuckyStarterCandidate } from '../lib/careerDraw';
+import { findCareerCalendarAnchor, getCareerCalendarItemKey } from '../lib/calendarNavigation';
 import { MusicTriggerButton } from './MusicPlayer';
 
 const Panel = ({ children, className = '' }) => (
@@ -621,6 +622,8 @@ export const CareerView = ({
   const [submissionModal, setSubmissionModal] = useState(null);
   const [calendarFilter, setCalendarFilter] = useState('TODOS');
   const [toastMessage, setToastMessage] = useState(null);
+  const calendarScrollRef = useRef<HTMLDivElement | null>(null);
+  const calendarItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useBackHandler(editingName, () => { setNameDraft(career.manager || ''); setEditingName(false); });
   useBackHandler(showLegendModal, () => setShowLegendModal(false));
@@ -1452,6 +1455,56 @@ export const CareerView = ({
 
     return monthsResult;
   }, [schedule, comp, clComp, uelComp, career.div, career.teamId, career.seasonLog, totalRoundsCount, isClQualified, isUelQualified, uelInfo, team]);
+
+  const filteredCalendarMonths = useMemo(() => {
+    return calendarMonths
+      .map(month => ({
+        ...month,
+        filteredItems: month.items.filter((item: any) => {
+          if (calendarFilter === 'TODOS') return true;
+          if (item.isSpecial) return false;
+          if (calendarFilter === 'LIGA') return !item.isChampions && !item.isEuropaLeague;
+          if (calendarFilter === 'CHAMPIONS') return item.isChampions;
+          if (calendarFilter === 'EUROPA') return item.isEuropaLeague;
+          if (calendarFilter === 'VICTORIA') return item.result === 'W';
+          if (calendarFilter === 'EMPATE') return item.result === 'D';
+          if (calendarFilter === 'DERROTA') return item.result === 'L';
+          if (calendarFilter === 'PENDIENTE') return !item.played;
+          return true;
+        })
+      }))
+      .filter(m => m.filteredItems.length > 0);
+  }, [calendarMonths, calendarFilter]);
+
+  const calendarAnchor = useMemo(() => {
+    const flatItems = filteredCalendarMonths.flatMap(m => m.filteredItems);
+    return findCareerCalendarAnchor(flatItems, careerCurrentWeek, calendarFilter);
+  }, [filteredCalendarMonths, careerCurrentWeek, calendarFilter]);
+
+  const scrollCalendarToKey = (key: string | null) => {
+    const container = calendarScrollRef.current;
+    if (!container || !key) return;
+    const targetEl = calendarItemRefs.current[key];
+    if (!targetEl) return;
+    const containerRect = container.getBoundingClientRect();
+    const targetRect = targetEl.getBoundingClientRect();
+    const nextTop = Math.max(0, container.scrollTop + (targetRect.top - containerRect.top) - 10);
+    container.scrollTop = nextTop;
+  };
+
+  useEffect(() => {
+    if (tab !== 'competitions' || compSubTab !== 'calendar') return;
+    const raf = window.requestAnimationFrame(() => {
+      scrollCalendarToKey(calendarAnchor.anchorKey);
+    });
+    const timer = window.setTimeout(() => {
+      scrollCalendarToKey(calendarAnchor.anchorKey);
+    }, 60);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [tab, compSubTab, calendarFilter, calendarAnchor.anchorKey]);
 
   const handleApplyToJob = (v: any) => {
     if (onSubmitApplication) {
@@ -3987,23 +4040,67 @@ export const CareerView = ({
                 ))}
               </div>
 
-              {/* CUADRÍCULA DE MESES */}
-              <div className='space-y-3'>
-                {calendarMonths.map(month => {
-                  const filteredItems = month.items.filter(item => {
-                    if (calendarFilter === 'TODOS') return true;
-                    if (item.isSpecial) return false;
-                    if (calendarFilter === 'LIGA') return !item.isChampions && !item.isEuropaLeague;
-                    if (calendarFilter === 'CHAMPIONS') return item.isChampions;
-                    if (calendarFilter === 'EUROPA') return item.isEuropaLeague;
-                    if (calendarFilter === 'VICTORIA') return item.result === 'W';
-                    if (calendarFilter === 'EMPATE') return item.result === 'D';
-                    if (calendarFilter === 'DERROTA') return item.result === 'L';
-                    if (calendarFilter === 'PENDIENTE') return !item.played;
-                    return true;
-                  });
+              {/* BARRA RÁPIDA: ÚLTIMOS JUGADOS Y SALTO A POSICIÓN ACTUAL */}
+              {(calendarAnchor.recentPlayed.length > 0 || calendarAnchor.nextPendingKey) && (
+                <div className='bg-[#041109]/85 rounded-sm px-2 py-1.5 border border-emerald-400/20 flex flex-wrap items-center justify-between gap-1.5'>
+                  <div className='flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 flex-1'>
+                    <span className='text-[8px] font-black uppercase tracking-wider text-slate-400 shrink-0 mr-0.5'>
+                      Últimos:
+                    </span>
+                    {calendarAnchor.recentPlayed.map((rp: any, rIdx: number) => {
+                      const rpKey = getCareerCalendarItemKey(rp, rIdx);
+                      const rColor = rp.result === 'W'
+                        ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
+                        : rp.result === 'D'
+                          ? 'bg-slate-800/80 border-slate-600/60 text-slate-200'
+                          : 'bg-red-500/20 border-red-400/45 text-red-200';
+                      return (
+                        <button
+                          key={rpKey}
+                          type='button'
+                          onClick={() => scrollCalendarToKey(rpKey)}
+                          className={`px-1.5 py-0.5 rounded-xs border text-[8px] font-black uppercase tabular-nums shrink-0 flex items-center gap-1 cursor-pointer hover:brightness-110 transition-all ${rColor}`}
+                          title={`${rp.rival?.name || 'Rival'} (${rp.scoreText || ''})`}
+                        >
+                          <span>{rp.isChampions ? 'UCL' : rp.isEuropaLeague ? 'UEL' : `J${rp.matchday}`}</span>
+                          <span className='text-white'>{rp.scoreText}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className='flex items-center gap-1 shrink-0'>
+                    {calendarAnchor.anchorKey && (
+                      <button
+                        type='button'
+                        onClick={() => scrollCalendarToKey(calendarAnchor.anchorKey)}
+                        className='px-2 py-0.5 rounded-xs bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-[8px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors'
+                      >
+                        <Navigation size={9} />
+                        <span>Por donde voy</span>
+                      </button>
+                    )}
+                    {calendarAnchor.nextPendingKey && calendarAnchor.nextPendingKey !== calendarAnchor.anchorKey && (
+                      <button
+                        type='button'
+                        onClick={() => scrollCalendarToKey(calendarAnchor.nextPendingKey)}
+                        className='px-2 py-0.5 rounded-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[8px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors'
+                      >
+                        <Clock size={9} />
+                        <span>Próximo</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
-                  if (filteredItems.length === 0) return null;
+              {/* CUADRÍCULA DE MESES CON SCROLL PROPIO AUTO-UBICADO */}
+              <div
+                ref={calendarScrollRef}
+                data-testid='career-calendar-scroll'
+                className='max-h-[56dvh] shortland:max-h-[48dvh] overflow-y-auto overscroll-y-contain custom-scrollbar pr-1 space-y-3'
+              >
+                {filteredCalendarMonths.map(month => {
+                  const filteredItems = month.filteredItems;
 
                   return (
                     <div key={month.monthName} className='space-y-2'>
@@ -4021,11 +4118,17 @@ export const CareerView = ({
                       {/* CUADRÍCULA HORIZONTAL */}
                       <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5'>
                         {filteredItems.map((item, idx) => {
+                          const itemKey = getCareerCalendarItemKey(item, idx);
+                          const isLastPlayedItem = calendarAnchor.lastPlayedKey === itemKey;
+                          const isNextPendingItem = calendarAnchor.nextPendingKey === itemKey;
+
                           if (item.isSpecial) {
                             const isMarket = item.type === 'market';
                             return (
                               <div
-                                key={`special-${idx}`}
+                                key={itemKey}
+                                ref={(el) => { calendarItemRefs.current[itemKey] = el; }}
+                                data-calendar-item-key={itemKey}
                                 className={`rounded-sm p-2 border flex items-center gap-2 ${
                                   isMarket
                                     ? 'bg-gradient-to-r from-amber-950/35 to-[#041109] border-amber-500/30 text-amber-300'
@@ -4061,7 +4164,9 @@ export const CareerView = ({
                           if (isEliminated) {
                             return (
                               <div
-                                key={`${isUEL ? 'uel' : 'ucl'}-elim-${item.weekNum}-${item.clPhaseLabel}`}
+                                key={itemKey}
+                                ref={(el) => { calendarItemRefs.current[itemKey] = el; }}
+                                data-calendar-item-key={itemKey}
                                 className='rounded-sm p-2 border border-red-500/25 bg-[#041109]/80 space-y-1 opacity-80'
                               >
                                 <div className='flex items-center justify-between'>
@@ -4091,7 +4196,9 @@ export const CareerView = ({
                           if (isProbable) {
                             return (
                               <div
-                                key={`${isUEL ? 'uel' : 'ucl'}-prob-${item.weekNum}-${item.clPhaseLabel}`}
+                                key={itemKey}
+                                ref={(el) => { calendarItemRefs.current[itemKey] = el; }}
+                                data-calendar-item-key={itemKey}
                                 className={`rounded-sm p-2 border space-y-1 ${
                                   isUEL
                                     ? 'border-amber-500/25 bg-gradient-to-br from-amber-950/20 to-[#041109]'
@@ -4128,8 +4235,16 @@ export const CareerView = ({
 
                           return (
                             <div
-                              key={isContinental ? `${isUEL ? 'uel' : 'ucl'}-${item.weekNum}-${item.clPhaseLabel}` : `match-${item.matchday}`}
+                              key={itemKey}
+                              ref={(el) => { calendarItemRefs.current[itemKey] = el; }}
+                              data-calendar-item-key={itemKey}
                               className={`rounded-sm p-2 border transition-all space-y-1.5 ${
+                                isNextPendingItem
+                                  ? 'ring-1 ring-amber-400/70 shadow-md shadow-amber-500/10 '
+                                  : isLastPlayedItem
+                                    ? 'ring-1 ring-sky-400/65 shadow-md shadow-sky-500/10 '
+                                    : ''
+                              }${
                                 isUCL
                                   ? item.played
                                     ? isW
@@ -4155,33 +4270,45 @@ export const CareerView = ({
                                       : 'bg-[#041109]/70 border-white/10'
                               }`}
                             >
-                              <div className='flex items-center justify-between'>
-                                <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 ${isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
+                              <div className='flex items-center justify-between gap-1'>
+                                <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 truncate ${isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
                                   {isUCL ? (
                                     <>
-                                      <Trophy size={10} className='text-yellow-400' />
-                                      {item.shortLabel || 'Champions League'}
+                                      <Trophy size={10} className='text-yellow-400 shrink-0' />
+                                      <span className='truncate'>{item.shortLabel || 'Champions League'}</span>
                                     </>
                                   ) : isUEL ? (
                                     <>
-                                      <Flame size={10} className='text-amber-400' />
-                                      {item.shortLabel || 'Europa League'}
+                                      <Flame size={10} className='text-amber-400 shrink-0' />
+                                      <span className='truncate'>{item.shortLabel || 'Europa League'}</span>
                                     </>
                                   ) : (
                                     `Sem. ${item.weekNum} · J${item.matchday}`
                                   )}
                                 </span>
-                                <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
-                                  isUCL
-                                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
-                                    : isUEL
-                                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                      : item.isHome
-                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                        : 'bg-slate-800 text-slate-300 border border-white/10'
-                                }`}>
-                                  {isContinental ? 'Continental' : item.isHome ? 'Casa' : 'Fuera'}
-                                </span>
+                                <div className='flex items-center gap-1 shrink-0'>
+                                  {isLastPlayedItem && (
+                                    <span className='text-[6.5px] font-black uppercase px-1 py-0.5 rounded-xs bg-sky-500/25 text-sky-200 border border-sky-400/45'>
+                                      Último
+                                    </span>
+                                  )}
+                                  {isNextPendingItem && (
+                                    <span className='text-[6.5px] font-black uppercase px-1 py-0.5 rounded-xs bg-amber-500/25 text-amber-200 border border-amber-400/50'>
+                                      Actual
+                                    </span>
+                                  )}
+                                  <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
+                                    isUCL
+                                      ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                                      : isUEL
+                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                        : item.isHome
+                                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                          : 'bg-slate-800 text-slate-300 border border-white/10'
+                                  }`}>
+                                    {isContinental ? 'Continental' : item.isHome ? 'Casa' : 'Fuera'}
+                                  </span>
+                                </div>
                               </div>
 
                               <div className='flex items-center justify-between gap-2'>

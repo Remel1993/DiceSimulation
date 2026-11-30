@@ -1,10 +1,11 @@
 // Season Calendar Modal
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   X, Calendar, Trophy, Shield as ShieldIcon, Sparkles, 
-  CheckCircle, Clock, ChevronRight, AlertCircle, Briefcase, Flame, Layers, Globe
+  CheckCircle, Clock, ChevronRight, AlertCircle, Briefcase, Flame, Layers, Globe, Navigation
 } from 'lucide-react';
 import { SEASON_CALENDAR_42_WEEKS, SemanaCalendario, Fixture, Competicion, Slot, TRANSFER_WINDOWS } from '../lib/seasonCalendar';
+import { findSeasonModalAnchorWeek } from '../lib/calendarNavigation';
 import { CompetitionLogo } from './CompetitionLogo';
 
 interface SeasonCalendarModalProps {
@@ -28,6 +29,8 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
 }) => {
   const [activeFilter, setActiveFilter] = useState<'ALL' | Competicion>('ALL');
   const [selectedMonth, setSelectedMonth] = useState<string>('ALL');
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const weekRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   useEffect(() => {
     if (!isOpen) return;
@@ -38,8 +41,6 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   const months = ['ALL', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio'];
 
   const filteredWeeks = SEASON_CALENDAR_42_WEEKS.filter(week => {
@@ -47,6 +48,35 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
     if (activeFilter === 'ALL') return true;
     return week.fixtures.some(f => f.competicion === activeFilter);
   });
+
+  const scrollToAnchorWeek = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const anchorWeek = findSeasonModalAnchorWeek(filteredWeeks, currentWeek);
+    if (!anchorWeek) return;
+    const targetEl = weekRefs.current[anchorWeek];
+    if (!targetEl) return;
+    const containerRect = container.getBoundingClientRect();
+    const targetRect = targetEl.getBoundingClientRect();
+    const nextTop = Math.max(0, container.scrollTop + (targetRect.top - containerRect.top) - 8);
+    container.scrollTop = nextTop;
+  }, [filteredWeeks, currentWeek]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const raf = window.requestAnimationFrame(() => {
+      scrollToAnchorWeek();
+    });
+    const timer = window.setTimeout(() => {
+      scrollToAnchorWeek();
+    }, 60);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [isOpen, activeFilter, selectedMonth, currentWeek, scrollToAnchorWeek]);
+
+  if (!isOpen) return null;
 
   const getCompBadge = (comp: Competicion) => {
     switch (comp) {
@@ -217,7 +247,11 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
         </div>
 
         {/* LISTADO DE SEMANAS */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2.5 divide-y divide-white/5 custom-scrollbar">
+        <div
+          ref={scrollContainerRef}
+          data-testid='season-calendar-scroll'
+          className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2.5 divide-y divide-white/5 custom-scrollbar"
+        >
           {filteredWeeks.map(week => {
             const isCurrent = week.weekIndex === currentWeek;
             const isCompleted = week.weekIndex < currentWeek;
@@ -226,6 +260,8 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
             return (
               <div
                 key={week.weekIndex}
+                ref={(el) => { weekRefs.current[week.weekIndex] = el; }}
+                data-week-index={week.weekIndex}
                 className={`pt-2.5 first:pt-0 rounded-sm transition-all ${
                   isCurrent
                     ? 'p-2.5 bg-blue-950/35 border border-blue-500/55 shadow-lg shadow-blue-500/10'
@@ -317,8 +353,25 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
 
         {/* FOOTER */}
         <div className="p-2.5 sm:p-3 bg-slate-900 border-t border-white/10 flex items-center justify-between gap-2 shrink-0">
-          <div className="text-[8.5px] text-slate-400 font-bold uppercase">
-            Activa: <strong className="text-white">Semana {currentWeek}/42</strong>
+          <div className="flex items-center gap-2 text-[8.5px] text-slate-400 font-bold uppercase">
+            <span>
+              Activa: <strong className="text-white">Semana {currentWeek}/42</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (activeFilter !== 'ALL' || selectedMonth !== 'ALL') {
+                  setActiveFilter('ALL');
+                  setSelectedMonth('ALL');
+                } else {
+                  scrollToAnchorWeek();
+                }
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-xs bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-[8.5px] font-black uppercase tracking-wide cursor-pointer transition-colors"
+            >
+              <Navigation size={10} />
+              <span>Ir a actual</span>
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5">

@@ -769,36 +769,226 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
     }
   }
 
-  // Pelea de descenso / ascenso
-  if (div === 2 && hasLeagueStarted && position > 0 && position <= 4) {
-    pushItem({
-      id: `career-promo-race-${matchday}`,
-      section: 'VESTUARIO',
-      type: 'promotion',
-      tag: '⬆️ SUEÑO DE PRIMERA',
-      title: `🚀 ¡${teamName} (${position}º) ROZA EL ASCENSO! La ciudad contiene el aliento`,
-      desc: `Con ${jLeft} jornadas por delante en 2ª División, ${teamName} pelea cara a cara por subir a la élite. Cada gol vale oro puro.`,
-      dialogues: [
-        { speaker: managerName, role: 'Mensaje a la grada', quote: `«El ascenso no se pide por favor, se arranca a mordiscos. ¡Todos juntos hasta el último pitido!»` },
-        { speaker: `Afición`, role: 'Bandera en mano', quote: `«¡Este año volvemos a Primera, cueste lo que cueste!»` }
-      ],
-      team,
-      priority: 5
-    }, false);
-  } else if (hasLeagueStarted && position >= Math.max(15, totalTeams - 2)) {
-    pushItem({
-      id: `career-releg-alarm-${matchday}`,
-      section: 'VESTUARIO',
-      type: 'relegation',
-      tag: '🆘 ZONA ROJA',
-      title: `⚠️ ¡ALARMA EN ${teamName.toUpperCase()}! Puesto ${position}º y el descenso respira en la nuca`,
-      desc: `Quedan ${jLeft} fechas y el margen desaparece. La prensa apunta al vestuario y la grada exige sangre fría para salir del pozo.`,
-      dialogues: [
-        { speaker: `Capitán de ${teamName}`, role: 'Vestuario cerrado', quote: `«Aquí nadie se esconde. Si hay que ganar feo y sufriendo, se gana, pero este club no desciende.»` }
-      ],
-      team,
-      priority: 4
-    }, false);
+  // ------------------------------------------------------------------
+  // 5B. DRAMA DE PROGRESIÓN EN LA TABLA (1ER LUGAR, ASCENSO, DESCENSO, ESCALADAS)
+  // ------------------------------------------------------------------
+  const myPrevPos = team?.id ? prevPos(team.id) : 0;
+  const myPts = team?.pts ?? (sorted.find(t => t?.id === team?.id)?.pts || 0);
+  const leaderTeam = sorted[0];
+  const secondTeam = sorted[1];
+  const gapToLeader = leaderTeam ? Math.max(0, (leaderTeam.pts || 0) - myPts) : 0;
+  const gapToSecond = secondTeam ? Math.max(0, myPts - (secondTeam.pts || 0)) : 0;
+
+  if (hasLeagueStarted && position > 0) {
+    // Subida o defensa del 1er lugar
+    if (position === 1) {
+      if (myPrevPos > 1) {
+        const oldLeaderName = prevTable?.[0]?.name || 'el puntero anterior';
+        pushItem({
+          id: `career-climb-first-${matchday}`,
+          section: 'PRIMICIA',
+          type: 'leadChange',
+          tag: '👑 ¡NUEVO LÍDER!',
+          title: `👑 ¡${managerName.toUpperCase()} SUBE AL PRIMER LUGAR! ${teamName} asalta la cima de ${compName}`,
+          desc: `¡Golpe de autoridad en la jornada ${matchday}! ${teamName} escala del ${myPrevPos}º al 1º puesto (${myPts} pts), destrona a ${oldLeaderName}${secondTeam ? ` y toma ${gapToSecond === 0 ? 'ventaja por goles sobre' : `${gapToSecond} pt(s) sobre`} ${secondTeam.name}` : ''}.`,
+          dialogues: [
+            {
+              speaker: managerName,
+              role: 'En la cima',
+              quote: `«Subir al primer lugar demuestra de qué está hecho este vestuario. Ahora que nadie nos baje de aquí.»`
+            },
+            {
+              speaker: `Prensa de ${compName}`,
+              role: 'Portada del día',
+              quote: `«${managerName} completó la remontada hasta el trono. El campeonato entra en ebullición.»`
+            }
+          ],
+          team,
+          priority: 1
+        }, false);
+      } else if (matchday >= 2 && (gapToSecond <= 3 || jLeft <= 10 || matchday >= 5)) {
+        pushItem({
+          id: `career-hold-first-${matchday}`,
+          section: 'VESTUARIO',
+          type: 'leadChange',
+          tag: '👑 LÍDER EN PUGNA',
+          title: gapToSecond <= 2
+            ? `👑 ¡PRIMER LUGAR AL ROJO VIVO! ${managerName} sostiene a ${teamName} en la cima (${myPts} pts)`
+            : `👑 ¡${managerName.toUpperCase()} MANDA EN EL PRIMER LUGAR! ${teamName} marca el paso`,
+          desc: secondTeam
+            ? `${teamName} defiende el liderato de ${compName} con ${gapToSecond === 0 ? 'igualdad de puntos' : `${gapToSecond} pt(s) de margen`} sobre ${secondTeam.name}. Restan ${jLeft} jornadas de máxima presión.`
+            : `${teamName} continúa en lo más alto de ${compName} a falta de ${jLeft} jornadas.`,
+          dialogues: [
+            {
+              speaker: managerName,
+              role: 'Vestuario líder',
+              quote: `«Estar primeros no nos da derecho a relajarnos. Quedan ${jLeft} batallas y cada una vale oro.»`
+            }
+          ],
+          team,
+          priority: gapToSecond <= 2 || jLeft <= 8 ? 1 : 2
+        }, false);
+      }
+    } else if (position <= 4 && matchday >= 2 && gapToLeader <= 3 && leaderTeam) {
+      pushItem({
+        id: `career-chase-first-${matchday}`,
+        section: 'VESTUARIO',
+        type: 'rivalry',
+        tag: '⚔️ ACECHO AL LÍDER',
+        title: `⚔️ ¡A TIRO DEL PRIMER LUGAR! ${managerName} deja a ${teamName} (${position}º) a ${gapToLeader === 0 ? 'goles' : `${gapToLeader} pt(s)`} de la cima`,
+        desc: `${leaderTeam.name} siente el aliento de ${teamName} en la nuca. Con ${jLeft} fechas por delante, el asalto al liderato de ${compName} está más vivo que nunca.`,
+        dialogues: [
+          {
+            speaker: managerName,
+            role: 'Zona mixta',
+            quote: `«Estamos ahí, oliendo la cima. Si mantenemos este pulso, el primer lugar va a caer.»`
+          }
+        ],
+        team,
+        priority: gapToLeader <= 1 || jLeft <= 8 ? 1 : 2
+      }, false);
+    }
+
+    // Gran escalada en la tabla (sin duplicar si ya subió al 1º)
+    if (myPrevPos > 0 && myPrevPos - position >= 2 && position > 1) {
+      const climb = myPrevPos - position;
+      pushItem({
+        id: `career-climb-${matchday}`,
+        section: 'VESTUARIO',
+        type: 'promotion',
+        tag: '📈 ESCALADA EN LA TABLA',
+        title: `📈 ¡${managerName.toUpperCase()} REMONTANDO POSICIONES! ${teamName} sube ${climb} puestos (${myPrevPos}º → ${position}º)`,
+        desc: `Impulso clave en ${compName}: ${teamName} adelanta a varios rivales directos tras la jornada ${matchday} y cambia por completo el pulso de su temporada.`,
+        dialogues: [
+          {
+            speaker: `Analista de ${compName}`,
+            role: 'Lectura de la tabla',
+            quote: `«El equipo de ${managerName} viene como un cohete desde atrás. Nadie quiere cruzárselo ahora.»`
+          }
+        ],
+        team,
+        priority: climb >= 3 ? 1 : 2
+      }, false);
+    } else if (myPrevPos > 0 && position - myPrevPos >= 3 && matchday >= 2) {
+      const drop = position - myPrevPos;
+      pushItem({
+        id: `career-drop-${matchday}`,
+        section: 'VESTUARIO',
+        type: 'crisis',
+        tag: '📉 CAÍDA EN LA TABLA',
+        title: `📉 ¡FRENAZO QUE PESA! ${teamName} cae ${drop} puestos (${myPrevPos}º → ${position}º)`,
+        desc: `La última jornada castigó duro a ${managerName}: ${teamName} cede terreno en ${compName} y necesita reaccionar cuanto antes para no perder el rumbo.`,
+        dialogues: [
+          {
+            speaker: managerName,
+            role: 'Autocrítica',
+            quote: `«Regalamos posiciones que costaron muchísimo sudor. Toca apretar los dientes desde mañana.»`
+          }
+        ],
+        team,
+        priority: 2
+      }, false);
+    }
+
+    // Pelea dramática de ascenso (2ª División: puestos 1º-3º ascienden)
+    if (div === 2 && totalTeams >= 6) {
+      const promoSpotTeam = sorted[2]; // 3º puesto (límite ascenso directo)
+      const fourthTeam = sorted[3];    // 4º puesto (primer perseguidor fuera)
+      if (position <= 3) {
+        const promoCushion = fourthTeam ? Math.max(0, myPts - (fourthTeam.pts || 0)) : 0;
+        pushItem({
+          id: `career-promo-zone-${matchday}`,
+          section: 'VESTUARIO',
+          type: 'promotion',
+          tag: '⬆️ ZONA DE ASCENSO',
+          title: position === 1
+            ? `🚀 ¡LÍDER RUMBO A PRIMERA! ${managerName} dispara a ${teamName} hacia el ascenso`
+            : `🚀 ¡EN ZONA DE ASCENSO! ${teamName} (${position}º) toca la puerta de 1ª División`,
+          desc: `Con ${jLeft} jornadas por delante en 2ª División, ${teamName} ocupa billete directo a Primera (${myPts} pts)${fourthTeam ? ` con ${promoCushion === 0 ? 'golaverage' : `${promoCushion} pt(s)`} sobre ${fourthTeam.name} (4º)` : ''}.`,
+          dialogues: [
+            { speaker: managerName, role: 'Mensaje a la grada', quote: `«El ascenso no se pide por favor, se arranca a mordiscos. ¡Todos juntos hasta el último pitido!»` },
+            { speaker: `Afición`, role: 'Bandera en mano', quote: `«¡Este año volvemos a Primera, cueste lo que cueste!»` }
+          ],
+          team,
+          priority: jLeft <= 12 || promoCushion <= 2 ? 1 : 2
+        }, false);
+      } else {
+        const gapToPromo = promoSpotTeam ? Math.max(0, (promoSpotTeam.pts || 0) - myPts) : 99;
+        if (position <= 6 || gapToPromo <= 4) {
+          pushItem({
+            id: `career-promo-near-${matchday}`,
+            section: 'VESTUARIO',
+            type: 'promotion',
+            tag: '🔥 PRÓXIMO AL ASCENSO',
+            title: `🔥 ¡PRÓXIMO PARA EL ASCENSO! ${managerName} deja a ${teamName} (${position}º) a ${gapToPromo === 0 ? 'goles' : `${gapToPromo} pt(s)`} de Primera`,
+            desc: `Tensión máxima en 2ª División: ${promoSpotTeam?.name || 'el 3º'} marca el último billete directo de ascenso y ${teamName} está a un paso de dar el zarpazo con ${jLeft} fechas restantes.`,
+            dialogues: [
+              { speaker: managerName, role: 'Vestuario encendido', quote: `«Estamos a un suspiro del ascenso. Si ganamos la próxima cita, le prendemos fuego a la tabla.»` },
+              { speaker: `Prensa local`, role: 'Tertulia', quote: `«La ciudad ya sueña con Primera. El margen con la 3ª plaza es mínimo.»` }
+            ],
+            team,
+            priority: gapToPromo <= 2 || jLeft <= 10 ? 1 : 2
+          }, false);
+        }
+      }
+    }
+
+    // Pelea dramática de descenso (1ª División: últimos 3 descienden cuando hay >= 10 clubes)
+    if (div === 1 && totalTeams >= 8) {
+      const relegCutoff = totalTeams >= 10 ? totalTeams - 2 : totalTeams - 1;
+      const safeTeam = sorted[relegCutoff - 2];
+      const topDropTeam = sorted[relegCutoff - 1];
+
+      if (position >= relegCutoff) {
+        const ptsToSave = safeTeam ? Math.max(0, (safeTeam.pts || 0) - myPts) : 0;
+        pushItem({
+          id: `career-releg-alarm-${matchday}`,
+          section: 'VESTUARIO',
+          type: 'relegation',
+          tag: '🆘 ZONA DE DESCENSO',
+          title: `🆘 ¡EN ZONA DE DESCENSO! ${managerName} y ${teamName} (${position}º) al borde del abismo`,
+          desc: `Máxima alerta en ${compName}: quedan ${jLeft} fechas y ${teamName} (${myPts} pts) necesita recortar ${ptsToSave === 0 ? 'la diferencia de goles' : `${ptsToSave} pt(s)`} frente a ${safeTeam?.name || 'la salvación'} para evitar el descenso.`,
+          dialogues: [
+            { speaker: `Capitán de ${teamName}`, role: 'Vestuario cerrado', quote: `«Aquí nadie se esconde. Si hay que ganar feo y sufriendo, se gana, pero este club no desciende.»` },
+            { speaker: managerName, role: 'Mensaje urgente', quote: `«Cada punto de aquí al final es una cuestión de supervivencia.»` }
+          ],
+          team,
+          priority: 1
+        }, false);
+      } else if (myPrevPos >= relegCutoff && position < relegCutoff) {
+        pushItem({
+          id: `career-releg-escape-${matchday}`,
+          section: 'VESTUARIO',
+          type: 'promotion',
+          tag: '💨 SALE DEL POZO',
+          title: `💨 ¡${teamName.toUpperCase()} RESPIRA! ${managerName} saca al equipo del descenso (${myPrevPos}º → ${position}º)`,
+          desc: `Alivio inmenso tras la jornada ${matchday}: ${teamName} abandona la zona roja de ${compName}, aunque quedan ${jLeft} fechas sin margen para pestañear.`,
+          dialogues: [
+            { speaker: managerName, role: 'Alivio en zona mixta', quote: `«Salimos del pozo a base de carácter, pero esto todavía no termina.»` }
+          ],
+          team,
+          priority: 1
+        }, false);
+      } else {
+        const ptsAboveDrop = topDropTeam ? Math.max(0, myPts - (topDropTeam.pts || 0)) : 99;
+        if ((relegCutoff - position <= 2 || ptsAboveDrop <= 3) && matchday >= 2) {
+          pushItem({
+            id: `career-releg-near-${matchday}`,
+            section: 'VESTUARIO',
+            type: 'relegation',
+            tag: '⚠️ AL BORDE DEL DESCENSO',
+            title: `⚠️ ¡PRÓXIMO AL DESCENSO! ${teamName} (${position}º) camina sobre la cuerda floja a ${ptsAboveDrop === 0 ? 'goles' : `${ptsAboveDrop} pt(s)`} del pozo`,
+            desc: `El descenso respira en la nuca de ${managerName}: ${topDropTeam?.name || 'la zona roja'} (${relegCutoff}º) acecha muy de cerca con ${jLeft} jornadas por jugarse. Un resbalón puede hundir al equipo.`,
+            dialogues: [
+              { speaker: managerName, role: 'Aviso al plantel', quote: `«No podemos jugar con fuego. Estamos demasiado cerca del descenso y quiero intensidad de final.»` },
+              { speaker: `Afición de ${teamName}`, role: 'Tensión en la grada', quote: `«¡Despierten ya antes de caer en zona roja!»` }
+            ],
+            team,
+            priority: ptsAboveDrop <= 2 || jLeft <= 10 ? 1 : 2
+          }, false);
+        }
+      }
+    }
   }
 
   // Situación contractual y factor dado
