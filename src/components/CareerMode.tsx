@@ -15,7 +15,7 @@ import {
   isSquadMaxed, careerSpells, CONTRACT_SEASONS, CL_SPOTS, getClSpots, signingRepBonus,
   generateRumors, getRejectionReason, getMarketVacancies, SPECIAL_OFFICE_WEEKS,
   getSpecialOfficeWeeks, calculateCurrentSeasonWeek, getContractObjectivesForTeam,
-  calculateBoardConfidence, clPhaseLabel, uelPhaseLabel, getChampionsScheduledWeeks,
+  calculateBoardConfidence, getMatchesManagedAtClub, clPhaseLabel, uelPhaseLabel, getChampionsScheduledWeeks,
   getTierDisplayName, getEuropaLeagueScheduledWeeks, BOARD_STRICTNESS_OPTIONS,
   type BoardStrictness
 } from '../lib/career';
@@ -1492,6 +1492,8 @@ export const CareerView = ({
   const coreObjectives = objectives.filter(o => !o.extra);
   const coreMet = coreObjectives.filter(o => o.done || o.status === 'completed').length;
 
+  const matchesManaged = getMatchesManagedAtClub(career, leaguePlayed, seasonState?.season);
+
   const boardConfidence = useMemo(() => {
     return calculateBoardConfidence({
       objectives,
@@ -1504,9 +1506,10 @@ export const CareerView = ({
       expected,
       totalTeams: standings?.length || 20,
       played: leaguePlayed,
+      matchesManaged,
       boardStrictness: career.boardStrictness || 'exigente'
     });
-  }, [objectives, perf.score, career.badStreak, career.reputation, tier, log, position, expected, standings?.length, leaguePlayed, career.boardStrictness]);
+  }, [objectives, perf.score, career.badStreak, career.reputation, tier, log, position, expected, standings?.length, leaguePlayed, matchesManaged, career.boardStrictness]);
 
   const news: CareerNewsItem[] = useMemo(
     () => buildCareerNews({
@@ -1739,32 +1742,32 @@ export const CareerView = ({
         <button
           type='button'
           onClick={() => setShowLegendModal(true)}
-          className='hidden lg:flex lg:col-span-4 w-full text-left bg-gradient-to-r from-slate-950 via-slate-900 to-amber-950/40 hover:to-amber-900/40 border border-amber-500/30 hover:border-amber-500/60 rounded-2xl p-2.5 shadow-lg transition-all cursor-pointer group select-none touch-manipulation flex-col justify-between'
+          className='hidden lg:flex lg:col-span-4 w-full text-left bg-gradient-to-r from-[#041109] via-[#06180d] to-amber-950/35 hover:to-amber-900/35 border border-amber-500/35 hover:border-amber-400/60 rounded-md p-2 shadow-lg transition-all cursor-pointer group select-none touch-manipulation flex-col justify-between'
           title='Toca para abrir tu perfil y vitrina de trofeos de Leyenda'
         >
           <div className='flex items-center justify-between gap-2 mb-1'>
             <div className='flex items-center gap-2 min-w-0'>
-              <div className='w-7 h-7 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0'>
-                <Trophy size={14} className='text-yellow-400' />
+              <div className='w-7 h-7 rounded-sm bg-amber-500/20 text-amber-400 border border-amber-500/35 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0'>
+                <Trophy size={13} className='text-yellow-400' />
               </div>
               <div className='min-w-0'>
                 <p className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
                   <Sparkles size={9} /> Progreso de Leyenda
                 </p>
-                <p className='text-[10.5px] font-black uppercase italic text-white leading-tight truncate'>
-                  {band.label} <span className='text-slate-400 text-[9px] font-bold'>· {career.reputation}/100</span>
+                <p className='text-[10px] font-black uppercase italic text-white leading-tight truncate'>
+                  {band.label} <span className='text-slate-400 text-[8.5px] font-bold'>· {career.reputation}/100</span>
                 </p>
               </div>
             </div>
-            <span className='text-[11px] font-black text-amber-300 tabular-nums px-2 py-0.5 rounded-lg bg-black/40 border border-white/5 shrink-0'>
+            <span className='text-[10.5px] font-black text-amber-300 tabular-nums px-1.5 py-0.5 rounded-xs bg-black/50 border border-white/10 shrink-0'>
               {career.reputation}%
             </span>
           </div>
 
           <div>
-            <div className='relative h-1.5 w-full bg-black/60 rounded-full overflow-hidden border border-white/10 p-0.5 shadow-inner'>
+            <div className='relative h-1.5 w-full bg-black/60 rounded-xs overflow-hidden border border-white/10 shadow-inner'>
               <div
-                className='h-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-300 rounded-full transition-all duration-700 shadow-[0_0_10px_rgba(245,158,11,0.5)]'
+                className='h-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-300 rounded-xs transition-all duration-700'
                 style={{ width: `${Math.min(100, Math.max(4, career.reputation))}%` }}
               />
             </div>
@@ -1782,34 +1785,34 @@ export const CareerView = ({
 
       {/* AVISO DE FIN DE ETAPA / DESPIDO */}
       {career.fired && (
-        <div className='bg-gradient-to-r from-red-950/90 via-slate-900 to-amber-950/80 border border-red-500/50 rounded-lg p-2 shrink-0 shadow-xl flex flex-col land:flex-row land:items-center justify-between gap-2'>
-          <div className='flex items-center gap-2.5 min-w-0'>
-            <div className='w-8 h-8 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0 border border-red-500/40'>
-              <AlertTriangle size={16} />
+        <div className='bg-gradient-to-r from-red-950/90 via-[#06180d] to-amber-950/80 border border-red-500/50 rounded-md p-2 shortland:p-1.5 shrink-0 shadow-xl flex flex-col land:flex-row land:items-center justify-between gap-2'>
+          <div className='flex items-center gap-2 min-w-0'>
+            <div className='w-7 h-7 rounded-sm bg-red-500/20 text-red-400 flex items-center justify-center shrink-0 border border-red-500/40'>
+              <AlertTriangle size={14} />
             </div>
             <div className='min-w-0'>
-              <p className='text-[9px] font-black uppercase tracking-wider text-red-400'>Etapa Finalizada · En Busca de Club</p>
-              <p className='text-[11px] font-bold text-white truncate'>Has sido cesado de {team?.name}. <span className='text-[9.5px] font-normal text-slate-300'>Tienes <strong className='text-amber-300'>{(career.offers || []).length} ofertas de rescate</strong>.</span></p>
+              <p className='text-[8.5px] font-black uppercase tracking-wider text-red-400'>Etapa Finalizada · En Busca de Club</p>
+              <p className='text-[10.5px] font-bold text-white truncate'>Has sido cesado de {team?.name}. <span className='text-[9px] font-normal text-slate-300'>Tienes <strong className='text-amber-300'>{(career.offers || []).length} ofertas de rescate</strong>.</span></p>
             </div>
           </div>
           <div className='flex items-center gap-1.5 shrink-0'>
             <button
               onClick={() => setTab('market')}
-              className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 px-2.5 py-1.5 rounded-xl text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 shadow-md'
+              className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 shadow-md cursor-pointer'
             >
-              <Sparkles size={12} /> Ofertas ({(career.offers || []).length})
+              <Sparkles size={11} /> Ofertas ({(career.offers || []).length})
             </button>
             <button
               onClick={onOpenReview}
-              className='bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1'
+              className='bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider border border-white/15 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
             >
-              <FileSignature size={12} /> Balance
+              <FileSignature size={11} /> Balance
             </button>
             <button
               onClick={() => setTab('legend')}
-              className='px-2.5 bg-white/10 hover:bg-white/15 text-white py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center gap-1'
+              className='px-2.5 bg-white/10 hover:bg-white/15 text-white py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center gap-1 cursor-pointer border border-white/10'
             >
-              <Award size={12} /> Historial
+              <Award size={11} /> Historial
             </button>
           </div>
         </div>
@@ -1822,19 +1825,20 @@ export const CareerView = ({
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className='fixed top-6 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] bg-gradient-to-r from-sky-900 to-indigo-950 border border-sky-400/50 shadow-2xl rounded-2xl p-3.5 flex items-center gap-3 backdrop-blur-xl'
+            className='fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] bg-[#06180d]/95 border border-sky-400/50 shadow-2xl rounded-md p-2.5 flex items-center gap-2.5 backdrop-blur-xl'
           >
-            <div className='w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/30'>
-              <Briefcase size={16} />
+            <div className='w-7 h-7 rounded-sm bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/35'>
+              <Briefcase size={14} />
             </div>
-            <p className='text-xs font-bold text-sky-100 flex-grow leading-snug'>
+            <p className='text-[10.5px] font-bold text-sky-100 flex-grow leading-snug'>
               {toastMessage}
             </p>
             <button
               onClick={() => setToastMessage(null)}
-              className='p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/70 active:scale-95 transition-all'
+              className='p-1 rounded-sm bg-white/10 hover:bg-white/20 text-white/70 active:scale-95 transition-all cursor-pointer'
+              aria-label='Cerrar aviso'
             >
-              <X size={14} />
+              <X size={13} />
             </button>
           </motion.div>
         )}
@@ -3270,106 +3274,104 @@ export const CareerView = ({
             onClose={() => setTab('main')}
             maxWidth='max-w-4xl'
           >
-            <div className='space-y-3'>
+            <div className='space-y-2.5 shortland:space-y-1.5'>
           {/* PESTAÑA CARRERA: SUB-NAVEGACIÓN OBJETIVOS / LEYENDA */}
           {tab === 'career' && (
-            <div className='space-y-4'>
-              <div className='grid grid-cols-2 gap-1 p-1 bg-slate-900/70 rounded-md border border-white/10'>
+            <div className='space-y-2.5 shortland:space-y-1.5'>
+              <div className='grid grid-cols-2 gap-1 p-1 shortland:p-0.5 bg-[#041109]/90 rounded-md border border-emerald-400/20'>
                 <button
                   onClick={() => setCareerSubTab('objectives')}
-                  className={`py-1.5 px-2.5 rounded text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     careerSubTab === 'objectives'
                       ? 'bg-amber-500 text-slate-950 shadow'
                       : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
-                  <Target size={13} /> Objetivos ({coreMet}/{coreObjectives.length})
+                  <Target size={12} /> Objetivos ({coreMet}/{coreObjectives.length})
                 </button>
                 <button
                   onClick={() => setCareerSubTab('legend')}
-                  className={`py-1.5 px-2.5 rounded text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     careerSubTab === 'legend'
                       ? 'bg-amber-500 text-slate-950 shadow'
                       : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
-                  <Award size={13} /> Perfil de Leyenda
+                  <Award size={12} /> Perfil de Leyenda
                 </button>
               </div>
 
               {careerSubTab === 'objectives' && (
-                <div className='space-y-4'>
+                <div className='space-y-2.5 shortland:space-y-1.5'>
               {/* CABECERA Y PANEL DE CONFIANZA DE LA DIRECTIVA */}
-              <Panel className='p-5 space-y-4 bg-gradient-to-br from-slate-900 via-slate-900/90 to-amber-950/30 border-amber-500/30'>
-                <div className='flex items-center justify-between'>
-                  <div>
-                    <span className='text-[9px] font-black uppercase px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 inline-block'>
-                      Temporada {career.season} · {team?.name}
-                    </span>
-                    <h3 className='text-base font-black uppercase italic text-white mt-1.5'>
-                      Centro de Objetivos y Evaluación
+              <Panel className='p-2.5 sm:p-3 shortland:p-2 space-y-2 shortland:space-y-1.5 bg-gradient-to-br from-[#06180d] via-[#041109] to-amber-950/25 border-amber-500/35'>
+                <div className='flex items-center justify-between gap-2'>
+                  <div className='min-w-0'>
+                    <div className='flex items-center gap-1.5 flex-wrap'>
+                      <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/35'>
+                        Temporada {career.season} · {team?.name}
+                      </span>
+                      <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800/90 text-slate-200 border border-white/10'>
+                        {coreMet}/{coreObjectives.length} En Ruta
+                      </span>
+                    </div>
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-1 leading-tight'>
+                      Centro de Objetivos y Directiva
                     </h3>
-                    <p className='text-[10px] font-bold text-slate-300 mt-0.5'>
-                      Exigencias de la junta directiva y estado del banquillo técnico
-                    </p>
                   </div>
-                  <div className='w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30 shadow-lg'>
-                    <Target size={24} />
+                  <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/35'>
+                    <Target size={16} />
                   </div>
                 </div>
 
-                {/* Tarjeta de Confianza de la Directiva */}
-                <div className='bg-black/40 rounded-md p-3 border border-white/5 space-y-2.5'>
-                  <div className='flex items-center justify-between'>
-                    <div>
-                      <p className='text-[8px] font-black uppercase tracking-widest text-slate-400'>
-                        Confianza de la Junta Directiva
-                      </p>
-                      <h4 className={`text-xl font-black italic mt-0.5 ${
-                        boardConfidence.score >= 75 ? 'text-emerald-400' :
-                        boardConfidence.score >= 50 ? 'text-amber-400' : 'text-red-400'
-                      }`}>
-                        {boardConfidence.score}% · {boardConfidence.badge}
-                      </h4>
-                    </div>
-                    <div className='text-right'>
-                      <span className='text-[8px] font-black uppercase px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10'>
-                        {coreMet} de {coreObjectives.length} Cumplidos / En Ruta
-                      </span>
-                      <p className='text-[8px] font-bold text-slate-400 mt-1'>
+                {/* Tarjeta de Confianza + Exigencia compacta en 2 columnas para horizontal */}
+                <div className='grid grid-cols-1 land:grid-cols-12 gap-2'>
+                  <div className={`${onSetBoardStrictness ? 'land:col-span-7' : 'land:col-span-12'} bg-[#041109]/85 rounded-sm p-2.5 shortland:p-2 border border-white/10 space-y-1.5`}>
+                    <div className='flex items-center justify-between gap-2'>
+                      <div>
+                        <p className='text-[8px] font-black uppercase tracking-widest text-slate-400'>
+                          Confianza de la Directiva
+                        </p>
+                        <h4 className={`text-sm sm:text-base font-black italic mt-0.5 ${
+                          boardConfidence.score >= 75 ? 'text-emerald-400' :
+                          boardConfidence.score >= 50 ? 'text-amber-400' : 'text-red-400'
+                        }`}>
+                          {boardConfidence.score}% · {boardConfidence.badge}
+                        </h4>
+                      </div>
+                      <p className='text-[8px] font-bold text-slate-300 text-right max-w-[140px] leading-tight'>
                         {boardConfidence.score >= 75 ? 'Puesto seguro y respaldado' :
                          boardConfidence.score >= 50 ? 'Bajo observación deportiva' :
-                         '⚠️ Riesgo de despido al final de temporada'}
+                         '⚠️ Riesgo de despido'}
                       </p>
                     </div>
-                  </div>
 
-                  {/* Barra de satisfacción */}
-                  <div className='h-3 w-full bg-slate-800 rounded-full overflow-hidden p-0.5'>
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${boardConfidence.score}%` }}
-                      className={`h-full rounded-full ${
-                        boardConfidence.score >= 75
-                          ? 'bg-gradient-to-r from-emerald-500 to-green-400'
-                          : boardConfidence.score >= 50
-                          ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
-                          : 'bg-gradient-to-r from-red-500 to-rose-400'
-                      }`}
-                    />
-                  </div>
+                    <div className='h-2 w-full bg-slate-800 rounded-xs overflow-hidden'>
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${boardConfidence.score}%` }}
+                        className={`h-full rounded-xs ${
+                          boardConfidence.score >= 75
+                            ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                            : boardConfidence.score >= 50
+                            ? 'bg-gradient-to-r from-amber-500 to-yellow-400'
+                            : 'bg-gradient-to-r from-red-500 to-rose-400'
+                        }`}
+                      />
+                    </div>
 
-                  <p className='text-[9px] font-bold text-slate-300 leading-relaxed pt-1'>
-                    La directiva evalúa el cumplimiento de los <strong>{coreObjectives.length} objetivos principales</strong> (Liga, Victorias, Desarrollo de Plantilla y Prestigio) para decidir tu continuidad y ofrecerte la renovación o mejores ofertas de mercado al término del contrato.
-                  </p>
+                    <p className='text-[8.5px] font-semibold text-slate-300 leading-snug'>
+                      Evalúa los <strong>{coreObjectives.length} pilares</strong> (Liga, Victorias, Desarrollo y Prestigio) para decidir continuidad y ofertas.
+                    </p>
+                  </div>
 
                   {onSetBoardStrictness && (
-                    <div className='pt-2 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2'>
+                    <div className='land:col-span-5 bg-[#041109]/85 rounded-sm p-2.5 shortland:p-2 border border-white/10 flex flex-col justify-between gap-1.5'>
                       <div>
                         <p className='text-[8px] font-black uppercase tracking-widest text-amber-300'>
                           Exigencia de Directiva
                         </p>
-                        <p className='text-[8.5px] font-bold text-slate-300'>
+                        <p className='text-[8.5px] font-semibold text-slate-300 mt-0.5 leading-snug'>
                           {BOARD_STRICTNESS_OPTIONS.find(o => o.id === (career.boardStrictness || 'exigente'))?.shortDesc}
                         </p>
                       </div>
@@ -3381,7 +3383,7 @@ export const CareerView = ({
                               key={opt.id}
                               type='button'
                               onClick={() => onSetBoardStrictness(opt.id)}
-                              className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider border transition-all cursor-pointer ${
+                              className={`px-1.5 py-1.5 rounded-sm text-[8px] font-black uppercase tracking-wider border transition-all cursor-pointer ${
                                 active
                                   ? opt.id === 'implacable'
                                     ? 'bg-rose-500 text-white border-rose-300'
@@ -3402,7 +3404,7 @@ export const CareerView = ({
               </Panel>
 
               {/* LISTA DETALLADA DE OBJETIVOS POR PILARES */}
-              <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
+              <div className='grid grid-cols-1 land:grid-cols-2 gap-2 shortland:gap-1.5'>
                 {objectives.map((obj, idx) => {
                   const isDone = obj.done || obj.status === 'completed';
                   const isOnTrack = obj.status === 'on_track';
@@ -3411,73 +3413,72 @@ export const CareerView = ({
                   return (
                     <Panel
                       key={idx}
-                      className={`p-4 space-y-3 border transition-all ${
+                      className={`p-2.5 shortland:p-2 space-y-1.5 border transition-all ${
                         isDone
-                          ? 'border-emerald-500/40 bg-gradient-to-br from-emerald-950/20 to-slate-900/80'
+                          ? 'border-emerald-500/40 bg-gradient-to-br from-emerald-950/25 to-[#041109]'
                           : isOnTrack
-                          ? 'border-sky-500/30 bg-gradient-to-br from-sky-950/20 to-slate-900/80'
+                          ? 'border-sky-500/35 bg-gradient-to-br from-sky-950/25 to-[#041109]'
                           : isAtRisk
-                          ? 'border-amber-500/30 bg-gradient-to-br from-amber-950/20 to-slate-900/80'
-                          : 'border-red-500/30 bg-gradient-to-br from-red-950/20 to-slate-900/80'
+                          ? 'border-amber-500/35 bg-gradient-to-br from-amber-950/25 to-[#041109]'
+                          : 'border-red-500/35 bg-gradient-to-br from-red-950/25 to-[#041109]'
                       }`}
                     >
                       {/* Encabezado del Objetivo */}
-                      <div className='flex items-center justify-between gap-3'>
+                      <div className='flex items-start justify-between gap-2'>
                         <div className='min-w-0'>
-                          <div className='flex items-center gap-1.5 flex-wrap'>
-                            <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-white/10'>
+                          <div className='flex items-center gap-1 flex-wrap'>
+                            <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-amber-300 border border-white/10'>
                               {obj.category}
                             </span>
-                            <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full ${
+                            <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
                               obj.priority === 'Crítica'
                                 ? 'bg-red-500/20 text-red-300 border border-red-500/30'
                                 : obj.priority === 'Muy Alta'
                                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                                 : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
                             }`}>
-                              Prioridad {obj.priority}
+                              {obj.priority}
                             </span>
                             {obj.extra && (
-                              <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-600/30 text-blue-200 border border-blue-400/40'>
+                              <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-blue-600/30 text-blue-200 border border-blue-400/40'>
                                 Continental
                               </span>
                             )}
                           </div>
-                          <h4 className='text-xs font-black uppercase italic text-white mt-1.5 leading-snug'>
+                          <h4 className='text-[11px] font-black uppercase italic text-white mt-1 leading-snug'>
                             {obj.label}
                           </h4>
                         </div>
 
-                        {/* Insignia de Estado */}
                         <div className='shrink-0 text-right'>
-                          <div className={`px-2.5 py-1 rounded-xl text-[8px] font-black uppercase tracking-wider flex items-center gap-1 ${
+                          <div className={`px-2 py-0.5 rounded-xs text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 ${
                             isDone
-                              ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                              ? 'bg-emerald-500 text-slate-950'
                               : isOnTrack
                               ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
                               : isAtRisk
                               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                               : 'bg-red-500/20 text-red-300 border border-red-500/30'
                           }`}>
-                            {isDone ? <CheckCircle size={11} /> : isAtRisk ? <AlertTriangle size={11} /> : null}
+                            {isDone ? <CheckCircle size={10} /> : isAtRisk ? <AlertTriangle size={10} /> : null}
                             {obj.statusLabel}
                           </div>
                         </div>
                       </div>
 
                       {/* Barra de Progreso y Valores */}
-                      <div className='bg-black/40 rounded-xl p-3 border border-white/5 space-y-2'>
-                        <div className='flex items-center justify-between text-[9px] font-bold'>
-                          <span className='text-slate-400'>{obj.detail}</span>
-                          <span className='text-amber-400 font-black tabular-nums'>
+                      <div className='bg-black/45 rounded-sm p-2 border border-white/10 space-y-1.5'>
+                        <div className='flex items-center justify-between text-[8.5px] font-bold gap-2'>
+                          <span className='text-slate-400 truncate'>{obj.detail}</span>
+                          <span className='text-amber-400 font-black tabular-nums shrink-0'>
                             {obj.currentValue} / {obj.targetValue}
                           </span>
                         </div>
-                        <div className='h-2 w-full bg-slate-800 rounded-full overflow-hidden'>
+                        <div className='h-1.5 w-full bg-slate-800 rounded-xs overflow-hidden'>
                           <motion.div
                             initial={{ width: 0 }}
                             animate={{ width: `${Math.max(5, Math.min(100, obj.progress || 0))}%` }}
-                            className={`h-full rounded-full ${
+                            className={`h-full rounded-xs ${
                               isDone
                                 ? 'bg-gradient-to-r from-emerald-500 to-green-400'
                                 : isOnTrack
@@ -3492,13 +3493,13 @@ export const CareerView = ({
 
                       {/* Acciones contextuales */}
                       {obj.key === 'development' && (
-                        <div className='pt-1 flex items-center justify-between'>
+                        <div className='pt-0.5 flex items-center justify-between gap-2'>
                           <span className='text-[8px] font-bold text-slate-400'>
-                            {career.pe} PEs disponibles en la tesorería del club
+                            {career.pe} PE disponibles
                           </span>
                           <button
                             onClick={() => setShowTrainingModal(true)}
-                            className='px-3 py-1.5 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 rounded-xl border border-cyan-400/45 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all'
+                            className='px-2.5 py-1 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 rounded-sm border border-cyan-400/45 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
                           >
                             <Zap size={10} /> Entrenar Plantilla
                           </button>
@@ -3506,15 +3507,15 @@ export const CareerView = ({
                       )}
 
                       {obj.key === 'position' && (
-                        <div className='pt-1 flex items-center justify-between'>
+                        <div className='pt-0.5 flex items-center justify-between gap-2'>
                           <span className='text-[8px] font-bold text-slate-400'>
-                            Posición actual: {position ? `${position}º` : '—'} de {standings?.length || 20}
+                            Puesto actual: {position ? `${position}º` : '—'} de {standings?.length || 20}
                           </span>
                           <button
                             onClick={() => setTab('table')}
-                            className='px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl border border-white/10 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all'
+                            className='px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded-sm border border-white/15 text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer'
                           >
-                            <BarChart3 size={10} /> Ver Clasificación
+                            <BarChart3 size={10} /> Ver Tabla
                           </button>
                         </div>
                       )}
@@ -3524,31 +3525,31 @@ export const CareerView = ({
               </div>
 
               {/* ACCIONES RÁPIDAS DEL MÁNAGER */}
-              <Panel className='p-4 space-y-2.5'>
-                <p className='text-[9px] font-black uppercase tracking-widest text-slate-400'>
+              <Panel className='p-2.5 shortland:p-2 space-y-1.5'>
+                <p className='text-[8px] font-black uppercase tracking-widest text-slate-400'>
                   Accesos Rápidos del Mánager
                 </p>
-                <div className='grid grid-cols-3 gap-2'>
+                <div className='grid grid-cols-3 gap-1.5'>
                   <button
                     onClick={() => setTab('tactic')}
-                    className='p-3 bg-black/30 hover:bg-black/50 rounded-2xl border border-white/10 text-center active:scale-95 transition-all'
+                    className='p-2 bg-black/35 hover:bg-black/55 rounded-sm border border-white/10 flex flex-col land:flex-row items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
                   >
-                    <ShieldCheck size={16} className='text-amber-400 mx-auto mb-1' />
-                    <p className='text-[8px] font-black uppercase text-white'>Pizarra Táctica</p>
+                    <ShieldCheck size={14} className='text-amber-400 shrink-0' />
+                    <span className='text-[8.5px] font-black uppercase text-white'>Pizarra Táctica</span>
                   </button>
                   <button
                     onClick={() => setShowTrainingModal(true)}
-                    className='p-3 bg-black/30 hover:bg-black/50 rounded-2xl border border-white/10 text-center active:scale-95 transition-all'
+                    className='p-2 bg-black/35 hover:bg-black/55 rounded-sm border border-white/10 flex flex-col land:flex-row items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
                   >
-                    <Dumbbell size={16} className='text-emerald-400 mx-auto mb-1' />
-                    <p className='text-[8px] font-black uppercase text-white'>Entrenamiento</p>
+                    <Dumbbell size={14} className='text-emerald-400 shrink-0' />
+                    <span className='text-[8.5px] font-black uppercase text-white'>Entrenamiento</span>
                   </button>
                   <button
                     onClick={() => setTab('jobs')}
-                    className='p-3 bg-black/30 hover:bg-black/50 rounded-2xl border border-white/10 text-center active:scale-95 transition-all'
+                    className='p-2 bg-black/35 hover:bg-black/55 rounded-sm border border-white/10 flex flex-col land:flex-row items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
                   >
-                    <Briefcase size={16} className='text-sky-400 mx-auto mb-1' />
-                    <p className='text-[8px] font-black uppercase text-white'>Bolsa de Empleo</p>
+                    <Briefcase size={14} className='text-sky-400 shrink-0' />
+                    <span className='text-[8.5px] font-black uppercase text-white'>Bolsa de Empleo</span>
                   </button>
                 </div>
               </Panel>
@@ -3571,38 +3572,37 @@ export const CareerView = ({
           )}
 
           {tab === 'squad' && (
-            <div className='grid grid-cols-1 land:grid-cols-12 gap-2.5 items-start'>
-            <Panel className='land:col-span-6 p-3 space-y-2.5'>
-              <div className='flex items-center justify-between'>
-                <div>
-                  <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
-                    Pizarra Táctica · {totalTeamStrength} Puntos de Fuerza
+            <div className='grid grid-cols-1 land:grid-cols-12 gap-2 items-start'>
+            <Panel className='land:col-span-5 p-2.5 shortland:p-2 space-y-2 shortland:space-y-1.5'>
+              <div className='flex items-center justify-between gap-2'>
+                <div className='min-w-0'>
+                  <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 truncate'>
+                    Pizarra Táctica · {totalTeamStrength} Pts Fuerza
                   </p>
-                  <h3 className='text-sm font-black uppercase italic text-white mt-0.5'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>
                     Distribución Táctica Libre
                   </h3>
                 </div>
-                <div className='w-9 h-9 rounded-md bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30'>
-                  <Target size={18} />
+                <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35 shrink-0'>
+                  <Target size={15} />
                 </div>
               </div>
 
-              <div className='bg-black/30 rounded-md p-2.5 border border-white/5'>
-                <p className='text-[10px] font-bold text-slate-300 leading-relaxed'>
-                  Puntos totales a distribuir: <strong className='text-amber-300'>{base.att} + {base.opp} + {base.def} = {totalTeamStrength} pts</strong>.
-                  Cambia la disposición para el partido sin alterar la fuerza total del club y respetando los máximos estándar (5-5-4).
+              <div className='bg-black/35 rounded-sm p-2 border border-white/10'>
+                <p className='text-[9px] font-semibold text-slate-300 leading-snug'>
+                  Total a distribuir: <strong className='text-amber-300'>{base.att} + {base.opp} + {base.def} = {totalTeamStrength} pts</strong> (máx. 5-5-4).
                 </p>
               </div>
 
-              <div className='grid grid-cols-3 gap-2 mt-1'>
+              <div className='grid grid-cols-3 gap-1.5'>
                 {options.map(o => {
                   const active = sameDist(career.tactic || base, o);
                   return (
                     <button key={`${o.att}-${o.opp}-${o.def}`} onClick={() => onSetTactic(o)}
-                      className={`py-2.5 rounded-md border text-center transition-all active:scale-95 shadow ${
-                        active ? 'bg-gradient-to-br from-amber-400 to-amber-500 border-amber-300 text-slate-950 font-black' : 'bg-slate-900/60 hover:bg-slate-800 border-white/10 text-white'
+                      className={`py-2 shortland:py-1.5 rounded-sm border text-center transition-all active:scale-95 shadow cursor-pointer ${
+                        active ? 'bg-gradient-to-br from-amber-400 to-amber-500 border-amber-300 text-slate-950 font-black' : 'bg-[#041109]/85 hover:bg-slate-800 border-white/15 text-white'
                       }`}>
-                      <p className='text-base font-black italic tabular-nums'>{o.att}-{o.opp}-{o.def}</p>
+                      <p className='text-sm font-black italic tabular-nums leading-tight'>{o.att}-{o.opp}-{o.def}</p>
                       <p className={`text-[7px] font-black uppercase tracking-wider ${active ? 'text-slate-900/80' : 'text-slate-400'}`}>ATT · OPP · DEF</p>
                     </button>
                   );
@@ -3610,94 +3610,89 @@ export const CareerView = ({
               </div>
             </Panel>
 
-            <Panel className='land:col-span-6 p-3 space-y-2.5'>
-              <div className='flex items-center justify-between'>
-                <div className='flex items-center gap-2.5'>
-                  <div className='shrink-0 p-1 rounded-md bg-black/40 border border-white/10'>
+            <Panel className='land:col-span-7 p-2.5 shortland:p-2 space-y-2 shortland:space-y-1.5'>
+              <div className='flex items-center justify-between gap-2'>
+                <div className='flex items-center gap-2 min-w-0'>
+                  <div className='shrink-0 p-1 rounded-sm bg-black/45 border border-white/10'>
                     <Shield
                       color1={team?.color1}
                       color2={team?.color2}
                       initial={team?.name}
-                      size='sm'
+                      size='xs'
                       isFlag={team?.isFlag}
                     />
                   </div>
-                  <div>
-                    <div className='flex items-center gap-1.5'>
-                      <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30'>
+                  <div className='min-w-0'>
+                    <div className='flex items-center gap-1.5 flex-wrap'>
+                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/35'>
                         Tier {tier}
                       </span>
-                      <p className='text-[9px] font-black uppercase tracking-widest text-emerald-400'>
+                      <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400'>
                         {career.pe} PE Disponibles
                       </p>
                     </div>
-                    <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
                       {team?.name} · Atributos ({totalTeamStrength} pts)
                     </h3>
                   </div>
                 </div>
-                <div className='w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30'>
-                  <Dumbbell size={20} />
+                <div className='w-8 h-8 rounded-sm bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/35 shrink-0'>
+                  <Dumbbell size={15} />
                 </div>
               </div>
 
-              <button
-                onClick={() => setShowTrainingModal(true)}
-                className='w-full cn-primary-cta p-3 rounded-md text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer'
-              >
-                <Zap size={16} /> Abrir Ventana de Entrenamiento (Steppers + / -)
-              </button>
+              <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
+                <button
+                  onClick={() => setShowTrainingModal(true)}
+                  className='w-full cn-primary-cta py-2 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                >
+                  <Zap size={13} /> Abrir Entrenamiento (PE)
+                </button>
 
-              <div className='bg-black/30 rounded-md p-3 border border-white/5 flex items-center justify-between gap-2.5'>
-                <div>
-                  <p className='text-[10px] font-black uppercase italic text-white flex items-center gap-1.5'>
-                    <Dices size={14} className='text-amber-400' /> Entrenamiento Semanal Voluntario (1D6)
-                  </p>
-                  <p className='text-[9px] font-bold text-slate-400 mt-0.5'>
-                    {hasTrainedThisMatchday
-                      ? 'Sesión de entrenamiento de la jornada completada.'
-                      : 'Lanza 1D6: Dado 1 (+2 PE), Dado 2 (+1 PE), 3-5 (Neutro), 6 (Lesión + Inmunidad 3 sem.).'}
-                  </p>
-                </div>
                 <button
                   onClick={() => setShowDrillModal(true)}
                   disabled={hasTrainedThisMatchday}
-                  className='px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-30 disabled:pointer-events-none text-slate-950 text-[9px] font-black uppercase italic tracking-wider flex items-center gap-1.5 active:scale-95 shadow shrink-0'
+                  className='w-full px-2.5 py-2 rounded-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-35 disabled:pointer-events-none text-slate-950 text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow cursor-pointer'
                 >
-                  <Dices size={13} /> {hasTrainedThisMatchday ? 'Realizado' : 'Entrenar (1D6)'}
+                  <Dices size={13} /> {hasTrainedThisMatchday ? 'Entreno 1D6 Hecho' : 'Dado Semanal (1D6)'}
                 </button>
               </div>
 
+              <p className='text-[8.5px] font-semibold text-slate-400 bg-black/35 rounded-sm px-2 py-1 border border-white/10 leading-snug'>
+                {hasTrainedThisMatchday
+                  ? 'Sesión semanal 1D6 de esta jornada completada.'
+                  : '1D6 semanal: 1 (+2 PE), 2 (+1 PE), 3-5 (Neutro), 6 (Lesión + Inmunidad 3 sem.).'}
+              </p>
+
               {career.medicalImmunityWeeks > 0 && (
-                <div className='bg-emerald-950/40 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center gap-3'>
-                  <HeartPulse size={18} className='text-emerald-400 shrink-0' />
-                  <div className='text-[9px] font-bold text-emerald-200'>
-                    <span className='text-white font-black uppercase block'>Inmunidad Médica Activa</span>
-                    Protegido contra bajas por lesión durante {career.medicalImmunityWeeks} jornada{career.medicalImmunityWeeks > 1 ? 's' : ''} más.
-                  </div>
+                <div className='bg-emerald-950/45 border border-emerald-500/35 rounded-sm p-2 flex items-center gap-2'>
+                  <HeartPulse size={14} className='text-emerald-400 shrink-0' />
+                  <p className='text-[8.5px] font-bold text-emerald-200 leading-tight'>
+                    <strong className='text-white uppercase'>Inmunidad Médica:</strong> Protegido contra lesiones durante {career.medicalImmunityWeeks} jornada{career.medicalImmunityWeeks > 1 ? 's' : ''}.
+                  </p>
                 </div>
               )}
 
-              <div className='space-y-2.5'>
+              <div className='grid grid-cols-1 sm:grid-cols-3 gap-1.5'>
                 {[
                   { key: 'att', label: 'Ataque (ATT)', cap: 5 },
-                  { key: 'opp', label: 'Oportunidades (OPP)', cap: 5 },
+                  { key: 'opp', label: 'Ocasiones (OPP)', cap: 5 },
                   { key: 'def', label: 'Defensa (DEF)', cap: 4 }
                 ].map(a => {
                   const val = team?.[a.key] || 0;
                   const cost = peCostFor(val);
                   const capped = val >= a.cap;
                   return (
-                    <div key={a.key} className='flex items-center gap-3 bg-black/30 rounded-2xl px-4 py-3 border border-white/5'>
-                      <div className='flex-grow'>
-                        <p className='text-[9px] font-black uppercase tracking-widest text-slate-300'>{a.label}</p>
-                        <p className='text-lg font-black italic text-white tabular-nums'>{val} <span className='text-[9px] text-slate-400'>/ {a.cap}</span></p>
+                    <div key={a.key} className='flex sm:flex-col items-center sm:items-stretch justify-between gap-2 bg-[#041109]/85 rounded-sm px-2.5 py-2 border border-white/10'>
+                      <div className='flex sm:items-baseline sm:justify-between items-center gap-2 min-w-0'>
+                        <p className='text-[8px] font-black uppercase tracking-wider text-slate-300 truncate'>{a.label}</p>
+                        <p className='text-sm font-black italic text-white tabular-nums shrink-0'>{val}<span className='text-[8.5px] text-slate-400 font-bold'>/{a.cap}</span></p>
                       </div>
                       <button
                         onClick={() => setShowTrainingModal(true)}
-                        className='px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-[9px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
+                        className='px-2 py-1 rounded-xs bg-slate-800 hover:bg-slate-700 text-white text-[8px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all cursor-pointer text-center shrink-0'
                       >
-                        {capped ? 'Máximo' : `Gestionar · ${cost} PE`}
+                        {capped ? 'Máximo' : `Subir · ${cost} PE`}
                       </button>
                     </div>
                   );
@@ -3709,11 +3704,11 @@ export const CareerView = ({
 
           {/* PESTAÑA TORNEOS: SUB-NAVEGACIÓN TABLA / CALENDARIO / CHAMPIONS / EUROPA LEAGUE */}
           {tab === 'competitions' && (
-            <div className='space-y-3 shortland:space-y-1.5'>
-              <div className='flex items-center gap-1.5 p-1 shortland:p-0.5 bg-slate-900/70 rounded-2xl shortland:rounded-xl border border-white/10 overflow-x-auto no-scrollbar'>
+            <div className='space-y-2.5 shortland:space-y-1.5'>
+              <div className='flex items-center gap-1 p-1 shortland:p-0.5 bg-[#041109]/90 rounded-md border border-emerald-400/20 overflow-x-auto no-scrollbar'>
                 <button
                   onClick={() => setCompSubTab('table')}
-                  className={`flex-1 py-2 shortland:py-1 px-3 rounded-xl shortland:rounded-lg text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer ${
+                  className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer ${
                     compSubTab === 'table'
                       ? 'bg-cyan-400 text-[#041109] shadow'
                       : 'text-slate-300 hover:bg-white/5'
@@ -3723,7 +3718,7 @@ export const CareerView = ({
                 </button>
                 <button
                   onClick={() => setCompSubTab('calendar')}
-                  className={`flex-1 py-2 shortland:py-1 px-3 rounded-xl shortland:rounded-lg text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 cursor-pointer ${
+                  className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer ${
                     compSubTab === 'calendar'
                       ? 'bg-amber-400 text-[#041109] shadow'
                       : 'text-slate-300 hover:bg-white/5'
@@ -3734,7 +3729,7 @@ export const CareerView = ({
                 {isClQualified && (
                   <button
                     onClick={() => setCompSubTab('cl')}
-                    className={`flex-1 py-2 px-3 rounded-xl text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 ${
+                    className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer ${
                       compSubTab === 'cl'
                         ? 'bg-blue-500 text-white shadow'
                         : 'text-blue-300 hover:bg-blue-500/10'
@@ -3746,7 +3741,7 @@ export const CareerView = ({
                 {isUelQualified && (
                   <button
                     onClick={() => setCompSubTab('uel')}
-                    className={`flex-1 py-2 px-3 rounded-xl text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 shrink-0 ${
+                    className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer ${
                       compSubTab === 'uel'
                         ? 'bg-amber-500 text-slate-950 shadow'
                         : 'text-amber-300 hover:bg-amber-500/10'
@@ -3758,23 +3753,23 @@ export const CareerView = ({
               </div>
 
               {compSubTab === 'calendar' && (
-                <Panel className='p-5 space-y-5'>
-              <div className='flex items-center justify-between'>
-                <div>
-                  <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
+                <Panel className='p-2.5 sm:p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
+              <div className='flex items-center justify-between gap-2'>
+                <div className='min-w-0'>
+                  <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 truncate'>
                     {comp?.name} · {career.div === 2 ? '2ª División' : '1ª División'}
                   </p>
-                  <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>
                     Calendario de la Temporada
                   </h3>
                 </div>
-                <div className='w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center'>
-                  <Calendar size={20} />
+                <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30'>
+                  <Calendar size={15} />
                 </div>
               </div>
 
               {/* FILTROS RÁPIDOS CON CONTADORES */}
-              <div className='flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1'>
+              <div className='flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5'>
                 {[
                   { key: 'TODOS', label: 'Todos', count: log.length + matchCounts.pending, color: 'bg-slate-800 text-slate-200 border-white/10' },
                   { key: 'LIGA', label: 'Liga', count: matchCounts.leagueMatches || totalRoundsCount, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' },
@@ -3788,14 +3783,14 @@ export const CareerView = ({
                   <button
                     key={f.key}
                     onClick={() => setCalendarFilter(f.key)}
-                    className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider shrink-0 border flex items-center gap-1.5 transition-all active:scale-95 ${
+                    className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider shrink-0 border flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
                       calendarFilter === f.key
-                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow'
                         : f.color
                     }`}
                   >
                     <span>{f.label}</span>
-                    <span className={`px-1.5 py-0.2 rounded-full text-[8px] font-black ${calendarFilter === f.key ? 'bg-slate-950/30 text-slate-950' : 'bg-black/40 text-slate-300'}`}>
+                    <span className={`px-1 rounded-xs text-[7.5px] font-black ${calendarFilter === f.key ? 'bg-slate-950/30 text-slate-950' : 'bg-black/40 text-slate-300'}`}>
                       {f.count}
                     </span>
                   </button>
@@ -3803,7 +3798,7 @@ export const CareerView = ({
               </div>
 
               {/* CUADRÍCULA DE MESES */}
-              <div className='space-y-6'>
+              <div className='space-y-3'>
                 {calendarMonths.map(month => {
                   const filteredItems = month.items.filter(item => {
                     if (calendarFilter === 'TODOS') return true;
@@ -3821,42 +3816,42 @@ export const CareerView = ({
                   if (filteredItems.length === 0) return null;
 
                   return (
-                    <div key={month.monthName} className='space-y-3'>
-                      <div className='flex items-center gap-2 px-1'>
-                        <span className='w-2 h-2 rounded-full bg-amber-400' />
-                        <h4 className='text-xs font-black uppercase italic tracking-widest text-slate-300'>
+                    <div key={month.monthName} className='space-y-2'>
+                      <div className='flex items-center gap-2 px-0.5'>
+                        <span className='w-1.5 h-1.5 rounded-full bg-amber-400' />
+                        <h4 className='text-[10.5px] font-black uppercase italic tracking-widest text-slate-300'>
                           {month.monthName}
                         </h4>
                         <div className='h-px flex-grow bg-white/10' />
-                        <span className='text-[8px] font-bold uppercase text-slate-500'>
+                        <span className='text-[8px] font-bold uppercase text-slate-400'>
                           {filteredItems.length} eventos
                         </span>
                       </div>
 
                       {/* CUADRÍCULA HORIZONTAL */}
-                      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2'>
+                      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5'>
                         {filteredItems.map((item, idx) => {
                           if (item.isSpecial) {
                             const isMarket = item.type === 'market';
                             return (
                               <div
                                 key={`special-${idx}`}
-                                className={`rounded-2xl p-3.5 border flex items-center gap-3 ${
+                                className={`rounded-sm p-2 border flex items-center gap-2 ${
                                   isMarket
-                                    ? 'bg-gradient-to-r from-amber-950/30 to-slate-900/60 border-amber-500/30 text-amber-300'
-                                    : 'bg-gradient-to-r from-sky-950/30 to-slate-900/60 border-sky-500/30 text-sky-300'
+                                    ? 'bg-gradient-to-r from-amber-950/35 to-[#041109] border-amber-500/30 text-amber-300'
+                                    : 'bg-gradient-to-r from-sky-950/35 to-[#041109] border-sky-500/30 text-sky-300'
                                 }`}
                               >
-                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                                <div className={`w-7 h-7 rounded-sm flex items-center justify-center shrink-0 ${
                                   isMarket ? 'bg-amber-500/20 text-amber-400' : 'bg-sky-500/20 text-sky-400'
                                 }`}>
-                                  {isMarket ? <Sparkles size={16} /> : <Plane size={16} />}
+                                  {isMarket ? <Sparkles size={13} /> : <Plane size={13} />}
                                 </div>
                                 <div className='min-w-0'>
-                                  <p className='text-[8px] font-black uppercase tracking-wider text-slate-400'>
+                                  <p className='text-[7.5px] font-black uppercase tracking-wider text-slate-400'>
                                     Semana {item.weekNum}
                                   </p>
-                                  <p className='text-[10px] font-black uppercase italic truncate'>
+                                  <p className='text-[9.5px] font-black uppercase italic truncate'>
                                     {item.title}
                                   </p>
                                 </div>
@@ -3877,25 +3872,25 @@ export const CareerView = ({
                             return (
                               <div
                                 key={`${isUEL ? 'uel' : 'ucl'}-elim-${item.weekNum}-${item.clPhaseLabel}`}
-                                className='rounded-2xl p-3 border border-red-500/20 bg-slate-950/40 space-y-1.5 opacity-80'
+                                className='rounded-sm p-2 border border-red-500/25 bg-[#041109]/80 space-y-1 opacity-80'
                               >
                                 <div className='flex items-center justify-between'>
-                                  <span className='text-[8px] font-black uppercase tracking-wider flex items-center gap-1 text-slate-400'>
+                                  <span className='text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 text-slate-400'>
                                     {isUEL ? <Flame size={10} className='text-slate-500' /> : <Trophy size={10} className='text-slate-500' />}
                                     {item.shortLabel || (isUEL ? 'Europa League' : 'Champions League')}
                                   </span>
-                                  <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/20'>
+                                  <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-red-500/15 text-red-400 border border-red-500/25'>
                                     Eliminado
                                   </span>
                                 </div>
                                 <div className='flex items-center justify-between gap-2'>
                                   <div>
-                                    <p className='text-[8px] font-bold text-slate-500 uppercase'>Semana Continental</p>
-                                    <h5 className='text-xs font-bold italic text-slate-400'>
+                                    <p className='text-[7.5px] font-bold text-slate-500 uppercase'>Semana Continental</p>
+                                    <h5 className='text-[10.5px] font-bold italic text-slate-400'>
                                       {item.eliminatedPhase ? `Eliminado en ${item.eliminatedPhase}` : 'Sin participación'}
                                     </h5>
                                   </div>
-                                  <span className='text-[8px] font-bold text-slate-500 uppercase bg-black/40 px-2 py-1 rounded-xl border border-white/5'>
+                                  <span className='text-[7.5px] font-bold text-slate-500 uppercase bg-black/40 px-1.5 py-0.5 rounded-xs border border-white/10'>
                                     Descanso
                                   </span>
                                 </div>
@@ -3907,32 +3902,32 @@ export const CareerView = ({
                             return (
                               <div
                                 key={`${isUEL ? 'uel' : 'ucl'}-prob-${item.weekNum}-${item.clPhaseLabel}`}
-                                className={`rounded-2xl p-3 border space-y-1.5 ${
+                                className={`rounded-sm p-2 border space-y-1 ${
                                   isUEL
-                                    ? 'border-amber-500/20 bg-gradient-to-br from-amber-950/20 via-slate-900/40 to-slate-900/60'
-                                    : 'border-blue-500/20 bg-gradient-to-br from-blue-950/20 via-slate-900/40 to-slate-900/60'
+                                    ? 'border-amber-500/25 bg-gradient-to-br from-amber-950/20 to-[#041109]'
+                                    : 'border-blue-500/25 bg-gradient-to-br from-blue-950/20 to-[#041109]'
                                 }`}
                               >
                                 <div className='flex items-center justify-between'>
-                                  <span className={`text-[8px] font-black uppercase tracking-wider flex items-center gap-1 ${isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
+                                  <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 ${isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
                                     {isUEL ? <Flame size={10} className='text-amber-400' /> : <Trophy size={10} className='text-yellow-400' />}
                                     {item.shortLabel || (isUEL ? 'Europa League' : 'Champions League')}
                                   </span>
-                                  <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full border ${
-                                    isUEL ? 'bg-amber-500/10 text-amber-300 border-amber-500/20' : 'bg-blue-500/10 text-blue-300 border-blue-500/20'
+                                  <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${
+                                    isUEL ? 'bg-amber-500/10 text-amber-300 border-amber-500/25' : 'bg-blue-500/10 text-blue-300 border-blue-500/25'
                                   }`}>
                                     Fecha Probable
                                   </span>
                                 </div>
                                 <div className='flex items-center justify-between gap-2'>
                                   <div>
-                                    <p className='text-[8px] font-bold text-slate-400 uppercase'>Ronda Continental</p>
-                                    <h5 className='text-xs font-bold italic text-slate-300'>
+                                    <p className='text-[7.5px] font-bold text-slate-400 uppercase'>Ronda Continental</p>
+                                    <h5 className='text-[10.5px] font-bold italic text-slate-300'>
                                       Sujeto a Clasificación
                                     </h5>
                                   </div>
-                                  <span className={`text-[8px] font-bold uppercase px-2 py-1 rounded-xl border ${
-                                    isUEL ? 'text-amber-400 bg-amber-500/10 border-amber-500/20' : 'text-blue-400 bg-blue-500/10 border-blue-500/20'
+                                  <span className={`text-[7.5px] font-bold uppercase px-1.5 py-0.5 rounded-xs border ${
+                                    isUEL ? 'text-amber-400 bg-amber-500/10 border-amber-500/25' : 'text-blue-400 bg-blue-500/10 border-blue-500/25'
                                   }`}>
                                     Pendiente
                                   </span>
@@ -3944,34 +3939,34 @@ export const CareerView = ({
                           return (
                             <div
                               key={isContinental ? `${isUEL ? 'uel' : 'ucl'}-${item.weekNum}-${item.clPhaseLabel}` : `match-${item.matchday}`}
-                              className={`rounded-2xl p-3 border transition-all space-y-2 ${
+                              className={`rounded-sm p-2 border transition-all space-y-1.5 ${
                                 isUCL
                                   ? item.played
                                     ? isW
-                                      ? 'bg-gradient-to-br from-blue-950/40 via-emerald-950/30 to-slate-900/70 border-emerald-500/40'
+                                      ? 'bg-gradient-to-br from-blue-950/40 via-emerald-950/30 to-[#041109] border-emerald-500/40'
                                       : isD
-                                      ? 'bg-gradient-to-br from-blue-950/40 via-slate-900/60 to-slate-900/70 border-slate-700/50'
-                                      : 'bg-gradient-to-br from-blue-950/40 via-red-950/30 to-slate-900/70 border-red-500/40'
-                                    : 'bg-gradient-to-br from-blue-950/40 via-indigo-950/30 to-slate-900/60 border-blue-500/30 hover:border-blue-400/50'
+                                      ? 'bg-gradient-to-br from-blue-950/40 to-[#041109] border-slate-700/50'
+                                      : 'bg-gradient-to-br from-blue-950/40 via-red-950/30 to-[#041109] border-red-500/40'
+                                    : 'bg-gradient-to-br from-blue-950/40 to-[#041109] border-blue-500/30'
                                   : isUEL
                                     ? item.played
                                       ? isW
-                                        ? 'bg-gradient-to-br from-amber-950/40 via-emerald-950/30 to-slate-900/70 border-emerald-500/40'
+                                        ? 'bg-gradient-to-br from-amber-950/40 via-emerald-950/30 to-[#041109] border-emerald-500/40'
                                         : isD
-                                        ? 'bg-gradient-to-br from-amber-950/40 via-slate-900/60 to-slate-900/70 border-slate-700/50'
-                                        : 'bg-gradient-to-br from-amber-950/40 via-red-950/30 to-slate-900/70 border-red-500/40'
-                                      : 'bg-gradient-to-br from-amber-950/40 via-orange-950/30 to-slate-900/60 border-amber-500/30 hover:border-amber-400/50'
+                                        ? 'bg-gradient-to-br from-amber-950/40 to-[#041109] border-slate-700/50'
+                                        : 'bg-gradient-to-br from-amber-950/40 via-red-950/30 to-[#041109] border-red-500/40'
+                                      : 'bg-gradient-to-br from-amber-950/40 to-[#041109] border-amber-500/30'
                                     : item.played
                                       ? isW
-                                        ? 'bg-emerald-950/30 border-emerald-500/30 hover:border-emerald-500/50'
+                                        ? 'bg-emerald-950/30 border-emerald-500/35'
                                         : isD
-                                        ? 'bg-slate-900/60 border-slate-700/40 hover:border-slate-700/60'
-                                        : 'bg-red-950/30 border-red-500/30 hover:border-red-500/50'
-                                      : 'bg-black/30 border-white/10 hover:border-white/20'
+                                        ? 'bg-slate-900/60 border-slate-700/45'
+                                        : 'bg-red-950/30 border-red-500/35'
+                                      : 'bg-[#041109]/70 border-white/10'
                               }`}
                             >
                               <div className='flex items-center justify-between'>
-                                <span className={`text-[8px] font-black uppercase tracking-wider flex items-center gap-1 ${isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
+                                <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 ${isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
                                   {isUCL ? (
                                     <>
                                       <Trophy size={10} className='text-yellow-400' />
@@ -3986,7 +3981,7 @@ export const CareerView = ({
                                     `Sem. ${item.weekNum} · J${item.matchday}`
                                   )}
                                 </span>
-                                <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full ${
+                                <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
                                   isUCL
                                     ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
                                     : isUEL
@@ -4000,19 +3995,19 @@ export const CareerView = ({
                               </div>
 
                               <div className='flex items-center justify-between gap-2'>
-                                <div className='flex items-center gap-2.5 min-w-0'>
+                                <div className='flex items-center gap-2 min-w-0'>
                                   <Shield
                                     color1={item.rival?.color1}
                                     color2={item.rival?.color2}
                                     initial={item.rival?.name}
-                                    size='sm'
+                                    size='xs'
                                     isFlag={item.rival?.isFlag}
                                   />
                                   <div className='min-w-0'>
-                                    <p className='text-[8px] font-bold text-slate-400 uppercase'>
+                                    <p className='text-[7.5px] font-bold text-slate-400 uppercase'>
                                       {isUCL ? 'Rival Champions' : isUEL ? 'Rival Europa League' : 'vs Rival'}
                                     </p>
-                                    <h5 className='text-xs font-black uppercase italic text-white truncate'>
+                                    <h5 className='text-[10.5px] font-black uppercase italic text-white truncate'>
                                       {item.rival?.name}
                                     </h5>
                                   </div>
@@ -4020,13 +4015,13 @@ export const CareerView = ({
 
                                 <div className='shrink-0 text-right'>
                                   {item.played ? (
-                                    <div className='flex items-center gap-2'>
-                                      <div className='px-2.5 py-1 bg-black/50 rounded-xl border border-white/10'>
-                                        <span className='text-xs font-black italic text-white tabular-nums'>
+                                    <div className='flex items-center gap-1.5'>
+                                      <div className='px-2 py-0.5 bg-black/50 rounded-xs border border-white/10'>
+                                        <span className='text-[11px] font-black italic text-white tabular-nums'>
                                           {item.scoreText}
                                         </span>
                                       </div>
-                                      <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-[9px] font-black shrink-0 ${
+                                      <span className={`w-5 h-5 rounded-xs flex items-center justify-center text-[8.5px] font-black shrink-0 ${
                                         isW
                                           ? 'bg-emerald-500 text-slate-950 font-black'
                                           : isD
@@ -4037,10 +4032,10 @@ export const CareerView = ({
                                       </span>
                                     </div>
                                   ) : (
-                                    <span className={`text-[8px] font-black uppercase px-2 py-1 rounded-xl ${
+                                    <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
                                       isUCL
                                         ? 'bg-blue-900/60 text-blue-300 border border-blue-500/30'
-                                        : 'bg-slate-800/80 text-sky-300 border border-sky-500/20'
+                                        : 'bg-slate-800/80 text-sky-300 border border-sky-500/25'
                                     }`}>
                                       Por disputar
                                     </span>
@@ -4049,7 +4044,7 @@ export const CareerView = ({
                               </div>
 
                               {item.played && (
-                                <div className='pt-1.5 border-t border-white/5 flex items-center justify-between text-[8px] font-bold'>
+                                <div className='pt-1 border-t border-white/5 flex items-center justify-between text-[8px] font-bold'>
                                   <span className={(item.repEarned || 0) > 0 ? 'text-emerald-400 font-black' : (item.repEarned || 0) < 0 ? 'text-rose-400 font-black' : 'text-slate-400 font-bold'}>
                                     {(item.repEarned || 0) > 0 ? `+${item.repEarned}` : (item.repEarned || 0)} Rep
                                   </span>
@@ -4124,27 +4119,27 @@ export const CareerView = ({
 
           {/* PESTAÑA MERCADO (2 VENTANAS AL AÑO: VERANO SEM. 1-2 · INVIERNO SEM. 21-24) */}
           {tab === 'market' && (
-            <div className='space-y-4'>
+            <div className='space-y-2.5 shortland:space-y-1.5'>
               {/* BANNER DE VENTANAS ANUALES DE TRASPASOS */}
-              <Panel className={`p-4 border ${
+              <Panel className={`p-2.5 shortland:p-2 border ${
                 marketWindow.isOpen
-                  ? 'border-emerald-500/40 bg-gradient-to-r from-emerald-950/40 via-slate-900/90 to-sky-950/40'
-                  : 'border-white/10 bg-slate-900/80'
-              } space-y-2.5`}>
+                  ? 'border-emerald-500/40 bg-gradient-to-r from-emerald-950/40 via-[#06180d] to-sky-950/35'
+                  : 'border-white/15 bg-[#06180d]'
+              } space-y-2`}>
                 <div className='flex items-center justify-between gap-2 flex-wrap'>
                   <div className='flex items-center gap-2'>
-                    <span className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase border ${
+                    <span className={`px-1.5 py-0.5 rounded-xs text-[8px] font-black uppercase border ${
                       marketWindow.isOpen
                         ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
                         : 'bg-slate-800 text-slate-300 border-white/10'
                     }`}>
                       {marketWindow.isOpen ? `🟢 ${marketWindow.label} Abierto` : '🔒 Mercado Cerrado'}
                     </span>
-                    <span className='text-[9px] font-bold text-slate-300'>
+                    <span className='text-[8.5px] font-bold text-slate-300'>
                       Semana {careerCurrentWeek}/42
                     </span>
                   </div>
-                  <span className='text-[8.5px] font-black uppercase text-amber-300'>
+                  <span className='text-[8px] font-black uppercase text-amber-300'>
                     {marketWindow.isOpen
                       ? `Quedan ${marketWindow.weeksRemaining} sem.`
                       : `Próximo: ${marketWindow.nextWindowLabel}`}
@@ -4152,18 +4147,18 @@ export const CareerView = ({
                 </div>
 
                 <div className='grid grid-cols-2 gap-1.5 text-[8px] font-bold uppercase'>
-                  <div className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-1.5 ${
+                  <div className={`px-2 py-1 rounded-sm border flex items-center justify-between gap-1 ${
                     marketWindow.windowId === 'SUMMER'
                       ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
-                      : 'bg-black/30 border-white/5 text-slate-400'
+                      : 'bg-black/35 border-white/10 text-slate-400'
                   }`}>
                     <span className='truncate'>1ª Ventana · Verano</span>
                     <span className='font-black shrink-0'>Sem. {TRANSFER_WINDOWS.SUMMER.startWeek}-{TRANSFER_WINDOWS.SUMMER.endWeek}</span>
                   </div>
-                  <div className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-1.5 ${
+                  <div className={`px-2 py-1 rounded-sm border flex items-center justify-between gap-1 ${
                     marketWindow.windowId === 'WINTER'
                       ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
-                      : 'bg-black/30 border-white/5 text-slate-400'
+                      : 'bg-black/35 border-white/10 text-slate-400'
                   }`}>
                     <span className='truncate'>2ª Ventana · Invierno</span>
                     <span className='font-black shrink-0'>Sem. {TRANSFER_WINDOWS.WINTER.startWeek}-{TRANSFER_WINDOWS.WINTER.endWeek}</span>
@@ -4172,103 +4167,99 @@ export const CareerView = ({
               </Panel>
 
               {/* Sub-pestañas Mercado: Bolsa de Empleo / Buzón */}
-              <div className='grid grid-cols-2 gap-1 p-1 bg-slate-900/70 rounded-md border border-white/10'>
+              <div className='grid grid-cols-2 gap-1 p-1 shortland:p-0.5 bg-[#041109]/90 rounded-md border border-emerald-400/20'>
                 <button
                   onClick={() => setMarketSubTab('jobs')}
-                  className={`py-1.5 px-2.5 rounded text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     marketSubTab === 'jobs'
                       ? 'bg-sky-500 text-slate-950 shadow'
                       : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
-                  <Briefcase size={13} /> Bolsa de Empleo ({marketVacancies?.length || 0})
+                  <Briefcase size={12} /> Bolsa de Empleo ({marketVacancies?.length || 0})
                 </button>
                 <button
                   onClick={() => setMarketSubTab('inbox')}
-                  className={`py-1.5 px-2.5 rounded text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                     marketSubTab === 'inbox'
                       ? 'bg-amber-500 text-slate-950 shadow'
                       : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
-                  <Sparkles size={13} /> Buzón ({(career.offers || []).length})
+                  <Sparkles size={12} /> Buzón ({(career.offers || []).length})
                 </button>
               </div>
 
               {marketSubTab === 'jobs' && (
-                <div className='space-y-4'>
+                <div className='space-y-2.5 shortland:space-y-1.5'>
               {/* TICKER DE RUMORES DE MERCADO */}
               <RumorsTicker rumors={dynamicRumors} />
 
               {/* POSTULACIÓN ACTIVA EN CURSO */}
               {career.activeApplication && (
-                <Panel className='p-5 bg-gradient-to-br from-sky-950/40 to-slate-900/80 border-sky-500/30 space-y-4'>
-                  <div className='flex items-center justify-between'>
-                    <div className='flex items-center gap-2'>
-                      <span className='inline-block w-2.5 h-2.5 rounded-full bg-sky-400' />
-                      <span className='text-xs font-black uppercase tracking-wider text-sky-300'>
+                <Panel className='p-2.5 sm:p-3 shortland:p-2 bg-gradient-to-br from-sky-950/35 to-[#041109] border-sky-500/35 space-y-2'>
+                  <div className='flex items-center justify-between gap-2'>
+                    <div className='flex items-center gap-1.5'>
+                      <span className='inline-block w-2 h-2 rounded-full bg-sky-400' />
+                      <span className='text-[10.5px] font-black uppercase tracking-wider text-sky-300'>
                         Candidatura en Revisión Activa
                       </span>
                     </div>
-                    <span className='text-[9px] font-black uppercase px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-200 border border-sky-500/30'>
-                      {career.activeApplication.weeksRemaining ?? 3} {career.activeApplication.weeksRemaining === 1 ? 'semana restante' : 'semanas restantes'}
+                    <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-sky-500/20 text-sky-200 border border-sky-500/35'>
+                      {career.activeApplication.weeksRemaining ?? 3} {career.activeApplication.weeksRemaining === 1 ? 'sem. restante' : 'sem. restantes'}
                     </span>
                   </div>
 
-                  <div className='flex items-center gap-3 bg-black/40 rounded-2xl p-3.5 border border-white/5'>
+                  <div className='flex items-center gap-2.5 bg-black/40 rounded-sm p-2 border border-white/10'>
                     <Shield
                       color1={career.activeApplication.color1}
                       color2={career.activeApplication.color2}
                       initial={career.activeApplication.teamName}
-                      size='md'
+                      size='sm'
                       isFlag={career.activeApplication.isFlag}
                     />
                     <div className='min-w-0 flex-grow'>
-                      <h4 className='text-sm font-black uppercase italic text-white truncate'>
+                      <h4 className='text-xs font-black uppercase italic text-white truncate'>
                         {career.activeApplication.teamName}
                       </h4>
-                      <p className='text-[9px] font-bold uppercase text-slate-400'>
+                      <p className='text-[8.5px] font-bold uppercase text-slate-400'>
                         {career.activeApplication.compName} · {career.activeApplication.div === 2 ? '2ª División' : '1ª División'} · Tier {career.activeApplication.tier}
                       </p>
                     </div>
-                    <div className='text-right'>
-                      <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-sky-900/50 text-sky-200 border border-sky-500/30'>
+                    <div className='text-right shrink-0'>
+                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-sky-900/50 text-sky-200 border border-sky-500/35'>
                         En Evaluación
                       </span>
                     </div>
                   </div>
 
-                  <p className='text-[10px] font-bold text-slate-300 leading-relaxed'>
-                    La directiva está siguiendo de cerca tu rendimiento durante las próximas jornadas simuladas. Mientras esta candidatura permanezca en curso, la opción de postularte a otros clubes está bloqueada.
-                  </p>
-
-                  <div className='text-[8px] font-bold uppercase text-sky-400/80 tracking-wider flex items-center gap-1.5 bg-black/30 p-2.5 rounded-xl border border-sky-500/20'>
-                    <Lock size={12} className='shrink-0' /> Proceso a ciegas: el dictamen final llegará directamente a tu buzón al concluir el plazo de evaluación.
+                  <div className='text-[8px] font-bold uppercase text-sky-300/90 tracking-wider flex items-center gap-1.5 bg-black/35 p-2 rounded-sm border border-sky-500/25'>
+                    <Lock size={11} className='shrink-0' /> Proceso a ciegas: el dictamen llegará a tu buzón al concluir el plazo (otras postulaciones bloqueadas).
                   </div>
                 </Panel>
               )}
 
               {/* LISTA DE VACANTES DISPONIBLES (HASTA 10 CLUBES PARECIDOS EN TIER Y POSICIÓN) */}
-              <Panel className='p-5 space-y-4'>
-                <div className='flex items-center justify-between'>
-                  <div>
-                    <div className='flex items-center gap-1.5'>
-                      <p className='text-[9px] font-black uppercase tracking-widest text-sky-400'>Ofertas y Banquillos</p>
+              <Panel className='p-2.5 sm:p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
+                <div className='flex items-center justify-between gap-2'>
+                  <div className='min-w-0'>
+                    <div className='flex items-center gap-1.5 flex-wrap'>
+                      <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-400'>Ofertas y Banquillos</p>
                       {isMarketOpen ? (
-                        <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1'>
+                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 flex items-center gap-1'>
                           <span className='w-1.5 h-1.5 rounded-full bg-emerald-400' />
-                          Mercado Abierto (Semana {careerCurrentWeek})
+                          Mercado Abierto (Sem. {careerCurrentWeek})
                         </span>
                       ) : (
-                        <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-white/10 flex items-center gap-1'>
-                          <Lock size={10} /> Mercado Cerrado (Semana {careerCurrentWeek})
+                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-slate-400 border border-white/10 flex items-center gap-1'>
+                          <Lock size={9} /> Mercado Cerrado (Sem. {careerCurrentWeek})
                         </span>
                       )}
                     </div>
-                    <h3 className='text-base font-black uppercase italic text-white mt-0.5'>Bolsa de Empleo ({marketVacancies?.length || 0}/10)</h3>
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>Bolsa de Empleo ({marketVacancies?.length || 0}/10)</h3>
                   </div>
-                  <div className='w-10 h-10 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center'>
-                    <Briefcase size={20} />
+                  <div className='w-8 h-8 rounded-sm bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/35'>
+                    <Briefcase size={15} />
                   </div>
                 </div>
 
@@ -4278,42 +4269,42 @@ export const CareerView = ({
                   return (
                     <>
                       {alreadyTransferredOrSigned ? (
-                        <div className='bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center gap-3'>
-                          <div className='w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0'>
-                            <Check size={16} />
+                        <div className='bg-emerald-950/35 border border-emerald-500/35 rounded-sm p-2.5 flex items-center gap-2.5'>
+                          <div className='w-7 h-7 rounded-sm bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0'>
+                            <Check size={14} />
                           </div>
                           <div>
-                            <p className='text-[9px] font-black uppercase text-emerald-300'>Contrato Recién Firmado</p>
-                            <p className='text-[9px] font-bold text-slate-200 mt-0.5 leading-snug'>
-                              Has firmado contrato con <strong className='text-white uppercase'>{team?.name}</strong>. Ya no tienes opciones de postulación disponibles durante esta temporada.
+                            <p className='text-[8.5px] font-black uppercase text-emerald-300'>Contrato Recién Firmado</p>
+                            <p className='text-[8.5px] font-semibold text-slate-200 mt-0.5 leading-snug'>
+                              Has firmado contrato con <strong className='text-white uppercase'>{team?.name}</strong>. Ya no tienes postulaciones disponibles esta temporada.
                             </p>
                           </div>
                         </div>
                       ) : isMarketOpen ? (
-                        <div className='bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center gap-3'>
-                          <div className='w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0'>
-                            <Sparkles size={16} />
+                        <div className='bg-emerald-950/35 border border-emerald-500/35 rounded-sm p-2.5 flex items-center gap-2.5'>
+                          <div className='w-7 h-7 rounded-sm bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0'>
+                            <Sparkles size={14} />
                           </div>
-                          <p className='text-[9px] font-bold text-emerald-100 leading-snug'>
-                            <strong className='text-white uppercase'>Ventana de Mercado Activa:</strong> Puedes enviar tu candidatura formal a <strong className='text-white'>1 vacante</strong>. La junta directiva realizará una evaluación a ciegas de <strong className='text-white'>3 semanas</strong>.
+                          <p className='text-[8.5px] font-semibold text-emerald-100 leading-snug'>
+                            <strong className='text-white uppercase'>Ventana Activa:</strong> Puedes enviar candidatura a <strong className='text-white'>1 vacante</strong> (evaluación de <strong className='text-white'>3 semanas</strong>).
                           </p>
                         </div>
                       ) : (
-                        <div className='bg-slate-900/80 border border-amber-500/30 rounded-2xl p-3.5 flex items-center gap-3'>
-                          <div className='w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0'>
-                            <Lock size={16} />
+                        <div className='bg-[#041109]/85 border border-amber-500/35 rounded-sm p-2.5 flex items-center gap-2.5'>
+                          <div className='w-7 h-7 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0'>
+                            <Lock size={14} />
                           </div>
                           <div>
-                            <p className='text-[9px] font-black uppercase text-amber-300'>Mercado Laboral Cerrado</p>
-                            <p className='text-[9px] font-bold text-slate-300 mt-0.5 leading-snug'>
-                              Las postulaciones oficiales se admiten en las <strong>Semanas 1-2 (Mercado de Verano)</strong> y en las <strong>Semanas 21-24 (Mercado de Invierno)</strong>. Puedes explorar los clubes y su estado actual en todo momento.
+                            <p className='text-[8.5px] font-black uppercase text-amber-300'>Mercado Laboral Cerrado</p>
+                            <p className='text-[8.5px] font-semibold text-slate-300 mt-0.5 leading-snug'>
+                              Postulaciones abiertas en <strong>Semanas 1-2 (Verano)</strong> y <strong>21-24 (Invierno)</strong>.
                             </p>
                           </div>
                         </div>
                       )}
 
                       {marketVacancies?.length ? (
-                        <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
+                        <div className='grid grid-cols-1 land:grid-cols-2 gap-2'>
                           {marketVacancies.map((v, vIdx) => {
                             const isMyCurrentTeam = v.teamId === career.teamId && v.compId === career.compId && v.div === career.div;
                             const isThisApplied = career.activeApplication && career.activeApplication.teamId === v.teamId;
@@ -4323,52 +4314,51 @@ export const CareerView = ({
                             return (
                               <div
                                 key={v.id ? `vac-${v.id}-${vIdx}` : `vac-${vIdx}`}
-                                className={`bg-gradient-to-br from-black/50 to-slate-900/70 rounded-md p-3 border transition-all space-y-2.5 ${
+                                className={`bg-[#041109]/85 rounded-sm p-2.5 border transition-all space-y-2 ${
                                   isThisApplied ? 'border-sky-500/50 bg-sky-950/20' : isMyCurrentTeam ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-white/10 hover:border-white/20'
                                 }`}
                               >
-                                <div className='flex items-center justify-between gap-3'>
-                                  <div className='flex items-center gap-3 min-w-0'>
-                                    <Shield color1={v.color1} color2={v.color2} initial={v.teamName} size='md' isFlag={v.isFlag} />
+                                <div className='flex items-center justify-between gap-2'>
+                                  <div className='flex items-center gap-2 min-w-0'>
+                                    <Shield color1={v.color1} color2={v.color2} initial={v.teamName} size='sm' isFlag={v.isFlag} />
                                     <div className='min-w-0'>
-                                      <h4 className='text-xs font-black uppercase italic text-white truncate'>{v.teamName}</h4>
-                                      <p className='text-[9px] font-bold uppercase text-slate-400'>
+                                      <h4 className='text-[11px] font-black uppercase italic text-white truncate'>{v.teamName}</h4>
+                                      <p className='text-[8.5px] font-bold uppercase text-slate-400 truncate'>
                                         {v.compName} · {v.div === 2 ? '2ª Div' : '1ª Div'} · Tier {v.tier} ({getTierDisplayName(v.tier, v.div)})
                                       </p>
                                     </div>
                                   </div>
                                   <div className='text-right shrink-0'>
-                                    <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-white/10'>
+                                    <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-sky-300 border border-white/10'>
                                       {v.standingStatus}
                                     </span>
-                                    <p className='text-[8px] font-bold text-amber-300/90 mt-1 uppercase'>
+                                    <p className='text-[7.5px] font-bold text-amber-300/90 mt-0.5 uppercase'>
                                       {v.profile}
                                     </p>
                                   </div>
                                 </div>
 
                                 {/* Contexto y crisis del club */}
-                                <div className='bg-black/40 rounded-xl p-3 border border-white/5 space-y-1.5'>
-                                  <p className='text-[9px] font-bold italic text-slate-200 leading-snug'>
+                                <div className='bg-black/45 rounded-sm p-2 border border-white/10 space-y-1'>
+                                  <p className='text-[8.5px] font-bold italic text-slate-200 leading-snug'>
                                     "{v.directiveQuote}"
                                   </p>
                                   <p className='text-[8px] font-bold text-slate-400'>
                                     {v.crisisText}
                                   </p>
-                                  <div className='flex items-center justify-between pt-1 border-t border-white/5 text-[8px] font-bold'>
+                                  <div className='flex items-center justify-between pt-1 border-t border-white/10 text-[8px] font-bold'>
                                     <span className='text-slate-400 uppercase'>Objetivo Principal:</span>
                                     <span className='text-amber-300'>{v.requiredObjective}</span>
                                   </div>
 
-                                  {/* Objetivos de contrato completos */}
                                   {v.contractObjectives?.length > 0 && (
-                                    <div className='mt-2 space-y-1 bg-black/50 rounded-xl p-2 border border-white/5'>
+                                    <div className='mt-1.5 space-y-1 bg-black/50 rounded-sm p-1.5 border border-white/10'>
                                       <p className='text-[7px] font-black uppercase text-sky-400 tracking-wider flex items-center gap-1'>
-                                        <Target size={10} /> Objetivos Exigidos al Ser Contratado:
+                                        <Target size={9} /> Objetivos al Contratar:
                                       </p>
                                       <div className='grid grid-cols-1 sm:grid-cols-2 gap-1'>
                                         {v.contractObjectives.map((obj, oi) => (
-                                          <div key={oi} className='text-[8px] font-bold text-slate-300 flex items-center justify-between bg-slate-900/60 px-2 py-1 rounded'>
+                                          <div key={oi} className='text-[7.5px] font-bold text-slate-300 flex items-center justify-between bg-slate-900/70 px-1.5 py-0.5 rounded-xs'>
                                             <span className='truncate mr-1 text-slate-200'>{obj.label}</span>
                                             <span className='text-amber-400 font-black shrink-0'>{obj.targetValue}</span>
                                           </div>
@@ -4380,42 +4370,42 @@ export const CareerView = ({
 
                                 {/* Botón de postulación / estado según reglas de mercado */}
                                 {isMyCurrentTeam ? (
-                                  <div className='w-full bg-emerald-950/60 text-emerald-300 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest flex items-center justify-center gap-2 border border-emerald-500/40'>
-                                    <Check size={12} /> Tu Club Actual
+                                  <div className='w-full bg-emerald-950/60 text-emerald-300 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 border border-emerald-500/40'>
+                                    <Check size={11} /> Tu Club Actual
                                   </div>
                                 ) : alreadyTransferredOrSigned ? (
                                   <button
                                     disabled
-                                    className='w-full bg-slate-900/60 text-slate-500 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest flex items-center justify-center gap-1.5 border border-white/5 cursor-not-allowed opacity-40'
+                                    className='w-full bg-slate-900/60 text-slate-500 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 border border-white/10 cursor-not-allowed opacity-50'
                                   >
-                                    <Lock size={12} /> Contrato Firmado (Sin Postulaciones Disponibles)
+                                    <Lock size={11} /> Contrato Firmado
                                   </button>
                                 ) : isThisApplied ? (
-                                  <div className='w-full bg-sky-950/60 text-sky-300 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest flex items-center justify-center gap-2 border border-sky-500/40'>
-                                    <span className='w-2 h-2 rounded-full bg-sky-400 animate-ping' />
-                                    Candidatura en Revisión ({career.activeApplication.weeksRemaining} sem)
+                                  <div className='w-full bg-sky-950/60 text-sky-300 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-2 border border-sky-500/40'>
+                                    <span className='w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping' />
+                                    En Revisión ({career.activeApplication.weeksRemaining} sem)
                                   </div>
                                 ) : isLocked ? (
                                   <button
                                     disabled
-                                    className='w-full bg-slate-900/60 text-slate-500 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest flex items-center justify-center gap-1.5 border border-white/5 cursor-not-allowed opacity-40'
+                                    className='w-full bg-slate-900/60 text-slate-500 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 border border-white/10 cursor-not-allowed opacity-50'
                                   >
-                                    <Lock size={12} /> Postulación Bloqueada (1 Activa en Curso)
+                                    <Lock size={11} /> Bloqueada (1 Activa)
                                   </button>
                                 ) : isMarketClosed ? (
                                   <button
                                     disabled
-                                    className='w-full bg-slate-900/60 text-slate-500 py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest flex items-center justify-center gap-1.5 border border-white/5 cursor-not-allowed opacity-40'
+                                    className='w-full bg-slate-900/60 text-slate-500 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 border border-white/10 cursor-not-allowed opacity-50'
                                   >
-                                    <Lock size={12} /> Mercado Cerrado (Apertura en Semanas de Verano e Invierno)
+                                    <Lock size={11} /> Mercado Cerrado
                                   </button>
                                 ) : (
                                   <button
                                     data-sfx='signing'
                                     onClick={() => handleApplyToJob(v)}
-                                    className='w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white py-3 rounded-xl text-[9px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-sky-600/20'
+                                    className='w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow cursor-pointer'
                                   >
-                                    <Briefcase size={13} /> Postularse al Club (Evaluación 3 Semanas)
+                                    <Briefcase size={12} /> Postularse al Club (3 Semanas)
                                   </button>
                                 )}
                               </div>
@@ -4423,9 +4413,9 @@ export const CareerView = ({
                           })}
                         </div>
                       ) : (
-                        <div className='text-center py-8 bg-black/20 rounded-2xl border border-white/5'>
-                          <Briefcase size={28} className='text-slate-600 mx-auto mb-2' />
-                          <p className='text-[10px] font-bold text-slate-300'>No hay vacantes abiertas afines a tu jerarquía en este momento.</p>
+                        <div className='text-center py-5 bg-black/25 rounded-sm border border-white/10'>
+                          <Briefcase size={22} className='text-slate-600 mx-auto mb-1.5' />
+                          <p className='text-[9.5px] font-bold text-slate-300'>No hay vacantes abiertas afines a tu jerarquía en este momento.</p>
                         </div>
                       )}
                     </>
@@ -4439,33 +4429,33 @@ export const CareerView = ({
               {marketSubTab === 'inbox' && (
                 <>
               {/* BUZÓN DE PROPUESTAS FORMALES */}
-              <Panel className='p-5 space-y-4'>
+              <Panel className='p-2.5 sm:p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
                 <div className='flex items-center justify-between gap-2 flex-wrap'>
-                  <div>
-                    <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
+                  <div className='min-w-0'>
+                    <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>
                       {career.fired ? 'Buzón del Técnico · Redención' : 'Buzón del Técnico'}
                     </p>
-                    <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>
                       {career.fired ? '🛟 Ofertas de Rescate y Nuevo Proyecto' : 'Propuestas de Contrato'}
                     </h3>
                   </div>
-                  <div className='flex items-center gap-2'>
+                  <div className='flex items-center gap-1.5'>
                     {career.fired && onArchiveAndResetCareer && (
                       <button
                         type='button'
                         onClick={onArchiveAndResetCareer}
-                        className='px-2.5 py-1.5 rounded-sm bg-rose-950/75 hover:bg-rose-900/80 text-rose-200 border border-rose-500/45 text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 cursor-pointer'
+                        className='px-2 py-1 rounded-sm bg-rose-950/75 hover:bg-rose-900/80 text-rose-200 border border-rose-500/45 text-[8px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 cursor-pointer'
                       >
-                        <Trash2 size={11} />
-                        <span>No aceptar · Archivar Carrera</span>
+                        <Trash2 size={10} />
+                        <span>Archivar Carrera</span>
                       </button>
                     )}
-                    <div className='hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[8.5px] font-bold'>
-                      <Clock size={11} className='text-amber-400' />
-                      <span>Caducidad a 2 semanas</span>
+                    <div className='hidden sm:flex items-center gap-1 px-2 py-1 rounded-xs bg-amber-500/10 border border-amber-500/25 text-amber-300 text-[8px] font-bold'>
+                      <Clock size={10} className='text-amber-400' />
+                      <span>Caduca en 2 sem.</span>
                     </div>
-                    <div className='w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center'>
-                      <Sparkles size={20} />
+                    <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35'>
+                      <Sparkles size={15} />
                     </div>
                   </div>
                 </div>
@@ -4475,18 +4465,18 @@ export const CareerView = ({
                   const expiredOffers = allOffers.filter(o => typeof o.weeksRemaining === 'number' && o.weeksRemaining <= 0);
 
                   return allOffers.length > 0 ? (
-                    <div className='space-y-3 mt-3'>
+                    <div className='space-y-2 mt-2'>
                       {expiredOffers.length > 0 && (
-                        <div className='bg-rose-500/15 border border-rose-500/30 rounded-2xl p-3 flex items-center gap-2.5 text-rose-200'>
-                          <AlertOctagon size={16} className='text-rose-400 shrink-0' />
-                          <div className='text-[9px] font-bold leading-tight'>
+                        <div className='bg-rose-500/15 border border-rose-500/35 rounded-sm p-2.5 flex items-center gap-2 text-rose-200'>
+                          <AlertOctagon size={14} className='text-rose-400 shrink-0' />
+                          <div className='text-[8.5px] font-bold leading-tight'>
                             <span className='font-black uppercase tracking-wider text-rose-300 block'>Aviso de Caducidad:</span>
-                            Tienes {expiredOffers.length} propuesta(s) cuyo plazo de respuesta (2 semanas) ha expirado y han sido retiradas por el club.
+                            Tienes {expiredOffers.length} propuesta(s) expiradas (2 semanas).
                           </div>
                         </div>
                       )}
 
-                      <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
+                      <div className='grid grid-cols-1 land:grid-cols-2 gap-2'>
 
                       {allOffers.map((o, oIdx) => {
                         const weeksLeft = o.weeksRemaining !== undefined && o.weeksRemaining !== null ? o.weeksRemaining : 2;
@@ -4495,24 +4485,24 @@ export const CareerView = ({
                         return (
                           <div
                             key={o.id ? `offer-${o.id}-${oIdx}` : `offer-${oIdx}`}
-                            className={`rounded-md p-3 border space-y-2.5 transition-all ${
+                            className={`rounded-sm p-2.5 border space-y-2 transition-all ${
                               isExpired
-                                ? 'bg-gradient-to-br from-rose-950/20 via-black/40 to-slate-900/60 border-rose-500/30 opacity-90'
-                                : 'bg-gradient-to-br from-black/40 to-slate-900/60 border-white/10'
+                                ? 'bg-gradient-to-br from-rose-950/20 via-black/40 to-[#041109] border-rose-500/30 opacity-90'
+                                : 'bg-[#041109]/85 border-white/10'
                             }`}
                           >
-                            <div className='flex items-center justify-between gap-3'>
-                              <div className='flex items-center gap-3'>
-                                <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='md' isFlag={o.isFlag} />
-                                <div>
-                                  <h4 className='text-xs font-black uppercase italic text-white'>{o.teamName}</h4>
-                                  <p className='text-[9px] font-bold uppercase text-slate-400'>
-                                    {o.compName} · {o.div === 2 ? '2ª División' : '1ª División'} · Tier {o.tier}
+                            <div className='flex items-center justify-between gap-2'>
+                              <div className='flex items-center gap-2 min-w-0'>
+                                <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='sm' isFlag={o.isFlag} />
+                                <div className='min-w-0'>
+                                  <h4 className='text-[11px] font-black uppercase italic text-white truncate'>{o.teamName}</h4>
+                                  <p className='text-[8.5px] font-bold uppercase text-slate-400 truncate'>
+                                    {o.compName} · {o.div === 2 ? '2ª Div' : '1ª Div'} · Tier {o.tier}
                                   </p>
                                 </div>
                               </div>
-                              <div className='text-right space-y-1'>
-                                <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                              <div className='text-right space-y-0.5 shrink-0'>
+                                <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${
                                   isExpired
                                     ? 'bg-slate-900 text-slate-400 border-white/10'
                                     : 'bg-slate-800 text-amber-300 border-white/10'
@@ -4521,45 +4511,43 @@ export const CareerView = ({
                                 </span>
                                 <div>
                                   {isExpired ? (
-                                    <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 inline-flex items-center gap-1'>
-                                      <AlertOctagon size={10} className='text-rose-400' />
-                                      Oferta Expirada
+                                    <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-rose-500/20 text-rose-300 border border-rose-500/40 inline-flex items-center gap-1'>
+                                      <AlertOctagon size={9} className='text-rose-400' />
+                                      Expirada
                                     </span>
                                   ) : weeksLeft > 1 ? (
-                                    <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 inline-flex items-center gap-1'>
-                                      <Clock size={10} className='text-emerald-400' />
-                                      Expira en {weeksLeft} sem.
+                                    <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 inline-flex items-center gap-1'>
+                                      <Clock size={9} className='text-emerald-400' />
+                                      {weeksLeft} sem.
                                     </span>
                                   ) : (
-                                    <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-flex items-center gap-1'>
-                                      <AlertTriangle size={10} className='text-amber-400' />
-                                      ¡Última semana!
+                                    <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-flex items-center gap-1'>
+                                      <AlertTriangle size={9} className='text-amber-400' />
+                                      ¡Última sem.!
                                     </span>
                                   )}
                                 </div>
                                 {o.position && (
-                                  <p className='text-[8px] font-bold text-slate-400 mt-0.5'>
-                                    Posición: {o.position}º ({o.pts} pts)
+                                  <p className='text-[7.5px] font-bold text-slate-400'>
+                                    Puesto: {o.position}º ({o.pts} pts)
                                   </p>
                                 )}
                               </div>
                             </div>
 
-                            {/* Alerta explícita de caducidad si está expirada */}
                             {isExpired && (
-                              <div className='bg-rose-500/10 rounded-xl p-2.5 border border-rose-500/20 text-[8.5px] font-bold text-rose-300 flex items-start gap-2'>
-                                <Clock size={13} className='text-rose-400 shrink-0 mt-0.5' />
+                              <div className='bg-rose-500/10 rounded-sm p-2 border border-rose-500/25 text-[8px] font-bold text-rose-300 flex items-start gap-1.5'>
+                                <Clock size={11} className='text-rose-400 shrink-0 mt-0.5' />
                                 <div>
-                                  <p className='font-black uppercase tracking-wider text-rose-300'>Propuesta Retirada por Vencimiento de Plazo</p>
-                                  <p className='text-rose-200/80 text-[8px] mt-0.5'>
-                                    El plazo reglamentario de 2 semanas de negociación ha concluido sin firma. La junta directiva de {o.teamName} ha retirado la propuesta formal de la mesa.
+                                  <p className='font-black uppercase tracking-wider text-rose-300'>Propuesta Retirada</p>
+                                  <p className='text-rose-200/80 mt-0.5'>
+                                    El plazo reglamentario de 2 semanas concluyó sin firma.
                                   </p>
                                 </div>
                               </div>
                             )}
 
-                            {/* Insignia de estado competitivo & Objetivo */}
-                            <div className='bg-black/30 rounded-xl p-2.5 border border-white/5 space-y-1.5'>
+                            <div className='bg-black/40 rounded-sm p-2 border border-white/10 space-y-1'>
                               {o.standingStatus && (
                                 <div className='flex items-center justify-between text-[8px] font-black uppercase'>
                                   <span className='text-slate-400'>Estado:</span>
@@ -4573,17 +4561,16 @@ export const CareerView = ({
                                 </div>
                               )}
 
-                              {/* Lista de objetivos de temporada exigidos por el club oferente */}
                               {o.contractObjectives?.length > 0 && (
-                                <div className='mt-2 space-y-1 bg-black/40 rounded-xl p-2 border border-white/5'>
+                                <div className='mt-1.5 space-y-1 bg-black/45 rounded-sm p-1.5 border border-white/10'>
                                   <p className={`text-[7px] font-black uppercase tracking-wider flex items-center gap-1 ${
                                     isExpired ? 'text-slate-400' : 'text-amber-400'
                                   }`}>
-                                    <Target size={10} /> Objetivos del Proyecto Deportivo:
+                                    <Target size={9} /> Objetivos del Proyecto:
                                   </p>
                                   <div className='grid grid-cols-1 sm:grid-cols-2 gap-1'>
                                     {o.contractObjectives.map((obj, oi) => (
-                                      <div key={oi} className='text-[8px] font-bold text-slate-300 flex items-center justify-between bg-slate-900/80 px-2 py-1 rounded border border-white/5'>
+                                      <div key={oi} className='text-[7.5px] font-bold text-slate-300 flex items-center justify-between bg-slate-900/80 px-1.5 py-0.5 rounded-xs border border-white/5'>
                                         <span className='truncate mr-1 text-slate-200'>{obj.label}</span>
                                         <span className={`font-black shrink-0 ${isExpired ? 'text-slate-400' : 'text-amber-400'}`}>{obj.targetValue}</span>
                                       </div>
@@ -4593,22 +4580,22 @@ export const CareerView = ({
                               )}
                             </div>
 
-                            <p className='text-[9px] font-bold text-slate-300 leading-snug italic'>
+                            <p className='text-[8.5px] font-semibold text-slate-300 leading-snug italic'>
                               "{o.reason}"
                             </p>
 
-                            <div className='flex items-center gap-2 pt-1'>
+                            <div className='flex items-center gap-1.5 pt-0.5'>
                               {isExpired ? (
                                 <>
-                                  <div className='flex-grow bg-slate-800/80 text-slate-500 py-2.5 rounded-xl text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 border border-white/5 cursor-not-allowed'>
-                                    <XCircle size={13} /> Oferta Caducada (No Disponible)
+                                  <div className='flex-grow bg-slate-800/80 text-slate-500 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 border border-white/10 cursor-not-allowed'>
+                                    <XCircle size={12} /> Oferta Caducada
                                   </div>
                                   {onRejectOffer && (
                                     <button
                                       onClick={() => onRejectOffer(o.id)}
-                                      className='px-3.5 py-2.5 rounded-xl bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 border border-rose-500/40 text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center gap-1.5 shrink-0'
+                                      className='px-3 py-2 rounded-sm bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 border border-rose-500/40 text-[8.5px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center gap-1 shrink-0 cursor-pointer'
                                     >
-                                      <Trash2 size={12} /> Retirar del Buzón
+                                      <Trash2 size={11} /> Retirar
                                     </button>
                                   )}
                                 </>
@@ -4616,14 +4603,14 @@ export const CareerView = ({
                                 <>
                                   <button
                                     onClick={() => setPendingSigningOffer(o)}
-                                    className='flex-grow bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2.5 rounded-xl text-[9px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-md'
+                                    className='flex-grow bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-md cursor-pointer'
                                   >
-                                    <FileSignature size={13} /> Firmar Contrato ({CONTRACT_SEASONS} Temporadas)
+                                    <FileSignature size={12} /> Firmar ({CONTRACT_SEASONS} Temp.)
                                   </button>
                                   {onRejectOffer && (
                                     <button
                                       onClick={() => onRejectOffer(o.id)}
-                                      className='px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-red-950/60 text-slate-400 hover:text-red-300 border border-white/10 text-[9px] font-black uppercase active:scale-95 transition-all'
+                                      className='px-3 py-2 rounded-sm bg-slate-800 hover:bg-red-950/60 text-slate-300 hover:text-red-300 border border-white/15 text-[8.5px] font-black uppercase active:scale-95 transition-all cursor-pointer'
                                     >
                                       Rechazar
                                     </button>
@@ -4637,10 +4624,10 @@ export const CareerView = ({
                       </div>
                     </div>
                   ) : (
-                    <div className='text-center py-6 bg-black/20 rounded-2xl border border-white/5'>
-                      <Sparkles size={24} className='text-slate-600 mx-auto mb-2' />
-                      <p className='text-[10px] font-bold text-slate-300'>El buzón está vacío en este momento.</p>
-                      <p className='text-[8px] font-bold text-slate-500 mt-0.5'>Las ofertas recibidas permanecen 2 semanas oficiales antes de expirar si no se firman.</p>
+                    <div className='text-center py-4 bg-black/25 rounded-sm border border-white/10'>
+                      <Sparkles size={20} className='text-slate-600 mx-auto mb-1' />
+                      <p className='text-[9.5px] font-bold text-slate-300'>El buzón está vacío en este momento.</p>
+                      <p className='text-[8px] font-bold text-slate-500 mt-0.5'>Las ofertas recibidas permanecen 2 semanas antes de expirar.</p>
                     </div>
                   );
                 })()}
@@ -4648,31 +4635,31 @@ export const CareerView = ({
 
               {/* CARTAS DE RESOLUCIÓN DE CANDIDATURAS RECIENTES */}
               {career.applicationHistory?.length > 0 && (
-                <Panel className='p-5 space-y-3'>
-                  <p className='text-[9px] font-black uppercase tracking-widest text-slate-300 flex items-center gap-2'>
-                    <Mail size={13} /> Resoluciones de Candidatura
+                <Panel className='p-2.5 sm:p-3 shortland:p-2 space-y-2'>
+                  <p className='text-[8.5px] font-black uppercase tracking-widest text-slate-300 flex items-center gap-1.5'>
+                    <Mail size={12} /> Resoluciones de Candidatura
                   </p>
-                  <div className='space-y-2.5'>
+                  <div className='space-y-1.5'>
                     {career.applicationHistory.map((res, resIdx) => (
                       <div
                         key={res.id ? `appres-${res.id}-${resIdx}` : `appres-${resIdx}`}
-                        className={`rounded-2xl p-3.5 border space-y-1.5 ${
+                        className={`rounded-sm p-2.5 border space-y-1 ${
                           res.accepted
-                            ? 'bg-emerald-950/30 border-emerald-500/30'
-                            : 'bg-red-950/20 border-red-500/20'
+                            ? 'bg-emerald-950/30 border-emerald-500/35'
+                            : 'bg-red-950/20 border-red-500/25'
                         }`}
                       >
-                        <div className='flex items-center justify-between'>
+                        <div className='flex items-center justify-between gap-2'>
                           <h4 className={`text-[10px] font-black uppercase italic ${res.accepted ? 'text-emerald-300' : 'text-red-300'}`}>
                             {res.teamName} ({res.compName})
                           </h4>
-                          <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full ${
+                          <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
                             res.accepted ? 'bg-emerald-900/50 text-emerald-200' : 'bg-red-900/50 text-red-200'
                           }`}>
                             {res.accepted ? 'Aceptada' : 'No Seleccionado'}
                           </span>
                         </div>
-                        <p className='text-[9px] font-bold text-slate-300 leading-relaxed'>
+                        <p className='text-[8.5px] font-semibold text-slate-300 leading-snug'>
                           {res.message}
                         </p>
                       </div>
@@ -4682,41 +4669,41 @@ export const CareerView = ({
               )}
 
               {/* DIAGNÓSTICO Y TRAYECTORIA EN 2 COLUMNAS */}
-              <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
-                <Panel className='p-4 space-y-2.5'>
-                  <p className='text-[9.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-2'>
-                    <AlertTriangle size={13} /> Diagnóstico de Candidaturas
+              <div className='grid grid-cols-1 land:grid-cols-2 gap-2'>
+                <Panel className='p-2.5 sm:p-3 shortland:p-2 space-y-1.5'>
+                  <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5'>
+                    <AlertTriangle size={12} /> Diagnóstico de Candidaturas
                   </p>
-                  <div className='bg-red-950/20 border border-red-500/20 rounded-xl p-3 space-y-1.5'>
-                    <div className='flex items-center gap-2'>
-                      <Lock size={14} className='text-red-400 shrink-0' />
-                      <h4 className='text-[10.5px] font-black uppercase italic text-red-300'>
+                  <div className='bg-red-950/25 border border-red-500/25 rounded-sm p-2.5 space-y-1'>
+                    <div className='flex items-center gap-1.5'>
+                      <Lock size={12} className='text-red-400 shrink-0' />
+                      <h4 className='text-[10px] font-black uppercase italic text-red-300'>
                         {rejectionDiagnostic.title}
                       </h4>
                     </div>
-                    <p className='text-[10px] font-bold text-slate-300 leading-relaxed'>
+                    <p className='text-[9px] font-semibold text-slate-300 leading-snug'>
                       {rejectionDiagnostic.message}
                     </p>
                   </div>
                 </Panel>
 
-                <Panel className='p-4'>
-                  <p className='text-[9.5px] font-black uppercase tracking-widest text-slate-300 flex items-center gap-2'><History size={13} /> Trayectoria de Clubes</p>
+                <Panel className='p-2.5 sm:p-3 shortland:p-2'>
+                  <p className='text-[8.5px] font-black uppercase tracking-widest text-slate-300 flex items-center gap-1.5'><History size={12} /> Trayectoria de Clubes</p>
                   {spells.length ? (
-                    <div className='space-y-2 mt-2.5'>
+                    <div className='space-y-1.5 mt-2'>
                       {spells.map((s, i) => (
-                        <div key={i} className='bg-black/25 rounded-xl px-3 py-2'>
-                          <p className='text-[10.5px] font-black uppercase italic text-white'>
+                        <div key={i} className='bg-black/30 rounded-sm px-2.5 py-1.5 border border-white/10'>
+                          <p className='text-[10px] font-black uppercase italic text-white'>
                             {s.from === s.to ? `T${s.from}` : `T${s.from}–T${s.to}`} · {s.teamName}
                           </p>
-                          <p className='text-[9.5px] font-bold text-slate-300'>
+                          <p className='text-[8.5px] font-bold text-slate-300'>
                             {s.compName || '—'} · {s.seasons} temporada{s.seasons === 1 ? '' : 's'} · mejor {s.bestPosition}º
                           </p>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className='text-[10px] font-bold text-slate-300 mt-2'>Tu primera etapa aún está en marcha.</p>
+                    <p className='text-[9.5px] font-semibold text-slate-300 mt-1.5'>Tu primera etapa aún está en marcha.</p>
                   )}
                 </Panel>
               </div>

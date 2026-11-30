@@ -325,15 +325,15 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
       {/* HEADER DE AJUSTES CON ACCESO DIRECTO A GUARDAR */}
       {!embedded && (
-        <div className='flex items-center justify-between gap-2 mb-4 bg-slate-900/50 backdrop-blur-md p-3 rounded-2xl border border-white/10'>
-          <div className='flex items-center gap-2.5 min-w-0'>
-            <button data-sfx='back' onClick={onCancel} className='p-2 bg-slate-900/80 hover:bg-slate-800 rounded-xl active:scale-95 transition-all border border-white/10 shrink-0 text-slate-300 hover:text-white'><ChevronLeft size={20} /></button>
+        <div className='flex items-center justify-between gap-2 mb-3 bg-[#06180d]/90 backdrop-blur-md p-2.5 shortland:p-2 rounded-md border border-emerald-400/25'>
+          <div className='flex items-center gap-2 min-w-0'>
+            <button data-sfx='back' onClick={onCancel} className='p-1.5 bg-[#041109]/90 hover:bg-slate-800 rounded-sm active:scale-95 transition-all border border-emerald-400/25 shrink-0 text-slate-300 hover:text-white cursor-pointer'><ChevronLeft size={16} /></button>
             <div className='min-w-0'>
-              <div className='flex items-center gap-2'>
-                <h2 className='text-base sm:text-lg font-black italic uppercase drop-shadow-md text-white truncate'>
+              <div className='flex items-center gap-1.5'>
+                <h2 className='text-xs sm:text-sm font-black italic uppercase drop-shadow-md text-white truncate'>
                   {isWC ? 'Copa del Mundo' : isCL ? 'Champions League' : 'Ajustes'}
                 </h2>
-                {(isWC || isCL) && <span className='text-[8px] bg-yellow-500/20 text-yellow-300 font-black px-2 py-0.5 rounded-full border border-yellow-500/30 uppercase shrink-0'>Config</span>}
+                {(isWC || isCL) && <span className='text-[8px] bg-amber-500/20 text-amber-300 font-black px-1.5 py-0.5 rounded-xs border border-amber-500/35 uppercase shrink-0'>Config</span>}
               </div>
               <p className='text-[8px] font-bold text-slate-400 uppercase tracking-wider truncate'>
                 {isWC ? 'Gestión de selecciones y sorteo por bombos' : isCL ? 'Gestión de clubes y sorteo por bombos' : 'Edición de equipos y atributos'}
@@ -342,34 +342,34 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
           </div>
           <button
             onClick={handleSaveAttempt}
-            className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-3.5 py-2 rounded-xl font-black text-[10px] sm:text-xs uppercase italic tracking-wider flex items-center gap-1.5 shadow-lg shadow-blue-500/25 active:scale-95 transition-all border border-blue-400/40 shrink-0'
+            className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-3 py-1.5 rounded-sm font-black text-[9.5px] uppercase italic tracking-wider flex items-center gap-1.5 shadow-lg shadow-blue-500/25 active:scale-95 transition-all border border-blue-400/40 shrink-0 cursor-pointer'
           >
-            <Save size={14} /> Guardar
+            <Save size={13} /> Guardar
           </button>
         </div>
       )}
 
       {annexToast && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className='mb-4 p-3 bg-emerald-500/20 border border-emerald-500/40 rounded-2xl text-emerald-300 text-xs font-black uppercase text-center shadow-lg flex items-center justify-center gap-2'>
-          <Sparkles size={14} className='text-emerald-400 shrink-0' /> <span>{annexToast}</span>
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className='mb-3 p-2.5 bg-emerald-500/20 border border-emerald-500/40 rounded-md text-emerald-300 text-[10px] font-black uppercase text-center shadow-lg flex items-center justify-center gap-2'>
+          <Sparkles size={13} className='text-emerald-400 shrink-0' /> <span>{annexToast}</span>
         </motion.div>
       )}
 
       {/* SECCIÓN ESPECIAL: GESTIÓN DE CHAMPIONS LEAGUE (SOLO SORTEO POR BOMBOS) */}
       {isCL && (
-        <div className='space-y-4 mb-6'>
-          <div className='bg-gradient-to-br from-blue-950/70 via-slate-900/90 to-indigo-950/70 backdrop-blur-md rounded-3xl p-4 sm:p-5 border-2 border-blue-500/30 shadow-2xl space-y-3.5'>
-            <div className='flex items-center justify-between'>
-              <div className='flex items-center gap-2.5'>
-                <div className='w-10 h-10 rounded-2xl bg-blue-500/20 flex items-center justify-center border border-blue-500/40 text-blue-300 shadow-inner'>
-                  <Trophy size={22} className='text-amber-300' />
+        <div className='space-y-2.5 mb-3.5'>
+          <div className='bg-[#06180d]/90 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 shadow-xl space-y-2.5'>
+            <div className='flex items-center justify-between gap-2'>
+              <div className='flex items-center gap-2 min-w-0'>
+                <div className='w-8 h-8 rounded-sm bg-blue-500/20 flex items-center justify-center border border-blue-500/40 text-blue-300 shrink-0'>
+                  <Trophy size={16} className='text-amber-300' />
                 </div>
-                <div>
-                  <h3 className='text-sm sm:text-base font-black uppercase italic text-white'>UEFA Champions League</h3>
-                  <p className='text-[9px] text-blue-200 font-bold uppercase tracking-wider'>32 Clubes en 8 Grupos (A - H)</p>
+                <div className='min-w-0'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>UEFA Champions League</h3>
+                  <p className='text-[8.5px] text-blue-200 font-bold uppercase tracking-wider truncate'>32 Clubes en 8 Grupos (A - H)</p>
                 </div>
               </div>
-              <div className='px-2.5 py-1 rounded-xl text-[10px] font-black uppercase border bg-blue-950/60 text-blue-300 border-blue-500/40'>
+              <div className='px-2 py-0.5 rounded-xs text-[9.5px] font-black uppercase border bg-blue-950/60 text-blue-300 border-blue-500/40 shrink-0 tabular-nums'>
                 {(draft.teams || []).length} / 32
               </div>
             </div>
@@ -378,17 +378,17 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
             <button
               onClick={() => handleDrawUI()}
               disabled={hasStarted}
-              className={`w-full py-3.5 px-4 rounded-2xl text-[10px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-2 transition-all shadow-xl active:scale-95 ${
+              className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
                 hasStarted
                   ? 'opacity-40 cursor-not-allowed bg-blue-950/20 border border-blue-500/10 text-blue-400/50'
-                  : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 hover:from-blue-500 hover:to-indigo-500 text-white border-2 border-blue-400/50 shadow-blue-500/25'
+                  : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 hover:from-blue-500 hover:to-indigo-500 text-white border border-blue-400/50 shadow-blue-500/25 cursor-pointer'
               }`}
             >
-              <ShieldIcon size={16} className='text-yellow-400' /> Sorteo por Bombos
+              <ShieldIcon size={14} className='text-yellow-400' /> Sorteo por Bombos
             </button>
 
             {hasStarted && (
-              <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic mt-1'>
+              <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic'>
                 Torneo en curso. Para sortear de nuevo, concluye la edición o reinicia la competición.
               </p>
             )}
@@ -398,27 +398,27 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
       {/* SECCIÓN ESPECIAL: GESTIÓN DE UEFA EUROPA LEAGUE (ELIMINATORIA PURA DESDE DIECISEISAVOS) */}
       {isUEL && (
-        <div className='space-y-4 mb-6'>
-          <div className='bg-gradient-to-br from-amber-950/70 via-slate-900/90 to-orange-950/70 backdrop-blur-md rounded-3xl p-4 sm:p-5 border-2 border-amber-500/30 shadow-2xl space-y-3.5'>
-            <div className='flex items-center justify-between'>
-              <div className='flex items-center gap-2.5'>
-                <div className='w-10 h-10 rounded-2xl bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-300 shadow-inner'>
-                  <CompetitionLogo compId='C3' size={24} showBackground={false} />
+        <div className='space-y-2.5 mb-3.5'>
+          <div className='bg-[#06180d]/90 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/35 shadow-xl space-y-2'>
+            <div className='flex items-center justify-between gap-2'>
+              <div className='flex items-center gap-2 min-w-0'>
+                <div className='w-8 h-8 rounded-sm bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-300 shrink-0'>
+                  <CompetitionLogo compId='C3' size={18} showBackground={false} />
                 </div>
-                <div>
-                  <h3 className='text-sm sm:text-base font-black uppercase italic text-white'>UEFA Europa League</h3>
-                  <p className='text-[9px] text-amber-200 font-bold uppercase tracking-wider'>Eliminatoria Pura · 24 Clubes (Ida y Vuelta)</p>
+                <div className='min-w-0'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>UEFA Europa League</h3>
+                  <p className='text-[8.5px] text-amber-200 font-bold uppercase tracking-wider truncate'>Eliminatoria Pura · 24 Clubes (Ida y Vuelta)</p>
                 </div>
               </div>
-              <div className='px-2.5 py-1 rounded-xl text-[10px] font-black uppercase border bg-amber-950/60 text-amber-300 border-amber-500/40'>
+              <div className='px-2 py-0.5 rounded-xs text-[9.5px] font-black uppercase border bg-amber-950/60 text-amber-300 border-amber-500/40 shrink-0 tabular-nums'>
                 {(draft.teams || []).length} / 24
               </div>
             </div>
 
-            <div className='bg-black/30 p-3 rounded-2xl border border-white/5 space-y-1.5 text-[9px] font-bold text-slate-300'>
-              <p className='text-amber-300 font-black uppercase flex items-center gap-1'><Layers size={12} /> Estructura de la Competición:</p>
-              <p>• <strong className='text-white'>16 Clubes de Liga (5º al 8º de ES, IT, EN, DE):</strong> Juegan Dieciseisavos de Final (Ida y Vuelta).</p>
-              <p>• <strong className='text-white'>8 Repescados de Champions League (3º de Fase de Grupos):</strong> Se incorporan directamente en Octavos de Final.</p>
+            <div className='bg-[#041109]/85 p-2 rounded-sm border border-white/10 space-y-1 text-[9px] font-bold text-slate-300'>
+              <p className='text-amber-300 font-black uppercase flex items-center gap-1'><Layers size={11} /> Estructura de la Competición:</p>
+              <p>• <strong className='text-white'>16 Clubes de Liga (5º al 8º de ES, IT, EN, DE):</strong> Dieciseisavos (Ida y Vuelta).</p>
+              <p>• <strong className='text-white'>8 Repescados de Champions League (3º de Grupo):</strong> Entran en Octavos.</p>
             </div>
 
             <button
@@ -437,17 +437,17 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                 setTimeout(() => setAnnexToast(null), 3000);
               }}
               disabled={hasStarted}
-              className={`w-full py-3.5 px-4 rounded-2xl text-[10px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-2 transition-all shadow-xl active:scale-95 ${
+              className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
                 hasStarted
                   ? 'opacity-40 cursor-not-allowed bg-amber-950/20 border border-amber-500/10 text-amber-400/50'
-                  : 'bg-gradient-to-r from-amber-600 via-orange-600 to-amber-600 hover:from-amber-500 hover:to-orange-500 text-white border-2 border-amber-400/50 shadow-amber-500/25'
+                  : 'bg-gradient-to-r from-amber-600 via-orange-600 to-amber-600 hover:from-amber-500 hover:to-orange-500 text-white border border-amber-400/50 shadow-amber-500/25 cursor-pointer'
               }`}
             >
-              <Dices size={16} className='text-white' /> Reordenar Cruces de Dieciseisavos
+              <Dices size={14} className='text-white' /> Reordenar Cruces de Dieciseisavos
             </button>
 
             {hasStarted && (
-              <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic mt-1'>
+              <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic'>
                 Torneo en curso. Para reordenar cruces, concluye la edición o reinicia la competición.
               </p>
             )}
@@ -457,20 +457,20 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
       {/* SECCIÓN ESPECIAL Y PRINCIPAL: GESTIÓN DE COPA DEL MUNDO (SOLO SORTEO POR BOMBOS) */}
       {isWC && (
-        <div className='space-y-4 mb-6'>
+        <div className='grid grid-cols-1 land:grid-cols-12 gap-2.5 mb-3.5 items-start'>
           {/* PANEL 1: ESTADO DEL MUNDIAL Y SORTEO POR BOMBOS */}
-          <div className='bg-gradient-to-br from-indigo-950/70 via-slate-900/90 to-blue-950/70 backdrop-blur-md rounded-3xl p-4 sm:p-5 border-2 border-indigo-500/30 shadow-2xl space-y-3.5'>
-            <div className='flex items-center justify-between'>
-              <div className='flex items-center gap-2.5'>
-                <div className='w-10 h-10 rounded-2xl bg-indigo-500/20 flex items-center justify-center border border-indigo-500/40 text-indigo-300 shadow-inner'>
-                  <Globe size={22} className='text-indigo-300' />
+          <div className='land:col-span-5 bg-[#06180d]/90 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-indigo-500/35 shadow-xl space-y-2.5'>
+            <div className='flex items-center justify-between gap-2'>
+              <div className='flex items-center gap-2 min-w-0'>
+                <div className='w-8 h-8 rounded-sm bg-indigo-500/20 flex items-center justify-center border border-indigo-500/40 text-indigo-300 shrink-0'>
+                  <Globe size={16} className='text-indigo-300' />
                 </div>
-                <div>
-                  <h3 className='text-sm sm:text-base font-black uppercase italic text-white'>Copa del Mundo</h3>
-                  <p className='text-[9px] text-indigo-200 font-bold uppercase tracking-wider'>32 Selecciones en 8 Grupos (A - H)</p>
+                <div className='min-w-0'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>Copa del Mundo</h3>
+                  <p className='text-[8.5px] text-indigo-200 font-bold uppercase tracking-wider truncate'>32 Selecciones · 8 Grupos</p>
                 </div>
               </div>
-              <div className={`px-2.5 py-1 rounded-xl text-[10px] font-black uppercase border ${
+              <div className={`px-2 py-0.5 rounded-xs text-[9.5px] font-black uppercase border shrink-0 tabular-nums ${
                 (draft.teams || []).length === 32
                   ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
                   : 'bg-amber-950/60 text-amber-300 border-amber-500/40'
@@ -483,48 +483,46 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
             <button
               onClick={() => handleDrawUI()}
               disabled={hasStarted}
-              className={`w-full py-3.5 px-4 rounded-2xl text-[10px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-2 transition-all shadow-xl active:scale-95 ${
+              className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
                 hasStarted
                   ? 'opacity-40 cursor-not-allowed bg-indigo-950/20 border border-indigo-500/10 text-indigo-400/50'
-                  : 'bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-blue-500 text-white border-2 border-cyan-400/50 shadow-cyan-500/25'
+                  : 'bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white border border-cyan-400/50 shadow-cyan-500/25 cursor-pointer'
               }`}
             >
-              <ShieldIcon size={16} className='text-yellow-400' /> Sorteo por Bombos
+              <ShieldIcon size={14} className='text-yellow-400' /> Sorteo por Bombos
             </button>
 
             {hasStarted && (
-              <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic mt-1'>
+              <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic'>
                 Torneo en curso. Para sortear de nuevo, concluye la edición o reinicia la competición.
               </p>
             )}
           </div>
 
           {/* PANEL 2: ANEXAR / PERSONALIZAR PAÍSES DE FORMA INTUITIVA */}
-          <div className='bg-slate-900/40 backdrop-blur-md rounded-3xl p-4 sm:p-5 border border-white/10 shadow-xl space-y-4'>
-            <div className='flex items-center justify-between'>
-              <div className='flex items-center gap-2'>
-                <div className='w-8 h-8 rounded-xl bg-blue-500/20 flex items-center justify-center border border-blue-500/30 text-blue-300'>
-                  <Plus size={16} />
-                </div>
-                <div>
-                  <h4 className='text-xs sm:text-sm font-black uppercase italic text-white'>Anexar Selección</h4>
-                  <p className='text-[8px] text-slate-400 font-bold uppercase tracking-wider'>Elige una sugerencia o escribe un país</p>
-                </div>
+          <div className='land:col-span-7 bg-[#06180d]/90 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-emerald-400/25 shadow-xl space-y-2'>
+            <div className='flex items-center gap-2'>
+              <div className='w-7 h-7 rounded-sm bg-blue-500/20 flex items-center justify-center border border-blue-500/35 text-blue-300 shrink-0'>
+                <Plus size={14} />
+              </div>
+              <div className='min-w-0'>
+                <h4 className='text-xs font-black uppercase italic text-white'>Anexar Selección</h4>
+                <p className='text-[8px] text-slate-400 font-bold uppercase tracking-wider truncate'>Elige una sugerencia o escribe un país</p>
               </div>
             </div>
 
             {/* SUGERENCIAS RÁPIDAS EN CHIPS SCROLLEABLES */}
             <div>
-              <label className='text-[8px] font-black uppercase text-slate-400 block mb-1.5'>
-                Sugerencias Rápidas (1 toque para rellenar datos oficiales):
+              <label className='text-[8px] font-black uppercase text-slate-400 block mb-1'>
+                Sugerencias Rápidas (1 toque):
               </label>
-              <div className='flex gap-1.5 overflow-x-auto pb-1.5 custom-scrollbar no-scrollbar -mx-1 px-1'>
+              <div className='flex gap-1 overflow-x-auto pb-1 custom-scrollbar no-scrollbar -mx-0.5 px-0.5'>
                 {WC_POPULAR_SUGGESTIONS.map(sug => (
                   <button
                     key={sug.name}
                     type='button'
                     onClick={() => handleSelectQuickCountry(sug)}
-                    className='shrink-0 bg-slate-800/80 hover:bg-slate-700/80 active:scale-95 transition-all text-slate-200 border border-white/10 rounded-xl px-2.5 py-1.5 text-[9px] font-bold flex items-center gap-1.5'
+                    className='shrink-0 bg-slate-800/85 hover:bg-slate-700/85 active:scale-95 transition-all text-slate-200 border border-white/10 rounded-xs px-2 py-1 text-[8.5px] font-bold flex items-center gap-1 cursor-pointer'
                   >
                     <span>{sug.flag}</span>
                     <span>{sug.name}</span>
@@ -534,10 +532,10 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
             </div>
 
             {/* FORMULARIO DE PAÍS CON PREVIEW */}
-            <div className='space-y-3 bg-black/30 p-3.5 rounded-2xl border border-white/5'>
-              <div className='flex items-center gap-3'>
-                <Shield color1={newCountryColor1} color2={newCountryColor2} initial={newCountryName || 'País'} size='md' isFlag={true} />
-                <div className='flex-grow space-y-1.5'>
+            <div className='space-y-2 bg-[#041109]/85 p-2.5 shortland:p-2 rounded-sm border border-white/10'>
+              <div className='flex items-center gap-2.5'>
+                <Shield color1={newCountryColor1} color2={newCountryColor2} initial={newCountryName || 'País'} size='sm' isFlag={true} />
+                <div className='flex-grow space-y-1'>
                   <input
                     type='text'
                     enterKeyHint='done'
@@ -553,16 +551,16 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                         e.currentTarget.blur();
                       }
                     }}
-                    placeholder='Escribe un país (Ej: Japón, Colombia, Noruega...)'
-                    className='bg-black/60 w-full rounded-xl px-3 py-2 text-xs font-black italic uppercase border border-white/15 focus:border-indigo-400 focus:bg-slate-900 outline-none text-white transition-all placeholder:text-slate-500'
+                    placeholder='Escribe un país (Ej: Japón, Colombia...)'
+                    className='bg-black/60 w-full rounded-sm px-2.5 py-1.5 text-[11px] font-black italic uppercase border border-white/15 focus:border-indigo-400 focus:bg-slate-900 outline-none text-white transition-all placeholder:text-slate-500'
                   />
                   <div className='flex items-center gap-1.5 flex-wrap'>
                     {detectedCode ? (
-                      <span className='text-[8px] font-black uppercase text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-500/30 flex items-center gap-1'>
+                      <span className='text-[8px] font-black uppercase text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded-xs border border-emerald-500/30 flex items-center gap-1'>
                         <Check size={9} /> Bandera oficial: {detectedCode.toUpperCase()}
                       </span>
                     ) : newCountryName.trim() ? (
-                      <span className='text-[8px] font-black uppercase text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-500/30 flex items-center gap-1'>
+                      <span className='text-[8px] font-black uppercase text-amber-400 bg-amber-950/60 px-1.5 py-0.5 rounded-xs border border-amber-500/30 flex items-center gap-1'>
                         <Flag size={9} /> Escudo bicolor configurable
                       </span>
                     ) : null}
@@ -579,10 +577,10 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                       key={code}
                       type='button'
                       onClick={() => setNewCountryRegion(code)}
-                      className={`py-1.5 px-1 rounded-xl text-[8px] font-black uppercase italic transition-all border text-center truncate ${
+                      className={`py-1 px-1 rounded-xs text-[8px] font-black uppercase italic transition-all border text-center truncate cursor-pointer ${
                         newCountryRegion === code
-                          ? 'bg-indigo-600 text-white border-indigo-400 shadow-md shadow-indigo-500/30 scale-[1.02]'
-                          : 'bg-slate-900/60 text-slate-400 border-white/5 hover:text-white'
+                          ? 'bg-indigo-600 text-white border-indigo-400 shadow-sm'
+                          : 'bg-slate-900/60 text-slate-400 border-white/10 hover:text-white'
                       }`}
                       title={label}
                     >
@@ -593,31 +591,31 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               </div>
 
               {/* STEPPERS DE ATRIBUTOS */}
-              <div className='grid grid-cols-3 gap-2 pt-1'>
+              <div className='grid grid-cols-3 gap-1.5 pt-0.5'>
                 <AttrStepper label="Atk (1-5)" val={newCountryAtt} min={1} max={5} onUpdate={(v) => setNewCountryAtt(v)} />
                 <AttrStepper label="Opp (1-5)" val={newCountryOpp} min={1} max={5} onUpdate={(v) => setNewCountryOpp(v)} />
                 <AttrStepper label="Def (1-4)" val={newCountryDef} min={1} max={4} onUpdate={(v) => setNewCountryDef(v)} />
               </div>
 
               {/* COLORES */}
-              <div className='flex items-center justify-between pt-1 border-t border-white/5'>
+              <div className='flex items-center justify-between pt-1 border-t border-white/10'>
                 <span className='text-[8px] font-black uppercase text-slate-400'>Colores de Escudo/Camiseta:</span>
-                <div className='flex gap-2 bg-black/40 p-1 rounded-xl border border-white/5'>
-                  <input type='color' value={newCountryColor1} onChange={(e) => setNewCountryColor1(e.target.value)} className='w-7 h-7 rounded-lg bg-transparent cursor-pointer border-none p-0' title='Color Principal' />
-                  <input type='color' value={newCountryColor2} onChange={(e) => setNewCountryColor2(e.target.value)} className='w-7 h-7 rounded-lg bg-transparent cursor-pointer border-none p-0' title='Color Secundario' />
+                <div className='flex gap-1.5 bg-black/40 p-1 rounded-xs border border-white/10'>
+                  <input type='color' value={newCountryColor1} onChange={(e) => setNewCountryColor1(e.target.value)} className='w-6 h-6 rounded-xs bg-transparent cursor-pointer border-none p-0' title='Color Principal' />
+                  <input type='color' value={newCountryColor2} onChange={(e) => setNewCountryColor2(e.target.value)} className='w-6 h-6 rounded-xs bg-transparent cursor-pointer border-none p-0' title='Color Secundario' />
                 </div>
               </div>
 
               <button
                 onClick={handleAnnexCountry}
                 disabled={!newCountryName.trim()}
-                className={`w-full py-3 rounded-2xl font-black uppercase italic tracking-widest text-xs flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 ${
+                className={`w-full py-2 rounded-sm font-black uppercase italic tracking-wider text-[10px] flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 ${
                   newCountryName.trim()
-                    ? 'bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-600 text-white border border-indigo-400 shadow-indigo-500/25 hover:shadow-indigo-500/40 cursor-pointer'
+                    ? 'bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-600 text-white border border-indigo-400 shadow-indigo-500/25 cursor-pointer'
                     : 'bg-slate-800/50 text-slate-500 border border-white/5 cursor-not-allowed'
                 }`}
               >
-                <Plus size={15} /> Anexar Selección a la Copa
+                <Plus size={13} /> Anexar Selección a la Copa
               </button>
             </div>
           </div>
@@ -625,29 +623,29 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       )}
 
       {draft.type === 'league' && (
-        <div className='flex mb-4 bg-slate-900/50 p-1 rounded-2xl border border-white/10 backdrop-blur-sm'>
-          <button onClick={() => setEditDiv(1)} className={`flex-1 py-2 text-[10px] font-black uppercase italic rounded-xl transition-all ${editDiv === 1 ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400'}`}>1ª División</button>
-          <button onClick={() => setEditDiv(2)} className={`flex-1 py-2 text-[10px] font-black uppercase italic rounded-xl transition-all ${editDiv === 2 ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400'}`}>2ª División</button>
+        <div className='flex mb-2.5 bg-[#041109]/90 p-0.5 rounded-md border border-emerald-400/25'>
+          <button onClick={() => setEditDiv(1)} className={`flex-1 py-1.5 text-[9.5px] font-black uppercase italic rounded-sm transition-all cursor-pointer ${editDiv === 1 ? 'cn-primary-cta shadow-sm' : 'text-slate-300 hover:text-white'}`}>1ª División</button>
+          <button onClick={() => setEditDiv(2)} className={`flex-1 py-1.5 text-[9.5px] font-black uppercase italic rounded-sm transition-all cursor-pointer ${editDiv === 2 ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-[#041109] shadow-sm' : 'text-slate-300 hover:text-white'}`}>2ª División</button>
         </div>
       )}
 
       {/* LISTA DE EQUIPOS / SELECCIONES CONFIGURADAS */}
-      <div className='flex items-center justify-between mb-3 px-1'>
-        <h3 className='text-xs font-black uppercase italic text-slate-300'>
+      <div className='flex items-center justify-between mb-2 px-0.5'>
+        <h3 className='text-[11px] font-black uppercase italic text-slate-200'>
           {isWC ? `Selecciones Actuales (${(currentTeams || []).length})` : `Equipos Configurados (${(currentTeams || []).length})`}
         </h3>
         {isWC && <span className='text-[8px] text-slate-400 font-bold uppercase'>Cupo Oficial: 32</span>}
       </div>
 
-      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5'>
+      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2'>
         {(!Array.isArray(currentTeams) || currentTeams.length === 0) && (
-          <div className='text-center py-8 bg-slate-900/30 backdrop-blur-md rounded-[2rem] border border-dashed border-white/20 space-y-2'>
-            <Globe size={28} className='mx-auto text-slate-500 opacity-60' />
+          <div className='sm:col-span-2 lg:col-span-3 text-center py-5 bg-[#06180d]/85 backdrop-blur-md rounded-md border border-dashed border-emerald-400/25 space-y-2'>
+            <Globe size={22} className='mx-auto text-slate-500 opacity-70' />
             <p className='text-[10px] font-bold text-slate-300 uppercase italic'>No hay selecciones en la lista.</p>
             {isWC && (
               <button
                 onClick={handleGenerateAndDrawWC}
-                className='px-4 py-2 bg-indigo-600 text-white rounded-xl text-[9px] font-black uppercase italic tracking-wider active:scale-95'
+                className='px-3.5 py-1.5 bg-indigo-600 text-white rounded-sm text-[9px] font-black uppercase italic tracking-wider active:scale-95 cursor-pointer'
               >
                 Generar 32 Selecciones Oficiales
               </button>
@@ -655,18 +653,18 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
           </div>
         )}
         {Array.isArray(currentTeams) && currentTeams.map((t, idx) => (
-          <div key={t.id} className='bg-slate-900/40 backdrop-blur-md p-3.5 sm:p-4 rounded-2xl border border-white/10 shadow-md space-y-2.5 relative group'>
-            <div className='flex items-center gap-3'>
+          <div key={t.id} className='bg-[#06180d]/90 backdrop-blur-md p-2.5 shortland:p-2 rounded-md border border-emerald-400/20 shadow-md space-y-2 relative group'>
+            <div className='flex items-center gap-2'>
               <div className='flex items-center justify-center shrink-0'>
-                <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='md' isFlag={t?.isFlag} />
+                <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='sm' isFlag={t?.isFlag} />
               </div>
               <div className='flex-grow min-w-0'>
-                <div className='flex items-center gap-2'>
+                <div className='flex items-center gap-1.5'>
                   <span className='text-[9px] font-black text-slate-400 shrink-0'>#{idx + 1}</span>
                   <input
                     type='text'
                     enterKeyHint='done'
-                    className='bg-black/40 w-full rounded-xl px-2.5 py-1.5 text-xs font-black italic uppercase border border-white/10 focus:border-blue-500 focus:bg-slate-800/80 outline-none text-white transition-colors backdrop-blur-sm'
+                    className='bg-black/45 w-full rounded-sm px-2 py-1 text-[11px] font-black italic uppercase border border-white/15 focus:border-blue-500 focus:bg-slate-800/80 outline-none text-white transition-colors'
                     value={t?.name}
                     onChange={(e) => updateTeamAttr(t.id, 'name', e.target.value)}
                     onKeyDown={(e) => {
@@ -680,16 +678,16 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                     <button
                       onClick={() => handleRemoveTeam(t.id)}
                       title='Eliminar selección'
-                      className='p-2 bg-red-950/40 border border-red-500/30 text-red-400 hover:bg-red-900/60 rounded-xl transition-all active:scale-95 shrink-0'
+                      className='p-1.5 bg-red-950/45 border border-red-500/35 text-red-400 hover:bg-red-900/60 rounded-sm transition-all active:scale-95 shrink-0 cursor-pointer'
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={12} />
                     </button>
                   )}
                 </div>
 
                 {isWC && t.region && (
-                  <div className='mt-1 flex items-center gap-1.5'>
-                    <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-indigo-950/70 text-indigo-300 border border-indigo-500/30'>
+                  <div className='mt-1 flex items-center gap-1'>
+                    <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-indigo-950/70 text-indigo-300 border border-indigo-500/30'>
                       {regionLabels[t.region] || t.region}
                     </span>
                   </div>
@@ -697,17 +695,17 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               </div>
             </div>
 
-            <div className='grid grid-cols-3 gap-1.5 pt-1'>
+            <div className='grid grid-cols-3 gap-1.5'>
               <AttrStepper label="Atk (1-5)" val={t.att} min={1} max={5} onUpdate={(v) => updateTeamAttr(t.id, 'att', v)} />
               <AttrStepper label="Opp (1-5)" val={t.opp} min={1} max={5} onUpdate={(v) => updateTeamAttr(t.id, 'opp', v)} />
               <AttrStepper label="Def (1-4)" val={t.def} min={1} max={4} onUpdate={(v) => updateTeamAttr(t.id, 'def', v)} />
             </div>
 
-            <div className='flex items-center justify-between pt-1 border-t border-white/5'>
+            <div className='flex items-center justify-between pt-1 border-t border-white/10'>
               <span className='text-[8px] font-bold text-slate-400 uppercase'>Colores</span>
-              <div className='flex gap-2 bg-black/40 p-1 rounded-xl border border-white/5'>
-                <input type='color' value={t.color1} onChange={(e) => updateTeamAttr(t.id, 'color1', e.target.value)} className='w-6 h-6 rounded-lg bg-transparent cursor-pointer border-none p-0' />
-                <input type='color' value={t.color2} onChange={(e) => updateTeamAttr(t.id, 'color2', e.target.value)} className='w-6 h-6 rounded-lg bg-transparent cursor-pointer border-none p-0' />
+              <div className='flex gap-1.5 bg-black/40 p-0.5 rounded-xs border border-white/10'>
+                <input type='color' value={t.color1} onChange={(e) => updateTeamAttr(t.id, 'color1', e.target.value)} className='w-5 h-5 rounded-xs bg-transparent cursor-pointer border-none p-0' />
+                <input type='color' value={t.color2} onChange={(e) => updateTeamAttr(t.id, 'color2', e.target.value)} className='w-5 h-5 rounded-xs bg-transparent cursor-pointer border-none p-0' />
               </div>
             </div>
           </div>
@@ -715,11 +713,13 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       </div>
 
       {/* ZONA DE PELIGRO UBICADA AL FINAL */}
-      <div className='mt-8 bg-slate-900/30 backdrop-blur-md rounded-2xl p-4 border border-red-500/20 shadow-lg'>
-        <h3 className='text-xs font-black text-red-400 uppercase italic mb-2 flex items-center gap-2'><AlertTriangle size={14}/> Zona de Peligro</h3>
-        <p className='text-[9px] text-slate-400 font-bold mb-3'>Restaura los valores iniciales y equipos originales de la competición.</p>
-        <button onClick={() => setShowResetConfirm(true)} className='w-full py-3.5 bg-gradient-to-r from-red-700/60 via-red-600/50 to-red-700/60 text-red-200 font-black uppercase tracking-widest text-[10px] rounded-2xl border-2 border-red-500/40 active:scale-95 transition-all shadow-[0_0_25px_rgba(239,68,68,0.2)] hover:shadow-[0_0_35px_rgba(239,68,68,0.35)] hover:border-red-400/60 flex items-center justify-center gap-2 italic'>
-           <RotateCcw size={14} className='text-red-300'/> Reiniciar Competición
+      <div className='mt-4 bg-[#06180d]/90 backdrop-blur-md rounded-md p-2.5 sm:p-3 border border-red-500/30 shadow-lg flex flex-col land:flex-row land:items-center land:justify-between gap-2.5'>
+        <div>
+          <h3 className='text-xs font-black text-red-400 uppercase italic flex items-center gap-1.5'><AlertTriangle size={13}/> Zona de Peligro</h3>
+          <p className='text-[9px] text-slate-400 font-bold mt-0.5'>Restaura los valores iniciales y equipos originales de la competición.</p>
+        </div>
+        <button onClick={() => setShowResetConfirm(true)} className='w-full land:w-auto px-4 py-2 bg-gradient-to-r from-red-700/70 via-red-600/60 to-red-700/70 text-red-100 font-black uppercase tracking-wider text-[10px] rounded-sm border border-red-500/45 active:scale-95 transition-all flex items-center justify-center gap-1.5 italic shrink-0 cursor-pointer'>
+           <RotateCcw size={13} className='text-red-200'/> Reiniciar Competición
         </button>
       </div>
 
@@ -858,12 +858,12 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       </AnimatePresence>
 
       {/* BOTÓN GUARDAR STICKY */}
-      <div className={embedded ? 'sticky bottom-0 pt-2 pb-0.5 bg-gradient-to-t from-[#0A1226] via-[#0A1226]/95 to-transparent z-30' : 'fixed bottom-3 sm:bottom-4 left-0 right-0 max-w-sm mx-auto px-4 z-50 pointer-events-none'}>
+      <div className={embedded ? 'sticky bottom-0 pt-2 pb-0.5 bg-gradient-to-t from-[#06180d] via-[#06180d]/95 to-transparent z-30' : 'fixed bottom-3 left-0 right-0 max-w-sm mx-auto px-4 z-50 pointer-events-none'}>
         <button
           onClick={handleSaveAttempt}
-          className={`${embedded ? 'w-full max-w-sm mx-auto' : 'w-full pointer-events-auto'} bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2.5 px-4 rounded-xl font-black uppercase italic tracking-widest text-xs shadow-[0_8px_25px_rgba(0,0,0,0.6)] flex items-center justify-center gap-2 active:scale-95 transition-all border border-blue-400/50 backdrop-blur-md`}
+          className={`${embedded ? 'w-full max-w-sm mx-auto' : 'w-full pointer-events-auto'} cn-primary-cta py-2 px-4 rounded-sm font-black uppercase italic tracking-wider text-[10.5px] shadow-[0_8px_25px_rgba(0,0,0,0.6)] flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer`}
         >
-          <Save size={15} className='text-blue-200' /> Guardar Cambios
+          <Save size={14} /> Guardar Cambios
         </button>
       </div>
     </div>

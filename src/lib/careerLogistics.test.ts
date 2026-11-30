@@ -7,6 +7,7 @@ import {
   resolveCareerApplicationAndOffers,
   seasonObjectives,
   calculateBoardConfidence,
+  getMatchesManagedAtClub,
   evaluateApplication,
   fireChance,
   buildOffers,
@@ -1251,3 +1252,144 @@ test('buildCareerArchiveEntry and mergeCareerSnapshotWithEndSummary preserve ach
   assert.equal(merged.lastProcessedSeason, 2);
   assert.equal(merged.seasonHistory.length, 2);
 });
+
+test('mid-season takeover resets board confidence settling-in window and prevents immediate repeat dismissal', () => {
+  const mockComps = buildMockLeagues();
+  const leagueNames = Object.fromEntries(LEAGUE_IDS.map((id) => [id, mockComps[id].name]));
+  const teams = mockComps.L1.teams.map((t: any, idx: number) => ({
+    ...t,
+    att: idx === 18 ? 4 : 3,
+    opp: idx === 18 ? 4 : 3,
+    def: idx === 18 ? 3 : 3,
+    p: 19,
+    w: idx === 18 ? 2 : 8,
+    d: idx === 18 ? 3 : 5,
+    l: idx === 18 ? 14 : 6,
+    pts: idx === 18 ? 9 : 29
+  }));
+
+  const rescueClub = teams[18]; // 19th place with awful inherited record at matchday 19
+  const newCareerAtRescueClub = {
+    active: true,
+    fired: false,
+    compId: 'L1',
+    div: 1,
+    teamId: rescueClub.id,
+    tier: 3,
+    reputation: 48,
+    pe: 0,
+    badStreak: 0,
+    joinedSeason: 1,
+    joinedMatchday: 18, // arrived after 18 matches already played
+    transferredInSeason: 1,
+    boardStrictness: 'implacable'
+  };
+
+  assert.equal(getMatchesManagedAtClub(newCareerAtRescueClub, 18, 1), 0);
+  assert.equal(getMatchesManagedAtClub(newCareerAtRescueClub, 19, 1), 1);
+
+  // Immediately upon arrival (0 matches managed) and after 1 loss at the new club: confidence stays healthy (>= 55%)
+  const confOnArrival = calculateBoardConfidence({
+    objectives: [
+      { key: 'league', done: false, status: 'failed' },
+      { key: 'wins', done: false, status: 'failed' }
+    ],
+    performanceScore: -3,
+    tier: 3,
+    seasonLog: [],
+    position: 19,
+    expected: 7,
+    totalTeams: 20,
+    played: 18,
+    matchesManaged: 0,
+    boardStrictness: 'implacable'
+  });
+  assert.ok(confOnArrival.score >= 68, `Expected healthy arrival confidence >= 68, got ${confOnArrival.score}`);
+
+  const confAfterOneLoss = calculateBoardConfidence({
+    objectives: [
+      { key: 'league', done: false, status: 'failed' },
+      { key: 'wins', done: false, status: 'failed' }
+    ],
+    performanceScore: -3,
+    tier: 3,
+    seasonLog: [{ matchday: 19, result: 'L' }],
+    position: 19,
+    expected: 7,
+    totalTeams: 20,
+    played: 19,
+    matchesManaged: 1,
+    boardStrictness: 'implacable'
+  });
+  assert.ok(confAfterOneLoss.score >= 55, `Expected protected settling-in confidence >= 55 after 1 match, got ${confAfterOneLoss.score}`);
+
+  // Must NOT fire or issue ultimatum after 1-5 managed matches even with inherited 19th place & losing first matches
+  for (let m = 1; m <= 5; m++) {
+    const log = Array.from({ length: m }, (_, i) => ({ matchday: 18 + m - i, result: 'L' }));
+    const res = evaluateMidSeasonDismissal({
+      career: newCareerAtRescueClub,
+      teams: teams.map((t: any) => (t.id === rescueClub.id ? { ...t, p: 18 + m } : t)),
+      position: 19,
+      reputation: 48,
+      seasonLog: log,
+      played: 18 + m,
+      totalRounds: 38,
+      season: 1,
+      comps: mockComps,
+      leagueNames
+    });
+    assert.equal(res.shouldFire, false, `Should not fire after only ${m} managed matches`);
+    assert.notEqual(res.ultimatumOutcome, 'issued', `Should not issue ultimatum after ${m} managed matches`);
+  }
+
+  // After 6 managed matches without a win, board issues an ultimatum (not instant dismissal)
+  const sixLossesLog = Array.from({ length: 6 }, (_, i) => ({ matchday: 24 - i, result: 'L' }));
+  const evalAtSixManaged = evaluateMidSeasonDismissal({
+    career: newCareerAtRescueClub,
+    teams: teams.map((t: any) => (t.id === rescueClub.id ? { ...t, p: 24 } : t)),
+    position: 19,
+    reputation: 48,
+    seasonLog: sixLossesLog,
+    played: 24,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(evalAtSixManaged.shouldFire, false);
+  assert.equal(evalAtSixManaged.ultimatumOutcome, 'issued');
+
+  // After >= 8 managed matches with ongoing collapse, dismissal can now happen normally
+  const eightLossesLog = Array.from({ length: 8 }, (_, i) => ({ matchday: 26 - i, result: 'L' }));
+  const evalAtEightManaged = evaluateMidSeasonDismissal({
+    career: newCareerAtRescueClub,
+    teams: teams.map((t: any) => (t.id === rescueClub.id ? { ...t, p: 26 } : t)),
+    position: 19,
+    reputation: 48,
+    seasonLog: eightLossesLog,
+    played: 26,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(evalAtEightManaged.shouldFire, true);
+
+  // End-of-season caretaker protection: arriving at matchday 34 (4 managed matches) shouldn't fire at matchday 38
+  mockComps.L1.teams = teams.map((t: any) => (t.id === rescueClub.id ? { ...t, p: 38 } : t));
+  const caretakerEndSummary = computeCareerSeasonEndSummary({
+    career: {
+      ...newCareerAtRescueClub,
+      joinedMatchday: 34,
+      seasonLog: Array.from({ length: 4 }, (_, i) => ({ matchday: 38 - i, result: 'L' }))
+    },
+    careerTeam: { ...rescueClub, p: 38 },
+    comps: mockComps,
+    season: 1,
+    fireRoll: 0.01
+  });
+  assert.ok(caretakerEndSummary);
+  assert.equal(caretakerEndSummary!.review.fired, false);
+  assert.equal(caretakerEndSummary!.review.badStreak, 0);
+});
+

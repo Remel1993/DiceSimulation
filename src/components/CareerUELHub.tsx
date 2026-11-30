@@ -381,64 +381,61 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
   }, [currentTier, career?.droppedToUel, phase, isNotQualified, isUserChampion, isUserEliminated, isFinished]);
 
   return (
-    <div className='flex-grow px-3 pb-24 flex flex-col space-y-4'>
+    <div className='flex-grow px-2 sm:px-3 pb-4 flex flex-col space-y-2.5'>
       {/* Top Banner UEFA Europa League */}
-      <div className='bg-gradient-to-r from-amber-950/80 via-orange-950/70 to-slate-950/80 backdrop-blur-md rounded-3xl p-4 border border-amber-500/30 shadow-2xl relative overflow-hidden'>
-        <div className='absolute -right-8 -bottom-8 w-36 h-36 bg-amber-500/10 rounded-full blur-2xl pointer-events-none' />
-        
-        <div className='flex items-center justify-between gap-3 relative z-10'>
-          <div className='flex items-center gap-3 min-w-0'>
+      <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/35 shadow-lg relative overflow-hidden'>
+        <div className='flex items-center justify-between gap-2 relative z-10'>
+          <div className='flex items-center gap-2 min-w-0'>
             {onBackToCareer && (
               <button
                 data-sfx='back'
                 onClick={onBackToCareer}
-                className='p-2 bg-slate-900/60 hover:bg-slate-800 rounded-2xl border border-white/10 text-amber-300 active:scale-95 transition-all'
+                className='p-1.5 bg-[#041109]/85 hover:bg-slate-800 rounded-sm border border-white/10 text-amber-300 active:scale-95 transition-all cursor-pointer'
                 title='Volver a la vista general de Carrera'
               >
-                <ArrowLeft size={16} />
+                <ArrowLeft size={14} />
               </button>
             )}
-            <div className='w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg border border-amber-300/40 shrink-0'>
-              <Flame size={22} className='text-slate-950 drop-shadow' />
+            <div className='w-8 h-8 rounded-sm bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow border border-amber-300/40 shrink-0'>
+              <Flame size={17} className='text-slate-950 drop-shadow' />
             </div>
             <div className='min-w-0'>
               <div className='flex items-center gap-1.5'>
-                <span className='text-[8px] font-black uppercase tracking-wider text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded-md border border-amber-500/30'>
+                <span className='text-[7.5px] font-black uppercase tracking-wider text-amber-300 bg-amber-500/20 px-1.5 py-0.5 rounded-xs border border-amber-500/30'>
                   UEFA Europa League
                 </span>
                 <span className='text-[8px] font-black uppercase text-slate-300'>
                   {isFinished ? '🏆 Finalizado' : uelPhaseLabel(phase)}
                 </span>
               </div>
-              <h2 className='text-sm font-black italic uppercase text-white truncate drop-shadow-md mt-0.5'>
+              <h2 className='text-xs sm:text-sm font-black italic uppercase text-white truncate mt-0.5'>
                 {team?.name || careerUelTeam?.name || 'Modo Carrera'}
               </h2>
             </div>
           </div>
 
-          <div className='flex items-center gap-2 shrink-0'>
-            {/* Botón directo para Ver Llaves */}
+          <div className='flex items-center gap-1.5 shrink-0'>
             <button
               onClick={() => setSubTab('bracket')}
-              className={`px-3 py-1.5 rounded-xl border flex items-center gap-1.5 text-[8.5px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-md cursor-pointer ${
+              className={`px-2.5 py-1 rounded-sm border flex items-center gap-1 text-[8px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-sm cursor-pointer ${
                 subTab === 'bracket'
                   ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 border-amber-300 font-black'
                   : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40'
               }`}
               title='Ver cómo van las llaves del torneo'
             >
-              <Layers size={13} />
+              <Layers size={12} />
               <span>Ver Llaves</span>
             </button>
 
-            <div className='hidden sm:block text-[9px] font-bold text-slate-300 bg-black/40 px-2.5 py-1.5 rounded-xl border border-white/10'>
+            <div className='hidden sm:block text-[8.5px] font-bold text-slate-300 bg-[#041109]/85 px-2 py-1 rounded-sm border border-white/10'>
               Fuerza: <span className='text-amber-400 font-black'>{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}</span>
             </div>
           </div>
         </div>
 
         {/* Sub-tab Navigation */}
-        <div className='grid grid-cols-6 gap-1 mt-4 bg-slate-900/70 p-1 rounded-2xl border border-white/5'>
+        <div className='grid grid-cols-6 gap-1 mt-2 bg-[#041109]/85 p-1 rounded-sm border border-white/10'>
           {[
             { id: 'match', label: 'Partido', icon: Dices },
             { id: 'bracket', label: 'Llaves', icon: Layers },
@@ -453,14 +450,14 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
               <button
                 key={tabItem.id}
                 onClick={() => setSubTab(tabItem.id as any)}
-                className={`py-1.5 px-1 rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer ${
+                className={`py-1 px-1 rounded-xs flex flex-col items-center justify-center transition-all cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-black shadow-md'
+                    ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-black shadow-sm'
                     : 'text-slate-400 hover:text-white font-bold'
                 }`}
               >
-                <Icon size={13} className={active ? 'text-slate-950' : 'text-slate-400'} />
-                <span className='text-[7.5px] uppercase tracking-tight truncate mt-0.5'>{tabItem.label}</span>
+                <Icon size={12} className={active ? 'text-slate-950' : 'text-slate-400'} />
+                <span className='text-[7px] uppercase tracking-tight truncate mt-0.5'>{tabItem.label}</span>
               </button>
             );
           })}
@@ -476,23 +473,23 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className='space-y-4'
+            className='space-y-2.5'
           >
             {/* Si no está clasificado */}
             {isNotQualified && (
-              <div className='bg-slate-900/60 backdrop-blur-md rounded-3xl p-6 border border-white/10 text-center space-y-3 shadow-xl'>
-                <div className='w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/20'>
-                  <Globe size={24} />
+              <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-3.5 border border-white/10 text-center space-y-2 shadow-lg'>
+                <div className='w-9 h-9 rounded-sm bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/25'>
+                  <Globe size={18} />
                 </div>
-                <h3 className='text-sm font-black uppercase italic text-white'>No clasificado a la Europa League</h3>
-                <p className='text-[10px] text-slate-300 leading-relaxed max-w-xs mx-auto'>
+                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>No clasificado a la Europa League</h3>
+                <p className='text-[9.5px] text-slate-300 leading-snug max-w-md mx-auto'>
                   Tu club no alcanzó las posiciones europeas en la temporada regular. Puedes consultar el cuadro de eliminatorias, el cual progresa sincronizado semana a semana junto con las ligas y la Champions League.
                 </p>
                 {onBackToCareer && (
                   <button
                     data-sfx='back'
                     onClick={onBackToCareer}
-                    className='w-full py-2.5 bg-slate-800/80 hover:bg-slate-700 text-slate-200 rounded-xl text-[9px] font-black uppercase italic tracking-wider transition-all border border-white/10'
+                    className='w-full py-2 bg-[#041109]/85 hover:bg-slate-800 text-slate-200 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all border border-white/10 cursor-pointer'
                   >
                     Volver a la Liga Nacional
                   </button>
@@ -502,16 +499,16 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
             {/* Si el torneo ya concluyó y el usuario fue Campeón */}
             {isUserChampion && (
-              <div className='bg-gradient-to-br from-amber-600/30 via-orange-950/40 to-slate-900/80 backdrop-blur-md rounded-3xl p-6 border border-amber-400/40 text-center space-y-3 shadow-2xl'>
-                <Trophy size={48} className='text-amber-400 mx-auto drop-shadow-[0_0_20px_rgba(251,191,36,0.6)] animate-bounce' />
-                <h3 className='text-lg font-black uppercase italic text-white'>¡Campeón de la UEFA Europa League!</h3>
-                <p className='text-[10px] text-amber-200'>
+              <div className='bg-gradient-to-br from-amber-600/25 via-[#082012]/90 to-[#06180d]/95 backdrop-blur-md rounded-md p-3.5 border border-amber-400/50 text-center space-y-2 shadow-lg'>
+                <Trophy size={32} className='text-amber-400 mx-auto drop-shadow-[0_0_14px_rgba(251,191,36,0.5)]' />
+                <h3 className='text-sm sm:text-base font-black uppercase italic text-white'>¡Campeón de la UEFA Europa League!</h3>
+                <p className='text-[9.5px] text-amber-200 leading-snug'>
                   Has conquistado el título europeo. Prestigio continental máximo y gran recompensa de PE para el desarrollo del equipo.
                 </p>
                 {onOpenNewSeason ? (
                   <button
                     onClick={onOpenNewSeason}
-                    className='w-full py-3.5 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black uppercase italic text-[11px] tracking-widest rounded-2xl shadow-lg active:scale-95 transition-all'
+                    className='w-full py-2 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black uppercase italic text-[10px] tracking-widest rounded-sm shadow active:scale-95 transition-all cursor-pointer'
                   >
                     🎉 Iniciar Nueva Temporada
                   </button>
@@ -519,7 +516,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                   <button
                     data-sfx='back'
                     onClick={onBackToCareer}
-                    className='w-full py-3 bg-slate-800/90 hover:bg-slate-700 text-amber-200 font-black uppercase italic text-[10px] tracking-widest rounded-2xl border border-amber-400/30 active:scale-95 transition-all'
+                    className='w-full py-2 bg-[#041109]/85 hover:bg-slate-800 text-amber-200 font-black uppercase italic text-[9.5px] tracking-widest rounded-sm border border-amber-400/35 active:scale-95 transition-all cursor-pointer'
                   >
                     Volver a Mi Carrera (Continuar Temporada)
                   </button>
@@ -529,17 +526,17 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
             {/* Si el usuario fue eliminado */}
             {isUserEliminated && (
-              <div className='bg-slate-900/60 backdrop-blur-md rounded-3xl p-5 border border-red-500/20 text-center space-y-2 shadow-xl'>
-                <XCircle size={32} className='text-red-400 mx-auto' />
+              <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-3.5 border border-red-500/30 text-center space-y-2 shadow-lg'>
+                <XCircle size={26} className='text-red-400 mx-auto' />
                 <h3 className='text-xs font-black uppercase italic text-white'>Eliminado de la Europa League</h3>
-                <p className='text-[9px] text-slate-300'>
+                <p className='text-[9px] text-slate-300 leading-snug'>
                   Tu club ha caído eliminado de la competición. Puedes seguir la fase eliminatoria que avanza sincronizada semana a semana según el calendario oficial europeo.
                 </p>
                 {onBackToCareer && (
                   <button
                     data-sfx='back'
                     onClick={onBackToCareer}
-                    className='w-full py-2.5 bg-slate-800/80 hover:bg-slate-700 text-slate-200 rounded-xl text-[9px] font-black uppercase italic tracking-wider transition-all border border-white/10'
+                    className='w-full py-2 bg-[#041109]/85 hover:bg-slate-800 text-slate-200 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all border border-white/10 cursor-pointer'
                   >
                     Volver a la Liga Nacional
                   </button>
@@ -549,41 +546,41 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
             {/* Tarjeta de Próximo Partido si está vivo en la eliminatoria */}
             {nextMatchInfo && (
-              <div className='bg-slate-900/70 backdrop-blur-md rounded-3xl p-4 border border-amber-500/20 shadow-2xl space-y-4'>
-                <div className='flex items-center justify-between border-b border-white/5 pb-2'>
+              <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/25 shadow-lg space-y-2.5'>
+                <div className='flex items-center justify-between border-b border-white/10 pb-1.5'>
                   <div className='flex items-center gap-1.5'>
-                    <Sparkles size={13} className='text-amber-400' />
+                    <Sparkles size={12} className='text-amber-400' />
                     <span className='text-[8px] font-black uppercase tracking-wider text-amber-300'>
                       {nextMatchInfo.title}
                     </span>
                   </div>
                   {nextMatchInfo.aggregate && (
-                    <span className='text-[8px] font-black uppercase bg-black/50 text-amber-300 px-2 py-0.5 rounded border border-amber-500/30'>
+                    <span className='text-[8px] font-black uppercase bg-[#041109] text-amber-300 px-1.5 py-0.5 rounded-xs border border-amber-500/30'>
                       Ida: {nextMatchInfo.aggregate.sh} - {nextMatchInfo.aggregate.sa}
                     </span>
                   )}
                 </div>
 
                 {/* Enfrentamiento de Escudos */}
-                <div className='flex items-center justify-between gap-2 px-2'>
-                  <div className='flex-1 flex flex-col items-center text-center'>
+                <div className='flex items-center justify-between gap-2 px-2 bg-[#041109]/70 py-2 rounded-sm border border-white/10'>
+                  <div className='flex-1 flex flex-col items-center text-center min-w-0'>
                     <Shield
                       color1={nextMatchInfo.homeTeam?.color1}
                       color2={nextMatchInfo.homeTeam?.color2}
                       initial={nextMatchInfo.homeTeam?.name}
-                      size='md'
+                      size='sm'
                       isFlag={nextMatchInfo.homeTeam?.isFlag}
                     />
-                    <p className='text-[10px] font-black uppercase italic text-white mt-1.5 truncate max-w-[100px]'>
+                    <p className='text-[10px] font-black uppercase italic text-white mt-1 truncate max-w-[120px]'>
                       {nextMatchInfo.homeTeam?.name}
                     </p>
-                    <span className='text-[8px] font-bold text-amber-400 bg-black/40 px-1.5 py-0.2 rounded mt-0.5'>
+                    <span className='text-[8px] font-bold text-amber-400 bg-black/40 px-1.5 py-0.2 rounded-xs mt-0.5'>
                       {nextMatchInfo.homeTeam?.att}/{nextMatchInfo.homeTeam?.opp}/{nextMatchInfo.homeTeam?.def}
                     </span>
                   </div>
 
-                  <div className='flex flex-col items-center shrink-0 px-2'>
-                    <span className='text-xs font-black italic uppercase text-amber-500 bg-amber-500/10 px-2.5 py-1 rounded-xl border border-amber-500/20'>
+                  <div className='flex flex-col items-center shrink-0 px-1.5'>
+                    <span className='text-[11px] font-black italic uppercase text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded-xs border border-amber-500/30'>
                       VS
                     </span>
                     <span className='text-[7px] font-bold text-slate-400 mt-1 uppercase'>
@@ -591,18 +588,18 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                     </span>
                   </div>
 
-                  <div className='flex-1 flex flex-col items-center text-center'>
+                  <div className='flex-1 flex flex-col items-center text-center min-w-0'>
                     <Shield
                       color1={nextMatchInfo.awayTeam?.color1}
                       color2={nextMatchInfo.awayTeam?.color2}
                       initial={nextMatchInfo.awayTeam?.name}
-                      size='md'
+                      size='sm'
                       isFlag={nextMatchInfo.awayTeam?.isFlag}
                     />
-                    <p className='text-[10px] font-black uppercase italic text-white mt-1.5 truncate max-w-[100px]'>
+                    <p className='text-[10px] font-black uppercase italic text-white mt-1 truncate max-w-[120px]'>
                       {nextMatchInfo.awayTeam?.name}
                     </p>
-                    <span className='text-[8px] font-bold text-amber-400 bg-black/40 px-1.5 py-0.2 rounded mt-0.5'>
+                    <span className='text-[8px] font-bold text-amber-400 bg-black/40 px-1.5 py-0.2 rounded-xs mt-0.5'>
                       {nextMatchInfo.awayTeam?.att}/{nextMatchInfo.awayTeam?.opp}/{nextMatchInfo.awayTeam?.def}
                     </span>
                   </div>
@@ -610,60 +607,60 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
                 {/* Panel Informativo cuando no es fecha habilitada de Europa League */}
                 {!canPlayUELMatch ? (
-                  <div className='space-y-3 pt-1'>
+                  <div className='space-y-2 pt-0.5'>
                     {isUclWaitingForRepescados ? (
-                      <div className='p-3.5 bg-gradient-to-r from-amber-950/50 via-slate-900/80 to-amber-950/40 border border-amber-500/30 rounded-2xl space-y-2 text-left'>
-                        <div className='flex items-center gap-2'>
-                          <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30'>
+                      <div className='p-2.5 bg-[#041109]/85 border border-amber-500/30 rounded-sm space-y-1 text-left'>
+                        <div className='flex items-center gap-1.5'>
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30'>
                             Esperando Cierre de Grupos UCL (Semana 18)
                           </span>
                         </div>
-                        <p className='text-[10px] font-medium text-slate-300 leading-relaxed'>
+                        <p className='text-[9.5px] font-medium text-slate-300 leading-snug'>
                           Los 8 repescados desde la Champions League (3.ºs de grupo) se confirmarán tras la Jornada 6 (Semana 18). Los Octavos de Final de Europa League se disputarán a la par con la Champions League en la <strong>Semana 25</strong> (Ida) y <strong>Semana 27</strong> (Vuelta).
                         </p>
                       </div>
                     ) : !isChronologicallyReady ? (
-                      <div className='p-3.5 bg-gradient-to-r from-amber-950/50 via-slate-900/80 to-amber-950/40 border border-amber-500/30 rounded-2xl space-y-2 text-left'>
-                        <div className='flex items-center gap-2'>
-                          <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30'>
+                      <div className='p-2.5 bg-[#041109]/85 border border-amber-500/30 rounded-sm space-y-1 text-left'>
+                        <div className='flex items-center gap-1.5 flex-wrap'>
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30'>
                             Modo Informativo · Semana Oficial {expectedWeekForPhase}
                           </span>
                           {phase === 'Octavos' && (
-                            <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30'>
+                            <span className='text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-blue-500/20 text-blue-300 border border-blue-500/30'>
                               A la par con UCL
                             </span>
                           )}
                         </div>
-                        <p className='text-[10px] font-medium text-slate-300 leading-relaxed'>
+                        <p className='text-[9.5px] font-medium text-slate-300 leading-snug'>
                           Tu eliminatoria de {uelPhaseLabel(phase)} se disputará en la <strong>Semana {expectedWeekForPhase}</strong> del calendario oficial{phase === 'Octavos' ? ' (a la par con los Octavos de UEFA Champions League)' : ''} (Semana actual: <strong>{currentWeek}</strong>).
                         </p>
                       </div>
                     ) : (
-                      <div className='p-3.5 bg-gradient-to-r from-amber-950/50 via-slate-900/80 to-amber-950/40 border border-amber-500/30 rounded-2xl space-y-2 text-left'>
-                        <div className='flex items-center gap-2'>
-                          <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-white/10'>
+                      <div className='p-2.5 bg-[#041109]/85 border border-amber-500/30 rounded-sm space-y-1 text-left'>
+                        <div className='flex items-center gap-1.5'>
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-slate-300 border border-white/10'>
                             Compromiso Semanal Completado
                           </span>
                         </div>
-                        <p className='text-[10px] font-medium text-slate-300 leading-relaxed'>
+                        <p className='text-[9.5px] font-medium text-slate-300 leading-snug'>
                           Ya has disputado el partido de Europa League de esta semana. Avanza en el calendario liguero para disputar la siguiente fecha continental.
                         </p>
                       </div>
                     )}
 
-                    <div className='grid grid-cols-2 gap-2'>
+                    <div className='grid grid-cols-2 gap-1.5'>
                       <button
                         onClick={() => setSubTab('bracket')}
-                        className='py-3 font-black uppercase italic text-[10px] tracking-wider rounded-2xl bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-400/30 active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                        className='py-2 font-black uppercase italic text-[9.5px] tracking-wider rounded-sm bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-400/35 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
-                        <Swords size={13} className='text-amber-300' />
+                        <Swords size={12} className='text-amber-300' />
                         <span>Ver Cuadro</span>
                       </button>
                       <button
                         onClick={() => setSubTab('schedule')}
-                        className='py-3 font-black uppercase italic text-[10px] tracking-wider rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                        className='py-2 font-black uppercase italic text-[9.5px] tracking-wider rounded-sm bg-[#041109]/85 hover:bg-slate-800 text-slate-200 border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
-                        <Calendar size={13} className='text-slate-300' />
+                        <Calendar size={12} className='text-slate-300' />
                         <span>Ver Calendario</span>
                       </button>
                     </div>
@@ -671,59 +668,59 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 ) : (
                   <>
                     {/* Hub estrictamente informativo: los partidos solo se juegan desde la interfaz Principal de Carrera */}
-                    <div className='space-y-3 pt-1'>
-                      <div className='p-3.5 bg-gradient-to-r from-amber-950/60 via-slate-900/85 to-orange-950/50 border border-amber-400/30 rounded-2xl space-y-2 text-left shadow-lg'>
+                    <div className='space-y-2 pt-0.5'>
+                      <div className='p-2.5 bg-[#041109]/85 border border-amber-400/30 rounded-sm space-y-1.5 text-left shadow-sm'>
                         <div className='flex items-center justify-between gap-2 flex-wrap'>
-                          <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1'>
-                            <Lock size={10} /> Hub Informativo · Fecha Europea Lista
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1'>
+                            <Lock size={9} /> Hub Informativo · Fecha Europea Lista
                           </span>
                           <span className='text-[8px] font-bold text-slate-400 uppercase'>
                             Semana {currentWeek}
                           </span>
                         </div>
-                        <p className='text-[10px] font-medium text-slate-200 leading-relaxed'>
+                        <p className='text-[9.5px] font-medium text-slate-200 leading-snug'>
                           Este hub de Europa League es únicamente informativo (llaves, calendario, clubes y objetivos). Para jugar o simular este partido debes hacerlo desde la pestaña <strong>Principal</strong> de Carrera.
                         </p>
                         {onBackToCareer && (
                           <button
                             data-sfx='back'
                             onClick={onBackToCareer}
-                            className='w-full py-3 mt-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black uppercase italic text-[10px] tracking-widest active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer'
+                            className='w-full py-2 mt-0.5 rounded-sm bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black uppercase italic text-[9.5px] tracking-widest active:scale-95 transition-all shadow flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <ArrowLeft size={14} />
+                            <ArrowLeft size={13} />
                             <span>Ir a Principal para Jugar o Simular</span>
                           </button>
                         )}
                       </div>
 
-                      <div className='grid grid-cols-2 gap-2'>
+                      <div className='grid grid-cols-2 gap-1.5'>
                         <button
                           onClick={() => setSubTab('bracket')}
-                          className='py-3 font-black uppercase italic text-[10px] tracking-wider rounded-2xl bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-400/30 active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                          className='py-2 font-black uppercase italic text-[9.5px] tracking-wider rounded-sm bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-400/35 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                         >
-                          <Swords size={13} className='text-amber-300' />
+                          <Swords size={12} className='text-amber-300' />
                           <span>Ver Cuadro</span>
                         </button>
                         <button
                           onClick={() => setSubTab('schedule')}
-                          className='py-3 font-black uppercase italic text-[10px] tracking-wider rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                          className='py-2 font-black uppercase italic text-[9.5px] tracking-wider rounded-sm bg-[#041109]/85 hover:bg-slate-800 text-slate-200 border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                         >
-                          <Calendar size={13} className='text-slate-300' />
+                          <Calendar size={12} className='text-slate-300' />
                           <span>Ver Calendario</span>
                         </button>
                       </div>
                     </div>
 
                     {/* Acciones de Preparación Pre-Partido */}
-                    <div className='grid grid-cols-2 gap-2 pt-1 border-t border-white/5'>
+                    <div className='grid grid-cols-2 gap-1.5 pt-1.5 border-t border-white/10'>
                       {onOpenDrill && (
                         <button
                           onClick={onOpenDrill}
                           disabled={hasTrainedThisUelMatch}
-                          className={`py-2 rounded-xl text-[8px] font-black uppercase italic tracking-wider border flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
+                          className={`py-1.5 rounded-sm text-[8px] font-black uppercase italic tracking-wider border flex items-center justify-center gap-1 active:scale-95 transition-all ${
                             hasTrainedThisUelMatch
-                              ? 'bg-slate-900/40 border-white/5 text-slate-500 cursor-not-allowed opacity-60'
-                              : 'bg-slate-900/60 hover:bg-slate-800 text-slate-300 hover:text-white border-white/10'
+                              ? 'bg-[#041109]/40 border-white/5 text-slate-500 cursor-not-allowed opacity-60'
+                              : 'bg-[#041109]/85 hover:bg-slate-800 text-slate-200 border-white/10 cursor-pointer'
                           }`}
                         >
                           <Dumbbell size={11} className={hasTrainedThisUelMatch ? 'text-slate-500' : 'text-amber-400'} />
@@ -734,7 +731,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                       {onOpenTraining && (
                         <button
                           onClick={onOpenTraining}
-                          className='py-2 bg-slate-900/60 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl text-[8px] font-black uppercase italic tracking-wider border border-white/10 flex items-center justify-center gap-1.5 active:scale-95 transition-all'
+                          className='py-1.5 bg-[#041109]/85 hover:bg-slate-800 text-slate-200 rounded-sm text-[8px] font-black uppercase italic tracking-wider border border-white/10 flex items-center justify-center gap-1 active:scale-95 transition-all cursor-pointer'
                         >
                           <Zap size={11} className='text-orange-400' /> PE ({career?.pe || 0})
                         </button>
@@ -747,17 +744,17 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
             {/* Tarjeta de Resumen del Último Partido Jugado */}
             {lastPlayedUELMatch && (
-              <div className='bg-gradient-to-br from-slate-900/90 via-slate-900/70 to-amber-950/40 rounded-3xl p-4 border border-amber-500/30 shadow-lg space-y-2.5'>
+              <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/30 shadow-md space-y-2'>
                 <div className='flex items-center justify-between'>
                   <div className='flex items-center gap-1.5'>
-                    <span className='text-[8px] font-black uppercase tracking-widest text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20'>
+                    <span className='text-[7.5px] font-black uppercase tracking-widest text-amber-400 bg-amber-500/15 px-1.5 py-0.5 rounded-xs border border-amber-500/25'>
                       Último Partido Disputado
                     </span>
                     <span className='text-[8px] font-bold text-slate-400'>
                       {lastPlayedUELMatch.dayLabel}
                     </span>
                   </div>
-                  <span className={`text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                  <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-xs ${
                     lastPlayedUELMatch.result === 'W'
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                       : lastPlayedUELMatch.result === 'D'
@@ -768,40 +765,40 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                   </span>
                 </div>
 
-                <div className='bg-black/40 rounded-2xl p-3 border border-white/5 flex items-center justify-between gap-2'>
-                  <div className='flex items-center gap-2 min-w-0 flex-1'>
+                <div className='bg-[#041109]/85 rounded-sm p-2 border border-white/10 flex items-center justify-between gap-2'>
+                  <div className='flex items-center gap-1.5 min-w-0 flex-1'>
                     <Shield
                       color1={lastPlayedUELMatch.home?.color1}
                       color2={lastPlayedUELMatch.home?.color2}
                       initial={lastPlayedUELMatch.home?.name}
-                      size='sm'
+                      size='xs'
                       isFlag={lastPlayedUELMatch.home?.isFlag}
                     />
-                    <span className='text-[10px] font-black uppercase truncate text-white'>
+                    <span className='text-[9.5px] font-black uppercase truncate text-white'>
                       {lastPlayedUELMatch.home?.name}
                     </span>
                   </div>
 
-                  <div className='text-center shrink-0 px-3 py-1 bg-black/60 rounded-xl border border-white/10'>
-                    <span className='text-sm font-black italic text-amber-300 tabular-nums tracking-wider'>
+                  <div className='text-center shrink-0 px-2.5 py-0.5 bg-black/60 rounded-xs border border-white/10'>
+                    <span className='text-xs sm:text-sm font-black italic text-amber-300 tabular-nums tracking-wider'>
                       {lastPlayedUELMatch.scoreH} - {lastPlayedUELMatch.scoreA}
                     </span>
                     {lastPlayedUELMatch.penH !== null && lastPlayedUELMatch.penH !== undefined && (
-                      <span className='block text-[7.5px] font-bold text-amber-400'>
+                      <span className='block text-[7px] font-bold text-amber-400'>
                         ({lastPlayedUELMatch.penH}-{lastPlayedUELMatch.penA} pen.)
                       </span>
                     )}
                   </div>
 
-                  <div className='flex items-center justify-end gap-2 min-w-0 flex-1 text-right'>
-                    <span className='text-[10px] font-black uppercase truncate text-white'>
+                  <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
+                    <span className='text-[9.5px] font-black uppercase truncate text-white'>
                       {lastPlayedUELMatch.away?.name}
                     </span>
                     <Shield
                       color1={lastPlayedUELMatch.away?.color1}
                       color2={lastPlayedUELMatch.away?.color2}
                       initial={lastPlayedUELMatch.away?.name}
-                      size='sm'
+                      size='xs'
                       isFlag={lastPlayedUELMatch.away?.isFlag}
                     />
                   </div>
@@ -809,20 +806,20 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
                 {/* Resumen Global de Eliminatoria */}
                 {lastPlayedUELMatch.aggregateInfo && (
-                  <div className='bg-amber-950/60 rounded-2xl p-2.5 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-[8px] font-bold text-slate-200'>
-                    <div className='flex items-center gap-2'>
+                  <div className='bg-amber-950/50 rounded-sm p-2 border border-amber-500/30 flex flex-wrap items-center justify-between gap-1.5 text-[8px] font-bold text-slate-200'>
+                    <div className='flex items-center gap-1.5'>
                       {lastPlayedUELMatch.aggregateInfo.globalScoreText ? (
-                        <span className='bg-amber-600 px-3 py-1 rounded-xl font-black text-slate-950 text-[9.5px] shadow-sm tracking-wide'>
+                        <span className='bg-amber-500 px-2 py-0.5 rounded-xs font-black text-slate-950 text-[8.5px] shadow-sm tracking-wide'>
                           RESULTADO GLOBAL: {lastPlayedUELMatch.aggregateInfo.globalScoreText} {lastPlayedUELMatch.aggregateInfo.penaltiesText || ''}
                         </span>
                       ) : (
-                        <span className='bg-amber-600/80 px-2.5 py-1 rounded-xl font-black text-slate-950 text-[9px]'>
+                        <span className='bg-amber-500/90 px-2 py-0.5 rounded-xs font-black text-slate-950 text-[8.5px]'>
                           GLOBAL: {lastPlayedUELMatch.aggregateInfo.myTotal} - {lastPlayedUELMatch.aggregateInfo.rivalTotal}
                         </span>
                       )}
                     </div>
                     {lastPlayedUELMatch.aggregateInfo.qualified !== null && (
-                      <span className={`px-2.5 py-1 rounded-full font-black uppercase tracking-wider text-[8px] ${
+                      <span className={`px-2 py-0.5 rounded-xs font-black uppercase tracking-wider text-[7.5px] ${
                         lastPlayedUELMatch.aggregateInfo.qualified
                           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                           : 'bg-red-500/20 text-red-300 border border-red-500/30'
@@ -844,19 +841,19 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className='space-y-4 pb-28'
+            className='space-y-2.5 pb-4'
           >
             {/* SELECTOR DE RONDA EN CHIPS HORIZONTALES */}
-            <div className='flex gap-1.5 overflow-x-auto pb-1 custom-scrollbar -mx-1 px-1'>
+            <div className='flex gap-1 overflow-x-auto pb-1 custom-scrollbar -mx-1 px-1'>
               {['ALL', 'Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'Final'].map(rk => (
                 <button
                   key={rk}
                   type='button'
                   onClick={() => setBracketRoundFilter(rk)}
-                  className={`px-3 py-1 rounded-xl text-[8.5px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                  className={`px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
                     bracketRoundFilter === rk
-                      ? 'bg-amber-500 text-slate-950 shadow-md font-black scale-105'
-                      : 'bg-slate-900/60 text-slate-400 hover:text-white border border-white/10'
+                      ? 'bg-amber-500 text-slate-950 shadow-sm font-black border border-amber-300/60'
+                      : 'bg-[#041109]/85 text-slate-400 hover:text-white border border-white/10'
                   }`}
                 >
                   {rk === 'ALL' ? 'Todas las Rondas' : uelPhaseLabel(rk)}
@@ -873,24 +870,24 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
               const isTwoLegged = roundKey !== 'Final';
 
               return (
-                <div key={roundKey} className='bg-slate-900/60 backdrop-blur-md rounded-3xl p-3.5 border border-white/10 space-y-3 shadow-md'>
-                  <div className='flex items-center justify-between bg-gradient-to-r from-amber-950/80 via-slate-900 to-amber-950/80 px-3.5 py-2 rounded-2xl border border-amber-500/30 shadow-md'>
-                    <div>
-                      <h4 className='text-[11px] font-black uppercase italic text-amber-300'>{uelPhaseLabel(roundKey)}</h4>
-                      <span className='text-[8px] font-bold text-slate-400'>{roundKey === 'Final' ? 'Partido Único (Sede Neutral)' : 'Eliminatoria Ida y Vuelta'}</span>
+                <div key={roundKey} className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-2 shadow-md'>
+                  <div className='flex items-center justify-between bg-[#041109]/85 px-2.5 py-1.5 rounded-sm border border-amber-500/30 shadow-sm'>
+                    <div className='flex items-center gap-2 min-w-0'>
+                      <h4 className='text-[10px] font-black uppercase italic text-amber-300'>{uelPhaseLabel(roundKey)}</h4>
+                      <span className='text-[7.5px] font-bold text-slate-400 truncate'>{roundKey === 'Final' ? 'Partido Único (Sede Neutral)' : 'Ida y Vuelta'}</span>
                     </div>
                     {isTwoLegged ? (
-                      <div className='flex items-center gap-1 text-[7px] font-black uppercase tracking-wider text-slate-400'>
+                      <div className='flex items-center gap-1 text-[7px] font-black uppercase tracking-wider text-slate-400 shrink-0'>
                         <span className='w-4.5 text-center text-slate-300'>Ida</span>
                         <span className='w-4.5 text-center text-slate-300'>Vta</span>
                         <span className='w-5.5 text-center text-amber-300'>Glob</span>
                       </div>
                     ) : (
-                      <span className='text-[7px] font-black uppercase text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-500/30'>Final</span>
+                      <span className='text-[7px] font-black uppercase text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded-xs border border-amber-500/30'>Final</span>
                     )}
                   </div>
 
-                  <div className='grid gap-2'>
+                  <div className='grid grid-cols-1 land:grid-cols-2 gap-1.5'>
                     {matches.map((m: any, idx: number) => {
                       if (!m) return null;
                       const h = safeUelComp?.teams?.find((t: any) => t.id === m.hId) || (m.hId ? { name: `Equipo ${m.hId}` } : null);
@@ -927,20 +924,20 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                       return (
                         <div
                           key={m.id || idx}
-                          className={`rounded-2xl p-2.5 sm:p-3 border transition-all space-y-1.5 ${
+                          className={`rounded-sm p-2 border transition-all space-y-1 ${
                             isUserMatch
                               ? isUserEliminatedInMatch
-                                ? 'bg-gradient-to-br from-red-950/40 via-slate-900/90 to-slate-950/90 border-red-500/30 ring-1 ring-red-500/20'
-                                : 'bg-gradient-to-br from-amber-950/80 via-slate-900/95 to-orange-950/70 border-amber-400/60 shadow-lg ring-1 ring-amber-500/30'
-                              : 'bg-black/40 border-white/10'
+                                ? 'bg-red-950/35 border-red-500/40 ring-1 ring-red-500/20'
+                                : 'bg-[#082012]/95 border-amber-400/60 shadow-sm ring-1 ring-amber-500/30'
+                              : 'bg-[#041109]/85 border-white/10'
                           }`}
                         >
                           {/* Cabecera del Cruce */}
-                          <div className='flex items-center justify-between text-[7px] font-black uppercase tracking-wider pb-1 border-b border-white/5'>
-                            <div className='flex items-center gap-1.5 min-w-0'>
+                          <div className='flex items-center justify-between text-[7px] font-black uppercase tracking-wider pb-0.5 border-b border-white/10'>
+                            <div className='flex items-center gap-1 min-w-0'>
                               <span className='text-slate-400 shrink-0'>Llave {idx + 1}</span>
                               {isUserMatch && (
-                                <span className={`px-1.5 py-0.2 rounded-full text-[6px] font-black border shrink-0 ${
+                                <span className={`px-1 py-0.2 rounded-xs text-[6px] font-black border shrink-0 ${
                                   isUserEliminatedInMatch
                                     ? 'bg-red-500/20 text-red-300 border-red-500/40'
                                     : 'bg-amber-500/30 text-amber-200 border-amber-400/40'
@@ -951,18 +948,18 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                             </div>
 
                             {isTwoLegged ? (
-                              <span className={`px-1.5 py-0.5 rounded-full text-[6.5px] font-bold shrink-0 ${
+                              <span className={`px-1.5 py-0.2 rounded-xs text-[6.5px] font-bold shrink-0 ${
                                 hasVuelta
                                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                                   : hasIda
                                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                  : 'bg-slate-800 text-slate-400 border border-white/10'
+                                  : 'bg-black/50 text-slate-400 border border-white/10'
                               }`}>
                                 {hasVuelta ? `Global: ${totH}-${totA}` : hasIda ? 'Ida jugada' : 'Por disputar'}
                               </span>
                             ) : (
-                              <span className={`px-1.5 py-0.5 rounded-full text-[6.5px] font-bold shrink-0 ${
-                                hasIda ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'
+                              <span className={`px-1.5 py-0.2 rounded-xs text-[6.5px] font-bold shrink-0 ${
+                                hasIda ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-black/50 text-slate-400 border border-white/10'
                               }`}>
                                 {hasIda ? `Final: ${m.sh}-${m.sa}` : 'Por disputar'}
                               </span>
@@ -986,7 +983,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                               </span>
                               {isWinnerH && <span className='text-[7px] font-black text-amber-400 shrink-0'>🏆</span>}
                               {isLoserH && (
-                                <span className='text-[5.5px] font-bold uppercase px-1 py-0.2 rounded bg-red-950/60 text-red-300 border border-red-500/20 shrink-0 whitespace-nowrap'>
+                                <span className='text-[5.5px] font-bold uppercase px-1 py-0.2 rounded-xs bg-red-950/60 text-red-300 border border-red-500/20 shrink-0 whitespace-nowrap'>
                                   Eliminado
                                 </span>
                               )}
@@ -994,45 +991,38 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
                             {isTwoLegged ? (
                               <div className='flex items-center gap-1 tabular-nums text-[8px] shrink-0 font-bold'>
-                                {/* Ida */}
-                                <span className={`w-4.5 text-center py-0.5 rounded text-[8px] ${
-                                  hasIda ? 'bg-black/50 text-slate-200 border border-white/5 font-extrabold' : 'text-slate-600'
+                                <span className={`w-4.5 text-center py-0.5 rounded-xs text-[8px] ${
+                                  hasIda ? 'bg-black/50 text-slate-200 border border-white/10 font-extrabold' : 'text-slate-600'
                                 }`} title='Goles Ida'>
                                   {hasIda ? m.sh : '—'}
                                 </span>
-
-                                {/* Vuelta */}
-                                <span className={`w-4.5 text-center py-0.5 rounded text-[8px] ${
-                                  hasVuelta ? 'bg-black/50 text-slate-200 border border-white/5 font-extrabold' : 'text-slate-600'
+                                <span className={`w-4.5 text-center py-0.5 rounded-xs text-[8px] ${
+                                  hasVuelta ? 'bg-black/50 text-slate-200 border border-white/10 font-extrabold' : 'text-slate-600'
                                 }`} title='Goles Vuelta'>
                                   {hasVuelta ? m.sh2 : '—'}
                                 </span>
-
-                                {/* Global */}
-                                <span className={`w-5.5 text-center py-0.5 rounded text-[8px] font-black ${
+                                <span className={`w-5.5 text-center py-0.5 rounded-xs text-[8px] font-black ${
                                   hasVuelta
                                     ? (isWinnerH ? 'bg-gradient-to-r from-amber-500 to-orange-400 text-slate-950 font-black' : 'bg-amber-950/60 text-amber-200 border border-amber-500/30')
                                     : 'text-slate-600'
                                 }`} title='Global'>
                                   {hasVuelta ? totH : '—'}
                                 </span>
-
-                                {/* Penaltis */}
                                 {hasVuelta && m.penH !== null && m.penH !== undefined && (
-                                  <span className='text-[6.5px] font-black text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded border border-amber-500/30 shrink-0'>
+                                  <span className='text-[6.5px] font-black text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded-xs border border-amber-500/30 shrink-0'>
                                     {m.penH}p
                                   </span>
                                 )}
                               </div>
                             ) : (
                               <div className='flex items-center gap-1 tabular-nums text-[8px] shrink-0 font-black'>
-                                <span className={`px-2 py-0.5 rounded ${
+                                <span className={`px-2 py-0.5 rounded-xs ${
                                   hasIda ? (isWinnerH ? 'bg-amber-500 text-slate-950 font-black' : 'bg-black/60 text-white border border-white/10') : 'text-slate-600'
                                 }`}>
                                   {hasIda ? m.sh : '—'}
                                 </span>
                                 {m.penH !== null && m.penH !== undefined && (
-                                  <span className='text-[6.5px] font-bold text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded border border-amber-500/30'>
+                                  <span className='text-[6.5px] font-bold text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded-xs border border-amber-500/30'>
                                     {m.penH}p
                                   </span>
                                 )}
@@ -1041,7 +1031,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                           </div>
 
                           {/* Fila Equipo Visitante */}
-                          <div className={`flex justify-between items-center py-0.5 border-t border-white/5 transition-opacity ${isLoserA ? 'opacity-50' : 'opacity-100'}`}>
+                          <div className={`flex justify-between items-center py-0.5 border-t border-white/10 transition-opacity ${isLoserA ? 'opacity-50' : 'opacity-100'}`}>
                             <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1 overflow-hidden'>
                               <Shield color1={a?.color1} color2={a?.color2} initial={a?.name} size='xs' isFlag={a?.isFlag} />
                               <span className={`text-[8.5px] font-black uppercase italic truncate block max-w-full ${
@@ -1057,7 +1047,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                               </span>
                               {isWinnerA && <span className='text-[7px] font-black text-amber-400 shrink-0'>🏆</span>}
                               {isLoserA && (
-                                <span className='text-[5.5px] font-bold uppercase px-1 py-0.2 rounded bg-red-950/60 text-red-300 border border-red-500/20 shrink-0 whitespace-nowrap'>
+                                <span className='text-[5.5px] font-bold uppercase px-1 py-0.2 rounded-xs bg-red-950/60 text-red-300 border border-red-500/20 shrink-0 whitespace-nowrap'>
                                   Eliminado
                                 </span>
                               )}
@@ -1065,45 +1055,38 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
                             {isTwoLegged ? (
                               <div className='flex items-center gap-1 tabular-nums text-[8px] shrink-0 font-bold'>
-                                {/* Ida */}
-                                <span className={`w-4.5 text-center py-0.5 rounded text-[8px] ${
-                                  hasIda ? 'bg-black/50 text-slate-200 border border-white/5 font-extrabold' : 'text-slate-600'
+                                <span className={`w-4.5 text-center py-0.5 rounded-xs text-[8px] ${
+                                  hasIda ? 'bg-black/50 text-slate-200 border border-white/10 font-extrabold' : 'text-slate-600'
                                 }`} title='Goles Ida'>
                                   {hasIda ? m.sa : '—'}
                                 </span>
-
-                                {/* Vuelta */}
-                                <span className={`w-4.5 text-center py-0.5 rounded text-[8px] ${
-                                  hasVuelta ? 'bg-black/50 text-slate-200 border border-white/5 font-extrabold' : 'text-slate-600'
+                                <span className={`w-4.5 text-center py-0.5 rounded-xs text-[8px] ${
+                                  hasVuelta ? 'bg-black/50 text-slate-200 border border-white/10 font-extrabold' : 'text-slate-600'
                                 }`} title='Goles Vuelta'>
                                   {hasVuelta ? m.sa2 : '—'}
                                 </span>
-
-                                {/* Global */}
-                                <span className={`w-5.5 text-center py-0.5 rounded text-[8px] font-black ${
+                                <span className={`w-5.5 text-center py-0.5 rounded-xs text-[8px] font-black ${
                                   hasVuelta
                                     ? (isWinnerA ? 'bg-gradient-to-r from-amber-500 to-orange-400 text-slate-950 font-black' : 'bg-amber-950/60 text-amber-200 border border-amber-500/30')
                                     : 'text-slate-600'
                                 }`} title='Global'>
                                   {hasVuelta ? totA : '—'}
                                 </span>
-
-                                {/* Penaltis */}
                                 {hasVuelta && m.penA !== null && m.penA !== undefined && (
-                                  <span className='text-[6.5px] font-black text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded border border-amber-500/30 shrink-0'>
+                                  <span className='text-[6.5px] font-black text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded-xs border border-amber-500/30 shrink-0'>
                                     {m.penA}p
                                   </span>
                                 )}
                               </div>
                             ) : (
                               <div className='flex items-center gap-1 tabular-nums text-[8px] shrink-0 font-black'>
-                                <span className={`px-2 py-0.5 rounded ${
+                                <span className={`px-2 py-0.5 rounded-xs ${
                                   hasIda ? (isWinnerA ? 'bg-amber-500 text-slate-950 font-black' : 'bg-black/60 text-white border border-white/10') : 'text-slate-600'
                                 }`}>
                                   {hasIda ? m.sa : '—'}
                                 </span>
                                 {m.penA !== null && m.penA !== undefined && (
-                                  <span className='text-[6.5px] font-bold text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded border border-amber-500/30'>
+                                  <span className='text-[6.5px] font-bold text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded-xs border border-amber-500/30'>
                                     {m.penA}p
                                   </span>
                                 )}
@@ -1127,15 +1110,15 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className='space-y-3'
+            className='space-y-2.5'
           >
             {Array.isArray(uelComp?.history) && uelComp.history.length > 0 ? (
               uelComp.history.map((hist: any, hIdx: number) => (
-                <div key={hIdx} className='bg-slate-900/60 backdrop-blur-md rounded-3xl p-3.5 border border-white/10 space-y-2 shadow-md'>
-                  <span className='text-[9px] font-black uppercase tracking-wider text-amber-400 block border-b border-white/5 pb-1'>
+                <div key={hIdx} className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-1.5 shadow-md'>
+                  <span className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 block border-b border-white/10 pb-1'>
                     {hist.day}
                   </span>
-                  <div className='space-y-1.5'>
+                  <div className='grid grid-cols-1 land:grid-cols-2 gap-1.5'>
                     {(Array.isArray(hist?.results) ? hist.results : []).map((r: any, rIdx: number) => {
                       const h = (safeUelComp?.teams || []).find((t: any) => t.id === r.hId) || { name: 'Local' };
                       const a = (safeUelComp?.teams || []).find((t: any) => t.id === r.aId) || { name: 'Visitante' };
@@ -1143,15 +1126,15 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                       return (
                         <div
                           key={rIdx}
-                          className={`flex items-center justify-between p-2 rounded-xl text-[8px] font-bold ${
-                            isUser ? 'bg-amber-950/40 border border-amber-500/30' : 'bg-black/30'
+                          className={`flex items-center justify-between p-1.5 px-2 rounded-sm text-[8.5px] font-bold border ${
+                            isUser ? 'bg-[#082012]/95 border-amber-500/50' : 'bg-[#041109]/85 border-white/10'
                           }`}
                         >
-                          <span className='text-white truncate max-w-[110px]'>{h.name}</span>
-                          <span className='font-black text-amber-400 px-2'>
+                          <span className='text-white truncate flex-1 min-w-0 pr-1'>{h.name}</span>
+                          <span className='font-black text-amber-400 px-2 py-0.5 bg-black/50 rounded-xs border border-white/10 tabular-nums shrink-0'>
                             {r.sh} - {r.sa} {r.penH !== null && r.penH !== undefined ? `(${r.penH}-${r.penA}p)` : ''}
                           </span>
-                          <span className='text-white truncate max-w-[110px] text-right'>{a.name}</span>
+                          <span className='text-white truncate flex-1 min-w-0 pl-1 text-right'>{a.name}</span>
                         </div>
                       );
                     })}
@@ -1159,7 +1142,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 </div>
               ))
             ) : (
-              <div className='bg-slate-900/60 rounded-3xl p-6 text-center border border-white/10 text-slate-400 text-xs'>
+              <div className='bg-[#06180d]/95 rounded-md p-4 text-center border border-white/10 text-slate-400 text-xs font-bold'>
                 Aún no se han disputado partidos en esta edición.
               </div>
             )}
@@ -1173,11 +1156,11 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className='space-y-3'
+            className='space-y-2.5'
           >
-            <div className='bg-slate-900/60 backdrop-blur-md rounded-3xl p-3.5 border border-white/10 space-y-2 shadow-md'>
-              <div className='flex items-center justify-between border-b border-white/5 pb-1.5'>
-                <span className='text-[9px] font-black uppercase tracking-wider text-amber-400'>
+            <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-2 shadow-md'>
+              <div className='flex items-center justify-between border-b border-white/10 pb-1'>
+                <span className='text-[8.5px] font-black uppercase tracking-wider text-amber-400'>
                   24 Clubes Participantes
                 </span>
                 <span className='text-[7px] font-bold text-slate-400 uppercase'>
@@ -1185,19 +1168,19 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 </span>
               </div>
 
-              <div className='grid grid-cols-2 gap-2 max-h-[60vh] overflow-y-auto pr-1 custom-scrollbar'>
+              <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-3 gap-1.5 max-h-[58vh] overflow-y-auto pr-1 custom-scrollbar'>
                 {(safeUelComp?.teams || []).map((t: any) => {
                   const isUser = Boolean(careerUelTeam?.id && String(t.id) === String(careerUelTeam.id));
                   return (
                     <div
                       key={t.id}
-                      className={`p-2.5 rounded-2xl border flex items-center gap-2 transition-all ${
+                      className={`p-2 rounded-sm border flex items-center gap-1.5 transition-all ${
                         isUser
-                          ? 'bg-amber-950/50 border-amber-500/50 shadow-md'
-                          : 'bg-black/30 border-white/5'
+                          ? 'bg-[#082012]/95 border-amber-500/60 shadow-sm'
+                          : 'bg-[#041109]/85 border-white/10'
                       }`}
                     >
-                      <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
+                      <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
                       <div className='min-w-0 flex-1'>
                         <p className={`text-[9px] font-black uppercase truncate ${isUser ? 'text-amber-300' : 'text-white'}`}>
                           {t.name}
@@ -1206,7 +1189,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                           {t.clOrigin || t.league || 'Europa'}
                         </span>
                       </div>
-                      <span className='text-[8px] font-bold text-amber-400 shrink-0 bg-black/40 px-1.5 py-0.5 rounded'>
+                      <span className='text-[8px] font-bold text-amber-400 shrink-0 bg-black/50 px-1.5 py-0.5 rounded-xs border border-white/10 tabular-nums'>
                         {t.att}/{t.opp}/{t.def}
                       </span>
                     </div>
@@ -1224,19 +1207,19 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className='space-y-4'
+            className='space-y-2.5'
           >
-            <div className='bg-slate-900/80 backdrop-blur-md rounded-3xl p-5 border border-amber-500/30 space-y-4 shadow-xl'>
-              <div className='flex items-center justify-between'>
-                <div>
-                  <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
+            <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/30 space-y-2.5 shadow-lg'>
+              <div className='flex items-center justify-between gap-2 pb-1.5 border-b border-white/10'>
+                <div className='min-w-0'>
+                  <p className='text-[8px] font-black uppercase tracking-widest text-amber-400'>
                     Directiva Continental
                   </p>
-                  <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
                     Exigencia en UEFA Europa League
                   </h3>
                 </div>
-                <span className={`px-2.5 py-1 rounded-full text-[8.5px] font-black uppercase tracking-wider border ${
+                <span className={`px-2 py-0.5 rounded-xs text-[8px] font-black uppercase tracking-wider border shrink-0 ${
                   uelObjective.status === 'completed'
                     ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                     : uelObjective.status === 'failed'
@@ -1248,33 +1231,33 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
               </div>
 
               {/* Tarjeta de Meta Principal */}
-              <div className='bg-black/40 rounded-2xl p-4 border border-white/5 space-y-3'>
-                <div className='flex items-start gap-3'>
-                  <div className='w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0 mt-0.5'>
-                    <Trophy size={20} />
+              <div className='bg-[#041109]/85 rounded-sm p-2.5 border border-white/10 space-y-2'>
+                <div className='flex items-start gap-2.5'>
+                  <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0'>
+                    <Trophy size={16} />
                   </div>
                   <div className='min-w-0 flex-1'>
-                    <h4 className='text-sm font-black uppercase italic text-white truncate'>
+                    <h4 className='text-xs font-black uppercase italic text-white truncate'>
                       {uelObjective.target.label}
                     </h4>
-                    <p className='text-[10px] text-slate-300 mt-0.5 leading-relaxed'>
+                    <p className='text-[9.5px] text-slate-300 mt-0.5 leading-snug'>
                       {uelObjective.target.detail}
                     </p>
-                    <p className='text-[8.5px] font-bold text-amber-400 mt-1 uppercase'>
+                    <p className='text-[8px] font-bold text-amber-400 mt-1 uppercase'>
                       Meta Mínima Exigida: {uelObjective.target.targetValue}
                     </p>
                   </div>
                 </div>
 
                 {/* Barra de Progreso */}
-                <div className='space-y-1.5 pt-1'>
+                <div className='space-y-1 pt-0.5'>
                   <div className='flex justify-between text-[8px] font-black uppercase tracking-wider text-slate-400'>
                     <span>Progreso en Europa League</span>
-                    <span className='text-white font-bold'>{uelObjective.progress}%</span>
+                    <span className='text-white font-bold tabular-nums'>{uelObjective.progress}%</span>
                   </div>
-                  <div className='w-full bg-slate-800 h-2.5 rounded-full overflow-hidden border border-white/5'>
+                  <div className='w-full bg-black/50 h-2 rounded-xs overflow-hidden border border-white/10'>
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${
+                      className={`h-full rounded-xs transition-all duration-500 ${
                         uelObjective.status === 'completed'
                           ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
                           : uelObjective.status === 'failed'
@@ -1287,16 +1270,16 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 </div>
 
                 {/* Comparativa de Fases */}
-                <div className='bg-slate-900/60 p-3 rounded-xl border border-white/5 grid grid-cols-2 gap-2 text-center'>
+                <div className='bg-black/40 p-2 rounded-sm border border-white/10 grid grid-cols-2 gap-2 text-center'>
                   <div>
-                    <span className='text-[7.5px] font-bold uppercase text-slate-400 block'>Ronda Objetivo:</span>
-                    <span className='text-[9.5px] font-black text-amber-300 uppercase'>
+                    <span className='text-[7px] font-bold uppercase text-slate-400 block'>Ronda Objetivo:</span>
+                    <span className='text-[9px] font-black text-amber-300 uppercase'>
                       {uelPhaseLabel(uelObjective.target.targetPhase)}
                     </span>
                   </div>
                   <div>
-                    <span className='text-[7.5px] font-bold uppercase text-slate-400 block'>Ronda Actual:</span>
-                    <span className='text-[9.5px] font-black text-white uppercase'>
+                    <span className='text-[7px] font-bold uppercase text-slate-400 block'>Ronda Actual:</span>
+                    <span className='text-[9px] font-black text-white uppercase'>
                       {isFinished ? 'Finalizado' : uelPhaseLabel(phase)}
                     </span>
                   </div>
@@ -1304,25 +1287,25 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
               </div>
 
               {/* Beneficios por Cumplimiento */}
-              <div className='grid grid-cols-2 gap-2.5'>
-                <div className='bg-black/30 rounded-2xl p-3 border border-white/5 space-y-1'>
-                  <p className='text-[8px] font-black uppercase text-slate-400'>Puntos de Entrenamiento</p>
-                  <p className='text-xs font-black text-emerald-400'>+{uelObjective.target.pe} PE</p>
-                  <p className='text-[7.5px] text-slate-400'>Recompensa otorgada al final de curso</p>
+              <div className='grid grid-cols-2 gap-1.5'>
+                <div className='bg-[#041109]/85 rounded-sm p-2 border border-white/10 space-y-0.5'>
+                  <p className='text-[7.5px] font-black uppercase text-slate-400'>Puntos de Entrenamiento</p>
+                  <p className='text-xs font-black text-emerald-400 tabular-nums'>+{uelObjective.target.pe} PE</p>
+                  <p className='text-[7px] text-slate-400'>Recompensa otorgada al final de curso</p>
                 </div>
-                <div className='bg-black/30 rounded-2xl p-3 border border-white/5 space-y-1'>
-                  <p className='text-[8px] font-black uppercase text-slate-400'>Prestigio Continental</p>
-                  <p className='text-xs font-black text-amber-300'>+{uelObjective.target.rep} Reputación</p>
-                  <p className='text-[7.5px] text-slate-400'>Impacta en la valoración de banquillos</p>
+                <div className='bg-[#041109]/85 rounded-sm p-2 border border-white/10 space-y-0.5'>
+                  <p className='text-[7.5px] font-black uppercase text-slate-400'>Prestigio Continental</p>
+                  <p className='text-xs font-black text-amber-300 tabular-nums'>+{uelObjective.target.rep} Reputación</p>
+                  <p className='text-[7px] text-slate-400'>Impacta en la valoración de banquillos</p>
                 </div>
               </div>
 
               {/* Botón directo para Ver Cuadro de Llaves */}
               <button
                 onClick={() => setSubTab('bracket')}
-                className='w-full py-3 bg-gradient-to-r from-amber-600/30 to-orange-600/30 hover:from-amber-600/50 hover:to-orange-600/50 text-amber-200 border border-amber-500/30 rounded-2xl text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer shadow-md'
+                className='w-full py-2 bg-gradient-to-r from-amber-600/30 to-orange-600/30 hover:from-amber-600/50 hover:to-orange-600/50 text-amber-200 border border-amber-500/35 rounded-sm text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer shadow-sm'
               >
-                <Layers size={14} className='text-amber-400' />
+                <Layers size={13} className='text-amber-400' />
                 <span>Explorar Cuadro de Llaves UEL</span>
               </button>
             </div>
@@ -1336,46 +1319,46 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className='space-y-3'
+            className='space-y-2.5'
           >
-            <div className='bg-slate-900/80 backdrop-blur-md rounded-3xl p-5 border border-amber-500/30 space-y-4 shadow-xl'>
-              <div className='flex items-center justify-between border-b border-white/5 pb-3'>
-                <div>
-                  <span className='text-[9px] font-black uppercase tracking-wider text-amber-400'>
+            <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/30 space-y-2.5 shadow-lg'>
+              <div className='flex items-center justify-between border-b border-white/10 pb-2'>
+                <div className='min-w-0'>
+                  <span className='text-[8px] font-black uppercase tracking-wider text-amber-400'>
                     Pizarra Táctica · {totalTeamStrength} Puntos de Fuerza
                   </span>
-                  <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
                     Esquema para Noche Europea
                   </h3>
                 </div>
-                <div className='w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30'>
-                  <Target size={20} />
+                <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0'>
+                  <Target size={16} />
                 </div>
               </div>
 
-              <div className='bg-black/40 rounded-2xl p-3.5 border border-white/5'>
-                <p className='text-[10px] font-bold text-slate-300 leading-relaxed'>
+              <div className='bg-[#041109]/85 rounded-sm p-2.5 border border-white/10'>
+                <p className='text-[9.5px] font-bold text-slate-300 leading-snug'>
                   Puntos totales a distribuir: <strong className='text-amber-300'>{baseTactic.att} + {baseTactic.opp} + {baseTactic.def} = {totalTeamStrength} pts</strong>.
                   Ajusta la estrategia para los cruces de Europa League respetando los límites de plantilla (5-5-4).
                 </p>
               </div>
 
               {/* Grid de opciones tácticas */}
-              <div className='grid grid-cols-2 sm:grid-cols-3 gap-2.5'>
+              <div className='grid grid-cols-3 sm:grid-cols-4 land:grid-cols-5 gap-1.5'>
                 {tacticOptionsList.map((o: any) => {
                   const isSelected = sameDist(effectiveTactic, o) || sameDist(career?.tactic, o);
                   return (
                     <button
                       key={`${o.att}-${o.opp}-${o.def}`}
                       onClick={() => onSetTactic && onSetTactic(o)}
-                      className={`py-3.5 px-3 rounded-2xl border text-center transition-all active:scale-95 shadow cursor-pointer ${
+                      className={`py-2 px-2 rounded-sm border text-center transition-all active:scale-95 shadow-sm cursor-pointer ${
                         isSelected
-                          ? 'bg-gradient-to-br from-amber-400 to-orange-500 border-amber-300 text-slate-950 font-black ring-2 ring-amber-400/40'
-                          : 'bg-slate-900/60 hover:bg-slate-800 border-white/10 text-white'
+                          ? 'bg-gradient-to-br from-amber-400 to-orange-500 border-amber-300 text-slate-950 font-black ring-1 ring-amber-400/50'
+                          : 'bg-[#041109]/85 hover:bg-slate-800 border-white/10 text-white'
                       }`}
                     >
-                      <p className='text-base font-black italic tabular-nums'>{o.att}-{o.opp}-{o.def}</p>
-                      <p className={`text-[7px] font-black uppercase tracking-wider ${isSelected ? 'text-slate-950/90 font-black' : 'text-slate-400'}`}>
+                      <p className='text-xs sm:text-sm font-black italic tabular-nums'>{o.att}-{o.opp}-{o.def}</p>
+                      <p className={`text-[6.5px] font-black uppercase tracking-wider ${isSelected ? 'text-slate-950/90 font-black' : 'text-slate-400'}`}>
                         ATT · OPP · DEF
                       </p>
                     </button>
@@ -1384,26 +1367,26 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
               </div>
 
               {/* Botones de Entrenamiento y PE */}
-              <div className='pt-2 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-2'>
+              <div className='pt-2 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                 {onOpenTraining && (
                   <button
                     onClick={onOpenTraining}
-                    className='p-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow border border-cyan-300/40 cursor-pointer'
+                    className='py-2 px-3 rounded-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow border border-cyan-300/40 cursor-pointer'
                   >
-                    <Dumbbell size={14} /> Subir Atributos ({career?.pe || 0} PE)
+                    <Dumbbell size={13} /> Subir Atributos ({career?.pe || 0} PE)
                   </button>
                 )}
                 {onOpenDrill && (
                   <button
                     onClick={onOpenDrill}
                     disabled={hasTrainedThisUelMatch}
-                    className={`p-3 rounded-2xl text-[9px] font-black uppercase italic tracking-wider border flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
+                    className={`py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider border flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
                       hasTrainedThisUelMatch
                         ? 'bg-slate-800/40 border-white/5 text-slate-500 cursor-not-allowed opacity-60'
-                        : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-white/10 cursor-pointer'
+                        : 'bg-[#041109]/85 hover:bg-slate-800 text-slate-200 border-white/15 cursor-pointer'
                     }`}
                   >
-                    <Dices size={14} className={hasTrainedThisUelMatch ? 'text-slate-500' : 'text-amber-400'} />
+                    <Dices size={13} className={hasTrainedThisUelMatch ? 'text-slate-500' : 'text-amber-400'} />
                     <span>{hasTrainedThisUelMatch ? 'Sesión Hecha (1D6)' : 'Lanzar Dado de Entreno (1D6)'}</span>
                   </button>
                 )}

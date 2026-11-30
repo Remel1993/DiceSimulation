@@ -75,7 +75,7 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
   return (
     <>
       <div
-        className="w-full bg-slate-950/85 backdrop-blur-md border border-amber-500/25 rounded-2xl px-3 py-2 shadow-lg mb-3 select-none transition-all hover:border-amber-500/40"
+        className="w-full bg-[#06180d]/95 backdrop-blur-md border border-amber-500/25 rounded-md px-2.5 py-1.5 shadow-lg mb-2 select-none transition-all hover:border-amber-500/40"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={() => setIsPaused(true)}
@@ -112,13 +112,13 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
                 transition={{ duration: 0.45, ease: 'easeOut' }}
                 className="flex items-center gap-2 whitespace-nowrap min-w-0 overflow-x-auto no-scrollbar py-0.5"
               >
-                <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-md border shrink-0 flex items-center gap-1 shadow-sm ${getTagColor(current.type)}`}>
+                <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs border shrink-0 flex items-center gap-1 shadow-sm ${getTagColor(current.type)}`}>
                   {getIcon(current.type)}
                   {current.tag}
                 </span>
 
                 {/* Texto suave y claro con tipografía nítida */}
-                <span className="text-[11px] font-semibold text-slate-100 drop-shadow-sm tracking-tight leading-none whitespace-nowrap">
+                <span className="text-[10.5px] font-semibold text-slate-100 drop-shadow-sm tracking-tight leading-none whitespace-nowrap">
                   {current.text}
                 </span>
               </motion.div>
@@ -126,11 +126,11 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
           </button>
 
           {/* CONTROLES INTERACTIVOS (PAUSA, ANTERIOR, SIGUIENTE, VER TODOS) */}
-          <div className="flex items-center gap-1 shrink-0 bg-black/40 rounded-xl p-0.5 border border-white/5">
+          <div className="flex items-center gap-1 shrink-0 bg-[#041109]/85 rounded-sm p-0.5 border border-white/10">
             <button
               type="button"
               onClick={handlePrev}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
+              className="p-1 rounded-xs text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
               title="Rumor anterior"
             >
               <ChevronLeft size={13} />
@@ -142,7 +142,7 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
                 e.stopPropagation();
                 setIsPaused(p => !p);
               }}
-              className={`p-1.5 rounded-lg active:scale-95 transition-all ${
+              className={`p-1 rounded-xs active:scale-95 transition-all ${
                 isPaused ? 'text-amber-400 bg-amber-500/20' : 'text-slate-400 hover:text-white'
               }`}
               title={isPaused ? 'Reanudar lectura automática' : 'Pausar para leer con calma'}
@@ -153,7 +153,7 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
             <button
               type="button"
               onClick={handleNext}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
+              className="p-1 rounded-xs text-slate-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all"
               title="Siguiente rumor"
             >
               <ChevronRight size={13} />
@@ -164,7 +164,7 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
             <button
               type="button"
               onClick={() => setShowAllModal(true)}
-              className="px-2 py-1.5 rounded-lg text-amber-400 hover:text-amber-300 hover:bg-amber-500/15 text-[8px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all"
+              className="px-2 py-1 rounded-xs text-amber-400 hover:text-amber-300 hover:bg-amber-500/15 text-[8px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all"
               title="Ver lista completa de rumores"
             >
               <List size={12} />
@@ -211,7 +211,7 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
                 {rumors.map((r, i) => (
                   <div
                     key={r.id ? `${r.id}-${i}` : `rumor-card-${i}`}
-                    className="p-2.5 bg-slate-900/75 border border-white/10 rounded-sm space-y-1 hover:border-amber-500/30 transition-all"
+                    className="p-2.5 bg-[#041109]/85 border border-white/10 rounded-sm space-y-1 hover:border-amber-500/30 transition-all"
                   >
                     <div className="flex items-center justify-between">
                       <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs border flex items-center gap-1 ${getTagColor(r.type)}`}>

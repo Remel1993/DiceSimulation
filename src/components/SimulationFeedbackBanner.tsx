@@ -333,14 +333,14 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      className="relative overflow-hidden rounded-2xl p-3 sm:p-3.5 border border-white/15 bg-gradient-to-r from-slate-900 via-slate-900/95 to-slate-900 shadow-xl backdrop-blur-md space-y-2.5"
+      className="relative overflow-hidden rounded-md p-2.5 shortland:p-2 border border-emerald-400/25 bg-[#06180d]/95 shadow-xl backdrop-blur-md space-y-2 shortland:space-y-1.5"
     >
       {/* 1. Barra Superior Compacta */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-lg bg-slate-800 text-slate-200 border border-white/10 shrink-0">
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+          <span className="text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-xs bg-slate-800/90 text-slate-200 border border-white/10 shrink-0">
             {feedback.isSimultaneous
-              ? `⚡ Semana ${feedback.matchday ?? ''} · Resultados Simultáneos`
+              ? `⚡ Sem. ${feedback.matchday ?? ''} · Simultáneos`
               : feedback.isChampions
               ? 'Champions League'
               : (feedback.isEuropaLeague || feedback.isUel)
@@ -349,8 +349,8 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
           </span>
 
           {/* Badge de Seguridad en el Puesto y Directiva */}
-          <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-sm ${boardStatus.colorBg} ${boardStatus.colorText}`}>
-            <StatusIcon className="w-3 h-3 shrink-0" />
+          <span className={`inline-flex items-center gap-1 text-[8.5px] font-black uppercase tracking-wider px-2 py-0.5 rounded-xs border shadow-sm ${boardStatus.colorBg} ${boardStatus.colorText}`}>
+            <StatusIcon className="w-2.5 h-2.5 shrink-0" />
             <span>{boardStatus.riskTag}</span>
           </span>
         </div>
@@ -358,7 +358,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
         {onDismiss && (
           <button
             onClick={onDismiss}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+            className="p-1 rounded-sm text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
             title="Cerrar"
             aria-label="Cerrar"
           >
@@ -367,34 +367,34 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
         )}
       </div>
 
-      {/* Tarjetas de partidos disputados / simulados (fieles tanto en jornada individual como en semana simultánea) */}
+      {/* Tarjetas de partidos disputados / simulados */}
       {matchesToDisplay.length > 0 && (
-        <div className={`grid gap-2 text-xs ${matchesToDisplay.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+        <div className={`grid gap-1.5 text-xs ${matchesToDisplay.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
           {matchesToDisplay.map((m) => {
             const isWin = m.result === 'W';
             const isDraw = m.result === 'D';
             const themeBorder = m.theme === 'blue'
-              ? 'border-blue-500/30 bg-blue-950/20'
+              ? 'border-blue-500/35 bg-blue-950/20'
               : m.theme === 'amber'
-              ? 'border-amber-500/30 bg-amber-950/20'
-              : 'border-emerald-500/30 bg-emerald-950/20';
+              ? 'border-amber-500/35 bg-amber-950/20'
+              : 'border-emerald-500/35 bg-emerald-950/20';
 
             const badgeBg = m.theme === 'blue' ? 'text-blue-400' : m.theme === 'amber' ? 'text-amber-400' : 'text-emerald-400';
 
             return (
-              <div key={m.id} className={`${themeBorder} border rounded-xl p-2.5 space-y-1.5`}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className={`text-[8.5px] font-black uppercase tracking-widest ${badgeBg}`}>
+              <div key={m.id} className={`${themeBorder} border rounded-sm p-2 shortland:p-1.5 space-y-1`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span className={`text-[8px] font-black uppercase tracking-widest ${badgeBg}`}>
                       {m.compTitle}
                     </span>
                     {m.phaseOrDay && (
-                      <span className="text-[8px] font-bold text-slate-400 truncate">
+                      <span className="text-[7.5px] font-bold text-slate-400 truncate">
                         · {m.phaseOrDay}
                       </span>
                     )}
                   </div>
-                  <span className={`text-[8.5px] font-black px-2 py-0.5 rounded-full uppercase shrink-0 ${
+                  <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-xs uppercase shrink-0 ${
                     isWin ? 'bg-emerald-500/30 text-emerald-300 border border-emerald-500/40' :
                     isDraw ? 'bg-amber-500/30 text-amber-300 border border-amber-500/40' :
                     'bg-rose-500/30 text-rose-300 border border-rose-500/40'
@@ -404,19 +404,19 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
                 </div>
 
                 {/* Marcador fiel: Local vs Visitante */}
-                <div className="bg-black/40 rounded-lg p-2 border border-white/5 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <span className={`text-[11px] font-black truncate ${m.isHome ? 'text-amber-300' : 'text-white'}`}>
+                <div className="bg-black/45 rounded-sm px-2 py-1.5 border border-white/10 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1 min-w-0 flex-1">
+                    <span className={`text-[10.5px] font-black truncate ${m.isHome ? 'text-amber-300' : 'text-white'}`}>
                       {m.homeName}
                     </span>
                     {m.isHome && (
-                      <span className="text-[7.5px] font-bold text-amber-400/90 uppercase px-1 rounded bg-amber-400/15 shrink-0">
+                      <span className="text-[7px] font-bold text-amber-400/90 uppercase px-1 rounded-xs bg-amber-400/15 shrink-0">
                         Casa
                       </span>
                     )}
                   </div>
 
-                  <div className="shrink-0 px-2.5 py-0.5 bg-black/60 rounded-md border border-white/10 font-mono text-sm font-black italic tabular-nums tracking-wider text-white">
+                  <div className="shrink-0 px-2 py-0.5 bg-black/65 rounded-xs border border-white/10 font-mono text-xs font-black italic tabular-nums tracking-wider text-white">
                     <span className={m.scoreH > m.scoreA ? 'text-emerald-400' : m.scoreH < m.scoreA ? 'text-rose-400' : 'text-amber-400'}>
                       {m.scoreH}
                     </span>
@@ -426,20 +426,20 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right">
+                  <div className="flex items-center justify-end gap-1 min-w-0 flex-1 text-right">
                     {!m.isHome && (
-                      <span className="text-[7.5px] font-bold text-amber-400/90 uppercase px-1 rounded bg-amber-400/15 shrink-0">
+                      <span className="text-[7px] font-bold text-amber-400/90 uppercase px-1 rounded-xs bg-amber-400/15 shrink-0">
                         Fuera
                       </span>
                     )}
-                    <span className={`text-[11px] font-black truncate ${!m.isHome ? 'text-amber-300' : 'text-white'}`}>
+                    <span className={`text-[10.5px] font-black truncate ${!m.isHome ? 'text-amber-300' : 'text-white'}`}>
                       {m.awayName}
                     </span>
                   </div>
                 </div>
 
                 {/* Metadatos adicionales de liga o torneo */}
-                <div className="flex items-center justify-between text-[9px] text-slate-300 font-bold pt-0.5">
+                <div className="flex items-center justify-between text-[8.5px] text-slate-300 font-bold">
                   {m.posAfter !== undefined ? (
                     <p className="truncate">
                       Puesto liga: <span className="text-white font-black">{m.posAfter}º</span>
@@ -449,17 +449,17 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
                         </span>
                       )}
                       {m.posBefore !== undefined && m.posBefore === m.posAfter && (
-                        <span className="text-sky-300"> (= mantiene puesto)</span>
+                        <span className="text-sky-300"> (= mantiene)</span>
                       )}
                     </p>
                   ) : (
                     <p className="text-slate-400 truncate">
-                      {m.compType === 'cl' ? '⭐ Competición Champions League al día' : '🟠 Competición Europa League al día'}
+                      {m.compType === 'cl' ? '⭐ Champions League al día' : '🟠 Europa League al día'}
                     </p>
                   )}
 
                   {(m.peGained !== undefined || m.repGained !== undefined) && (
-                    <span className="text-[8.5px] font-black text-amber-300/90 shrink-0 ml-2">
+                    <span className="text-[8px] font-black text-amber-300/90 shrink-0 ml-2">
                       {m.peGained !== undefined ? `+${m.peGained} PE` : ''}
                       {m.repGained !== undefined ? ` · ${m.repGained > 0 ? `+${m.repGained}` : m.repGained} Rep` : ''}
                     </span>
@@ -471,10 +471,10 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
         </div>
       )}
 
-      {/* 2. Diagnóstico Breve del Mánager (Completo, sin cortes) */}
+      {/* 2. Diagnóstico Breve del Mánager */}
       {feedback.summary && (
-        <div className="bg-black/30 rounded-xl p-2.5 border border-white/5">
-          <p className="text-[11px] font-medium text-slate-200 leading-relaxed whitespace-pre-line">
+        <div className="bg-black/35 rounded-sm p-2 border border-white/10">
+          <p className="text-[10px] font-medium text-slate-200 leading-snug whitespace-pre-line">
             💬 {feedback.summary}
           </p>
         </div>

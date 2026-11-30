@@ -100,12 +100,12 @@ export const TopWinnersTable = ({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-amber-400/20 bg-slate-950/70">
-      <div className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-white/10 bg-amber-500/10 px-3 py-2">
+    <div className="overflow-hidden rounded-md border border-amber-400/20 bg-[#06180d]/95">
+      <div className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-white/10 bg-amber-500/10 px-2.5 py-1.5">
         <span className="text-[8px] font-black uppercase tracking-widest text-amber-300">
           #
         </span>
-        <span className="w-9 text-[8px] font-black uppercase tracking-widest text-amber-300 text-center">
+        <span className="w-8 text-[8px] font-black uppercase tracking-widest text-amber-300 text-center">
           Escudo
         </span>
         <span className="text-[8px] font-black uppercase tracking-widest text-amber-300">
@@ -121,12 +121,12 @@ export const TopWinnersTable = ({
           return (
             <div
               key={`${r.teamName}-${i}`}
-              className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 hover:bg-white/5 transition-colors"
+              className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-2.5 px-2.5 py-2 hover:bg-white/5 transition-colors"
             >
               <span className="w-4 text-[10px] font-black italic text-slate-400">
                 {i + 1}
               </span>
-              <div className="flex w-9 justify-center items-center shrink-0">
+              <div className="flex w-8 justify-center items-center shrink-0">
                 <Shield
                   color1={vis.color1}
                   color2={vis.color2}
@@ -136,12 +136,12 @@ export const TopWinnersTable = ({
                 />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-[12px] font-black uppercase italic text-white">
+                <p className="truncate text-[11px] font-black uppercase italic text-white">
                   {r.teamName}
                 </p>
                 <Stars count={r.titles} />
               </div>
-              <span className="flex shrink-0 items-center gap-1 rounded-lg border border-amber-400/30 bg-amber-500/15 px-2 py-1 text-[10px] font-black text-amber-300">
+              <span className="flex shrink-0 items-center gap-1 rounded-xs border border-amber-400/30 bg-amber-500/15 px-2 py-0.5 text-[10px] font-black text-amber-300">
                 <Trophy size={10} /> {r.titles}
               </span>
             </div>

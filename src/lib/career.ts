@@ -817,6 +817,22 @@ export const getBoardStrictnessProfile = (strictness?: string | null) => {
   };
 };
 
+export const getMatchesManagedAtClub = (career: any, played: number = 0, season?: number): number => {
+  const safePlayed = Math.max(0, Number(played) || 0);
+  if (!career) return safePlayed;
+  const joinedMatchday = typeof career.joinedMatchday === 'number' ? career.joinedMatchday : null;
+  const joinedSeason = typeof career.joinedSeason === 'number' ? career.joinedSeason : null;
+  const sameSeason = joinedSeason == null || season == null || joinedSeason === season;
+  if (joinedMatchday !== null && joinedMatchday > 0 && sameSeason) {
+    return Math.max(0, safePlayed - joinedMatchday);
+  }
+  if (season != null && career.transferredInSeason === season && Array.isArray(career.seasonLog)) {
+    const leagueEntries = career.seasonLog.filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel);
+    return Math.min(safePlayed, leagueEntries.length);
+  }
+  return safePlayed;
+};
+
 /** Calcula la Confianza de la Directiva (5% a 99%) estilo FIFA / PES con sensibilidad real a rachas y clasificación */
 export const calculateBoardConfidence = ({
   objectives = [],
@@ -829,6 +845,7 @@ export const calculateBoardConfidence = ({
   expected = null,
   totalTeams = 20,
   played = 0,
+  matchesManaged,
   boardStrictness = 'exigente'
 }: {
   objectives?: any[];
@@ -841,10 +858,21 @@ export const calculateBoardConfidence = ({
   expected?: number | null;
   totalTeams?: number;
   played?: number;
+  matchesManaged?: number;
   boardStrictness?: BoardStrictness | string;
 }) => {
   const profile = getBoardStrictnessProfile(boardStrictness);
   const scalePenalty = (val: number) => Math.round(val * profile.penaltyScale);
+
+  const hasMidSeasonSettlingIn = typeof matchesManaged === 'number' && played > 0 && matchesManaged < played;
+  const isSettlingIn = hasMidSeasonSettlingIn && matchesManaged < 6;
+  const inheritedWeight = !hasMidSeasonSettlingIn
+    ? 1
+    : matchesManaged < 6
+    ? 0
+    : matchesManaged < 10
+    ? (matchesManaged - 5) / 5
+    : 1;
 
   let baseScore = 72;
 
@@ -856,15 +884,17 @@ export const calculateBoardConfidence = ({
   const atRisk = coreObjs.filter(o => o.status === 'at_risk').length;
   const failed = coreObjs.filter(o => o.status === 'failed').length;
 
-  baseScore += (completed * 8) + (onTrack * 3) - scalePenalty((atRisk * 7) + (failed * 16));
+  baseScore += (completed * 8) + (onTrack * 3) - Math.round(scalePenalty((atRisk * 7) + (failed * 16)) * inheritedWeight);
 
   // Rendimiento respecto a expectativa de plantilla
-  baseScore += performanceScore >= 0 ? (performanceScore * 6) : scalePenalty(performanceScore * 6);
+  baseScore += performanceScore >= 0
+    ? (performanceScore * 6)
+    : Math.round(scalePenalty(performanceScore * 6) * inheritedWeight);
 
   // Racha histórica de malas temporadas
-  if (badStreak >= 3) baseScore -= scalePenalty(20);
-  else if (badStreak >= 2) baseScore -= scalePenalty(12);
-  else if (badStreak === 1) baseScore -= scalePenalty(5);
+  if (badStreak >= 3) baseScore -= Math.round(scalePenalty(20) * inheritedWeight);
+  else if (badStreak >= 2) baseScore -= Math.round(scalePenalty(12) * inheritedWeight);
+  else if (badStreak === 1) baseScore -= Math.round(scalePenalty(5) * inheritedWeight);
 
   // Racha en vivo de partidos de liga (derrotas consecutivas y partidos sin ganar)
   const leagueLog = Array.isArray(seasonLog)
@@ -898,24 +928,25 @@ export const calculateBoardConfidence = ({
   }
   if (recentWins >= 3 && consecutiveLosses === 0) baseScore += 4;
 
-  // Presión por zona de descenso o desvío severo en tabla tras arranque de temporada
-  if (played >= 6 && typeof position === 'number') {
+  // Presión por zona de descenso o desvío severo en tabla tras arranque de temporada (o periodo de adaptación)
+  if (played >= 6 && typeof position === 'number' && inheritedWeight > 0) {
     const relegationStart = Math.max(2, (totalTeams || 20) - 2);
     if (position >= relegationStart) {
-      baseScore -= scalePenalty((typeof expected === 'number' && expected >= relegationStart) ? 6 : 14);
+      baseScore -= Math.round(scalePenalty((typeof expected === 'number' && expected >= relegationStart) ? 6 : 14) * inheritedWeight);
     }
     if (typeof expected === 'number' && position - expected >= 5) {
-      baseScore -= scalePenalty(10);
+      baseScore -= Math.round(scalePenalty(10) * inheritedWeight);
     } else if (typeof expected === 'number' && position - expected >= 3 && played >= 10) {
-      baseScore -= scalePenalty(5);
+      baseScore -= Math.round(scalePenalty(5) * inheritedWeight);
     }
   }
 
   // Exigencia adicional por jerarquía del club
-  if (tier >= 4 && performanceScore < 0) baseScore -= scalePenalty(12);
-  else if (tier === 3 && performanceScore <= -2) baseScore -= scalePenalty(8);
+  if (tier >= 4 && performanceScore < 0) baseScore -= Math.round(scalePenalty(12) * inheritedWeight);
+  else if (tier === 3 && performanceScore <= -2) baseScore -= Math.round(scalePenalty(8) * inheritedWeight);
 
-  const score = Math.max(5, Math.min(99, Math.round(baseScore)));
+  const minScore = isSettlingIn ? 55 : 5;
+  const score = Math.max(minScore, Math.min(99, Math.round(baseScore)));
 
   let label = 'Estable';
   let color = 'emerald';
@@ -1950,7 +1981,8 @@ export const evaluateMidSeasonDismissal = ({
   uelQualified?: boolean;
 }): MidSeasonBoardEvalResult => {
   if (!career?.active || career?.fired) return { shouldFire: false };
-  if (played < 6 || (totalRounds > 0 && played >= totalRounds)) {
+  const matchesManaged = getMatchesManagedAtClub(career, played, season);
+  if (matchesManaged < 6 || (totalRounds > 0 && played >= totalRounds)) {
     return { shouldFire: false };
   }
 
@@ -1992,6 +2024,7 @@ export const evaluateMidSeasonDismissal = ({
     expected,
     totalTeams: teams?.length || 20,
     played,
+    matchesManaged,
     boardStrictness: strictness
   });
 
@@ -2149,14 +2182,14 @@ export const evaluateMidSeasonDismissal = ({
     };
   }
 
-  // 2) Despido directo sin esperar ultimátum si hay colapso catastrófico (desde J.8)
-  if (played >= 8) {
+  // 2) Despido directo sin esperar ultimátum si hay colapso catastrófico (desde J.8 en el club)
+  if (matchesManaged >= 8) {
     let directReason: string | null = null;
     if (boardConfidence.score <= profile.collapseThreshold) {
       directReason = `La confianza de la junta directiva ha colapsado (${boardConfidence.score}%) tras una dinámica insostenible.`;
     } else if (consecutiveLosses >= profile.lossStreakFire && boardConfidence.score < profile.lossStreakMaxConf) {
       directReason = `${consecutiveLosses} derrotas consecutivas en liga han agotado la paciencia de la directiva (${boardConfidence.score}% de confianza).`;
-    } else if (played >= firstThirdThreshold && boardConfidence.score <= 28) {
+    } else if (played >= firstThirdThreshold && matchesManaged >= 10 && boardConfidence.score <= 28) {
       if (tier >= 4 && position >= 7) {
         directReason = `Marchas ${position}º con un gigante de ${career.div === 2 ? 'la categoría' : 'Primera División'}; la directiva considera inaceptable quedar fuera de la lucha arriba.`;
       } else if (inRelegation && consecutiveWinless >= 5) {
@@ -2175,7 +2208,7 @@ export const evaluateMidSeasonDismissal = ({
   // 3) Emisión de Ultimátum formal de 3 partidos antes de cortar al técnico
   const remainingRounds = totalRounds > 0 ? totalRounds - played : 10;
   const cooldownUntil = career.ultimatumCooldownUntilMatchday || 0;
-  if (played >= 6 && remainingRounds >= 3 && played > cooldownUntil) {
+  if (matchesManaged >= 6 && remainingRounds >= 3 && played > cooldownUntil) {
     let ultimatumReason: string | null = null;
     if (boardConfidence.score <= profile.ultimatumThreshold) {
       ultimatumReason = `La confianza de la junta cayó al ${boardConfidence.score}% y exige una reacción inmediata en liga.`;
@@ -2510,6 +2543,9 @@ export const DEFAULT_CAREER = {
   lastProcessedSeason: 0,
   // Temporada en la que ya se firmó (renovación o club nuevo): bloquea el balance
   signedForSeason: 0,
+  // Jornada y temporada de incorporación al club actual (margen de adaptación real en el nuevo proyecto)
+  joinedMatchday: 0,
+  joinedSeason: 1,
   // Club del primer contrato: si te despiden de él y era de los más humildes,
   // puedes volver a empezar allí
   firstTeamId: null,
@@ -2914,6 +2950,9 @@ export const computeCareerSeasonEndSummary = ({
           : `Europa League: ${uelPhaseLabel(uelInfo.phase)}`)
       : null;
 
+  const matchesManaged = getMatchesManagedAtClub(career, resolvedTeam.p || 0, season);
+  const isMidSeasonRescueCaretaker = (resolvedTeam.p || 0) > matchesManaged && matchesManaged < 8;
+
   const boardConfidence = calculateBoardConfidence({
     objectives: objectiveItems,
     performanceScore: performance.score,
@@ -2925,6 +2964,7 @@ export const computeCareerSeasonEndSummary = ({
     expected,
     totalTeams: rawTeams.length || 20,
     played: resolvedTeam.p || 0,
+    matchesManaged,
     boardStrictness: career.boardStrictness || 'exigente'
   });
 
@@ -2939,7 +2979,7 @@ export const computeCareerSeasonEndSummary = ({
   });
   const alreadyFiredMidSeason = Boolean(career.fired);
   const roll = typeof fireRoll === 'number' ? fireRoll : Math.random();
-  const fired = alreadyFiredMidSeason || chance >= 1 || (chance > 0 && roll < chance);
+  const fired = alreadyFiredMidSeason || (!isMidSeasonRescueCaretaker && (chance >= 1 || (chance > 0 && roll < chance)));
 
   let repDelta = alreadyFiredMidSeason
     ? 0
@@ -2953,6 +2993,9 @@ export const computeCareerSeasonEndSummary = ({
     repDelta -= 5;
   }
   if (fired && !alreadyFiredMidSeason) repDelta -= 10;
+  if (isMidSeasonRescueCaretaker && !alreadyFiredMidSeason && repDelta < 0) {
+    repDelta = Math.max(-2, repDelta);
+  }
 
   const repAfter = alreadyFiredMidSeason ? clampRep(career.reputation || 10) : clampRep((career.reputation || 10) + repDelta);
   const newTier = alreadyFiredMidSeason ? (career.tier || 1) : (objective.promote ? Math.min(4, (career.tier || 1) + 1) : (career.tier || 1));
@@ -2965,7 +3008,7 @@ export const computeCareerSeasonEndSummary = ({
   const clQualified = career.div === 1 && position <= maxClSpots;
   const uelQualified = career.div === 1 && position > maxClSpots && position <= 6;
   const badSeason = objectivesMet === 0 || performance.score <= -2;
-  const badStreak = badSeason ? (career.badStreak || 0) + 1 : 0;
+  const badStreak = (badSeason && !isMidSeasonRescueCaretaker) ? (career.badStreak || 0) + 1 : 0;
 
   const kind = fired ? 'fired' : contractEnd ? 'renewal' : 'performance';
   const leagueNames = Object.fromEntries(LEAGUE_IDS.map(id => [id, comps[id]?.name]));

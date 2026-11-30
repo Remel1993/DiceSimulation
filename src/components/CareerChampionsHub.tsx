@@ -423,32 +423,28 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
   }, [isNotQualified, career.tier, phase, isChampion, isAlive, isFinished]);
 
   return (
-    <div className='space-y-4 text-white'>
+    <div className='space-y-2.5 text-white'>
       {/* HEADER DE CHAMPIONS LEAGUE */}
-      <div className='relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950 via-slate-950 to-indigo-950 border border-blue-500/30 p-5 shadow-2xl'>
-        {/* Estrellas decorativas de fondo */}
-        <div className='absolute -right-10 -top-10 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl pointer-events-none' />
-        <div className='absolute left-1/3 -bottom-10 w-40 h-40 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none' />
-
-        <div className='relative z-10 flex flex-col gap-4'>
-          <div className='flex items-center justify-between'>
-            <div className='flex items-center gap-3'>
-              <div className='w-12 h-12 rounded-2xl bg-slate-800/80 flex items-center justify-center border border-white/10'>
-                <Trophy size={24} className='text-amber-300' />
+      <div className='relative overflow-hidden rounded-md bg-gradient-to-br from-blue-950/90 via-[#06180d]/95 to-indigo-950/90 border border-blue-500/35 p-2.5 sm:p-3 shortland:p-2 shadow-xl'>
+        <div className='relative z-10 flex flex-col gap-2.5'>
+          <div className='flex items-center justify-between gap-2'>
+            <div className='flex items-center gap-2 min-w-0'>
+              <div className='w-9 h-9 rounded-sm bg-[#041109]/90 flex items-center justify-center border border-blue-400/35 shrink-0'>
+                <Trophy size={18} className='text-amber-300' />
               </div>
-              <div>
-                <div className='flex items-center gap-2'>
-                  <span className='text-[9px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/20'>
+              <div className='min-w-0'>
+                <div className='flex items-center gap-1.5 flex-wrap'>
+                  <span className='text-[8px] font-black uppercase tracking-wider text-blue-300 bg-blue-500/15 px-1.5 py-0.5 rounded-xs border border-blue-500/30'>
                     UEFA Champions League
                   </span>
-                  <span className='text-[9px] font-bold text-slate-400'>
-                    Temporada {career.season || 1}
+                  <span className='text-[8.5px] font-bold text-slate-400'>
+                    Temp. {career.season || 1}
                   </span>
                 </div>
-                <h2 className='text-lg font-black uppercase italic tracking-tight text-white mt-0.5 flex items-center gap-2'>
-                  {team?.name || 'Tu Club'}
+                <h2 className='text-xs sm:text-sm font-black uppercase italic tracking-tight text-white mt-0.5 flex items-center gap-1.5 truncate'>
+                  <span className='truncate'>{team?.name || 'Tu Club'}</span>
                   {careerClTeam && (
-                    <span className='text-xs font-bold text-slate-300 not-italic'>
+                    <span className='text-[10px] font-bold text-slate-300 not-italic shrink-0'>
                       ({careerClTeam.att}/{careerClTeam.opp}/{careerClTeam.def})
                     </span>
                   )}
@@ -457,22 +453,22 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
             </div>
 
             {/* Badge de estado en Europa */}
-            <div>
+            <div className='shrink-0'>
               {isChampion ? (
-                <div className='bg-gradient-to-r from-yellow-500 to-amber-500 text-slate-950 font-black text-[9px] uppercase px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 animate-bounce'>
-                  <Trophy size={12} /> Campeón 🏆
+                <div className='bg-gradient-to-r from-yellow-500 to-amber-500 text-slate-950 font-black text-[8.5px] uppercase px-2.5 py-1 rounded-xs shadow flex items-center gap-1'>
+                  <Trophy size={11} /> Campeón
                 </div>
               ) : isNotQualified ? (
-                <div className='bg-slate-800/80 text-slate-400 border border-white/10 font-black text-[9px] uppercase px-3 py-1.5 rounded-full flex items-center gap-1.5'>
-                  <XCircle size={11} className='text-slate-400' /> No Clasificado
+                <div className='bg-slate-800/85 text-slate-400 border border-white/10 font-black text-[8.5px] uppercase px-2 py-1 rounded-xs flex items-center gap-1'>
+                  <XCircle size={10} className='text-slate-400' /> No Clasif.
                 </div>
               ) : isAlive ? (
-                <div className='bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-black text-[9px] uppercase px-3 py-1.5 rounded-full flex items-center gap-1.5'>
-                  <Sparkles size={11} className='animate-spin' /> {clPhaseLabel(phase)}
+                <div className='bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-black text-[8.5px] uppercase px-2 py-1 rounded-xs flex items-center gap-1'>
+                  <Sparkles size={10} /> {clPhaseLabel(phase)}
                 </div>
               ) : (
-                <div className='bg-red-500/20 text-red-300 border border-red-500/30 font-black text-[9px] uppercase px-3 py-1.5 rounded-full flex items-center gap-1.5'>
-                  <XCircle size={11} /> Eliminado
+                <div className='bg-red-500/20 text-red-300 border border-red-500/35 font-black text-[8.5px] uppercase px-2 py-1 rounded-xs flex items-center gap-1'>
+                  <XCircle size={10} /> Eliminado
                 </div>
               )}
             </div>
@@ -480,32 +476,32 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
           {/* Estadísticas de Champions del Club */}
           {careerClTeam && (
-            <div className='grid grid-cols-5 gap-2 bg-black/40 rounded-2xl p-2.5 border border-white/5'>
+            <div className='grid grid-cols-5 gap-1.5 bg-[#041109]/85 rounded-sm p-2 border border-white/10'>
               <div className='text-center'>
-                <p className='text-[8px] font-black uppercase text-slate-400'>PJ</p>
-                <p className='text-xs font-black text-white tabular-nums'>{careerClTeam.p || 0}</p>
+                <p className='text-[7.5px] font-black uppercase text-slate-400'>PJ</p>
+                <p className='text-[11px] font-black text-white tabular-nums'>{careerClTeam.p || 0}</p>
               </div>
               <div className='text-center'>
-                <p className='text-[8px] font-black uppercase text-slate-400'>V - E - D</p>
-                <p className='text-xs font-black text-white tabular-nums'>
+                <p className='text-[7.5px] font-black uppercase text-slate-400'>V - E - D</p>
+                <p className='text-[11px] font-black text-white tabular-nums'>
                   {careerClTeam.w || 0}-{careerClTeam.d || 0}-{careerClTeam.l || 0}
                 </p>
               </div>
               <div className='text-center'>
-                <p className='text-[8px] font-black uppercase text-slate-400'>GF / GC</p>
-                <p className='text-xs font-black text-white tabular-nums'>
+                <p className='text-[7.5px] font-black uppercase text-slate-400'>GF / GC</p>
+                <p className='text-[11px] font-black text-white tabular-nums'>
                   {careerClTeam.gf || 0}/{careerClTeam.ga || 0}
                 </p>
               </div>
               <div className='text-center'>
-                <p className='text-[8px] font-black uppercase text-slate-400'>DG</p>
-                <p className='text-xs font-black text-emerald-400 tabular-nums'>
+                <p className='text-[7.5px] font-black uppercase text-slate-400'>DG</p>
+                <p className='text-[11px] font-black text-emerald-400 tabular-nums'>
                   {((careerClTeam.gf || 0) - (careerClTeam.ga || 0)) > 0 ? `+${(careerClTeam.gf || 0) - (careerClTeam.ga || 0)}` : ((careerClTeam.gf || 0) - (careerClTeam.ga || 0))}
                 </p>
               </div>
               <div className='text-center'>
-                <p className='text-[8px] font-black uppercase text-blue-400'>PTS</p>
-                <p className='text-xs font-black text-blue-300 tabular-nums'>{careerClTeam.pts || 0}</p>
+                <p className='text-[7.5px] font-black uppercase text-blue-400'>PTS</p>
+                <p className='text-[11px] font-black text-blue-300 tabular-nums'>{careerClTeam.pts || 0}</p>
               </div>
             </div>
           )}
@@ -513,71 +509,71 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
       </div>
 
       {/* NAVEGACIÓN DE SUB-PESTAÑAS */}
-      <div className='grid grid-cols-3 sm:grid-cols-6 gap-1 bg-slate-900/60 p-1 rounded-2xl border border-white/5 text-[9px] font-black uppercase tracking-wider'>
+      <div className='grid grid-cols-3 sm:grid-cols-6 gap-1 bg-[#041109]/90 p-1 rounded-md border border-emerald-400/20 text-[8.5px] font-black uppercase tracking-wider'>
         <button
           onClick={() => setSubTab('match')}
-          className={`py-2 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1 ${
+          className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'match'
-              ? 'bg-blue-600 text-white shadow-md'
+              ? 'bg-blue-600 text-white shadow'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Dices size={12} />
+          <Dices size={11} />
           <span>Partido</span>
         </button>
         <button
           onClick={() => setSubTab('tactic')}
-          className={`py-2 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1 ${
+          className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'tactic'
-              ? 'bg-blue-600 text-white shadow-md'
+              ? 'bg-blue-600 text-white shadow'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <ShieldCheck size={12} />
+          <ShieldCheck size={11} />
           <span>Táctica</span>
         </button>
         <button
           onClick={() => setSubTab('groups')}
-          className={`py-2 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1 ${
+          className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'groups'
-              ? 'bg-blue-600 text-white shadow-md'
+              ? 'bg-blue-600 text-white shadow'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Layers size={12} />
+          <Layers size={11} />
           <span>Grupos</span>
         </button>
         <button
           onClick={() => setSubTab('bracket')}
-          className={`py-2 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1 ${
+          className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'bracket'
-              ? 'bg-blue-600 text-white shadow-md'
+              ? 'bg-blue-600 text-white shadow'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Trophy size={12} />
+          <Trophy size={11} />
           <span>Cuadro</span>
         </button>
         <button
           onClick={() => setSubTab('schedule')}
-          className={`py-2 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1 ${
+          className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'schedule'
-              ? 'bg-blue-600 text-white shadow-md'
+              ? 'bg-blue-600 text-white shadow'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Calendar size={12} />
+          <Calendar size={11} />
           <span>Fechas</span>
         </button>
         <button
           onClick={() => setSubTab('objective')}
-          className={`py-2 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1 ${
+          className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'objective'
-              ? 'bg-blue-600 text-white shadow-md'
+              ? 'bg-blue-600 text-white shadow'
               : 'text-slate-400 hover:text-white'
           }`}
         >
-          <Award size={12} />
+          <Award size={11} />
           <span>Objetivo</span>
         </button>
       </div>
@@ -588,41 +584,41 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
         {subTab === 'match' && (
           <motion.div
             key='match'
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className='space-y-4'
+            exit={{ opacity: 0, y: -6 }}
+            className='space-y-2.5'
           >
             {/* SECCIÓN 1: ÚLTIMO PARTIDO JUGADO EN CHAMPIONS (CON RESULTADO) */}
             {lastPlayedChampionsMatch && (
-              <div className='bg-gradient-to-br from-slate-900/90 via-slate-900/70 to-blue-950/40 rounded-3xl p-4 border border-blue-500/30 shadow-lg space-y-2.5'>
-                <div className='flex items-center justify-between'>
+              <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 shadow-lg space-y-2'>
+                <div className='flex items-center justify-between gap-2'>
                   <div className='flex items-center gap-1.5'>
-                    <span className='text-[8px] font-black uppercase tracking-widest text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/20'>
-                      Último Partido Disputado
+                    <span className='text-[8px] font-black uppercase tracking-wider text-blue-300 bg-blue-500/15 px-1.5 py-0.5 rounded-xs border border-blue-500/25'>
+                      Último Partido
                     </span>
                     <span className='text-[8px] font-bold text-slate-400'>
                       {lastPlayedChampionsMatch.dayLabel}
                     </span>
                   </div>
-                  <span className={`text-[8px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                  <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-xs ${
                     lastPlayedChampionsMatch.result === 'W'
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                       : lastPlayedChampionsMatch.result === 'D'
                       ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                       : 'bg-red-500/20 text-red-300 border border-red-500/40'
                   }`}>
-                    {lastPlayedChampionsMatch.result === 'W' ? 'Victoria 🏆' : lastPlayedChampionsMatch.result === 'D' ? 'Empate 🤝' : 'Derrota ❌'}
+                    {lastPlayedChampionsMatch.result === 'W' ? 'Victoria' : lastPlayedChampionsMatch.result === 'D' ? 'Empate' : 'Derrota'}
                   </span>
                 </div>
 
-                <div className='bg-black/40 rounded-2xl p-3 border border-white/5 flex items-center justify-between gap-2'>
-                  <div className='flex items-center gap-2 min-w-0 flex-1'>
+                <div className='bg-[#041109]/85 rounded-sm p-2 border border-white/10 flex items-center justify-between gap-2'>
+                  <div className='flex items-center gap-1.5 min-w-0 flex-1'>
                     <Shield
                       color1={lastPlayedChampionsMatch.isHome ? (team?.color1 || lastPlayedChampionsMatch.home?.color1) : lastPlayedChampionsMatch.home?.color1}
                       color2={lastPlayedChampionsMatch.isHome ? (team?.color2 || lastPlayedChampionsMatch.home?.color2) : lastPlayedChampionsMatch.home?.color2}
                       initial={lastPlayedChampionsMatch.isHome ? (team?.name || lastPlayedChampionsMatch.home?.name) : lastPlayedChampionsMatch.home?.name}
-                      size='sm'
+                      size='xs'
                       isFlag={lastPlayedChampionsMatch.isHome ? (team?.isFlag ?? lastPlayedChampionsMatch.home?.isFlag) : lastPlayedChampionsMatch.home?.isFlag}
                     />
                     <span className={`text-[10px] font-black uppercase truncate ${lastPlayedChampionsMatch.isHome ? 'text-blue-300' : 'text-white'}`}>
@@ -630,8 +626,8 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                     </span>
                   </div>
 
-                  <div className='text-center shrink-0 px-3 py-1 bg-black/60 rounded-xl border border-white/10'>
-                    <span className='text-sm font-black italic text-white tabular-nums tracking-wider'>
+                  <div className='text-center shrink-0 px-2.5 py-0.5 bg-black/60 rounded-sm border border-white/10'>
+                    <span className='text-xs font-black italic text-white tabular-nums tracking-wider'>
                       {lastPlayedChampionsMatch.scoreH} - {lastPlayedChampionsMatch.scoreA}
                     </span>
                     {lastPlayedChampionsMatch.penH !== null && lastPlayedChampionsMatch.penH !== undefined && (
@@ -641,7 +637,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                     )}
                   </div>
 
-                  <div className='flex items-center justify-end gap-2 min-w-0 flex-1 text-right'>
+                  <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
                     <span className={`text-[10px] font-black uppercase truncate ${!lastPlayedChampionsMatch.isHome ? 'text-blue-300' : 'text-white'}`}>
                       {!lastPlayedChampionsMatch.isHome ? (team?.name || lastPlayedChampionsMatch.away?.name) : (lastPlayedChampionsMatch.away?.name || lastPlayedChampionsMatch.rivalTeam?.name)}
                     </span>
@@ -649,7 +645,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                       color1={!lastPlayedChampionsMatch.isHome ? (team?.color1 || lastPlayedChampionsMatch.away?.color1) : lastPlayedChampionsMatch.away?.color1}
                       color2={!lastPlayedChampionsMatch.isHome ? (team?.color2 || lastPlayedChampionsMatch.away?.color2) : lastPlayedChampionsMatch.away?.color2}
                       initial={!lastPlayedChampionsMatch.isHome ? (team?.name || lastPlayedChampionsMatch.away?.name) : lastPlayedChampionsMatch.away?.name}
-                      size='sm'
+                      size='xs'
                       isFlag={!lastPlayedChampionsMatch.isHome ? (team?.isFlag ?? lastPlayedChampionsMatch.away?.isFlag) : lastPlayedChampionsMatch.away?.isFlag}
                     />
                   </div>
@@ -657,32 +653,32 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
                 {/* Resumen Global de Eliminatoria (Ida y Vuelta) */}
                 {lastPlayedChampionsMatch.aggregateInfo && (
-                  <div className='bg-blue-950/60 rounded-2xl p-2.5 border border-blue-400/30 flex flex-wrap items-center justify-between gap-2 text-[8px] font-bold text-slate-200'>
+                  <div className='bg-blue-950/60 rounded-sm p-2 border border-blue-400/30 flex flex-wrap items-center justify-between gap-2 text-[8px] font-bold text-slate-200'>
                     <div className='flex items-center gap-2'>
                       {lastPlayedChampionsMatch.aggregateInfo.globalScoreText ? (
-                        <span className='bg-blue-600 px-3 py-1 rounded-xl font-black text-white text-[9.5px] shadow-sm tracking-wide'>
-                          RESULTADO GLOBAL: {lastPlayedChampionsMatch.aggregateInfo.globalScoreText} {lastPlayedChampionsMatch.aggregateInfo.penaltiesText || ''}
+                        <span className='bg-blue-600 px-2 py-0.5 rounded-xs font-black text-white text-[9px] tracking-wide'>
+                          GLOBAL: {lastPlayedChampionsMatch.aggregateInfo.globalScoreText} {lastPlayedChampionsMatch.aggregateInfo.penaltiesText || ''}
                         </span>
                       ) : (
-                        <span className='bg-blue-600/80 px-2.5 py-1 rounded-xl font-black text-white text-[9px]'>
+                        <span className='bg-blue-600/80 px-2 py-0.5 rounded-xs font-black text-white text-[8.5px]'>
                           GLOBAL: {lastPlayedChampionsMatch.aggregateInfo.myTotal} - {lastPlayedChampionsMatch.aggregateInfo.rivalTotal}
                         </span>
                       )}
                     </div>
                     {lastPlayedChampionsMatch.aggregateInfo.qualified !== null && (
-                      <span className={`px-2.5 py-1 rounded-full font-black uppercase tracking-wider text-[8px] ${
+                      <span className={`px-2 py-0.5 rounded-xs font-black uppercase tracking-wider text-[8px] ${
                         lastPlayedChampionsMatch.aggregateInfo.qualified
                           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                           : 'bg-red-500/20 text-red-300 border border-red-500/30'
                       }`}>
-                        {lastPlayedChampionsMatch.aggregateInfo.qualified ? '✅ ¡Clasificado a siguiente ronda!' : '❌ Eliminado en esta ronda'}
+                        {lastPlayedChampionsMatch.aggregateInfo.qualified ? 'Clasificado' : 'Eliminado'}
                       </span>
                     )}
                   </div>
                 )}
 
-                <div className='flex items-center justify-between text-[8px] font-bold text-slate-400 px-1'>
-                  <span>Balance Continental: +{lastPlayedChampionsMatch.pe || 0} PE ganados</span>
+                <div className='flex items-center justify-between text-[8px] font-bold text-slate-400 px-0.5'>
+                  <span>Balance Continental: +{lastPlayedChampionsMatch.pe || 0} PE</span>
                   <span className={(lastPlayedChampionsMatch.rep || 0) > 0 ? 'text-emerald-400 font-black' : (lastPlayedChampionsMatch.rep || 0) < 0 ? 'text-rose-400 font-black' : 'text-slate-400 font-bold'}>
                     {(lastPlayedChampionsMatch.rep || 0) > 0 ? `+${lastPlayedChampionsMatch.rep}` : `${lastPlayedChampionsMatch.rep || 0}`} Reputación
                   </span>
@@ -691,66 +687,66 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
             )}
 
             {isChampion ? (
-              <div className='bg-gradient-to-br from-amber-500/20 via-yellow-500/10 to-slate-900 border border-yellow-500/40 rounded-3xl p-6 text-center space-y-4 shadow-xl'>
-                <Trophy size={48} className='text-yellow-400 mx-auto animate-bounce drop-shadow-[0_0_20px_rgba(250,204,21,0.5)]' />
-                <h3 className='text-xl font-black uppercase italic text-white'>¡CAMPEÓN DE LA UEFA CHAMPIONS LEAGUE!</h3>
-                <p className='text-xs font-bold text-yellow-200/90 max-w-md mx-auto'>
-                  Has alcanzado la gloria máxima del fútbol continental. Tu nombre y tu club quedan grabados para siempre en la historia de Europa.
+              <div className='bg-gradient-to-br from-amber-500/20 via-[#06180d]/95 to-slate-900 border border-yellow-500/45 rounded-md p-3 sm:p-4 text-center space-y-2.5 shadow-xl'>
+                <Trophy size={32} className='text-yellow-400 mx-auto drop-shadow-[0_0_16px_rgba(250,204,21,0.45)]' />
+                <h3 className='text-sm sm:text-base font-black uppercase italic text-white'>¡CAMPEÓN DE LA UEFA CHAMPIONS LEAGUE!</h3>
+                <p className='text-[10px] font-bold text-yellow-200/90 max-w-md mx-auto leading-snug'>
+                  Has alcanzado la gloria máxima del fútbol continental. Tu nombre y tu club quedan grabados en la historia de Europa.
                 </p>
-                <div className='flex justify-center gap-3 pt-2'>
-                  <div className='bg-black/40 px-4 py-2 rounded-2xl border border-yellow-500/30 text-center'>
+                <div className='flex justify-center gap-2'>
+                  <div className='bg-[#041109]/85 px-3 py-1.5 rounded-sm border border-yellow-500/30 text-center'>
                     <p className='text-[8px] font-black uppercase text-yellow-400'>Recompensa Mánager</p>
-                    <p className='text-sm font-black text-white'>+10 PE · +8.0 Rep</p>
+                    <p className='text-xs font-black text-white'>+10 PE · +8.0 Rep</p>
                   </div>
                 </div>
                 {onOpenNewSeason ? (
                   <button
                     onClick={onOpenNewSeason}
-                    className='w-full bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'
+                    className='w-full bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                   >
-                    <RotateCcw size={15} /> Iniciar Nueva Temporada Global
+                    <RotateCcw size={13} /> Iniciar Nueva Temporada Global
                   </button>
                 ) : onBackToCareer ? (
                   <button
                     data-sfx='back'
                     onClick={onBackToCareer}
-                    className='w-full bg-slate-800 hover:bg-slate-700 text-slate-100 py-3 rounded-2xl text-[10px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
+                    className='w-full bg-slate-800 hover:bg-slate-700 text-slate-100 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all cursor-pointer'
                   >
                     Volver a Mi Carrera (Cerrar Temporada)
                   </button>
                 ) : null}
               </div>
             ) : currentMatchData ? (
-              <div className='bg-slate-900/80 rounded-3xl p-5 border border-blue-500/30 space-y-4 shadow-xl'>
-                <div className='flex items-center justify-between'>
-                  <div className='flex items-center gap-2'>
-                    <span className='w-2 h-2 rounded-full bg-blue-400 animate-ping' />
-                    <span className='text-[10px] font-black uppercase tracking-wider text-blue-300'>
+              <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 space-y-2.5 shadow-xl'>
+                <div className='flex items-center justify-between gap-2'>
+                  <div className='flex items-center gap-1.5'>
+                    <span className='w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping' />
+                    <span className='text-[9.5px] font-black uppercase tracking-wider text-blue-300'>
                       Próximo Partido · {currentMatchData.phaseLabel}
                     </span>
                   </div>
                   {currentMatchData.aggregate && (
-                    <span className='text-[9px] font-black bg-blue-500/20 text-blue-200 px-2.5 py-1 rounded-full border border-blue-500/30'>
-                      Resultado Ida: {currentMatchData.leg1Score}
+                    <span className='text-[8.5px] font-black bg-blue-500/20 text-blue-200 px-2 py-0.5 rounded-xs border border-blue-500/30'>
+                      Ida: {currentMatchData.leg1Score}
                     </span>
                   )}
                 </div>
 
                 {/* Matchup Card */}
-                <div className='bg-black/40 rounded-2xl p-4 border border-white/5 flex items-center justify-between'>
+                <div className='bg-[#041109]/85 rounded-sm p-2.5 border border-white/10 flex items-center justify-between gap-2'>
                   {/* Local */}
-                  <div className='flex-1 flex flex-col items-center text-center'>
+                  <div className='flex-1 flex flex-col items-center text-center min-w-0'>
                     <Shield
                       color1={currentMatchData.isHome ? (team?.color1 || currentMatchData.home?.color1) : currentMatchData.home?.color1}
                       color2={currentMatchData.isHome ? (team?.color2 || currentMatchData.home?.color2) : currentMatchData.home?.color2}
                       initial={currentMatchData.isHome ? (team?.name || currentMatchData.home?.name) : currentMatchData.home?.name}
-                      size='md'
+                      size='sm'
                       isFlag={currentMatchData.isHome ? (team?.isFlag ?? currentMatchData.home?.isFlag) : currentMatchData.home?.isFlag}
                     />
-                    <h4 className={`text-xs font-black uppercase italic mt-2 truncate w-full ${currentMatchData.isHome ? 'text-blue-400' : 'text-white'}`}>
+                    <h4 className={`text-[11px] font-black uppercase italic mt-1 truncate w-full ${currentMatchData.isHome ? 'text-blue-400' : 'text-white'}`}>
                       {currentMatchData.isHome ? (team?.name || currentMatchData.home?.name) : currentMatchData.home?.name}
                     </h4>
-                    <span className='text-[8px] font-bold text-slate-400 bg-white/5 px-2 py-0.5 rounded-full mt-1'>
+                    <span className='text-[8px] font-bold text-slate-300 bg-black/50 px-1.5 py-0.5 rounded-xs mt-0.5'>
                       {currentMatchData.isHome
                         ? `${effectiveTactic.att}/${effectiveTactic.opp}/${effectiveTactic.def}`
                         : `${currentMatchData.home?.att}/${currentMatchData.home?.opp}/${currentMatchData.home?.def}`}
@@ -758,26 +754,26 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   </div>
 
                   {/* VS */}
-                  <div className='px-4 flex flex-col items-center shrink-0'>
-                    <span className='text-xs font-black italic text-slate-500'>VS</span>
-                    <span className='text-[8px] font-bold text-slate-400 uppercase mt-1'>
+                  <div className='px-2 flex flex-col items-center shrink-0'>
+                    <span className='text-[11px] font-black italic text-slate-400'>VS</span>
+                    <span className='text-[8px] font-bold text-slate-400 uppercase mt-0.5'>
                       {currentMatchData.isHome ? 'En Casa' : 'De Visita'}
                     </span>
                   </div>
 
                   {/* Visitante */}
-                  <div className='flex-1 flex flex-col items-center text-center'>
+                  <div className='flex-1 flex flex-col items-center text-center min-w-0'>
                     <Shield
                       color1={!currentMatchData.isHome ? (team?.color1 || currentMatchData.away?.color1) : currentMatchData.away?.color1}
                       color2={!currentMatchData.isHome ? (team?.color2 || currentMatchData.away?.color2) : currentMatchData.away?.color2}
                       initial={!currentMatchData.isHome ? (team?.name || currentMatchData.away?.name) : currentMatchData.away?.name}
-                      size='md'
+                      size='sm'
                       isFlag={!currentMatchData.isHome ? (team?.isFlag ?? currentMatchData.away?.isFlag) : currentMatchData.away?.isFlag}
                     />
-                    <h4 className={`text-xs font-black uppercase italic mt-2 truncate w-full ${!currentMatchData.isHome ? 'text-blue-400' : 'text-white'}`}>
+                    <h4 className={`text-[11px] font-black uppercase italic mt-1 truncate w-full ${!currentMatchData.isHome ? 'text-blue-400' : 'text-white'}`}>
                       {!currentMatchData.isHome ? (team?.name || currentMatchData.away?.name) : currentMatchData.away?.name}
                     </h4>
-                    <span className='text-[8px] font-bold text-slate-400 bg-white/5 px-2 py-0.5 rounded-full mt-1'>
+                    <span className='text-[8px] font-bold text-slate-300 bg-black/50 px-1.5 py-0.5 rounded-xs mt-0.5'>
                       {!currentMatchData.isHome
                         ? `${effectiveTactic.att}/${effectiveTactic.opp}/${effectiveTactic.def}`
                         : `${currentMatchData.away?.att}/${currentMatchData.away?.opp}/${currentMatchData.away?.def}`}
@@ -786,10 +782,10 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 </div>
 
                 {/* Dinámicas de Salud / Inmunidad / Lesiones en Champions */}
-                <div className='space-y-2'>
+                <div className='space-y-1.5'>
                   {activeClInjury && (
-                    <div className='bg-red-950/50 border border-red-500/40 rounded-2xl p-3 flex items-start gap-2.5 shadow-md'>
-                      <span className='text-red-400 font-black text-sm'>⚠️</span>
+                    <div className='bg-red-950/55 border border-red-500/40 rounded-sm p-2 flex items-start gap-2'>
+                      <span className='text-red-400 font-black text-xs'>⚠️</span>
                       <div className='text-[9px] font-bold text-red-200 leading-snug'>
                         <span className='text-white font-black uppercase block tracking-wider'>
                           Baja temporal por lesión: -1 {activeClInjury.label || activeClInjury.attr?.toUpperCase()}
@@ -800,18 +796,18 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   )}
 
                   {/* Previa de Entrenamiento Champions */}
-                  <div className='bg-gradient-to-r from-blue-900/30 via-indigo-900/30 to-purple-900/30 rounded-2xl p-3 border border-white/10 flex items-center justify-between gap-2'>
+                  <div className='bg-gradient-to-r from-blue-900/30 via-indigo-900/30 to-purple-900/30 rounded-sm p-2 border border-white/10 flex items-center justify-between gap-2'>
                     <div className='min-w-0'>
                       <div className='flex items-center gap-1.5 flex-wrap'>
-                        <p className='text-[9px] font-black uppercase tracking-widest text-blue-300'>
+                        <p className='text-[9px] font-black uppercase tracking-wider text-blue-300'>
                           Preparación Europea
                         </p>
                         {hasTrainedThisClMatch ? (
-                          <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center gap-1'>
-                            <CheckCircle2 size={10} /> Sesión Completada
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center gap-1'>
+                            <CheckCircle2 size={9} /> Completada
                           </span>
                         ) : career.medicalImmunityWeeks > 0 ? (
-                          <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'>
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'>
                             Inmunidad: {career.medicalImmunityWeeks} sem.
                           </span>
                         ) : null}
@@ -826,7 +822,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                           <button
                             onClick={onOpenDrill}
                             disabled={hasTrainedThisClMatch}
-                            className={`px-3 py-1.5 rounded-xl border text-[8px] font-black uppercase italic active:scale-95 transition-all flex items-center gap-1 ${
+                            className={`px-2.5 py-1.5 rounded-sm border text-[8.5px] font-black uppercase italic active:scale-95 transition-all flex items-center gap-1 cursor-pointer ${
                               hasTrainedThisClMatch
                                 ? 'bg-slate-800/60 border-white/10 text-slate-500 cursor-not-allowed opacity-60'
                                 : 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/40 text-amber-300'
@@ -839,7 +835,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                         {onOpenTraining && (
                           <button
                             onClick={onOpenTraining}
-                            className='px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-[8px] font-black uppercase italic active:scale-95'
+                            className='px-2.5 py-1.5 rounded-sm bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-[8.5px] font-black uppercase italic active:scale-95 cursor-pointer'
                           >
                             PE
                           </button>
@@ -851,131 +847,131 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
                 {/* Panel informativo durante semana de sorteo oficial UEFA (sin manipulación) */}
                 {isDrawWeek ? (
-                  <div className='space-y-3 pt-1'>
-                    <div className='p-3.5 bg-gradient-to-r from-indigo-950/70 via-blue-900/60 to-purple-950/70 border border-blue-400/40 rounded-2xl space-y-2 text-left shadow-lg'>
+                  <div className='space-y-2 pt-0.5'>
+                    <div className='p-2.5 bg-[#041109]/85 border border-blue-400/35 rounded-sm space-y-1.5 text-left'>
                       <div className='flex items-center justify-between gap-2 flex-wrap'>
-                        <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1'>
-                          <Calendar size={10} /> Fecha Oficial de Sorteo UEFA · Semana {currentWeek}
+                        <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1'>
+                          <Calendar size={9} /> Fecha Oficial de Sorteo UEFA · Sem. {currentWeek}
                         </span>
-                        <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-200 border border-blue-400/30 flex items-center gap-1'>
+                        <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-blue-500/20 text-blue-200 border border-blue-400/30 flex items-center gap-1'>
                           <Lock size={9} /> Sorteo Automático
                         </span>
                       </div>
-                      <p className='text-[10px] font-medium text-slate-200 leading-relaxed'>
+                      <p className='text-[9.5px] font-medium text-slate-200 leading-snug'>
                         {currentWeek === 2
                           ? 'Fecha oficial del sorteo de la Fase de Grupos de la UEFA Champions League (Semana 2). El cuadro de grupos se asigna automáticamente según el calendario UEFA.'
                           : 'Fecha oficial del sorteo de Eliminatorias Directas (Semana 20 · Octavos de Final). Los cruces de ida y vuelta quedan definidos automáticamente según el calendario UEFA.'}
                       </p>
                     </div>
 
-                    <div className='grid grid-cols-3 gap-2'>
+                    <div className='grid grid-cols-3 gap-1.5'>
                       <button
                         onClick={() => setSubTab('groups')}
-                        className='py-3 font-black uppercase italic text-[9px] tracking-wider rounded-2xl bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-400/30 active:scale-95 transition-all flex items-center justify-center gap-1'
+                        className='py-2 font-black uppercase italic text-[9px] tracking-wider rounded-sm bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-400/30 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                       >
-                        <BarChart3 size={12} className='text-blue-300' />
+                        <BarChart3 size={11} className='text-blue-300' />
                         <span>Grupos</span>
                       </button>
                       <button
                         onClick={() => setSubTab('bracket')}
-                        className='py-3 font-black uppercase italic text-[9px] tracking-wider rounded-2xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-400/30 active:scale-95 transition-all flex items-center justify-center gap-1'
+                        className='py-2 font-black uppercase italic text-[9px] tracking-wider rounded-sm bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-400/30 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                       >
-                        <Swords size={12} className='text-purple-300' />
+                        <Swords size={11} className='text-purple-300' />
                         <span>Cuadro</span>
                       </button>
                       <button
                         onClick={() => setSubTab('schedule')}
-                        className='py-3 font-black uppercase italic text-[9px] tracking-wider rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1'
+                        className='py-2 font-black uppercase italic text-[9px] tracking-wider rounded-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                       >
-                        <Calendar size={12} className='text-slate-300' />
+                        <Calendar size={11} className='text-slate-300' />
                         <span>Calendario</span>
                       </button>
                     </div>
                   </div>
                 ) : !isChampionsDate ? (
-                  <div className='space-y-3 pt-1'>
-                    <div className='p-3.5 bg-gradient-to-r from-blue-950/50 via-slate-900/80 to-blue-950/40 border border-blue-500/30 rounded-2xl space-y-2 text-left'>
+                  <div className='space-y-2 pt-0.5'>
+                    <div className='p-2.5 bg-[#041109]/85 border border-blue-500/30 rounded-sm space-y-1 text-left'>
                       <div className='flex items-center gap-2'>
-                        <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30'>
+                        <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-blue-500/20 text-blue-300 border border-blue-500/30'>
                           Modo Informativo · {nextClWeek ? `Semana Oficial ${nextClWeek}` : 'Recta Final'}
                         </span>
                       </div>
-                      <p className='text-[10px] font-medium text-slate-300 leading-relaxed'>
+                      <p className='text-[9.5px] font-medium text-slate-300 leading-snug'>
                         Tu partido de Champions League se disputará {nextClWeek ? <>en la <strong>Semana {nextClWeek}</strong></> : 'en la recta final'} del calendario oficial UEFA (Semana actual: <strong>{currentWeek}</strong>).
                       </p>
                     </div>
 
-                    <div className='grid grid-cols-3 gap-2'>
+                    <div className='grid grid-cols-3 gap-1.5'>
                       <button
                         onClick={() => setSubTab('groups')}
-                        className='py-3 font-black uppercase italic text-[9px] tracking-wider rounded-2xl bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-400/30 active:scale-95 transition-all flex items-center justify-center gap-1'
+                        className='py-2 font-black uppercase italic text-[9px] tracking-wider rounded-sm bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-400/30 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                       >
-                        <BarChart3 size={12} className='text-blue-300' />
+                        <BarChart3 size={11} className='text-blue-300' />
                         <span>Grupos</span>
                       </button>
                       <button
                         onClick={() => setSubTab('bracket')}
-                        className='py-3 font-black uppercase italic text-[9px] tracking-wider rounded-2xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-400/30 active:scale-95 transition-all flex items-center justify-center gap-1'
+                        className='py-2 font-black uppercase italic text-[9px] tracking-wider rounded-sm bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-400/30 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                       >
-                        <Swords size={12} className='text-purple-300' />
+                        <Swords size={11} className='text-purple-300' />
                         <span>Cuadro</span>
                       </button>
                       <button
                         onClick={() => setSubTab('schedule')}
-                        className='py-3 font-black uppercase italic text-[9px] tracking-wider rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1'
+                        className='py-2 font-black uppercase italic text-[9px] tracking-wider rounded-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                       >
-                        <Calendar size={12} className='text-slate-300' />
+                        <Calendar size={11} className='text-slate-300' />
                         <span>Calendario</span>
                       </button>
                     </div>
                   </div>
                 ) : (
                   /* Hub estrictamente informativo: los partidos solo se juegan desde la interfaz Principal de Carrera */
-                  <div className='space-y-3 pt-1'>
-                    <div className='p-3.5 bg-gradient-to-r from-blue-950/60 via-slate-900/85 to-indigo-950/50 border border-blue-400/30 rounded-2xl space-y-2 text-left shadow-lg'>
+                  <div className='space-y-2 pt-0.5'>
+                    <div className='p-2.5 bg-[#041109]/85 border border-blue-400/30 rounded-sm space-y-1.5 text-left'>
                       <div className='flex items-center justify-between gap-2 flex-wrap'>
-                        <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center gap-1'>
-                          <Lock size={10} /> Hub Informativo · Fecha Europea Lista
+                        <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center gap-1'>
+                          <Lock size={9} /> Hub Informativo · Fecha Europea Lista
                         </span>
                         <span className='text-[8px] font-bold text-slate-400 uppercase'>
                           Semana {currentWeek}
                         </span>
                       </div>
-                      <p className='text-[10px] font-medium text-slate-200 leading-relaxed'>
+                      <p className='text-[9.5px] font-medium text-slate-200 leading-snug'>
                         Este hub de Champions League es únicamente informativo (grupos, cuadro, calendario y objetivos). Para jugar o simular este partido debes hacerlo desde la pestaña <strong>Principal</strong> de Carrera.
                       </p>
                       {onBackToCareer && (
                         <button
                           data-sfx='back'
                           onClick={onBackToCareer}
-                          className='w-full py-3 mt-1 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black uppercase italic text-[10px] tracking-widest active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer'
+                          className='w-full py-2 rounded-sm bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black uppercase italic text-[9.5px] tracking-wider active:scale-95 transition-all shadow flex items-center justify-center gap-1.5 cursor-pointer'
                         >
-                          <ArrowLeft size={14} />
+                          <ArrowLeft size={13} />
                           <span>Ir a Principal para Jugar o Simular</span>
                         </button>
                       )}
                     </div>
 
-                    <div className='grid grid-cols-3 gap-2'>
+                    <div className='grid grid-cols-3 gap-1.5'>
                       <button
                         onClick={() => setSubTab('groups')}
-                        className='py-3 font-black uppercase italic text-[9px] tracking-wider rounded-2xl bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-400/30 active:scale-95 transition-all flex items-center justify-center gap-1'
+                        className='py-2 font-black uppercase italic text-[9px] tracking-wider rounded-sm bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-400/30 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                       >
-                        <BarChart3 size={12} className='text-blue-300' />
+                        <BarChart3 size={11} className='text-blue-300' />
                         <span>Grupos</span>
                       </button>
                       <button
                         onClick={() => setSubTab('bracket')}
-                        className='py-3 font-black uppercase italic text-[9px] tracking-wider rounded-2xl bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-400/30 active:scale-95 transition-all flex items-center justify-center gap-1'
+                        className='py-2 font-black uppercase italic text-[9px] tracking-wider rounded-sm bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-400/30 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                       >
-                        <Swords size={12} className='text-purple-300' />
+                        <Swords size={11} className='text-purple-300' />
                         <span>Cuadro</span>
                       </button>
                       <button
                         onClick={() => setSubTab('schedule')}
-                        className='py-3 font-black uppercase italic text-[9px] tracking-wider rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1'
+                        className='py-2 font-black uppercase italic text-[9px] tracking-wider rounded-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                       >
-                        <Calendar size={12} className='text-slate-300' />
+                        <Calendar size={11} className='text-slate-300' />
                         <span>Calendario</span>
                       </button>
                     </div>
@@ -983,36 +979,36 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 )}
               </div>
             ) : isNotQualified ? (
-              <div className='bg-slate-900/80 rounded-3xl p-6 text-center space-y-4 border border-white/10 shadow-xl'>
-                <div className='w-14 h-14 rounded-2xl bg-slate-800/80 border border-white/10 flex items-center justify-center mx-auto shadow-inner'>
-                  <XCircle size={32} className='text-slate-400' />
+              <div className='bg-[#06180d]/95 rounded-md p-3.5 sm:p-4 text-center space-y-2.5 border border-white/15 shadow-xl'>
+                <div className='w-10 h-10 rounded-sm bg-slate-800/80 border border-white/10 flex items-center justify-center mx-auto'>
+                  <XCircle size={22} className='text-slate-400' />
                 </div>
                 <div>
-                  <span className='text-[8px] font-black uppercase tracking-widest text-slate-400 bg-slate-800/80 px-3 py-1 rounded-full border border-white/10'>
+                  <span className='text-[8px] font-black uppercase tracking-wider text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-xs border border-white/10'>
                     No Clasificado
                   </span>
-                  <h3 className='text-sm font-black uppercase italic text-white mt-2'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-1.5'>
                     Sin Participación Continental Esta Temporada
                   </h3>
-                  <p className='text-xs font-bold text-slate-300 max-w-sm mx-auto mt-1 leading-relaxed'>
-                    Tu club no logró la clasificación a la UEFA Champions League para esta temporada. Para acceder a la máxima competición de Europa, debes finalizar entre los 4 primeros (Top 4) en la 1ª División de tu liga nacional.
+                  <p className='text-[10px] font-medium text-slate-300 max-w-md mx-auto mt-1 leading-snug'>
+                    Tu club no logró la clasificación a la UEFA Champions League para esta temporada. Para acceder, debes finalizar en Top 4 de tu liga en 1ª División.
                   </p>
                 </div>
 
-                <div className='flex flex-col sm:flex-row gap-2 justify-center pt-2'>
+                <div className='flex flex-col sm:flex-row gap-2 justify-center pt-1'>
                   {onOpenNewSeason && isFinished && (
                     <button
                       onClick={onOpenNewSeason}
-                      className='bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 px-5 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'
+                      className='bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <RotateCcw size={15} /> Iniciar Nueva Temporada Global
+                      <RotateCcw size={13} /> Iniciar Nueva Temporada Global
                     </button>
                   )}
                   {onBackToCareer && (
                     <button
                       data-sfx='back'
                       onClick={onBackToCareer}
-                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
+                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all cursor-pointer'
                     >
                       Volver a la Liga Nacional
                     </button>
@@ -1020,43 +1016,43 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 </div>
               </div>
             ) : isFinalist && isFinished ? (
-              <div className='bg-gradient-to-br from-slate-800 via-indigo-950 to-slate-900 border border-slate-400/40 rounded-3xl p-6 text-center space-y-4 shadow-xl'>
-                <div className='w-14 h-14 rounded-2xl bg-slate-700/60 border border-slate-400/30 flex items-center justify-center mx-auto shadow-inner'>
-                  <Trophy size={32} className='text-slate-300' />
+              <div className='bg-gradient-to-br from-slate-800 via-[#06180d] to-indigo-950/80 border border-slate-400/40 rounded-md p-3.5 sm:p-4 text-center space-y-2.5 shadow-xl'>
+                <div className='w-10 h-10 rounded-sm bg-slate-700/60 border border-slate-400/30 flex items-center justify-center mx-auto'>
+                  <Trophy size={22} className='text-slate-300' />
                 </div>
                 <div>
-                  <span className='text-[8px] font-black uppercase tracking-widest text-slate-300 bg-slate-700/60 px-3 py-1 rounded-full border border-slate-400/30'>
+                  <span className='text-[8px] font-black uppercase tracking-wider text-slate-300 bg-slate-700/60 px-2 py-0.5 rounded-xs border border-slate-400/30'>
                     Subcampeón de la UEFA Champions League
                   </span>
-                  <h3 className='text-base font-black uppercase italic text-white mt-2'>
+                  <h3 className='text-sm font-black uppercase italic text-white mt-1.5'>
                     Gran Finalista de Europa
                   </h3>
-                  <p className='text-xs font-bold text-slate-300 max-w-sm mx-auto mt-1 leading-relaxed'>
+                  <p className='text-[10px] font-medium text-slate-300 max-w-md mx-auto mt-1 leading-snug'>
                     Tu club llegó hasta la Gran Final de la Champions League completando una temporada continental histórica como subcampeón de Europa.
                   </p>
                 </div>
 
-                <div className='flex justify-center gap-3 pt-1'>
-                  <div className='bg-black/40 px-4 py-2 rounded-2xl border border-slate-500/30 text-center'>
+                <div className='flex justify-center gap-2'>
+                  <div className='bg-[#041109]/85 px-3 py-1.5 rounded-sm border border-slate-500/30 text-center'>
                     <p className='text-[8px] font-black uppercase text-slate-400'>Recompensa Mánager</p>
                     <p className='text-xs font-black text-white'>+6 PE · +4.5 Reputación</p>
                   </div>
                 </div>
 
-                <div className='flex flex-col sm:flex-row gap-2 justify-center pt-2'>
+                <div className='flex flex-col sm:flex-row gap-2 justify-center pt-1'>
                   {onOpenNewSeason && (
                     <button
                       onClick={onOpenNewSeason}
-                      className='bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 px-5 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'
+                      className='bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <RotateCcw size={15} /> Iniciar Nueva Temporada Global
+                      <RotateCcw size={13} /> Iniciar Nueva Temporada Global
                     </button>
                   )}
                   {onBackToCareer && (
                     <button
                       data-sfx='back'
                       onClick={onBackToCareer}
-                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
+                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all cursor-pointer'
                     >
                       Volver a la Liga Nacional
                     </button>
@@ -1064,36 +1060,36 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 </div>
               </div>
             ) : (
-              <div className='bg-slate-900/80 rounded-3xl p-6 text-center space-y-4 border border-red-500/30 shadow-xl'>
-                <XCircle size={40} className='text-red-400 mx-auto' />
+              <div className='bg-[#06180d]/95 rounded-md p-3.5 sm:p-4 text-center space-y-2.5 border border-red-500/35 shadow-xl'>
+                <XCircle size={26} className='text-red-400 mx-auto' />
                 <div>
-                  <span className='text-[8px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/30'>
+                  <span className='text-[8px] font-black uppercase tracking-wider text-red-400 bg-red-500/10 px-2 py-0.5 rounded-xs border border-red-500/30'>
                     {isFinished ? 'Temporada Continental Finalizada' : 'Eliminado de la Competición'}
                   </span>
-                  <h3 className='text-sm font-black uppercase italic text-white mt-2'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-1.5'>
                     {isFinished ? 'Torneo Continental Concluido' : 'Tu Club Ha Sido Eliminado'}
                   </h3>
-                  <p className='text-xs font-bold text-slate-300 max-w-sm mx-auto mt-1 leading-relaxed'>
+                  <p className='text-[10px] font-medium text-slate-300 max-w-md mx-auto mt-1 leading-snug'>
                     {isFinished
                       ? 'La UEFA Champions League ha llegado a su fin. Puedes revisar el cuadro de honor y la tabla final o iniciar la nueva temporada global.'
-                      : 'Tu equipo ha quedado fuera de la Champions League esta temporada. Puedes simular el resto del torneo para ver al campeón o regresar a competir en tu Liga Nacional.'}
+                      : 'Tu equipo ha quedado fuera de la Champions League esta temporada. Puedes seguir el resto del torneo o competir en tu Liga Nacional.'}
                   </p>
                 </div>
 
-                <div className='flex flex-col sm:flex-row gap-2 justify-center pt-2'>
+                <div className='flex flex-col sm:flex-row gap-2 justify-center pt-1'>
                   {onOpenNewSeason && isFinished && (
                     <button
                       onClick={onOpenNewSeason}
-                      className='bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 px-5 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2'
+                      className='bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <RotateCcw size={15} /> Iniciar Nueva Temporada Global
+                      <RotateCcw size={13} /> Iniciar Nueva Temporada Global
                     </button>
                   )}
                   {onBackToCareer && (
                     <button
                       data-sfx='back'
                       onClick={onBackToCareer}
-                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-3.5 rounded-2xl text-[10px] font-black uppercase italic tracking-widest border border-white/10 active:scale-95 transition-all'
+                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all cursor-pointer'
                     >
                       Volver a la Liga Nacional
                     </button>
@@ -1108,48 +1104,48 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
         {subTab === 'tactic' && (
           <motion.div
             key='tactic'
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className='space-y-4'
+            exit={{ opacity: 0, y: -6 }}
+            className='space-y-2.5'
           >
-            <div className='bg-slate-900/80 rounded-3xl p-5 border border-blue-500/30 space-y-4 shadow-xl'>
-              <div className='flex items-center justify-between'>
+            <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 space-y-2.5 shadow-xl'>
+              <div className='flex items-center justify-between gap-2'>
                 <div>
-                  <p className='text-[9px] font-black uppercase tracking-widest text-amber-400'>
+                  <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400'>
                     Pizarra Táctica · {totalTeamStrength} Puntos de Fuerza
                   </p>
-                  <h3 className='text-base font-black uppercase italic text-white mt-0.5'>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>
                     Distribución Táctica para Europa
                   </h3>
                 </div>
-                <div className='w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30'>
-                  <Target size={20} />
+                <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35 shrink-0'>
+                  <Target size={16} />
                 </div>
               </div>
 
-              <div className='bg-black/40 rounded-2xl p-3.5 border border-white/5'>
-                <p className='text-[10px] font-bold text-slate-300 leading-relaxed'>
+              <div className='bg-[#041109]/85 rounded-sm p-2 border border-white/10'>
+                <p className='text-[9.5px] font-bold text-slate-300 leading-snug'>
                   Puntos totales a distribuir: <strong className='text-amber-300'>{baseTactic.att} + {baseTactic.opp} + {baseTactic.def} = {totalTeamStrength} pts</strong>.
                   Ajusta la estrategia para los cruces de Champions respetando los límites de plantilla (5-5-4).
                 </p>
               </div>
 
               {/* Grid de opciones tácticas */}
-              <div className='grid grid-cols-3 gap-2.5'>
+              <div className='grid grid-cols-3 gap-1.5'>
                 {tacticOptionsList.map(o => {
                   const active = sameDist(career.tactic || baseTactic, o);
                   return (
                     <button
                       key={`${o.att}-${o.opp}-${o.def}`}
                       onClick={() => onSetTactic && onSetTactic(o)}
-                      className={`py-3.5 rounded-2xl border text-center transition-all active:scale-95 shadow ${
+                      className={`py-2 px-2 rounded-sm border text-center transition-all active:scale-95 shadow cursor-pointer ${
                         active
                           ? 'bg-gradient-to-br from-amber-400 to-amber-500 border-amber-300 text-slate-950 font-black'
-                          : 'bg-slate-900/60 hover:bg-slate-800 border-white/10 text-white'
+                          : 'bg-[#041109]/80 hover:bg-slate-800 border-white/15 text-white'
                       }`}
                     >
-                      <p className='text-base font-black italic tabular-nums'>{o.att}-{o.opp}-{o.def}</p>
+                      <p className='text-xs sm:text-sm font-black italic tabular-nums'>{o.att}-{o.opp}-{o.def}</p>
                       <p className={`text-[7px] font-black uppercase tracking-wider ${active ? 'text-slate-900/80' : 'text-slate-400'}`}>
                         ATT · OPP · DEF
                       </p>
@@ -1159,26 +1155,26 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
               </div>
 
               {/* Botones de Entrenamiento y PE */}
-              <div className='pt-2 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-2'>
+              <div className='pt-2 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                 {onOpenTraining && (
                   <button
                     onClick={onOpenTraining}
-                    className='p-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow border border-cyan-300/40'
+                    className='py-2 px-3 rounded-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow border border-cyan-300/40 cursor-pointer'
                   >
-                    <Dumbbell size={14} /> Subir Atributos ({career.pe || 0} PE)
+                    <Dumbbell size={13} /> Subir Atributos ({career.pe || 0} PE)
                   </button>
                 )}
                 {onOpenDrill && (
                   <button
                     onClick={onOpenDrill}
                     disabled={hasTrainedThisClMatch}
-                    className={`p-3 rounded-2xl text-[9px] font-black uppercase italic tracking-wider border flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
+                    className={`py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider border flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
                       hasTrainedThisClMatch
                         ? 'bg-slate-800/40 border-white/5 text-slate-500 cursor-not-allowed opacity-60'
-                        : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-white/10'
+                        : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-white/15 cursor-pointer'
                     }`}
                   >
-                    <Dices size={14} className={hasTrainedThisClMatch ? 'text-slate-500' : 'text-amber-400'} />
+                    <Dices size={13} className={hasTrainedThisClMatch ? 'text-slate-500' : 'text-amber-400'} />
                     {hasTrainedThisClMatch ? 'Sesión Completada (1D6 Hecho)' : 'Lanzar Dado de Entreno (1D6)'}
                   </button>
                 )}
@@ -1194,22 +1190,22 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className='space-y-4'
+            className='space-y-2.5'
           >
             {/* Selector de Grupo */}
-            <div className='flex gap-1.5 overflow-x-auto pb-1 custom-scrollbar'>
+            <div className='flex gap-1 overflow-x-auto pb-1 custom-scrollbar'>
               {(clComp.groups || []).map((g: any, i: number) => {
                 const isMyGroup = Boolean(careerClTeam?.id && g.teamIds?.some((id: any) => String(id) === String(careerClTeam.id)));
                 return (
                   <button
                     key={g.name}
                     onClick={() => setSelectedGroupIdx(i)}
-                    className={`px-3.5 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase whitespace-nowrap transition-all flex items-center gap-1 cursor-pointer ${
                       activeGroupIdx === i
-                        ? 'bg-blue-600 text-white shadow-md'
+                        ? 'bg-blue-600 text-white shadow-sm border border-blue-400/50'
                         : isMyGroup
                           ? 'bg-blue-950/60 text-blue-300 border border-blue-500/40'
-                          : 'bg-slate-900/60 text-slate-400 hover:text-white'
+                          : 'bg-[#041109]/85 text-slate-400 hover:text-white border border-white/10'
                     }`}
                   >
                     <span>{g.name}</span>
@@ -1221,17 +1217,17 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
             {/* Tabla del Grupo Activo */}
             {clComp.groups?.[activeGroupIdx] && (
-              <div className='bg-slate-900/80 rounded-3xl p-4 border border-blue-500/20 space-y-2'>
-                <div className='flex items-center justify-between px-2 pb-1'>
-                  <h3 className='text-xs font-black uppercase italic text-blue-300'>
+              <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/25 space-y-1.5 shadow-md'>
+                <div className='flex items-center justify-between px-1 pb-1 border-b border-white/10'>
+                  <h3 className='text-[10.5px] font-black uppercase italic text-blue-300'>
                     {clComp.groups[activeGroupIdx].name}
                   </h3>
-                  <span className='text-[8px] font-bold text-slate-400 uppercase'>
+                  <span className='text-[7.5px] font-bold text-slate-400 uppercase'>
                     Top 2 clasifican a Octavos
                   </span>
                 </div>
 
-                <div className='space-y-1.5'>
+                <div className='space-y-1'>
                   {(() => {
                     const g = clComp.groups[activeGroupIdx];
                     const gTeams = (clComp.teams || [])
@@ -1245,31 +1241,31 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                       return (
                         <div
                           key={t.id}
-                          className={`flex items-center gap-2 px-3 py-2.5 rounded-2xl transition-all ${
+                          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm transition-all ${
                             isMe
-                              ? 'bg-blue-600/25 border border-blue-400/50 shadow-md'
+                              ? 'bg-blue-600/25 border border-blue-400/50 shadow-sm'
                               : idx % 2 === 0
-                                ? 'bg-black/30'
-                                : 'bg-black/15'
-                          } ${isQualifying ? 'border-l-4 border-l-emerald-500' : 'border-l-4 border-l-transparent'}`}
+                                ? 'bg-[#041109]/85'
+                                : 'bg-[#041109]/50'
+                          } ${isQualifying ? 'border-l-[3px] border-l-emerald-500' : 'border-l-[3px] border-l-transparent'}`}
                         >
-                          <span className={`w-4 text-[9px] font-black tabular-nums ${isQualifying ? 'text-emerald-400' : 'text-slate-500'}`}>
+                          <span className={`w-3.5 text-[8.5px] font-black tabular-nums ${isQualifying ? 'text-emerald-400' : 'text-slate-500'}`}>
                             {idx + 1}
                           </span>
-                          <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
+                          <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
                           <div className='flex-grow min-w-0'>
-                            <p className={`text-[10px] font-black uppercase italic truncate ${isMe ? 'text-blue-300' : 'text-white'}`}>
+                            <p className={`text-[9.5px] font-black uppercase italic truncate ${isMe ? 'text-blue-300' : 'text-white'}`}>
                               {t.name} {isMe && '★'}
                             </p>
                           </div>
-                          <span className='text-[9px] font-bold text-slate-400 tabular-nums w-5 text-center'>{t.p || 0}</span>
-                          <span className='text-[9px] font-bold text-slate-400 tabular-nums w-5 text-center'>{t.w || 0}</span>
-                          <span className='text-[9px] font-bold text-slate-400 tabular-nums w-5 text-center'>{t.d || 0}</span>
-                          <span className='text-[9px] font-bold text-slate-400 tabular-nums w-5 text-center'>{t.l || 0}</span>
-                          <span className='text-[9px] font-bold text-slate-400 tabular-nums w-7 text-center'>
+                          <span className='text-[8.5px] font-bold text-slate-400 tabular-nums w-4 text-center'>{t.p || 0}</span>
+                          <span className='text-[8.5px] font-bold text-slate-400 tabular-nums w-4 text-center'>{t.w || 0}</span>
+                          <span className='text-[8.5px] font-bold text-slate-400 tabular-nums w-4 text-center'>{t.d || 0}</span>
+                          <span className='text-[8.5px] font-bold text-slate-400 tabular-nums w-4 text-center'>{t.l || 0}</span>
+                          <span className='text-[8.5px] font-bold text-slate-400 tabular-nums w-6 text-center'>
                             {(t.gf || 0) - (t.ga || 0) > 0 ? `+${(t.gf || 0) - (t.ga || 0)}` : (t.gf || 0) - (t.ga || 0)}
                           </span>
-                          <span className='text-[10px] font-black text-white tabular-nums w-6 text-right'>{t.pts || 0}</span>
+                          <span className='text-[9.5px] font-black text-white tabular-nums w-5 text-right'>{t.pts || 0}</span>
                         </div>
                       );
                     });
@@ -1287,21 +1283,21 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className='space-y-4 pb-28'
+            className='space-y-2.5 pb-4'
           >
             {safeBracket ? (
-              <div className='space-y-3'>
+              <div className='space-y-2.5'>
                 {/* SELECTOR DE RONDA EN CHIPS */}
-                <div className='flex items-center gap-1.5 overflow-x-auto pb-1.5 custom-scrollbar -mx-1 px-1 touch-auto'>
+                <div className='flex items-center gap-1 overflow-x-auto pb-1 custom-scrollbar -mx-1 px-1 touch-auto'>
                   {['ALL', 'Octavos', 'Cuartos', 'Semis', 'Final'].map(rk => (
                     <button
                       key={rk}
                       type='button'
                       onClick={() => setBracketRoundFilter(rk)}
-                      className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                      className={`px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
                         bracketRoundFilter === rk
-                          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg font-black scale-105 border border-blue-400/40'
-                          : 'bg-slate-900/70 text-slate-400 hover:text-white border border-white/10'
+                          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm border border-blue-400/50'
+                          : 'bg-[#041109]/85 text-slate-400 hover:text-white border border-white/10'
                       }`}
                     >
                       {rk === 'ALL' ? 'Todas las Rondas' : clPhaseLabel(rk)}
@@ -1309,37 +1305,37 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   ))}
                 </div>
 
-                <div className='flex items-center justify-between px-1 text-[8px] font-black uppercase text-slate-400'>
+                <div className='flex items-center justify-between px-0.5 text-[7.5px] font-black uppercase text-slate-400'>
                   <span className='flex items-center gap-1 text-blue-400'>
-                    <Trophy size={11} className='text-amber-400' /> Cuadro de Eliminatorias UEFA Champions League
+                    <Trophy size={10} className='text-amber-400' /> Cuadro de Eliminatorias UEFA Champions League
                   </span>
-                  <span className='flex items-center gap-1 text-slate-400 bg-slate-900/60 px-2 py-0.5 rounded-full border border-white/10'>
+                  <span className='flex items-center gap-1 text-slate-300 bg-[#041109]/85 px-1.5 py-0.5 rounded-xs border border-white/10'>
                     <span>{bracketRoundFilter === 'ALL' ? 'Todas las Rondas' : 'Filtro Activo'}</span>
                   </span>
                 </div>
 
-                <div className='space-y-4'>
+                <div className='space-y-2.5'>
                 {['Octavos', 'Cuartos', 'Semis', 'Final']
                   .filter(p => safeBracket[p] && (bracketRoundFilter === 'ALL' || bracketRoundFilter === p))
                   .map(p => (
-                  <div key={p} className='space-y-2.5'>
-                    <div className='flex items-center justify-between bg-gradient-to-r from-blue-950 via-slate-900 to-blue-950 px-4 py-2.5 rounded-2xl border border-blue-500/30 shadow-md'>
-                      <div>
-                        <h4 className='text-xs font-black uppercase italic text-blue-300'>{clPhaseLabel(p)}</h4>
-                        <span className='text-[8px] font-bold text-slate-400'>{p === 'Final' ? 'Partido Único (Sede Neutral)' : 'Eliminatoria Ida y Vuelta'}</span>
+                  <div key={p} className='space-y-1.5'>
+                    <div className='flex items-center justify-between bg-[#06180d]/95 px-2.5 py-1.5 rounded-sm border border-blue-500/30 shadow-sm'>
+                      <div className='flex items-center gap-2 min-w-0'>
+                        <h4 className='text-[10px] font-black uppercase italic text-blue-300'>{clPhaseLabel(p)}</h4>
+                        <span className='text-[7.5px] font-bold text-slate-400 truncate'>{p === 'Final' ? 'Partido Único (Sede Neutral)' : 'Ida y Vuelta'}</span>
                       </div>
                       {p !== 'Final' ? (
-                        <div className='flex items-center gap-1 text-[7px] font-black uppercase tracking-wider text-slate-400'>
+                        <div className='flex items-center gap-1 text-[7px] font-black uppercase tracking-wider text-slate-400 shrink-0'>
                           <span className='w-4.5 text-center text-slate-300'>Ida</span>
                           <span className='w-4.5 text-center text-slate-300'>Vta</span>
                           <span className='w-5.5 text-center text-amber-300'>Glob</span>
                         </div>
                       ) : (
-                        <span className='text-[7px] font-black uppercase text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded-full border border-amber-500/30'>Final</span>
+                        <span className='text-[7px] font-black uppercase text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded-xs border border-amber-500/30'>Final</span>
                       )}
                     </div>
 
-                    <div className='grid grid-cols-1 gap-2'>
+                    <div className='grid grid-cols-1 land:grid-cols-2 gap-1.5'>
                       {(Array.isArray(safeBracket[p]) ? safeBracket[p] : [safeBracket[p]]).filter(Boolean).map((m: any, mi: number) => {
                         const h = (clComp?.teams || []).find((t: any) => t.id === m.hId);
                         const a = (clComp?.teams || []).find((t: any) => t.id === m.aId);
@@ -1376,36 +1372,36 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                         return (
                           <div
                             key={mi}
-                            className={`rounded-2xl p-2.5 sm:p-3 border transition-all space-y-1.5 shadow-md ${
+                            className={`rounded-sm p-2 border transition-all space-y-1 shadow-sm ${
                               isMyMatch
-                                ? 'bg-gradient-to-br from-blue-950/90 via-slate-900/95 to-indigo-950/80 border-blue-400/70 shadow-blue-500/10 ring-1 ring-blue-500/30'
-                                : 'bg-slate-900/85 border-white/10'
+                                ? 'bg-[#082012]/95 border-blue-400/70 ring-1 ring-blue-500/30'
+                                : 'bg-[#06180d]/95 border-white/10'
                             }`}
                           >
                             {/* Cabecera del Cruce */}
-                            <div className='flex items-center justify-between text-[7px] font-black uppercase tracking-wider pb-1 border-b border-white/5'>
-                              <div className='flex items-center gap-1.5 min-w-0'>
+                            <div className='flex items-center justify-between text-[7px] font-black uppercase tracking-wider pb-0.5 border-b border-white/10'>
+                              <div className='flex items-center gap-1 min-w-0'>
                                 <span className='text-slate-400 shrink-0'>Llave {mi + 1}</span>
                                 {isMyMatch && (
-                                  <span className='px-1.5 py-0.2 rounded-full bg-blue-500/30 text-blue-200 border border-blue-400/40 text-[6px] shrink-0'>
+                                  <span className='px-1 py-0.2 rounded-xs bg-blue-500/30 text-blue-200 border border-blue-400/40 text-[6px] shrink-0'>
                                     Tu Club
                                   </span>
                                 )}
                               </div>
 
                               {isTwoLegged ? (
-                                <span className={`px-1.5 py-0.5 rounded-full text-[6.5px] font-bold shrink-0 ${
+                                <span className={`px-1.5 py-0.2 rounded-xs text-[6.5px] font-bold shrink-0 ${
                                   hasVuelta
                                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                                     : hasIda
                                     ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
-                                    : 'bg-slate-800 text-slate-400 border border-white/10'
+                                    : 'bg-[#041109] text-slate-400 border border-white/10'
                                 }`}>
                                   {hasVuelta ? `Global: ${totH}-${totA}` : hasIda ? 'Ida disputada' : 'Por disputar'}
                                 </span>
                               ) : (
-                                <span className={`px-1.5 py-0.5 rounded-full text-[6.5px] font-bold shrink-0 ${
-                                  m.sh !== null ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'
+                                <span className={`px-1.5 py-0.2 rounded-xs text-[6.5px] font-bold shrink-0 ${
+                                  m.sh !== null ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-[#041109] text-slate-400 border border-white/10'
                                 }`}>
                                   {m.sh !== null ? `Resultado: ${m.sh} - ${m.sa}` : 'Por disputar'}
                                 </span>
@@ -1429,7 +1425,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                                 </span>
                                 {isWinnerH && <span className='text-[7px] font-black text-amber-400 shrink-0'>🏆</span>}
                                 {isLoserH && (
-                                  <span className='text-[5.5px] font-bold uppercase px-1 py-0.2 rounded bg-red-950/60 text-red-300 border border-red-500/20 shrink-0 whitespace-nowrap'>
+                                  <span className='text-[5.5px] font-bold uppercase px-1 py-0.2 rounded-xs bg-red-950/60 text-red-300 border border-red-500/20 shrink-0 whitespace-nowrap'>
                                     Eliminado
                                   </span>
                                 )}
@@ -1437,47 +1433,40 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
                               {isTwoLegged ? (
                                 <div className='flex items-center gap-1 tabular-nums text-[8px] shrink-0 font-bold'>
-                                  {/* Ida */}
-                                  <span className={`w-4.5 text-center py-0.5 rounded text-[8px] ${
-                                    hasIda ? 'bg-black/50 text-slate-200 border border-white/5 font-extrabold' : 'text-slate-600'
+                                  <span className={`w-4.5 text-center py-0.5 rounded-xs text-[8px] ${
+                                    hasIda ? 'bg-[#041109] text-slate-200 border border-white/10 font-extrabold' : 'text-slate-600'
                                   }`} title='Goles en Ida'>
                                     {hasIda ? m.sh : '—'}
                                   </span>
-
-                                  {/* Vuelta */}
-                                  <span className={`w-4.5 text-center py-0.5 rounded text-[8px] ${
-                                    hasVuelta ? 'bg-black/50 text-slate-200 border border-white/5 font-extrabold' : 'text-slate-600'
+                                  <span className={`w-4.5 text-center py-0.5 rounded-xs text-[8px] ${
+                                    hasVuelta ? 'bg-[#041109] text-slate-200 border border-white/10 font-extrabold' : 'text-slate-600'
                                   }`} title='Goles en Vuelta'>
                                     {hasVuelta ? m.sh2 : '—'}
                                   </span>
-
-                                  {/* Global */}
-                                  <span className={`w-5.5 text-center py-0.5 rounded text-[8px] font-black ${
+                                  <span className={`w-5.5 text-center py-0.5 rounded-xs text-[8px] font-black ${
                                     hasVuelta
                                       ? (isWinnerH ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black' : 'bg-blue-900/60 text-blue-200 border border-blue-500/30')
                                       : 'text-slate-600'
                                   }`} title='Marcador Global Acumulado'>
                                     {hasVuelta ? totH : '—'}
                                   </span>
-
-                                  {/* Penaltis si hubo */}
                                   {hasVuelta && m.penH !== null && m.penH !== undefined && (
-                                    <span className='text-[6.5px] font-black text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded border border-amber-500/30 shrink-0'>
+                                    <span className='text-[6.5px] font-black text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded-xs border border-amber-500/30 shrink-0'>
                                       {m.penH}p
                                     </span>
                                   )}
                                 </div>
                               ) : (
                                 <div className='flex items-center gap-1 tabular-nums text-[8px] shrink-0 font-black'>
-                                  <span className={`px-2 py-0.5 rounded ${
+                                  <span className={`px-2 py-0.5 rounded-xs ${
                                     m.sh !== null
-                                      ? (isWinnerH ? 'bg-amber-500 text-slate-950 font-black' : 'bg-slate-800 text-white border border-white/10')
+                                      ? (isWinnerH ? 'bg-amber-500 text-slate-950 font-black' : 'bg-[#041109] text-white border border-white/10')
                                       : 'text-slate-600'
                                   }`}>
                                     {m.sh !== null ? m.sh : '—'}
                                   </span>
                                   {m.penH !== null && m.penH !== undefined && (
-                                    <span className='text-[6.5px] font-bold text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded border border-amber-500/30'>
+                                    <span className='text-[6.5px] font-bold text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded-xs border border-amber-500/30'>
                                       {m.penH}p
                                     </span>
                                   )}
@@ -1486,7 +1475,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                             </div>
 
                             {/* Fila Equipo 2 (Visitante en Ida / Equipo B) */}
-                            <div className={`flex justify-between items-center py-0.5 border-t border-white/5 transition-opacity ${isLoserA ? 'opacity-50' : 'opacity-100'}`}>
+                            <div className={`flex justify-between items-center py-0.5 border-t border-white/10 transition-opacity ${isLoserA ? 'opacity-50' : 'opacity-100'}`}>
                               <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1 overflow-hidden'>
                                 <Shield color1={a?.color1} color2={a?.color2} initial={a?.name} size='xs' isFlag={a?.isFlag} />
                                 <span className={`text-[8.5px] font-black uppercase italic truncate block max-w-full ${
@@ -1502,7 +1491,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                                 </span>
                                 {isWinnerA && <span className='text-[7px] font-black text-amber-400 shrink-0'>🏆</span>}
                                 {isLoserA && (
-                                  <span className='text-[5.5px] font-bold uppercase px-1 py-0.2 rounded bg-red-950/60 text-red-300 border border-red-500/20 shrink-0 whitespace-nowrap'>
+                                  <span className='text-[5.5px] font-bold uppercase px-1 py-0.2 rounded-xs bg-red-950/60 text-red-300 border border-red-500/20 shrink-0 whitespace-nowrap'>
                                     Eliminado
                                   </span>
                                 )}
@@ -1510,47 +1499,40 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
                               {isTwoLegged ? (
                                 <div className='flex items-center gap-1 tabular-nums text-[8px] shrink-0 font-bold'>
-                                  {/* Ida */}
-                                  <span className={`w-4.5 text-center py-0.5 rounded text-[8px] ${
-                                    hasIda ? 'bg-black/50 text-slate-200 border border-white/5 font-extrabold' : 'text-slate-600'
+                                  <span className={`w-4.5 text-center py-0.5 rounded-xs text-[8px] ${
+                                    hasIda ? 'bg-[#041109] text-slate-200 border border-white/10 font-extrabold' : 'text-slate-600'
                                   }`} title='Goles en Ida'>
                                     {hasIda ? m.sa : '—'}
                                   </span>
-
-                                  {/* Vuelta */}
-                                  <span className={`w-4.5 text-center py-0.5 rounded text-[8px] ${
-                                    hasVuelta ? 'bg-black/50 text-slate-200 border border-white/5 font-extrabold' : 'text-slate-600'
+                                  <span className={`w-4.5 text-center py-0.5 rounded-xs text-[8px] ${
+                                    hasVuelta ? 'bg-[#041109] text-slate-200 border border-white/10 font-extrabold' : 'text-slate-600'
                                   }`} title='Goles en Vuelta'>
                                     {hasVuelta ? m.sa2 : '—'}
                                   </span>
-
-                                  {/* Global */}
-                                  <span className={`w-5.5 text-center py-0.5 rounded text-[8px] font-black ${
+                                  <span className={`w-5.5 text-center py-0.5 rounded-xs text-[8px] font-black ${
                                     hasVuelta
                                       ? (isWinnerA ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black' : 'bg-blue-900/60 text-blue-200 border border-blue-500/30')
                                       : 'text-slate-600'
                                   }`} title='Marcador Global Acumulado'>
                                     {hasVuelta ? totA : '—'}
                                   </span>
-
-                                  {/* Penaltis si hubo */}
                                   {hasVuelta && m.penA !== null && m.penA !== undefined && (
-                                    <span className='text-[6.5px] font-black text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded border border-amber-500/30 shrink-0'>
+                                    <span className='text-[6.5px] font-black text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded-xs border border-amber-500/30 shrink-0'>
                                       {m.penA}p
                                     </span>
                                   )}
                                 </div>
                               ) : (
                                 <div className='flex items-center gap-1 tabular-nums text-[8px] shrink-0 font-black'>
-                                  <span className={`px-2 py-0.5 rounded ${
+                                  <span className={`px-2 py-0.5 rounded-xs ${
                                     m.sa !== null
-                                      ? (isWinnerA ? 'bg-amber-500 text-slate-950 font-black' : 'bg-slate-800 text-white border border-white/10')
+                                      ? (isWinnerA ? 'bg-amber-500 text-slate-950 font-black' : 'bg-[#041109] text-white border border-white/10')
                                       : 'text-slate-600'
                                   }`}>
                                     {m.sa !== null ? m.sa : '—'}
                                   </span>
                                   {m.penA !== null && m.penA !== undefined && (
-                                    <span className='text-[6.5px] font-bold text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded border border-amber-500/30'>
+                                    <span className='text-[6.5px] font-bold text-amber-300 bg-amber-500/20 px-1 py-0.2 rounded-xs border border-amber-500/30'>
                                       {m.penA}p
                                     </span>
                                   )}
@@ -1560,9 +1542,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
                             {/* Resumen del Ganador / Clasificado */}
                             {winner ? (
-                              <div className='mt-1 pt-1.5 border-t border-white/5 flex items-center justify-between text-[8px] font-black uppercase'>
+                              <div className='mt-0.5 pt-1 border-t border-white/10 flex items-center justify-between text-[7.5px] font-black uppercase'>
                                 <span className='text-emerald-400 flex items-center gap-1'>
-                                  <CheckCircle size={10} /> {p === 'Final' ? '🏆 Campeón:' : 'Pasa:'}
+                                  <CheckCircle size={9} /> {p === 'Final' ? '🏆 Campeón:' : 'Pasa:'}
                                 </span>
                                 <span className='truncate font-black text-amber-300 max-w-[150px]'>{winner.name}</span>
                               </div>
@@ -1576,10 +1558,10 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
               </div>
             </div>
           ) : (
-              <div className='bg-slate-900/60 rounded-3xl p-8 text-center space-y-2 border border-white/5'>
-                <Trophy size={32} className='text-slate-500 mx-auto' />
+              <div className='bg-[#06180d]/95 rounded-md p-4 text-center space-y-1.5 border border-white/10'>
+                <Trophy size={24} className='text-slate-500 mx-auto' />
                 <h4 className='text-xs font-black uppercase italic text-slate-300'>Cuadro de Eliminatorias no sorteado</h4>
-                <p className='text-[10px] font-bold text-slate-400'>
+                <p className='text-[9.5px] font-bold text-slate-400'>
                   Las eliminatorias (Octavos, Cuartos, Semifinales y Final) se sortearán automáticamente al concluir las 6 jornadas de la Fase de Grupos.
                 </p>
               </div>
@@ -1594,17 +1576,17 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className='space-y-4'
+            className='space-y-2.5'
           >
             {clComp.history?.length > 0 ? (
               clComp.history.map((h: any, i: number) => {
                 const dayStr = String(h.day ?? '');
                 const isKnockoutDay = ['Octavos', 'Cuartos', 'Semis', 'Final'].some(k => dayStr.includes(k));
                 return (
-                  <div key={i} className='bg-slate-900/80 rounded-3xl p-4 border border-white/10 space-y-3 shadow-lg'>
-                    <div className='flex items-center justify-between pb-2 border-b border-white/5'>
-                      <div className='flex items-center gap-2'>
-                        <span className={`text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                  <div key={i} className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-2 shadow-md'>
+                    <div className='flex items-center justify-between pb-1.5 border-b border-white/10'>
+                      <div className='flex items-center gap-1.5'>
+                        <span className={`text-[8.5px] font-black uppercase tracking-wider px-2 py-0.5 rounded-xs border ${
                           isKnockoutDay
                             ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
                             : 'bg-blue-500/20 text-blue-300 border-blue-500/30'
@@ -1612,12 +1594,12 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                           {dayStr}
                         </span>
                       </div>
-                      <span className='text-[8px] font-bold text-slate-400'>
+                      <span className='text-[7.5px] font-bold text-slate-400'>
                         {h.results?.length || 0} {h.results?.length === 1 ? 'partido disputado' : 'partidos disputados'}
                       </span>
                     </div>
 
-                    <div className='grid grid-cols-1 md:grid-cols-2 gap-2'>
+                    <div className='grid grid-cols-1 land:grid-cols-2 gap-1.5'>
                       {(Array.isArray(h?.results) ? h.results : []).map((r: any, ri: number) => {
                         const rawHome = (clComp?.teams || []).find((t: any) => t.id === r.hId);
                         const rawAway = (clComp?.teams || []).find((t: any) => t.id === r.aId);
@@ -1635,16 +1617,16 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                         return (
                           <div
                             key={ri}
-                            className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
+                            className={`flex items-center justify-between p-2 rounded-sm border transition-all ${
                               isMe
-                                ? 'bg-gradient-to-r from-blue-950/60 to-indigo-950/60 border-blue-400/50 shadow-md ring-1 ring-blue-400/20'
-                                : 'bg-black/30 border-white/5 hover:border-white/10'
+                                ? 'bg-[#082012]/95 border-blue-400/60 shadow-sm ring-1 ring-blue-400/20'
+                                : 'bg-[#041109]/85 border-white/10 hover:border-white/20'
                             }`}
                           >
                             {/* Equipo Local */}
-                            <div className='flex items-center gap-2 flex-1 min-w-0 pr-2'>
+                            <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1.5'>
                               <Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} />
-                              <span className={`text-[10px] font-black uppercase truncate ${
+                              <span className={`text-[9.5px] font-black uppercase truncate ${
                                 isHomeMe ? 'text-blue-300' : homeWon ? 'text-white' : isTie ? 'text-slate-300' : 'text-slate-400'
                               }`}>
                                 {home?.name || 'Local'}
@@ -1652,20 +1634,20 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                             </div>
 
                             {/* Marcador */}
-                            <div className='shrink-0 text-center px-2.5 py-1 bg-black/60 rounded-xl border border-white/10'>
-                              <span className='text-[11px] font-black tracking-wider text-white tabular-nums'>
+                            <div className='shrink-0 text-center px-2 py-0.5 bg-black/60 rounded-xs border border-white/10'>
+                              <span className='text-[10px] font-black tracking-wider text-white tabular-nums'>
                                 {r.sh} - {r.sa}
                               </span>
                               {r.penH !== null && r.penH !== undefined && (
-                                <span className='block text-[7.5px] font-bold text-amber-300'>
+                                <span className='block text-[7px] font-bold text-amber-300'>
                                   ({r.penH}-{r.penA} pen)
                                 </span>
                               )}
                             </div>
 
                             {/* Equipo Visitante */}
-                            <div className='flex items-center justify-end gap-2 flex-1 min-w-0 pl-2 text-right'>
-                              <span className={`text-[10px] font-black uppercase truncate ${
+                            <div className='flex items-center justify-end gap-1.5 flex-1 min-w-0 pl-1.5 text-right'>
+                              <span className={`text-[9.5px] font-black uppercase truncate ${
                                 isAwayMe ? 'text-blue-300' : awayWon ? 'text-white' : isTie ? 'text-slate-300' : 'text-slate-400'
                               }`}>
                                 {away?.name || 'Visitante'}
@@ -1680,9 +1662,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 );
               })
             ) : (
-              <div className='bg-slate-900/60 rounded-3xl p-8 text-center text-slate-400 text-xs font-bold border border-white/5 space-y-2'>
-                <p className='text-sm text-slate-300 font-black uppercase'>Sin partidos registrados</p>
-                <p className='text-[10px]'>Aún no se han disputado jornadas en la presente edición de la UEFA Champions League.</p>
+              <div className='bg-[#06180d]/95 rounded-md p-4 text-center text-slate-400 text-xs font-bold border border-white/10 space-y-1'>
+                <p className='text-xs text-slate-200 font-black uppercase'>Sin partidos registrados</p>
+                <p className='text-[9.5px]'>Aún no se han disputado jornadas en la presente edición de la UEFA Champions League.</p>
               </div>
             )}
           </motion.div>
@@ -1695,17 +1677,17 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className='space-y-4'
+            className='space-y-2.5'
           >
-            <div className='bg-slate-900/80 rounded-3xl p-5 border border-blue-500/30 space-y-4 shadow-xl'>
-              <div className='flex items-center justify-between'>
-                <div className='flex items-center gap-2'>
-                  <Trophy size={18} className='text-yellow-400' />
-                  <h3 className='text-sm font-black uppercase italic text-white'>
+            <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/30 space-y-2.5 shadow-lg'>
+              <div className='flex items-center justify-between gap-2 pb-1.5 border-b border-white/10'>
+                <div className='flex items-center gap-1.5 min-w-0'>
+                  <Trophy size={15} className='text-yellow-400 shrink-0' />
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
                     Exigencia Continental de la Junta Directiva
                   </h3>
                 </div>
-                <span className={`text-[9px] font-black uppercase px-2.5 py-1 rounded-full border ${
+                <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-xs border shrink-0 ${
                   clObjective.status === 'completed'
                     ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                     : clObjective.status === 'failed'
@@ -1716,24 +1698,24 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 </span>
               </div>
 
-              <div className='bg-black/40 rounded-2xl p-4 border border-white/5 space-y-2'>
+              <div className='bg-[#041109]/85 rounded-sm p-2.5 border border-white/10 space-y-1.5'>
                 <p className='text-xs font-black text-white'>{clObjective.target.label}</p>
-                <p className='text-[10px] font-bold text-slate-300'>{clObjective.target.detail}</p>
-                <div className='flex items-center justify-between pt-2 border-t border-white/5 text-[9px]'>
+                <p className='text-[9.5px] font-bold text-slate-300 leading-snug'>{clObjective.target.detail}</p>
+                <div className='flex items-center justify-between pt-1.5 border-t border-white/10 text-[8.5px]'>
                   <span className='text-slate-400 font-bold'>Meta Mínima:</span>
                   <span className='text-white font-black'>{clObjective.target.targetValue}</span>
                 </div>
               </div>
 
               {/* Barra de Progreso */}
-              <div className='space-y-1.5'>
-                <div className='flex justify-between text-[9px] font-black uppercase'>
+              <div className='space-y-1'>
+                <div className='flex justify-between text-[8.5px] font-black uppercase'>
                   <span className='text-slate-400'>Progreso Europeo</span>
                   <span className='text-blue-300 tabular-nums'>{clObjective.progress}%</span>
                 </div>
-                <div className='w-full h-2.5 bg-black/50 rounded-full overflow-hidden p-0.5 border border-white/10'>
+                <div className='w-full h-2 bg-[#041109] rounded-xs overflow-hidden p-0.5 border border-white/10'>
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ${
+                    className={`h-full rounded-xs transition-all duration-500 ${
                       clObjective.status === 'completed'
                         ? 'bg-emerald-500'
                         : clObjective.status === 'failed'
@@ -1747,20 +1729,20 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
               {/* Recompensas */}
               {isNotQualified ? (
-                <div className='bg-black/30 rounded-xl p-3 text-center border border-white/5'>
-                  <p className='text-[8px] font-black uppercase text-slate-400'>Beneficios Continental</p>
+                <div className='bg-[#041109]/85 rounded-sm p-2.5 text-center border border-white/10'>
+                  <p className='text-[7.5px] font-black uppercase text-slate-400'>Beneficios Continental</p>
                   <p className='text-xs font-black text-slate-300 mt-0.5'>Sin beneficios por objetivo</p>
-                  <p className='text-[9px] font-bold text-slate-500 mt-0.5'>Al no haber clasificado a Champions League, no se perciben PE ni Reputación por este concepto.</p>
+                  <p className='text-[8.5px] font-bold text-slate-500 mt-0.5'>Al no haber clasificado a Champions League, no se perciben PE ni Reputación por este concepto.</p>
                 </div>
               ) : (
-                <div className='grid grid-cols-2 gap-2 pt-1'>
-                  <div className='bg-black/30 rounded-xl p-2.5 text-center border border-white/5'>
-                    <p className='text-[8px] font-black uppercase text-amber-400'>Puntos de Entrenamiento</p>
-                    <p className='text-xs font-black text-white'>+{clObjective.target.pe} PE</p>
+                <div className='grid grid-cols-2 gap-1.5 pt-0.5'>
+                  <div className='bg-[#041109]/85 rounded-sm p-2 text-center border border-white/10'>
+                    <p className='text-[7.5px] font-black uppercase text-amber-400'>Puntos de Entrenamiento</p>
+                    <p className='text-xs font-black text-white tabular-nums'>+{clObjective.target.pe} PE</p>
                   </div>
-                  <div className='bg-black/30 rounded-xl p-2.5 text-center border border-white/5'>
-                    <p className='text-[8px] font-black uppercase text-sky-400'>Reputación Continental</p>
-                    <p className='text-xs font-black text-white'>+{clObjective.target.rep} pts</p>
+                  <div className='bg-[#041109]/85 rounded-sm p-2 text-center border border-white/10'>
+                    <p className='text-[7.5px] font-black uppercase text-sky-400'>Reputación Continental</p>
+                    <p className='text-xs font-black text-white tabular-nums'>+{clObjective.target.rep} pts</p>
                   </div>
                 </div>
               )}

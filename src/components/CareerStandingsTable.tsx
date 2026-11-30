@@ -53,7 +53,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
   const legendItems = getLeagueZoneLegend(rows.length || 20, isDiv2);
 
   return (
-    <div className='cn-stadium-panel backdrop-blur-xl rounded-xl border border-white/10 p-2.5 sm:p-4 shortland:p-2 space-y-2.5 sm:space-y-3 shortland:space-y-1.5 shadow-xl'>
+    <div className='cn-stadium-panel backdrop-blur-xl rounded-md border border-white/10 p-2.5 sm:p-3 shortland:p-2 space-y-2 sm:space-y-2.5 shortland:space-y-1.5 shadow-xl'>
       {/* Encabezado limpio de competición y selector Actual / Anterior */}
       <div className='flex flex-wrap items-center justify-between gap-2 pb-2 shortland:pb-1.5 border-b border-white/10'>
         <div className='flex items-center gap-2 min-w-0'>
@@ -77,11 +77,11 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
         </div>
 
         {hasPrevious && (
-          <div className='flex items-center gap-1 p-0.5 bg-[#041109]/90 rounded-lg border border-emerald-400/20 shrink-0'>
+          <div className='flex items-center gap-1 p-0.5 bg-[#041109]/90 rounded-sm border border-emerald-400/20 shrink-0'>
             <button
               type='button'
               onClick={() => setStandingsView('current')}
-              className={`px-2.5 py-1 rounded-md text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`px-2 py-1 rounded-xs text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 effectiveView === 'current'
                   ? 'bg-cyan-400 text-[#041109]'
                   : 'text-slate-300 hover:text-white'
@@ -92,7 +92,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
             <button
               type='button'
               onClick={() => setStandingsView('previous')}
-              className={`px-2.5 py-1 rounded-md text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`px-2 py-1 rounded-xs text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 effectiveView === 'previous'
                   ? 'bg-amber-400 text-[#041109]'
                   : 'text-slate-300 hover:text-white'
@@ -107,7 +107,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
       {/* Resumen compacto de rendimiento de tu club */}
       {myRow && myStats && myZone && (
         <div className='grid grid-cols-2 sm:grid-cols-3 shortland:grid-cols-3 gap-1.5 sm:gap-2'>
-          <div className='bg-[#041109]/80 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-1.5'>
+          <div className='bg-[#041109]/80 rounded-sm px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-1.5'>
             <div className='min-w-0'>
               <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide truncate'>Tu posición</p>
               <p className={`text-[10px] sm:text-[11px] font-black uppercase truncate ${myZone.badgeClass}`}>
@@ -115,7 +115,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
               </p>
             </div>
             <div className='text-right shrink-0'>
-              <span className={`text-base sm:text-lg font-black italic tabular-nums leading-none ${myZone.rankClass}`}>
+              <span className={`text-sm sm:text-base font-black italic tabular-nums leading-none ${myZone.rankClass}`}>
                 {myRank}º
               </span>
               <span className='block text-[9px] font-bold text-slate-400 tabular-nums'>
@@ -124,7 +124,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
             </div>
           </div>
 
-          <div className='bg-[#041109]/80 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-1.5'>
+          <div className='bg-[#041109]/80 rounded-sm px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-1.5'>
             <div className='min-w-0'>
               <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide truncate'>Balance</p>
               <p className='text-[10.5px] sm:text-xs font-black text-white tabular-nums whitespace-nowrap'>
@@ -147,7 +147,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
             </div>
           </div>
 
-          <div className='col-span-2 sm:col-span-1 shortland:col-span-1 bg-[#041109]/80 rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-2'>
+          <div className='col-span-2 sm:col-span-1 shortland:col-span-1 bg-[#041109]/80 rounded-sm px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-2'>
             <div className='min-w-0'>
               <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide mb-0.5'>Últimos 5</p>
               <div className='flex justify-start'>
@@ -175,7 +175,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
       </div>
 
       {/* Tabla completa: en móvil 390px muestra limpio # | Club | PJ | G | E | P | PTS sin cortes y desliza para DG · GF · GC · Últ. 5 */}
-      <div className='bg-[#05140b] rounded-xl border border-emerald-400/20 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner relative'>
+      <div className='bg-[#05140b] rounded-sm border border-emerald-400/20 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner relative'>
         <table className='w-full text-left border-collapse min-w-[532px]'>
           <thead>
             <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>

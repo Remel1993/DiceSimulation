@@ -101,24 +101,24 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
         role='dialog'
         aria-modal='true'
         aria-label='Salón de la Fama e Historial'
-        className='w-full max-w-2xl bg-[#06180d] rounded-md border border-amber-500/45 p-3 sm:p-4 shadow-2xl space-y-2.5 max-h-[95dvh] flex flex-col overflow-hidden'
+        className='w-full max-w-2xl land:max-w-3xl bg-[#06180d] rounded-md border border-amber-500/45 p-2.5 sm:p-3 shortland:p-2 shadow-2xl space-y-2 shortland:space-y-1.5 max-h-[95dvh] flex flex-col overflow-hidden'
       >
         {/* CABECERA */}
-        <div className='flex items-center justify-between gap-2 pb-2 border-b border-white/10 shrink-0'>
-          <div className='flex items-center gap-2.5 min-w-0'>
-            <div className='w-9 h-9 rounded-sm bg-amber-500/20 border border-amber-400/45 flex items-center justify-center shrink-0'>
-              <Trophy size={18} className='text-yellow-400' />
+        <div className='flex items-center justify-between gap-2 pb-1.5 border-b border-white/10 shrink-0'>
+          <div className='flex items-center gap-2 min-w-0'>
+            <div className='w-8 h-8 rounded-sm bg-amber-500/20 border border-amber-400/45 flex items-center justify-center shrink-0'>
+              <Trophy size={16} className='text-yellow-400' />
             </div>
             <div className='min-w-0'>
-              <div className='flex items-center gap-2'>
-                <h3 className='text-sm sm:text-base font-black uppercase italic text-white truncate'>
+              <div className='flex items-center gap-1.5'>
+                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
                   Salón de la Fama & Historial
                 </h3>
-                <span className='text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/35 shrink-0'>
+                <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/35 shrink-0'>
                   {totalCareers} {totalCareers === 1 ? 'Carrera' : 'Carreras'}
                 </span>
               </div>
-              <p className='text-[8.5px] font-bold uppercase tracking-wider text-slate-400 truncate'>
+              <p className='text-[8px] font-bold uppercase tracking-wider text-slate-400 truncate'>
                 Registro de proyectos finalizados y vitrina histórica
               </p>
             </div>
@@ -429,9 +429,9 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
               );
             })
           ) : (
-            <div className='bg-slate-900/40 rounded-sm p-6 text-center space-y-2 border border-white/10'>
-              <Trophy size={32} className='text-slate-600 mx-auto' />
-              <h4 className='text-sm font-black uppercase italic text-slate-300'>
+            <div className='bg-[#041109]/80 rounded-sm p-4 text-center space-y-1.5 border border-white/10'>
+              <Trophy size={24} className='text-slate-600 mx-auto' />
+              <h4 className='text-xs font-black uppercase italic text-slate-300'>
                 {filterQuery ? 'No se encontraron carreras con ese filtro' : 'Aún no hay carreras en el historial'}
               </h4>
               <p className='text-[10px] font-bold text-slate-400 max-w-sm mx-auto leading-snug'>
