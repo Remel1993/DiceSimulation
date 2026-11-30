@@ -86,7 +86,7 @@ export default defineConfig(() => {
             const bgIconPath = path.resolve(capAssetsDir, 'icon-background.png');
             if (!fs.existsSync(bgIconPath)) {
               fs.mkdirSync(capAssetsDir, {recursive: true});
-              fs.writeFileSync(bgIconPath, createSolidPng(512, 512, 3, 11, 28));
+              fs.writeFileSync(bgIconPath, createSolidPng(512, 512, 24, 145, 81));
             }
           }
         },

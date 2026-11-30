@@ -84,7 +84,26 @@ import {
   shouldInterceptNewSeasonForCareerBalance, evaluateMidSeasonDismissal,
   resolveCareerBoardState, buildCareerArchiveEntry, mergeCareerSnapshotWithEndSummary, type BoardStrictness
 } from '@/lib/career';
-import { registerTitle, registerTitles } from '@/lib/palmares';
+import { registerTitle, registerTitles, replaceTitles, getTitles, subscribeTitles } from '@/lib/palmares';
+import {
+  loadSaveSlotsRegistry,
+  persistSaveSlotsRegistry,
+  loadActiveSlotId,
+  saveActiveSlotId,
+  findFirstFreeSlotId,
+  saveSlotInRegistry,
+  deleteSlotInRegistry,
+  buildSlotSummaries,
+  loadCustomTeamOverrides,
+  saveCustomTeamOverrides,
+  clearCustomTeamOverrides,
+  applyTeamOverridesToComps,
+  reconcileTeamOverridesInComps,
+  type SaveSlotsRegistry,
+  type SlotId,
+  type CustomTeamOverridesMap
+} from '@/lib/saveSlots';
+import { WelcomeScreen } from '@/components/WelcomeScreen';
 import { 
   CareerSelectView, CareerView, CareerSeasonReviewModal, CareerMatchView 
 } from '@/components/CareerMode';
@@ -110,8 +129,112 @@ import careerStadiumBg from '@/assets/images/career_stadium_bg_1796057909034.jpg
 
 const appBackgroundBg = '/backgrounds/soccer-ball-grass.webp';
 
+function isAutostartRequested(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('autostart') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function restoreCompsSnapshot(
+  parsed: any,
+  overrides: CustomTeamOverridesMap,
+  preserveCareerTeamName?: string | null
+) {
+  const defaultComps = getDefaultComps();
+  if (!parsed || typeof parsed !== 'object') {
+    return applyTeamOverridesToComps(defaultComps, overrides);
+  }
+
+  const merged: any = { ...defaultComps };
+  const syncList = (list: any[], defaultList?: any[]) => {
+    if (!Array.isArray(list)) return defaultList || [];
+    if (defaultList && Array.isArray(defaultList) && defaultList.length > 0 && list.length !== defaultList.length) {
+      return defaultList;
+    }
+    return list.map((t: any) => {
+      if (preserveCareerTeamName && t?.name === preserveCareerTeamName) {
+        return t;
+      }
+      const preset = getPresetStatsForTeam(t?.name);
+      if (preset) {
+        return {
+          ...t,
+          att: preset.att,
+          opp: preset.opp,
+          def: preset.def,
+          color1: preset.color1 || t.color1,
+          color2: preset.color2 || t.color2,
+          league: preset.league || t.league
+        };
+      }
+      return t;
+    });
+  };
+
+  Object.keys(defaultComps).forEach(key => {
+    if (parsed[key]) {
+      const savedComp = parsed[key];
+      const hasValidTeams1 = Array.isArray(savedComp.teams) && savedComp.teams.length > 0;
+      const hasValidTeams2 = Array.isArray(savedComp.teams2) && savedComp.teams2.length > 0;
+
+      merged[key] = {
+        ...defaultComps[key],
+        ...savedComp,
+        teams: hasValidTeams1 ? syncList(savedComp.teams, defaultComps[key].teams) : defaultComps[key].teams,
+        teams2: hasValidTeams2 ? syncList(savedComp.teams2, defaultComps[key].teams2) : defaultComps[key].teams2,
+        id: key
+      };
+    }
+  });
+
+  if (!merged['C1']?.teams?.length || !merged['C1']?.groups) {
+    const clData = getAutoFillData('C1', merged);
+    if (clData) {
+      merged['C1'] = {
+        ...defaultComps['C1'],
+        ...merged['C1'],
+        ...clData,
+        id: 'C1',
+        name: 'Champions League',
+        type: 'cup'
+      };
+    }
+  }
+  if (merged['C1']?.bracket) {
+    merged['C1'].bracket = sanitizeChampionsBracket(merged['C1'].bracket, merged['C1'].teams);
+  }
+  if (merged['C3']) {
+    if (!merged['C3'].teams?.length || !merged['C3'].bracket || !merged['C3'].bracket.Dieciseisavos || merged['C3'].phase === 'groups') {
+      const uelData = getAutoFillData('C3', merged);
+      merged['C3'] = {
+        ...defaultComps['C3'],
+        ...merged['C3'],
+        ...uelData,
+        id: 'C3',
+        name: 'UEFA Europa League',
+        type: 'cup'
+      };
+    }
+    merged['C3'] = sanitizeEuropaLeagueTeams(merged['C3'], merged['C1']);
+    if (merged['C3']?.bracket) {
+      merged['C3'].bracket = sanitizeChampionsBracket(merged['C3'].bracket, merged['C3'].teams);
+    }
+  }
+
+  return applyTeamOverridesToComps(merged, overrides);
+}
+
 function DiceFootballApp() {
-  const [view, setView] = useState('hub');
+  const [view, setView] = useState<string>(() => (isAutostartRequested() ? 'hub' : 'welcome'));
+  const [slotsRegistry, setSlotsRegistry] = useState<SaveSlotsRegistry>(() => loadSaveSlotsRegistry());
+  const [activeSlotId, setActiveSlotId] = useState<SlotId | null>(() => loadActiveSlotId());
+  const [teamOverrides, setTeamOverrides] = useState<CustomTeamOverridesMap>(() => loadCustomTeamOverrides());
+  const hydratingSlotRef = useRef(false);
+  const slotSaveTimerRef = useRef<number | null>(null);
+  const [palmaresVersion, setPalmaresVersion] = useState(0);
   const [activeCompId, setActiveCompId] = useState(null);
   const [compView, setCompView] = useState('main');
   const [viewDiv, setViewDiv] = useState(1); 
@@ -180,91 +303,28 @@ function DiceFootballApp() {
   }, []);
 
   const [comps, setComps] = useState(() => {
-    const defaultComps = getDefaultComps();
+    const initialOverrides = loadCustomTeamOverrides();
     try {
-      // Intentar cargar la versión actual o migrar versiones anteriores
-      const saved = window.localStorage.getItem(`${APP_ID}_comps`) || 
+      const saved = window.localStorage.getItem(`${APP_ID}_comps`) ||
                     window.localStorage.getItem('dice-football-hub-elite-v6_comps');
+      let savedCareerTeamName: string | null = null;
+      try {
+        const savedCareerRaw = window.localStorage.getItem(`${APP_ID}_career`);
+        if (savedCareerRaw) {
+          const parsedCareer = JSON.parse(savedCareerRaw);
+          if (parsedCareer?.active && parsedCareer?.teamName) {
+            savedCareerTeamName = parsedCareer.teamName;
+          }
+        }
+      } catch {}
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
-          const merged = { ...defaultComps };
-          const syncList = (list: any[], defaultList?: any[]) => {
-            if (!Array.isArray(list)) return defaultList || [];
-            // Si la lista de la liga no tiene el mismo número de equipos que los nuevos presets, usar default
-            if (defaultList && Array.isArray(defaultList) && defaultList.length > 0 && list.length !== defaultList.length) {
-              return defaultList;
-            }
-            return list.map((t: any) => {
-              const preset = getPresetStatsForTeam(t?.name);
-              if (preset) {
-                return {
-                  ...t,
-                  att: preset.att,
-                  opp: preset.opp,
-                  def: preset.def,
-                  color1: preset.color1 || t.color1,
-                  color2: preset.color2 || t.color2,
-                  league: preset.league || t.league
-                };
-              }
-              return t;
-            });
-          };
-
-          Object.keys(defaultComps).forEach(key => {
-            if (parsed[key]) {
-              const savedComp = parsed[key];
-              const hasValidTeams1 = Array.isArray(savedComp.teams) && savedComp.teams.length > 0;
-              const hasValidTeams2 = Array.isArray(savedComp.teams2) && savedComp.teams2.length > 0;
-              
-              merged[key] = {
-                ...defaultComps[key],
-                ...savedComp,
-                teams: hasValidTeams1 ? syncList(savedComp.teams, defaultComps[key].teams) : defaultComps[key].teams,
-                teams2: hasValidTeams2 ? syncList(savedComp.teams2, defaultComps[key].teams2) : defaultComps[key].teams2,
-                id: key
-              };
-            }
-          });
-          if (!merged['C1']?.teams?.length || !merged['C1']?.groups) {
-            const clData = getAutoFillData('C1', merged);
-            if (clData) {
-              merged['C1'] = {
-                ...defaultComps['C1'],
-                ...merged['C1'],
-                ...clData,
-                id: 'C1',
-                name: 'Champions League',
-                type: 'cup'
-              };
-            }
-          }
-          if (merged['C1']?.bracket) {
-            merged['C1'].bracket = sanitizeChampionsBracket(merged['C1'].bracket, merged['C1'].teams);
-          }
-          if (merged['C3']) {
-            if (!merged['C3'].teams?.length || !merged['C3'].bracket || !merged['C3'].bracket.Dieciseisavos || merged['C3'].phase === 'groups') {
-              const uelData = getAutoFillData('C3', merged);
-              merged['C3'] = {
-                ...defaultComps['C3'],
-                ...merged['C3'],
-                ...uelData,
-                id: 'C3',
-                name: 'UEFA Europa League',
-                type: 'cup'
-              };
-            }
-            merged['C3'] = sanitizeEuropaLeagueTeams(merged['C3'], merged['C1']);
-            if (merged['C3']?.bracket) {
-              merged['C3'].bracket = sanitizeChampionsBracket(merged['C3'].bracket, merged['C3'].teams);
-            }
-          }
-          return merged;
+          return restoreCompsSnapshot(parsed, initialOverrides, savedCareerTeamName);
         }
       }
     } catch (e) {}
-    return defaultComps;
+    return applyTeamOverridesToComps(getDefaultComps(), initialOverrides);
   });
 
   useEffect(() => { try { window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(pruneCompsForStorage(comps, 38))); } catch(e){} }, [comps]);
@@ -7497,6 +7557,9 @@ function DiceFootballApp() {
       case 'goHub':
         setView('hub');
         return true;
+      case 'goWelcome':
+        handleOpenWelcome();
+        return true;
       case 'root':
       default:
         return false;
@@ -9726,6 +9789,226 @@ function DiceFootballApp() {
   );
 
   useEffect(() => {
+    document.body.dataset.state = view === 'welcome' ? 'title' : 'playing';
+    return () => {
+      delete document.body.dataset.state;
+    };
+  }, [view]);
+
+  useEffect(() => {
+    return subscribeTitles(() => {
+      if (!hydratingSlotRef.current) {
+        setPalmaresVersion(v => v + 1);
+      }
+    });
+  }, []);
+
+  const buildCurrentSlotSnapshot = (slotId: SlotId, existingName?: string) => ({
+    slotId,
+    name: existingName || slotsRegistry.slots[slotId]?.name || `Partida ${slotId}`,
+    updatedAt: Date.now(),
+    comps: pruneCompsForStorage(comps, 38),
+    seasonState,
+    archive,
+    career,
+    pastCareers,
+    palmares: getTitles()
+  });
+
+  const flushActiveSlotToRegistry = (overrideSlotId?: SlotId | null) => {
+    const targetId = overrideSlotId ?? activeSlotId;
+    if (!targetId) return;
+    const snap = buildCurrentSlotSnapshot(targetId);
+    setSlotsRegistry(prev => {
+      const next = saveSlotInRegistry(prev, snap);
+      persistSaveSlotsRegistry(next);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (view === 'welcome' || hydratingSlotRef.current) return;
+    if (!activeSlotId) {
+      if (isAutostartRequested()) {
+        const autoSlotId = findFirstFreeSlotId(slotsRegistry) ?? 1;
+        setActiveSlotId(autoSlotId);
+        saveActiveSlotId(autoSlotId);
+      }
+      return;
+    }
+    if (slotSaveTimerRef.current) {
+      window.clearTimeout(slotSaveTimerRef.current);
+    }
+    slotSaveTimerRef.current = window.setTimeout(() => {
+      if (!hydratingSlotRef.current) {
+        flushActiveSlotToRegistry(activeSlotId);
+      }
+    }, 150);
+    return () => {
+      if (slotSaveTimerRef.current) {
+        window.clearTimeout(slotSaveTimerRef.current);
+        slotSaveTimerRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comps, seasonState, archive, career, pastCareers, palmaresVersion, activeSlotId, view]);
+
+  const resetTransientModalsAndMatch = (nextWeekForNotice: number) => {
+    setShowSaveModal(false);
+    setResetConfirmModal(false);
+    setShowNewsModal(false);
+    setShowChampionsHistory(false);
+    setIsSeasonCalendarOpen(false);
+    setEliminatedModal(null);
+    setCareerReview(null);
+    setPendingNewSeasonAfterReview(false);
+    setSimulationInjuryAlert(null);
+    setSelectedArchiveEntry(null);
+    setMatchState(null);
+    setActiveCompId(null);
+    setCompView('main');
+    setCareerTab('main');
+    const marketNotice = getTransferMarketNotice(nextWeekForNotice);
+    setMilestoneToast(
+      marketNotice?.type === 'OPENING'
+        ? { title: marketNotice.title, desc: marketNotice.desc, week: nextWeekForNotice, isMarket: true }
+        : null
+    );
+  };
+
+  const handleStartNewGame = (replaceSlotId?: SlotId) => {
+    const targetSlotId = replaceSlotId ?? findFirstFreeSlotId(slotsRegistry) ?? 1;
+    if (slotSaveTimerRef.current) {
+      window.clearTimeout(slotSaveTimerRef.current);
+      slotSaveTimerRef.current = null;
+    }
+    hydratingSlotRef.current = true;
+
+    const freshComps = applyTeamOverridesToComps(getDefaultComps(), teamOverrides);
+    const freshSeason = { ...DEFAULT_SEASON_STATE };
+    const freshCareer = { ...DEFAULT_CAREER };
+
+    setComps(freshComps);
+    setSeasonState(freshSeason);
+    setArchive([]);
+    setCareer(freshCareer);
+    setPastCareers([]);
+    replaceTitles([]);
+    resetTransientModalsAndMatch(freshSeason.currentWeek);
+
+    const newSnapshot = {
+      slotId: targetSlotId,
+      name: `Partida ${targetSlotId}`,
+      updatedAt: Date.now(),
+      comps: pruneCompsForStorage(freshComps, 38),
+      seasonState: freshSeason,
+      archive: [],
+      career: freshCareer,
+      pastCareers: [],
+      palmares: []
+    };
+
+    setSlotsRegistry(prev => {
+      const next = saveSlotInRegistry(prev, newSnapshot);
+      persistSaveSlotsRegistry(next);
+      return next;
+    });
+    setActiveSlotId(targetSlotId);
+    saveActiveSlotId(targetSlotId);
+    setView('hub');
+
+    window.setTimeout(() => {
+      hydratingSlotRef.current = false;
+    }, 0);
+  };
+
+  const handleLoadSlot = (slotId: SlotId) => {
+    const slot = slotsRegistry.slots[slotId];
+    if (!slot) return;
+    if (slotSaveTimerRef.current) {
+      window.clearTimeout(slotSaveTimerRef.current);
+      slotSaveTimerRef.current = null;
+    }
+    hydratingSlotRef.current = true;
+
+    const loadedCareer = slot.career ? { ...DEFAULT_CAREER, ...slot.career } : { ...DEFAULT_CAREER };
+    const loadedSeason = { ...DEFAULT_SEASON_STATE, ...(slot.seasonState || {}) };
+    const loadedArchive = Array.isArray(slot.archive) ? sanitizeArchive(slot.archive) : [];
+    const loadedPastCareers = Array.isArray(slot.pastCareers) ? slot.pastCareers : [];
+    const loadedPalmares = Array.isArray(slot.palmares) ? slot.palmares : [];
+    const loadedComps = restoreCompsSnapshot(
+      slot.comps,
+      teamOverrides,
+      loadedCareer.active ? loadedCareer.teamName : null
+    );
+
+    setComps(loadedComps);
+    setSeasonState(loadedSeason);
+    setArchive(loadedArchive);
+    setCareer(loadedCareer);
+    setPastCareers(loadedPastCareers);
+    replaceTitles(loadedPalmares);
+    resetTransientModalsAndMatch(loadedSeason.currentWeek || 1);
+
+    setActiveSlotId(slotId);
+    saveActiveSlotId(slotId);
+    setView('hub');
+
+    window.setTimeout(() => {
+      hydratingSlotRef.current = false;
+    }, 0);
+  };
+
+  const handleDeleteSlot = (slotId: SlotId) => {
+    setSlotsRegistry(prev => {
+      const next = deleteSlotInRegistry(prev, slotId);
+      persistSaveSlotsRegistry(next);
+      return next;
+    });
+
+    if (activeSlotId === slotId) {
+      if (slotSaveTimerRef.current) {
+        window.clearTimeout(slotSaveTimerRef.current);
+        slotSaveTimerRef.current = null;
+      }
+      setActiveSlotId(null);
+      saveActiveSlotId(null);
+      const freshComps = applyTeamOverridesToComps(getDefaultComps(), teamOverrides);
+      setComps(freshComps);
+      setSeasonState({ ...DEFAULT_SEASON_STATE });
+      setArchive([]);
+      setCareer({ ...DEFAULT_CAREER });
+      setPastCareers([]);
+      replaceTitles([]);
+    }
+  };
+
+  const handleOpenWelcome = () => {
+    if (activeSlotId) {
+      flushActiveSlotToRegistry(activeSlotId);
+    }
+    setView('welcome');
+  };
+
+  const handleSaveTeamOverrides = (nextOverrides: CustomTeamOverridesMap) => {
+    const prevOverrides = teamOverrides;
+    const defaultComps = getDefaultComps();
+    setTeamOverrides(nextOverrides);
+    saveCustomTeamOverrides(nextOverrides);
+    setComps(prev => reconcileTeamOverridesInComps(prev, prevOverrides, nextOverrides, defaultComps));
+  };
+
+  const handleResetAllTeamOverrides = () => {
+    const prevOverrides = teamOverrides;
+    const defaultComps = getDefaultComps();
+    clearCustomTeamOverrides();
+    setTeamOverrides({});
+    setComps(prev => reconcileTeamOverridesInComps(prev, prevOverrides, {}, defaultComps));
+  };
+
+  const slotSummaries = useMemo(() => buildSlotSummaries(slotsRegistry), [slotsRegistry]);
+
+  useEffect(() => {
     document.body.dataset.careerActive = isCareerActive ? 'true' : 'false';
     return () => {
       delete document.body.dataset.careerActive;
@@ -9734,72 +10017,86 @@ function DiceFootballApp() {
 
   return (
     <div className='relative h-dvh w-full bg-[#041109] font-sans text-slate-100 overflow-hidden flex flex-col'>
-      {/* Global Hub/Competition Background */}
-      <div
-        className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-500 pointer-events-none ${
-          isCareerActive ? 'opacity-0 scale-105' : 'opacity-85 scale-105'
-        }`}
-        style={{
-          backgroundImage: `url(${appBackgroundBg}), url('/backgrounds/career-pitch.svg')`
-        }}
-      />
-
-      {/* Career Mode Dedicated Stadium Background (no Champions League fallback or transition flash) */}
-      <div
-        className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-500 pointer-events-none scale-100 ${
-          isCareerActive ? 'opacity-100' : 'opacity-0'
-        }`}
-        style={{
-          backgroundImage: `url(${careerStadiumBg}), url('/backgrounds/career-pitch.svg')`
-        }}
-      />
-
-      {/* Stadium Readability Scrim (light & transparent in Career so full stadium stays intact) */}
-      <div
-        className={`fixed inset-0 z-0 pointer-events-none transition-all duration-500 ${
-          isCareerActive
-            ? 'bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/40'
-            : 'bg-gradient-to-b from-[#030e07]/72 via-[#06180d]/48 to-[#030c06]/82 backdrop-blur-[0.5px]'
-        }`}
-      />
-      {!isCareerActive && (
+      {view === 'welcome' ? (
+        <WelcomeScreen
+          slotSummaries={slotSummaries}
+          activeSlotId={activeSlotId}
+          onStartNewGame={handleStartNewGame}
+          onLoadSlot={handleLoadSlot}
+          onDeleteSlot={handleDeleteSlot}
+          teamOverrides={teamOverrides}
+          onSaveTeamOverrides={handleSaveTeamOverrides}
+          onResetAllTeamOverrides={handleResetAllTeamOverrides}
+        />
+      ) : (
         <>
-          <div className='fixed -top-24 left-1/2 -translate-x-1/2 w-[520px] h-80 bg-emerald-400/14 blur-[110px] z-0 pointer-events-none rounded-full' />
-          <div className='fixed bottom-0 inset-x-0 h-56 bg-green-950/30 blur-3xl z-0 pointer-events-none' />
-        </>
-      )}
+          {/* Global Hub/Competition Background */}
+          <div
+            className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-500 pointer-events-none ${
+              isCareerActive ? 'opacity-0 scale-105' : 'opacity-85 scale-105'
+            }`}
+            style={{
+              backgroundImage: `url(${appBackgroundBg}), url('/backgrounds/career-pitch.svg')`
+            }}
+          />
 
-      <div className={`relative z-10 w-full h-full cn-safe-screen flex flex-col overflow-hidden ${isCareerActive ? 'career-glass-ui' : ''}`}>
-        <AnimatePresence mode='wait'>
-          {(view === 'hub' || view === 'rules' || view === 'archive') && (
-            <motion.div key='hub' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <HubView
-                career={career}
-                onOpenCareer={openCareer}
-                onOpenCareerMarket={openCareerMarket}
-                setView={setView}
-                setActiveCompId={setActiveCompId}
-                setCompView={setCompView}
-                comps={comps}
-                seasonState={seasonState}
-                pendingLeagueIds={pendingLeagueIds}
-                allLeaguesFinished={allLeaguesFinished}
-                championsFinished={championsFinished}
-                onSimulateLeague={simulateLeagueToGlobal}
-                onSimulateAll={simulateAllPendingLeagues}
-                onSimulateWeek={simulateSeasonWeek}
-                onSimulateUntilNextMatch={simulateUntilNextMatch}
-                onNewSeason={startNewGlobalSeason}
-                onSimulateChampions={simulateAllCareerChampions}
-                onOpenSeasonCalendar={() => setIsSeasonCalendarOpen(true)}
-                milestoneToast={milestoneToast}
-                onDismissMilestoneToast={() => setMilestoneToast(null)}
-                careerDivisionFinished={careerDivisionFinished}
-                careerPlaysCl={isCareerAliveInC1}
-                careerPlaysUel={isCareerAliveInC3}
-              />
-            </motion.div>
+          {/* Career Mode Dedicated Stadium Background (no Champions League fallback or transition flash) */}
+          <div
+            className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-500 pointer-events-none scale-100 ${
+              isCareerActive ? 'opacity-100' : 'opacity-0'
+            }`}
+            style={{
+              backgroundImage: `url(${careerStadiumBg}), url('/backgrounds/career-pitch.svg')`
+            }}
+          />
+
+          {/* Stadium Readability Scrim (light & transparent in Career so full stadium stays intact) */}
+          <div
+            className={`fixed inset-0 z-0 pointer-events-none transition-all duration-500 ${
+              isCareerActive
+                ? 'bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/40'
+                : 'bg-gradient-to-b from-[#030e07]/72 via-[#06180d]/48 to-[#030c06]/82 backdrop-blur-[0.5px]'
+            }`}
+          />
+          {!isCareerActive && (
+            <>
+              <div className='fixed -top-24 left-1/2 -translate-x-1/2 w-[520px] h-80 bg-emerald-400/14 blur-[110px] z-0 pointer-events-none rounded-full' />
+              <div className='fixed bottom-0 inset-x-0 h-56 bg-green-950/30 blur-3xl z-0 pointer-events-none' />
+            </>
           )}
+
+          <div className={`relative z-10 w-full h-full cn-safe-screen flex flex-col overflow-hidden ${isCareerActive ? 'career-glass-ui' : ''}`}>
+            <AnimatePresence mode='wait'>
+              {(view === 'hub' || view === 'rules' || view === 'archive') && (
+                <motion.div key='hub' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  <HubView
+                    career={career}
+                    onOpenCareer={openCareer}
+                    onOpenCareerMarket={openCareerMarket}
+                    setView={setView}
+                    setActiveCompId={setActiveCompId}
+                    setCompView={setCompView}
+                    comps={comps}
+                    seasonState={seasonState}
+                    pendingLeagueIds={pendingLeagueIds}
+                    allLeaguesFinished={allLeaguesFinished}
+                    championsFinished={championsFinished}
+                    onSimulateLeague={simulateLeagueToGlobal}
+                    onSimulateAll={simulateAllPendingLeagues}
+                    onSimulateWeek={simulateSeasonWeek}
+                    onSimulateUntilNextMatch={simulateUntilNextMatch}
+                    onNewSeason={startNewGlobalSeason}
+                    onSimulateChampions={simulateAllCareerChampions}
+                    onOpenSeasonCalendar={() => setIsSeasonCalendarOpen(true)}
+                    milestoneToast={milestoneToast}
+                    onDismissMilestoneToast={() => setMilestoneToast(null)}
+                    careerDivisionFinished={careerDivisionFinished}
+                    careerPlaysCl={isCareerAliveInC1}
+                    careerPlaysUel={isCareerAliveInC3}
+                    onOpenWelcome={handleOpenWelcome}
+                  />
+                </motion.div>
+              )}
           {view === 'competition' && <motion.div key='comp' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }}>{renderCompetitionView()}</motion.div>}
           {view === 'careerSelect' && (
             <motion.div key='careerSelect' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
@@ -9975,7 +10272,7 @@ function DiceFootballApp() {
               )}
             </motion.div>
           )}
-          {view !== 'hub' && view !== 'rules' && view !== 'archive' && view !== 'competition' && view !== 'careerSelect' && view !== 'career' && view !== 'careerMatch' && (
+          {view !== 'welcome' && view !== 'hub' && view !== 'rules' && view !== 'archive' && view !== 'competition' && view !== 'careerSelect' && view !== 'career' && view !== 'careerMatch' && (
             <motion.div key='hub-fallback' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <HubView
                 career={career}
@@ -10001,6 +10298,7 @@ function DiceFootballApp() {
                 careerDivisionFinished={careerDivisionFinished}
                 careerPlaysCl={isCareerAliveInC1}
                 careerPlaysUel={isCareerAliveInC3}
+                onOpenWelcome={handleOpenWelcome}
               />
             </motion.div>
           )}
@@ -10098,6 +10396,8 @@ function DiceFootballApp() {
           )}
         </AnimatePresence>
       </div>
+      </>
+      )}
       <AnimatePresence>
         {showExitConfirmModal && (
           <motion.div
@@ -10126,7 +10426,7 @@ function DiceFootballApp() {
                     <AlertCircle size={20} />
                   </div>
                   <h2 id='exit-confirm-title' className='text-base font-black uppercase italic text-white'>
-                    ¿Salir de Dice Football?
+                    ¿Salir de Dice Simulation?
                   </h2>
                 </div>
                 <p className='text-xs font-medium text-slate-200 leading-snug'>

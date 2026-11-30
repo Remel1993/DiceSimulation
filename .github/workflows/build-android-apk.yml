@@ -55,7 +55,7 @@ jobs:
           mkdir -p assets
           cp public/pwa-512x512.png assets/icon-only.png
           cp public/pwa-maskable-512x512.png assets/icon-foreground.png
-          node -e "require('sharp')({create:{width:512,height:512,channels:4,background:'#030b1c'}}).png().toFile('assets/icon-background.png')" || cp public/pwa-512x512.png assets/icon-background.png
+          node -e "require('sharp')({create:{width:512,height:512,channels:4,background:'#189151'}}).png().toFile('assets/icon-background.png')" || cp public/pwa-maskable-512x512.png assets/icon-background.png
           cp public/pwa-512x512.png assets/splash.png
           cp public/pwa-512x512.png assets/splash-dark.png
 

@@ -1,0 +1,614 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Settings, FolderOpen, X, Trash2, Play, Calendar, Briefcase, AlertTriangle, Lock
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Shield } from '@/components/ui/GameUI';
+import { PWAInstallButton } from '@/components/PWAControls';
+import { WelcomeSettingsModal } from '@/components/WelcomeSettingsModal';
+import { useBackHandler } from '@/lib/backNavigation';
+import {
+  type CustomTeamOverridesMap,
+  type SaveSlotSummary,
+  type SlotId
+} from '@/lib/saveSlots';
+
+interface WelcomeScreenProps {
+  slotSummaries: SaveSlotSummary[];
+  activeSlotId: SlotId | null;
+  onStartNewGame: (replaceSlotId?: SlotId) => void;
+  onLoadSlot: (slotId: SlotId) => void;
+  onDeleteSlot: (slotId: SlotId) => void;
+  teamOverrides: CustomTeamOverridesMap;
+  onSaveTeamOverrides: (next: CustomTeamOverridesMap) => void;
+  onResetAllTeamOverrides: () => void;
+}
+
+const SoccerBallIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg viewBox='0 0 24 24' fill='none' className={className} aria-hidden='true'>
+    <circle cx='12' cy='12' r='10' fill='#ffffff' />
+    <polygon points='12,7 16,10 14.5,14.8 9.5,14.8 8,10' fill='#091910' />
+    <path
+      d='M12 2V7M12 2L8 4.2M12 2L16 4.2M21.5 9L16 10M21.5 9L19.5 5M18 19.8L14.5 14.8M18 19.8L21 15.5M6 19.8L9.5 14.8M6 19.8L3 15.5M2.5 9L8 10M2.5 9L4.5 5'
+      stroke='#091910'
+      strokeWidth='1.35'
+      strokeLinecap='round'
+      strokeLinejoin='round'
+    />
+    <circle cx='12' cy='12' r='9.5' stroke='#091910' strokeWidth='1.2' />
+  </svg>
+);
+
+const DSBrandEmblem: React.FC = () => (
+  <svg
+    viewBox='0 0 400 220'
+    className='w-[235px] sm:w-[300px] md:w-[350px] h-auto drop-shadow-[0_14px_28px_rgba(0,0,0,0.88)] select-none'
+    role='img'
+    aria-label='DS Dice Simulation'
+  >
+    <defs>
+      <linearGradient id='dsDMetal' x1='0' y1='0' x2='0' y2='1'>
+        <stop offset='0%' stopColor='#ffffff' />
+        <stop offset='55%' stopColor='#e2e8f0' />
+        <stop offset='100%' stopColor='#94a3b8' />
+      </linearGradient>
+      <linearGradient id='dsSEmerald' x1='0' y1='0' x2='1' y2='1'>
+        <stop offset='0%' stopColor='#86efac' />
+        <stop offset='42%' stopColor='#22c55e' />
+        <stop offset='100%' stopColor='#15803d' />
+      </linearGradient>
+      <linearGradient id='dsRingGlow' x1='0' y1='0' x2='1' y2='1'>
+        <stop offset='0%' stopColor='#bbf7d0' />
+        <stop offset='55%' stopColor='#22c55e' />
+        <stop offset='100%' stopColor='#15803d' />
+      </linearGradient>
+    </defs>
+
+    {/* Soccer ball tucked behind upper-right of S */}
+    <g transform='translate(256, 74)'>
+      <circle cx='0' cy='0' r='55' fill='#f8fafc' stroke='#031109' strokeWidth='5' />
+      <polygon points='-4,-18 17,-10 15,12 -7,18 -20,0' fill='#09130d' />
+      <polygon points='-24,-48 10,-52 6,-32 -18,-28' fill='#09130d' />
+      <polygon points='38,-34 52,-6 32,-2 22,-22' fill='#09130d' />
+      <polygon points='46,24 24,48 16,28 34,12' fill='#09130d' />
+      <polygon points='-16,52 -44,34 -28,20 -8,32' fill='#09130d' />
+      <polygon points='-52,-10 -44,-36 -26,-24 -32,-2' fill='#09130d' />
+      <path
+        d='M-4 -18 L-18 -28 M17 -10 L22 -22 M15 12 L34 12 M-7 18 L-8 32 M-20 0 L-32 -2'
+        stroke='#09130d'
+        strokeWidth='3'
+      />
+      <circle cx='0' cy='0' r='54' fill='none' stroke='#4ade80' strokeWidth='2.5' opacity='0.6' />
+    </g>
+
+    {/* Dynamic emerald swoosh orbiting the emblem */}
+    <path
+      d='M178 14 C272 2 330 42 320 112 C312 168 248 198 148 200 C236 188 294 156 302 106 C310 48 256 18 178 14 Z'
+      fill='url(#dsRingGlow)'
+    />
+    <path
+      d='M72 178 L142 110 L162 110 L96 178 Z'
+      fill='#22c55e'
+      opacity='0.75'
+    />
+
+    {/* Bold italic metallic white D */}
+    <path
+      fillRule='evenodd'
+      clipRule='evenodd'
+      d='M84 56 H170 C212 56 234 78 226 118 C218 158 188 180 146 180 H60 L84 56 Z M114 82 L100 154 H142 C166 154 182 142 187 118 C192 94 180 82 156 82 H114 Z'
+      fill='url(#dsDMetal)'
+      stroke='#031109'
+      strokeWidth='7'
+      strokeLinejoin='round'
+    />
+
+    {/* Bold italic emerald S cleanly overlapping right of D */}
+    <path
+      d='M312 60 H238 C208 60 188 76 184 98 C180 120 194 132 220 132 H256 C268 132 272 138 270 146 C268 154 260 158 246 158 H182 L176 182 H250 C282 182 304 166 308 142 C312 120 298 108 270 108 H236 C224 108 220 102 222 94 C224 86 232 82 246 82 H306 L312 60 Z'
+      fill='url(#dsSEmerald)'
+      stroke='#031109'
+      strokeWidth='6.5'
+      strokeLinejoin='round'
+    />
+  </svg>
+);
+
+function formatSavedDate(ts: number | null): string {
+  if (!ts) return '';
+  try {
+    return new Date(ts).toLocaleDateString('es-ES', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch {
+    return '';
+  }
+}
+
+export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
+  slotSummaries,
+  activeSlotId,
+  onStartNewGame,
+  onLoadSlot,
+  onDeleteSlot,
+  teamOverrides,
+  onSaveTeamOverrides,
+  onResetAllTeamOverrides
+}) => {
+  const [showLoadModal, setShowLoadModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showOverwriteModal, setShowOverwriteModal] = useState(false);
+  const [confirmDeleteSlotId, setConfirmDeleteSlotId] = useState<SlotId | null>(null);
+
+  useBackHandler(showLoadModal, () => {
+    setConfirmDeleteSlotId(null);
+    setShowLoadModal(false);
+  });
+  useBackHandler(showOverwriteModal, () => setShowOverwriteModal(false));
+
+  const occupiedCount = slotSummaries.filter((s) => !s.isEmpty).length;
+  const allSlotsFull = occupiedCount === 3;
+
+  const handleNewGameClick = () => {
+    if (allSlotsFull) {
+      setShowOverwriteModal(true);
+      return;
+    }
+    onStartNewGame();
+  };
+
+  // Support Enter / Space shortcut on the welcome screen when no modal is open
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (showLoadModal || showSettingsModal || showOverwriteModal) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleNewGameClick();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
+
+  return (
+    <div className='relative h-dvh w-full overflow-hidden bg-[#020b06] text-white select-none flex flex-col'>
+      {/* Stadium Night Backdrop */}
+      <div
+        className='fixed inset-0 bg-cover bg-center bg-no-repeat z-0 pointer-events-none'
+        style={{
+          backgroundImage: `url('/backgrounds/welcome-stadium.svg')`
+        }}
+      />
+
+      {/* Contrast Scrim for crisp legibility while letting floodlights, ball & pitch shine */}
+      <div className='fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-black/45 via-black/15 to-black/60' />
+
+      {/* Foreground Safe Container */}
+      <div className='relative z-10 flex-1 min-h-0 flex flex-col cn-safe-screen p-3 sm:p-5'>
+        {/* Top Bar: Optional PWA Install on left, Chamfered Settings Gear on right */}
+        <header className='shrink-0 flex items-center justify-between gap-3'>
+          <div className='flex items-center gap-2'>
+            <PWAInstallButton />
+          </div>
+
+          <button
+            type='button'
+            onClick={() => setShowSettingsModal(true)}
+            aria-label='Configuración'
+            title='Configuración (Sonido y Atributos de Equipos)'
+            className='group relative w-12 h-12 flex items-center justify-center text-emerald-100 hover:text-white active:scale-95 transition-transform cursor-pointer'
+          >
+            <svg
+              viewBox='0 0 48 48'
+              className='absolute inset-0 w-full h-full drop-shadow-[0_6px_16px_rgba(0,0,0,0.75)]'
+              aria-hidden='true'
+            >
+              <polygon
+                points='10,2 46,2 46,38 38,46 2,46 2,10'
+                className='fill-[#06180d]/90 stroke-emerald-400/80 group-hover:fill-emerald-950/95 group-hover:stroke-emerald-300 transition-colors'
+                strokeWidth='2'
+                strokeLinejoin='round'
+              />
+            </svg>
+            <Settings size={21} className='relative z-10 group-hover:rotate-45 transition-transform duration-300' />
+          </button>
+        </header>
+
+        {/* Center Hero Lockup & 2 Main Actions */}
+        <main className='flex-1 min-h-0 flex flex-col items-center justify-center px-3 pb-8 sm:pb-12'>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className='w-full max-w-md flex flex-col items-center text-center'
+          >
+            {/* DS Soccer Emblem */}
+            <DSBrandEmblem />
+
+            {/* Game Title */}
+            <h1 className='mt-1 text-3xl sm:text-4xl md:text-5xl font-black italic uppercase tracking-tight leading-none drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)]'>
+              <span className='text-white'>DICE </span>
+              <span className='text-emerald-400'>SIMULATION</span>
+            </h1>
+
+            {/* Subtitle (unboxed, typographic separators) */}
+            <p className='mt-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-[0.28em] text-slate-200/90 drop-shadow'>
+              FOOTBALL · SIMULATION · COMPETITION
+            </p>
+
+            {/* Two Primary Skewed Action Buttons (complete 4-edge glowing border) */}
+            <div className='mt-7 sm:mt-8 w-full max-w-[330px] sm:max-w-[370px] px-3 flex flex-col gap-3'>
+              <button
+                type='button'
+                data-start='true'
+                data-sfx='action'
+                onClick={handleNewGameClick}
+                className='group relative w-full h-14 sm:h-[60px] -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-emerald-600 via-emerald-500 to-green-600 hover:from-emerald-500 hover:to-green-500 border-2 border-emerald-300/85 shadow-[0_12px_28px_-6px_rgba(16,185,129,0.55)] active:scale-[0.98] transition-all cursor-pointer text-left px-5 sm:px-6 flex items-center'
+              >
+                <div className='skew-x-[12deg] flex items-center w-full'>
+                  <div className='w-9 flex items-center justify-center shrink-0'>
+                    <SoccerBallIcon className='w-7 h-7 drop-shadow-sm group-hover:scale-110 transition-transform' />
+                  </div>
+                  <div className='h-7 w-[1.5px] bg-white/45 mx-3.5 shrink-0' aria-hidden='true' />
+                  <span className='text-base sm:text-lg font-black italic uppercase tracking-wider text-white drop-shadow'>
+                    NUEVA PARTIDA
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type='button'
+                onClick={() => setShowLoadModal(true)}
+                className='group relative w-full h-14 sm:h-[60px] -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-[#0f291d] hover:to-[#0a1d14] border-2 border-emerald-400/55 hover:border-emerald-300/85 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.8)] active:scale-[0.98] transition-all cursor-pointer text-left px-5 sm:px-6 flex items-center'
+              >
+                <div className='skew-x-[12deg] flex items-center w-full'>
+                  <div className='w-9 flex items-center justify-center shrink-0'>
+                    <FolderOpen size={24} className='text-slate-200 group-hover:text-emerald-300 transition-colors' />
+                  </div>
+                  <div className='h-7 w-[1.5px] bg-emerald-400/35 mx-3.5 shrink-0' aria-hidden='true' />
+                  <div className='flex items-center justify-between flex-1 min-w-0 pr-1'>
+                    <span className='text-base sm:text-lg font-black italic uppercase tracking-wider text-slate-100'>
+                      CARGAR PARTIDA
+                    </span>
+                    {occupiedCount > 0 && (
+                      <span className='text-[11px] font-black text-emerald-300 tabular-nums'>
+                        {occupiedCount}/3
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            </div>
+          </motion.div>
+        </main>
+      </div>
+
+      {/* Sub-interfaz: Cargar Partida (3 Slots, vacíos atenuados sin permitir iniciar partida nueva) */}
+      <AnimatePresence>
+        {showLoadModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className='fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md'
+            onClick={() => {
+              setConfirmDeleteSlotId(null);
+              setShowLoadModal(false);
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 12, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.95, y: 12, opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              role='dialog'
+              aria-modal='true'
+              aria-labelledby='load-slots-title'
+              onClick={(e) => e.stopPropagation()}
+              className='w-full max-w-lg max-h-[90dvh] bg-[#06180d] border border-emerald-400/35 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
+            >
+              {/* Modal Header */}
+              <div className='shrink-0 px-4 py-3 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
+                <div className='flex items-center gap-2.5 min-w-0'>
+                  <div className='w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0'>
+                    <FolderOpen size={16} />
+                  </div>
+                  <div className='min-w-0'>
+                    <h2 id='load-slots-title' className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
+                      Cargar Partida
+                    </h2>
+                    <p className='text-[9px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
+                      Selecciona una ranura guardada ({occupiedCount}/3 ocupadas)
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type='button'
+                  data-sfx='back'
+                  onClick={() => {
+                    setConfirmDeleteSlotId(null);
+                    setShowLoadModal(false);
+                  }}
+                  aria-label='Cerrar cargar partida'
+                  className='p-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0'
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* 3 Save Slots List */}
+              <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3.5 sm:p-4 space-y-2.5'>
+                {slotSummaries.map((slot) => {
+                  const isConfirmingDelete = confirmDeleteSlotId === slot.slotId;
+                  const isCurrentActive = activeSlotId === slot.slotId;
+
+                  if (slot.isEmpty) {
+                    return (
+                      <div
+                        key={slot.slotId}
+                        aria-disabled='true'
+                        data-testid={`save-slot-${slot.slotId}`}
+                        data-slot-empty='true'
+                        className='rounded-lg p-3.5 border border-white/10 bg-black/35 opacity-45 flex items-center justify-between gap-3 select-none'
+                      >
+                        <div className='flex items-center gap-3 min-w-0'>
+                          <div className='w-10 h-10 rounded-lg bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-500 shrink-0'>
+                            <Lock size={16} />
+                          </div>
+                          <div className='min-w-0'>
+                            <p className='text-xs font-black uppercase italic text-slate-300'>
+                              Ranura {slot.slotId} · Vacía
+                            </p>
+                            <p className='text-[10px] font-bold text-slate-500'>
+                              Sin partida guardada
+                            </p>
+                          </div>
+                        </div>
+                        <span className='text-[9.5px] font-bold uppercase tracking-wider text-slate-500 shrink-0'>
+                          No disponible
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={slot.slotId}
+                      data-testid={`save-slot-${slot.slotId}`}
+                      data-slot-empty='false'
+                      className={`rounded-lg p-3.5 border transition-all space-y-2.5 ${
+                        isCurrentActive
+                          ? 'bg-emerald-950/55 border-emerald-400/55'
+                          : 'bg-black/40 border-emerald-400/25 hover:border-emerald-400/45'
+                      }`}
+                    >
+                      <div className='flex items-center justify-between gap-2.5'>
+                        <div className='flex items-center gap-3 min-w-0'>
+                          {slot.careerActive && slot.careerTeamName ? (
+                            <Shield
+                              color1={slot.careerTeamColor1 || '#10b981'}
+                              color2={slot.careerTeamColor2 || '#ffffff'}
+                              initial={slot.careerTeamName}
+                              size='sm'
+                            />
+                          ) : (
+                            <div className='w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-black text-xs shrink-0'>
+                              {slot.slotId}
+                            </div>
+                          )}
+
+                          <div className='min-w-0'>
+                            <div className='flex items-center gap-2'>
+                              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
+                                {slot.name}
+                              </h3>
+                              {isCurrentActive && (
+                                <span className='text-[9px] font-black uppercase text-emerald-300'>
+                                  · Reciente
+                                </span>
+                              )}
+                            </div>
+
+                            <div className='mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-bold text-slate-300 tabular-nums'>
+                              <span className='inline-flex items-center gap-1 text-amber-300'>
+                                <Calendar size={11} />
+                                Temp. {slot.season} · Sem. {slot.currentWeek}/42
+                              </span>
+                              <span aria-hidden='true' className='text-slate-500'>·</span>
+                              {slot.careerActive ? (
+                                <span className='inline-flex items-center gap-1 text-cyan-300 truncate'>
+                                  <Briefcase size={11} />
+                                  {slot.careerTeamName || 'Carrera DT'} ({slot.careerManager})
+                                </span>
+                              ) : (
+                                <span className='text-slate-400'>8 Ligas · Copas</span>
+                              )}
+                            </div>
+
+                            {slot.updatedAt && (
+                              <p className='text-[9px] font-semibold text-slate-400 mt-0.5'>
+                                Guardado: {formatSavedDate(slot.updatedAt)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {isConfirmingDelete ? (
+                        <div className='flex items-center justify-between gap-2 pt-2 border-t border-red-500/25'>
+                          <span className='text-[10px] font-bold text-red-300'>
+                            ¿Eliminar Ranura {slot.slotId}?
+                          </span>
+                          <div className='flex items-center gap-1.5'>
+                            <button
+                              type='button'
+                              onClick={() => setConfirmDeleteSlotId(null)}
+                              className='px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-black uppercase cursor-pointer'
+                            >
+                              Cancelar
+                            </button>
+                            <button
+                              type='button'
+                              onClick={() => {
+                                onDeleteSlot(slot.slotId);
+                                setConfirmDeleteSlotId(null);
+                              }}
+                              className='px-2.5 py-1.5 rounded-md bg-red-600 hover:bg-red-500 text-white text-[10px] font-black uppercase cursor-pointer'
+                            >
+                              Eliminar
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className='flex items-center gap-2 pt-1'>
+                          <button
+                            type='button'
+                            data-sfx='action'
+                            onClick={() => {
+                              setShowLoadModal(false);
+                              onLoadSlot(slot.slotId);
+                            }}
+                            className='flex-1 py-2 px-3 rounded-md bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-[#041109] text-[10.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer'
+                          >
+                            <Play size={13} fill='currentColor' />
+                            <span>Cargar Ranura {slot.slotId}</span>
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => setConfirmDeleteSlotId(slot.slotId)}
+                            aria-label={`Eliminar Ranura ${slot.slotId}`}
+                            title={`Eliminar Ranura ${slot.slotId}`}
+                            className='p-2 rounded-md bg-red-950/50 hover:bg-red-900/70 border border-red-500/35 text-red-300 hover:text-white active:scale-95 transition-all cursor-pointer shrink-0'
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className='shrink-0 px-4 py-2.5 bg-[#041109] border-t border-white/10 text-center'>
+                <p className='text-[10px] font-semibold text-slate-400'>
+                  Para crear una partida nueva, usa <strong className='text-emerald-300'>Nueva Partida</strong> en la pantalla principal.
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal de Reemplazo (Solo si las 3 ranuras están llenas al pulsar Nueva Partida) */}
+      <AnimatePresence>
+        {showOverwriteModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className='fixed inset-0 z-[135] flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md'
+            onClick={() => setShowOverwriteModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 12, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.95, y: 12, opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              role='dialog'
+              aria-modal='true'
+              aria-labelledby='overwrite-slot-title'
+              onClick={(e) => e.stopPropagation()}
+              className='w-full max-w-md bg-[#06180d] border border-amber-400/45 rounded-xl shadow-2xl overflow-hidden'
+            >
+              <div className='px-4 py-3 bg-amber-950/45 border-b border-amber-400/25 flex items-center justify-between gap-2'>
+                <div className='flex items-center gap-2.5'>
+                  <div className='w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0'>
+                    <AlertTriangle size={16} />
+                  </div>
+                  <div>
+                    <h2 id='overwrite-slot-title' className='text-xs sm:text-sm font-black uppercase italic text-white'>
+                      Las 3 Ranuras Están Llenas
+                    </h2>
+                    <p className='text-[9.5px] font-bold text-amber-200/90'>
+                      Elige qué ranura reemplazar con la nueva partida
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type='button'
+                  data-sfx='back'
+                  onClick={() => setShowOverwriteModal(false)}
+                  aria-label='Cancelar nueva partida'
+                  className='p-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white cursor-pointer'
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <div className='p-3.5 space-y-2'>
+                {slotSummaries.map((slot) => (
+                  <button
+                    key={slot.slotId}
+                    type='button'
+                    data-sfx='action'
+                    onClick={() => {
+                      setShowOverwriteModal(false);
+                      onStartNewGame(slot.slotId);
+                    }}
+                    className='w-full p-3 rounded-lg bg-black/40 hover:bg-red-950/40 border border-white/15 hover:border-red-400/50 text-left flex items-center justify-between gap-2 transition-all cursor-pointer'
+                  >
+                    <div className='min-w-0'>
+                      <p className='text-xs font-black uppercase italic text-white truncate'>
+                        Reemplazar {slot.name}
+                      </p>
+                      <p className='text-[10px] font-bold text-slate-400 tabular-nums truncate'>
+                        Temp. {slot.season} · Sem. {slot.currentWeek}/42
+                        {slot.careerActive && slot.careerTeamName ? ` · ${slot.careerTeamName}` : ''}
+                      </p>
+                    </div>
+                    <span className='text-[10px] font-black uppercase text-amber-300 shrink-0'>
+                      Sobreescribir
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div className='px-4 pb-3.5'>
+                <button
+                  type='button'
+                  data-sfx='back'
+                  onClick={() => setShowOverwriteModal(false)}
+                  className='w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-black uppercase italic cursor-pointer'
+                >
+                  Cancelar
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal de Configuración (Sonido + Atributos de Equipos) */}
+      <AnimatePresence>
+        {showSettingsModal && (
+          <WelcomeSettingsModal
+            isOpen={showSettingsModal}
+            onClose={() => setShowSettingsModal(false)}
+            overrides={teamOverrides}
+            onSaveOverrides={onSaveTeamOverrides}
+            onResetAllOverrides={onResetAllTeamOverrides}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};

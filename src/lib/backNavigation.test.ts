@@ -29,15 +29,23 @@ const baseHub: AppBackSnapshot = {
   activeStackCount: 0
 };
 
-test('returns root when on hub with no modals or child handlers', () => {
-  assert.equal(resolveAppBackAction(baseHub), 'root');
-  assert.equal(computeDesiredHistoryDepth(baseHub), 0);
+test('returns goWelcome when on hub with no modals or child handlers', () => {
+  assert.equal(resolveAppBackAction(baseHub), 'goWelcome');
+  assert.equal(computeDesiredHistoryDepth(baseHub), 1);
+  assert.equal(computeTargetGuardCount(1), 2);
+});
+
+test('returns root when on welcome with no modals or child handlers', () => {
+  const onWelcome: AppBackSnapshot = { ...baseHub, view: 'welcome' };
+  assert.equal(resolveAppBackAction(onWelcome), 'root');
+  assert.equal(computeDesiredHistoryDepth(onWelcome), 0);
   assert.equal(computeTargetGuardCount(0), 1);
 });
 
 test('closes exit confirmation modal before anything else when open', () => {
   const withExitModal: AppBackSnapshot = {
     ...baseHub,
+    view: 'welcome',
     showExitConfirmModal: true,
     activeStackCount: 1
   };

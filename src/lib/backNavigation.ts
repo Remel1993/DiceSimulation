@@ -35,6 +35,7 @@ export type AppBackAction =
   | 'compViewMain'
   | 'goHubFromComp'
   | 'goHub'
+  | 'goWelcome'
   | 'root';
 
 export function resolveAppBackAction(state: AppBackSnapshot): AppBackAction {
@@ -55,7 +56,8 @@ export function resolveAppBackAction(state: AppBackSnapshot): AppBackAction {
   if (state.view === 'competition' && state.compView === 'playing') return 'cancelCompMatch';
   if (state.view === 'competition' && state.compView && state.compView !== 'main') return 'compViewMain';
   if (state.view === 'competition') return 'goHubFromComp';
-  if (state.view && state.view !== 'hub') return 'goHub';
+  if (state.view === 'hub') return 'goWelcome';
+  if (state.view && state.view !== 'welcome') return 'goHub';
 
   return 'root';
 }
@@ -63,7 +65,7 @@ export function resolveAppBackAction(state: AppBackSnapshot): AppBackAction {
 export function computeDesiredHistoryDepth(state: AppBackSnapshot): number {
   let depth = 0;
 
-  if (state.view && state.view !== 'hub') depth += 1;
+  if (state.view && state.view !== 'welcome') depth += 1;
   if (state.view === 'competition' && state.compView && state.compView !== 'main') depth += 1;
   if (state.view === 'career' && state.careerTab && state.careerTab !== 'main') depth += 1;
   if (state.view === 'archive' && state.hasSelectedArchiveEntry) depth += 1;

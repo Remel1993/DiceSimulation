@@ -149,6 +149,15 @@ export const registerTitles = (entries: TitleEntry[]) => {
   }
 };
 
+// Reemplazar el palmarés completo al cargar o crear un slot de partida
+export const replaceTitles = (entries: TitleEntry[]) => {
+  const safe = Array.isArray(entries) ? entries : [];
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(PALMARES_STORAGE_KEY, JSON.stringify(safe));
+  }
+  notifySubscribers();
+};
+
 // Obtener los máximos ganadores de una competición y división
 export const getTopWinners = (compId: string, div: number): WinnerRow[] => {
   const all = getTitles();

@@ -51,7 +51,8 @@ export const HubView = ({
   onDismissMilestoneToast,
   careerDivisionFinished = false,
   careerPlaysCl = false,
-  careerPlaysUel = false
+  careerPlaysUel = false,
+  onOpenWelcome
 }: any) => {
   const globalMatchday = seasonState?.globalMatchday || 1;
   const rawCurrentWeek = seasonState?.currentWeek || 1;
@@ -291,6 +292,19 @@ export const HubView = ({
       {/* BARRA SUPERIOR COMPACTA ESTILO FIRST TOUCH SOCCER */}
       <header className='shrink-0 fm-panel backdrop-blur-xl rounded-lg px-2.5 py-1.5 shortland:px-2 shortland:py-1 flex items-center justify-between gap-2 border-l-2 border-l-amber-400'>
         <div className='flex items-center gap-2 min-w-0'>
+          {onOpenWelcome && (
+            <button
+              type='button'
+              data-sfx='back'
+              onClick={onOpenWelcome}
+              title='Atrás (Volver a la pantalla principal)'
+              aria-label='Atrás'
+              className='px-2 py-1.5 shortland:py-1 rounded-md bg-emerald-950/80 hover:bg-emerald-900/90 border border-emerald-400/45 hover:border-emerald-300/75 text-emerald-200 hover:text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
+            >
+              <ChevronLeft size={14} strokeWidth={2.5} className='shrink-0' />
+              <span>Atrás</span>
+            </button>
+          )}
           <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-md bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-[#09110a] shadow-md shrink-0'>
             <Dices size={15} strokeWidth={2.5} />
           </div>

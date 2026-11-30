@@ -101,3 +101,31 @@ test('resolveButtonSfxKind routes action, back, and general buttons accurately',
   assert.equal(resolveButtonSfxKind(makeTarget({ sfx: 'signing', disabled: true })), null);
   assert.equal(resolveButtonSfxKind(makeTarget({ sfx: 'action', disabled: true })), null);
 });
+
+import {
+  DEFAULT_SFX_PREFS,
+  clampSfxVolume,
+  loadSfxPrefs,
+  sanitizeSfxPrefs,
+  saveSfxPrefs
+} from './audio';
+
+test('SFX preferences sanitize, clamp volume, and persist cleanly', () => {
+  assert.equal(clampSfxVolume(1.5), 1);
+  assert.equal(clampSfxVolume(-0.2), 0);
+  assert.equal(clampSfxVolume(0.654), 0.65);
+
+  const sanitized = sanitizeSfxPrefs({ enabled: false, volume: 2 });
+  assert.deepEqual(sanitized, { enabled: false, volume: 1 });
+
+  const map = new Map<string, string>();
+  const store = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      map.set(k, v);
+    }
+  };
+  assert.deepEqual(loadSfxPrefs(store), DEFAULT_SFX_PREFS);
+  saveSfxPrefs({ enabled: false, volume: 0.4 }, store);
+  assert.deepEqual(loadSfxPrefs(store), { enabled: false, volume: 0.4 });
+});

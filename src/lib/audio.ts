@@ -28,6 +28,55 @@ export const SIGNING_SFX_GAIN = 0.90;
 
 export type SfxKey = 'click' | 'back' | 'action' | 'board' | 'injury' | 'signing';
 
+export interface SfxPrefs {
+  enabled: boolean;
+  volume: number;
+}
+
+export const SFX_PREFS_KEY = 'dice-football-hub-elite-v8_sfx_prefs';
+export const DEFAULT_SFX_PREFS: SfxPrefs = {
+  enabled: true,
+  volume: 1
+};
+
+export function clampSfxVolume(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_SFX_PREFS.volume;
+  return Math.min(1, Math.max(0, Math.round(value * 100) / 100));
+}
+
+export function sanitizeSfxPrefs(raw: Partial<SfxPrefs> | null | undefined): SfxPrefs {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  return {
+    enabled: typeof source.enabled === 'boolean' ? source.enabled : DEFAULT_SFX_PREFS.enabled,
+    volume: typeof source.volume === 'number' ? clampSfxVolume(source.volume) : DEFAULT_SFX_PREFS.volume
+  };
+}
+
+export function loadSfxPrefs(storage?: Pick<Storage, 'getItem'> | null): SfxPrefs {
+  try {
+    const store = storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
+    if (!store) return { ...DEFAULT_SFX_PREFS };
+    const raw = store.getItem(SFX_PREFS_KEY);
+    if (!raw) return { ...DEFAULT_SFX_PREFS };
+    return sanitizeSfxPrefs(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_SFX_PREFS };
+  }
+}
+
+export function saveSfxPrefs(prefs: SfxPrefs, storage?: Pick<Storage, 'setItem'> | null): SfxPrefs {
+  const sanitized = sanitizeSfxPrefs(prefs);
+  try {
+    const store = storage ?? (typeof window !== 'undefined' ? window.localStorage : null);
+    if (store) {
+      store.setItem(SFX_PREFS_KEY, JSON.stringify(sanitized));
+    }
+  } catch {
+    // Ignore storage quota or private mode restrictions
+  }
+  return sanitized;
+}
+
 interface SfxConfig {
   src: string;
   startOffsetSec: number;
@@ -108,6 +157,20 @@ let lifecycleInitialized = false;
 let lastPlayTimestamp = 0;
 const lastNotificationTimestamps: Record<string, number> = {};
 const FALLBACK_POOL_SIZE = 3;
+let cachedSfxPrefs: SfxPrefs | null = null;
+
+export function getSfxPrefs(): SfxPrefs {
+  if (!cachedSfxPrefs) {
+    cachedSfxPrefs = loadSfxPrefs();
+  }
+  return cachedSfxPrefs;
+}
+
+export function setSfxPrefs(next: Partial<SfxPrefs>): SfxPrefs {
+  const merged = sanitizeSfxPrefs({ ...getSfxPrefs(), ...next });
+  cachedSfxPrefs = saveSfxPrefs(merged);
+  return cachedSfxPrefs;
+}
 
 export function isInteractiveButtonTarget(target: EventTarget | null): boolean {
   if (!target || typeof (target as Element).closest !== 'function') return false;
@@ -264,11 +327,12 @@ async function ensureDecodedBuffer(key: SfxKey, ctx: AudioContext): Promise<Audi
 
 function playBufferOnContext(key: SfxKey, ctx: AudioContext, buffer: AudioBuffer): void {
   const cfg = SFX_CONFIGS[key];
+  const sfxPrefs = getSfxPrefs();
   const source = ctx.createBufferSource();
   source.buffer = buffer;
 
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(cfg.gain, ctx.currentTime);
+  gain.gain.setValueAtTime(cfg.gain * sfxPrefs.volume, ctx.currentTime);
 
   // Soft peak limiter prevents clipping when boosting gain over background music
   const compressor = ctx.createDynamicsCompressor();
@@ -301,10 +365,11 @@ function playBufferOnContext(key: SfxKey, ctx: AudioContext, buffer: AudioBuffer
 function playViaFallbackElement(key: SfxKey): void {
   try {
     const cfg = SFX_CONFIGS[key];
+    const sfxPrefs = getSfxPrefs();
     const audio = getFallbackAudio(key);
     if (!audio) return;
     audio.currentTime = cfg.startOffsetSec;
-    audio.volume = cfg.fallbackVolume;
+    audio.volume = Math.min(1, Math.max(0, cfg.fallbackVolume * sfxPrefs.volume));
     const promise = audio.play();
     if (promise && typeof promise.catch === 'function') {
       promise.catch(() => {});
@@ -316,6 +381,8 @@ function playViaFallbackElement(key: SfxKey): void {
 
 function playSfx(key: SfxKey, options?: { isNotification?: boolean }): void {
   try {
+    const sfxPrefs = getSfxPrefs();
+    if (!sfxPrefs.enabled || sfxPrefs.volume <= 0) return;
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (options?.isNotification) {
       const prev = lastNotificationTimestamps[key] || 0;
