@@ -7,6 +7,7 @@
 
 import { isTransferMarketOpen } from './seasonCalendar';
 import { LEAGUE_IDS, sortStandings } from './leagueEngine';
+import { ALL_WORLD_CUP_TEAMS } from './worldCup';
 export { generateLeagueSchedule } from './leagueEngine';
 
 export const CAREER_LEAGUE_ID = 'L7'; // Miscelánea Europea
@@ -1063,6 +1064,77 @@ export const resolveCareerBoardState = ({
   const resolvedStrictness = (career?.boardStrictness || 'exigente') as BoardStrictness;
   const resolvedCooldown = ultimatumCooldownUntilMatchday ?? career?.ultimatumCooldownUntilMatchday ?? 0;
 
+  if (career?.compId === 'C2') {
+    const wcMatchesPlayed = resolvedTeam?.p ?? resolvedLog.length;
+    const wcWins = resolvedTeam?.w ?? resolvedLog.filter((l: any) => l.result === 'W').length;
+    const targetLabel = resolvedTier >= 4
+      ? 'Alcanzar Semifinales / Título Mundial'
+      : resolvedTier === 3
+        ? 'Alcanzar Cuartos de Final del Mundial'
+        : resolvedTier === 2
+          ? 'Superar la Fase de Grupos (Octavos)'
+          : 'Competir y sumar puntos en Fase de Grupos';
+    const winGoal = resolvedTier >= 4 ? 4 : resolvedTier === 3 ? 3 : resolvedTier === 2 ? 2 : 1;
+    const repGoal = clampRep(Math.min(100, resolvedRep + 4));
+    const wcObjectives: any[] = [
+      {
+        key: 'wc_phase',
+        category: 'Éxito Nacional',
+        priority: 'Crítica',
+        label: targetLabel,
+        detail: `Selección Tier ${resolvedTier} en la Copa del Mundo`,
+        done: Boolean(clInfo?.champion || (resolvedTier === 1 && wcWins >= 1)),
+        progress: clInfo?.champion ? 100 : Math.min(90, Math.max(15, wcMatchesPlayed * 14)),
+        currentValue: clInfo?.phaseLabel || 'Grupos',
+        targetValue: resolvedTier >= 4 ? 'Semis+' : resolvedTier === 3 ? 'Cuartos' : resolvedTier === 2 ? 'Octavos' : 'Grupos',
+        status: clInfo?.eliminated ? 'failed' : 'on_track',
+        statusLabel: clInfo?.champion ? 'Campeón' : clInfo?.eliminated ? 'Eliminado' : 'En Torneo'
+      },
+      {
+        key: 'wins',
+        category: 'Rendimiento',
+        priority: 'Alta',
+        label: `Lograr al menos ${winGoal} victoria(s) en el Mundial`,
+        detail: `Llevas ${wcWins} victoria(s) en ${wcMatchesPlayed} partidos`,
+        done: wcWins >= winGoal,
+        progress: Math.min(100, Math.round((wcWins / winGoal) * 100)),
+        currentValue: `${wcWins} W`,
+        targetValue: `${winGoal} W`,
+        status: wcWins >= winGoal ? 'completed' : 'on_track',
+        statusLabel: wcWins >= winGoal ? 'Cumplido' : `${wcWins}/${winGoal} W`
+      },
+      {
+        key: 'reputation',
+        category: 'Prestigio',
+        priority: 'Media',
+        label: `Elevar reputación de seleccionador a ${repGoal} pts`,
+        detail: `Reputación actual: ${resolvedRep} pts`,
+        done: resolvedRep >= repGoal,
+        progress: Math.min(100, Math.round((resolvedRep / Math.max(1, repGoal)) * 100)),
+        currentValue: `${resolvedRep} pts`,
+        targetValue: `${repGoal} pts`,
+        status: resolvedRep >= repGoal ? 'completed' : 'on_track',
+        statusLabel: resolvedRep >= repGoal ? 'Cumplido' : `${resolvedRep}/${repGoal}`
+      }
+    ];
+    const coreWc = wcObjectives;
+    const metWc = coreWc.filter((o) => o.done).length;
+    const perfWc = readPerformance(resolvedPosition, resolvedExpected);
+    const objWc = objectiveFor(resolvedTier, resolvedPosition);
+    const confScore = Math.max(45, Math.min(98, 74 + wcWins * 5 - (clInfo?.eliminated ? 12 : 0)));
+    return {
+      objectives: wcObjectives,
+      coreObjectives: coreWc,
+      objectivesMet: metWc,
+      performance: perfWc,
+      objective: objWc,
+      expected: resolvedExpected,
+      position: resolvedPosition,
+      matchesManaged: wcMatchesPlayed,
+      boardConfidence: describeBoardConfidenceScore(confScore, metWc, coreWc.length)
+    };
+  }
+
   const isClQualified = clInfo ? !clInfo.notQualified : Boolean(clQualified);
   const isUelQualified = uelInfo ? !uelInfo.notQualified : Boolean(uelQualified);
   const isDroppedToUel = Boolean(clInfo?.eliminated && isUelQualified);
@@ -1519,6 +1591,60 @@ export const buildOffers = ({
     });
   });
 
+  // Añadir Selecciones Nacionales de la Copa del Mundo ('C2') cuando existan en el torneo
+  const wcComp = comps['C2'];
+  const wcTeams: any[] = Array.isArray(wcComp?.teams) && wcComp.teams.length > 0
+    ? wcComp.teams
+    : (wcComp ? ALL_WORLD_CUP_TEAMS.map((t: any, i: number) => ({ ...t, id: i + 1 })) : []);
+  const isEligibleCountry = (team: any) => {
+    if (!team || !team.name) return false;
+    if (career?.compId === 'C2' && (team.id === career.teamId || team.name === career.teamName)) return false;
+    return true;
+  };
+  const wcClassForTier = (t: number) => (t >= 4 ? 'A' : t === 3 ? 'B' : 'C');
+
+  wcTeams.forEach((team: any) => {
+    if (!isEligibleCountry(team)) return;
+    const tier = tierOf(team);
+    const cls = wcClassForTier(tier);
+    const clsRank = CLASS_RANK[cls] || 1;
+    const teamStr = strengthOf(team);
+    if (tier > maxTier || tier < minTier) return;
+
+    if (badVerdict) {
+      if (career?.compId && clsRank > currentClsRank) return;
+      if (currentDiv === 2 && tier >= currentTier) return;
+      if (resolvedCurrentStrength > 0 && teamStr > resolvedCurrentStrength + (tier === currentTier ? 1 : 0)) return;
+    }
+
+    if (kind !== 'fired') {
+      if (tier > currentTier) {
+        const stepReq = Math.max(20, (MIN_REP_FOR_TIER[tier] || 0) - 10);
+        if (!wonMajorTitle && !isPromoted && effectiveRep < stepReq) return;
+        if (tier >= 3 && effectiveRep < 45 && !wonMajorTitle) return;
+      } else if (tier >= 3 && effectiveRep < Math.max(20, (MIN_REP_FOR_TIER[tier] || 0) - 15)) {
+        return;
+      }
+      if (tier >= 4 && reputation < 65 && !wonMajorTitle) return;
+    } else {
+      if (tier > 2 && reputation < (MIN_REP_FOR_TIER[tier] || 20)) return;
+    }
+
+    const repFitPenalty = effectiveRep < (MIN_REP_FOR_CLASS[cls] || 0) ? -1.5 : 0;
+    const appeal = score * 2 + effectiveRep / 20 - (tier - currentTier) * 1.2 + repFitPenalty + 0.55;
+    candidates.push({
+      compId: 'C2',
+      compName: wcComp?.name || 'Copa del Mundo',
+      div: 1,
+      team,
+      tier,
+      cls,
+      appeal,
+      strength: teamStr,
+      isNationalTeam: true
+    });
+  });
+
   // Garantía de ofertas al final de temporada o tras despido: relajar filtros progresivamente sin violar el tope de tier ni momento deportivo en mal veredicto
   if (shouldGuaranteeOffers && candidates.length < wanted) {
     const fallbackTierCap = badVerdict ? currentTier : Math.max(2, maxTier);
@@ -1546,11 +1672,37 @@ export const buildOffers = ({
         });
       });
     });
+
+    if (candidates.length < wanted) {
+      wcTeams.forEach((team: any) => {
+        if (!isEligibleCountry(team)) return;
+        if (candidates.some(c => c.compId === 'C2' && c.team.id === team.id)) return;
+        const tier = tierOf(team);
+        if (tier > fallbackTierCap) return;
+        const cls = wcClassForTier(tier);
+        if (badVerdict) {
+          const clsRank = CLASS_RANK[cls] || 1;
+          if (career?.compId && clsRank > currentClsRank) return;
+          if (currentDiv === 2 && tier >= currentTier) return;
+        }
+        candidates.push({
+          compId: 'C2',
+          compName: wcComp?.name || 'Copa del Mundo',
+          div: 1,
+          team,
+          tier,
+          cls,
+          appeal: 0.4 - Math.abs(tier - currentTier),
+          strength: strengthOf(team),
+          isNationalTeam: true
+        });
+      });
+    }
   }
 
   if (!candidates.length) return [];
 
-  // Reparto por niveles con prioridad de diversidad entre ligas (estilo EA Sports FIFA)
+  // Reparto por niveles con prioridad de diversidad entre ligas y selecciones (estilo EA Sports FIFA)
   const stepUp = badVerdict ? [] : candidates.filter(c => c.tier > currentTier).sort((a, b) => b.appeal - a.appeal || b.strength - a.strength);
   const same = candidates.filter(c => c.tier === currentTier).sort((a, b) => b.appeal - a.appeal || Math.random() - 0.5);
   const lower = candidates.filter(c => c.tier < currentTier).sort((a, b) => b.appeal - a.appeal || b.strength - a.strength);
@@ -1560,7 +1712,7 @@ export const buildOffers = ({
 
   const pickDiverse = (pool: any[]) => {
     if (!pool || !pool.length) return null;
-    // Priorizar ligas distintas a las ya elegidas y preferir al menos ofertas internacionales
+    // Priorizar competiciones distintas (incluyendo selecciones C2 si cumplen filtros) y ofertas internacionales
     const unseenForeignIdx = pool.findIndex(c => !usedComps.has(c.compId) && c.compId !== career.compId);
     const unseenAnyIdx = pool.findIndex(c => !usedComps.has(c.compId));
     const idx = unseenForeignIdx >= 0
@@ -1592,6 +1744,17 @@ export const buildOffers = ({
   }
 
   const reasonFor = (c: any, clubPos: number, totalTeams: number) => {
+    if (c.compId === 'C2') {
+      if (kind === 'fired') {
+        return '🌍 Llamado de Federación: Una selección nacional confía en tu experiencia para reconstruir su proyecto mundialista.';
+      }
+      if (wonMajorTitle) {
+        return '🌍 Prestigio Internacional: La federación te ofrece el banquillo de su selección tras tus éxitos recientes.';
+      }
+      return c.tier > currentTier
+        ? '🌍 Salto al Banquillo Nacional: La federación busca tu perfil táctico para competir al máximo nivel en la Copa del Mundo.'
+        : '🌍 Propuesta de Selección Nacional: Asume el reto mundialista y dirige al país en la gran cita internacional.';
+    }
     if (kind === 'fired') {
       return c.tier < currentTier
         ? '🛟 Proyecto de Rescate: El club busca un cambio de rumbo urgente y te confía su banquillo para salvar la categoría y relanzar tu carrera.'
@@ -1622,6 +1785,59 @@ export const buildOffers = ({
   };
 
   return chosen.slice(0, wanted).map(c => {
+    if (c.compId === 'C2') {
+      const wcGroups = Array.isArray(wcComp?.groups) ? wcComp.groups : [];
+      const foundGroup = wcGroups.find((g: any) => Array.isArray(g.teamIds) && g.teamIds.includes(c.team.id));
+      const groupTeams = foundGroup
+        ? sortStandings(wcTeams.filter((t: any) => foundGroup.teamIds.includes(t.id)))
+        : [];
+      const groupIdx = groupTeams.findIndex((t: any) => t.id === c.team.id);
+      const groupPos = groupIdx >= 0 ? groupIdx + 1 : 1;
+      const standingStatus = (wcComp?.matchday || 0) > 0 && foundGroup
+        ? `🌍 ${foundGroup.name} (${groupPos}º)`
+        : `🌍 Selección Clasificada (${c.team.region || 'FIFA'})`;
+      const requiredObjective = c.tier >= 4
+        ? 'Alcanzar Semifinales o conquistar la Copa del Mundo'
+        : c.tier === 3
+          ? 'Clasificar a Cuartos de Final del Mundial'
+          : c.tier === 2
+            ? 'Superar la Fase de Grupos (Octavos de Final)'
+            : 'Competir en Fase de Grupos y sumar victorias históricas';
+      const isRescue = kind === 'fired';
+      return {
+        id: `${season}-C2-1-${c.team.id}`,
+        season,
+        compId: 'C2',
+        compName: c.compName,
+        div: 1,
+        teamId: c.team.id,
+        teamName: c.team.name,
+        color1: c.team.color1,
+        color2: c.team.color2,
+        isFlag: true,
+        isNationalTeam: true,
+        tier: c.tier,
+        cls: c.cls,
+        position: groupPos,
+        pts: c.team.pts || 0,
+        standingStatus,
+        requiredObjective,
+        contractObjectives: [
+          { key: 'wc_phase', category: 'Éxito Nacional', priority: 'Crítica', label: requiredObjective, detail: 'Objetivo federativo mundialista', targetValue: c.tier >= 4 ? 'Semis+' : c.tier === 3 ? 'Cuartos' : 'Grupos/8ºs', done: false },
+          { key: 'wins', category: 'Rendimiento', priority: 'Alta', label: `Sumar ${c.tier >= 4 ? 4 : c.tier === 3 ? 3 : 2} triunfos en el torneo`, detail: 'Rendimiento en Fase de Grupos y cruces', targetValue: `${c.tier >= 4 ? 4 : c.tier === 3 ? 3 : 2} triunfos`, done: false },
+          { key: 'reputation', category: 'Prestigio', priority: 'Media', label: 'Elevar tu prestigio como seleccionador', detail: 'Impacto internacional de la selección', targetValue: '+4 Rep', done: false }
+        ],
+        step: c.tier > currentTier ? 'up' : c.tier === currentTier ? 'same' : 'down',
+        profile: isRescue
+          ? '🌍 Selección Nacional (Rescate)'
+          : (c.tier >= 4 ? '🌍 Potencia Mundial' : c.tier === 3 ? '🌍 Selección Aspirante' : c.tier === 2 ? '🌍 Selección Competitiva' : '🌍 Selección Revelación'),
+        seasons: CONTRACT_SEASONS,
+        reason: reasonFor(c, groupPos, 4),
+        weeksRemaining: 2,
+        isRescue
+      };
+    }
+
     // Calcular posición y puntos actuales o finales del club candidato
     const comp = comps[c.compId];
     const teamsList = c.div === 2 ? comp?.teams2 : comp?.teams;
@@ -2140,6 +2356,7 @@ export const evaluateMidSeasonDismissal = ({
   previousBoardConfidenceScore?: number;
 }): MidSeasonBoardEvalResult => {
   if (!career?.active || career?.fired) return { shouldFire: false };
+  if (career.compId === 'C2') return { shouldFire: false };
   const matchesManaged = getMatchesManagedAtClub(career, played, season);
   if (matchesManaged < 6 || (totalRounds > 0 && played >= totalRounds)) {
     return { shouldFire: false };
@@ -2751,7 +2968,8 @@ export const DEFAULT_CAREER = {
     leagues: 0,
     champions: 0,
     uel: 0,
-    promotions: 0
+    promotions: 0,
+    worldCup: 0
   },
   lastSimulationFeedback: null,
   // Postulación activa en mercado (máximo 1 activa, 3 semanas en revisión a ciegas)
@@ -2940,13 +3158,23 @@ export const resolveCareerApplicationAndOffers = (
   };
 };
 
+export const wcPhaseLabel = (phase?: string | null) => ({
+  groups: 'Fase de Grupos',
+  Octavos: 'Octavos de Final',
+  Cuartos: 'Cuartos de Final',
+  Semis: 'Semifinales',
+  TercerPuesto: '3º Puesto',
+  Final: 'Gran Final',
+  Terminado: 'Mundial Finalizado'
+}[phase || ''] || phase || 'Fase de Grupos');
+
 /**
- * Resume la participación y fase alcanzada por un club en C1 (Champions) o C3 (Europa League).
+ * Resume la participación y fase alcanzada por un club o selección en C1 (Champions), C3 (Europa League) o C2 (Copa del Mundo).
  */
 export const resolveCupSummaryForTeam = (
   cupComp: any,
   teamName: string | null | undefined,
-  compType: 'C1' | 'C3'
+  compType: 'C1' | 'C3' | 'C2'
 ) => {
   if (!cupComp || !teamName || !Array.isArray(cupComp.teams) || cupComp.teams.length === 0) {
     return null;
@@ -2974,20 +3202,21 @@ export const resolveCupSummaryForTeam = (
     else winnerId = (final.penH || 0) > (final.penA || 0) ? final.hId : final.aId;
   }
   const champion = winnerId !== null && winnerId === member.id;
-  const globalPhase = cupComp.phase || (compType === 'C1' ? 'groups' : 'Dieciseisavos');
+  const globalPhase = cupComp.phase || (compType === 'C3' ? 'Dieciseisavos' : 'groups');
 
   const toMatchArr = (val: any) => (Array.isArray(val) ? val : (val ? [val] : []));
   const hasTeamInRound = (roundKey: string) =>
     toMatchArr(cupComp.bracket?.[roundKey]).some((m: any) => m && (m.hId === member.id || m.aId === member.id));
 
-  // Determinar la fase real más lejana alcanzada por este club (no la fase global del torneo)
+  // Determinar la fase real más lejana alcanzada por este participante
   let reachedPhase: string;
   if (hasTeamInRound('Final')) reachedPhase = 'Final';
+  else if (compType === 'C2' && hasTeamInRound('TercerPuesto')) reachedPhase = 'TercerPuesto';
   else if (hasTeamInRound('Semis')) reachedPhase = 'Semis';
   else if (hasTeamInRound('Cuartos')) reachedPhase = 'Cuartos';
   else if (hasTeamInRound('Octavos')) reachedPhase = 'Octavos';
   else if (hasTeamInRound('Dieciseisavos')) reachedPhase = 'Dieciseisavos';
-  else if (compType === 'C1') reachedPhase = 'groups';
+  else if (compType === 'C1' || compType === 'C2') reachedPhase = 'groups';
   else reachedPhase = (member.isRepesca || member.clOrigin) ? 'Octavos' : 'Dieciseisavos';
 
   const isTournamentFinished = globalPhase === 'Terminado' || Boolean(cupComp.showWinner) || winnerId !== null;
@@ -3002,8 +3231,10 @@ export const resolveCupSummaryForTeam = (
   let alive = false;
   if (isTournamentFinished) {
     alive = champion;
-  } else if (compType === 'C1' && globalPhase === 'groups') {
+  } else if ((compType === 'C1' || compType === 'C2') && globalPhase === 'groups') {
     alive = true;
+  } else if (compType === 'C2' && globalPhase === 'TercerPuesto') {
+    alive = hasTeamInRound('TercerPuesto') || hasTeamInRound('Final');
   } else if (isWaitingRepescadoInUel) {
     alive = false;
   } else {
@@ -3016,7 +3247,7 @@ export const resolveCupSummaryForTeam = (
 
   return {
     phase,
-    phaseLabel: compType === 'C1' ? clPhaseLabel(phase) : uelPhaseLabel(phase),
+    phaseLabel: compType === 'C1' ? clPhaseLabel(phase) : compType === 'C2' ? wcPhaseLabel(phase) : uelPhaseLabel(phase),
     alive,
     champion,
     eliminated,
@@ -3027,7 +3258,7 @@ export const resolveCupSummaryForTeam = (
 
 /**
  * Calcula de forma pura y determinista el cierre de temporada del Modo Carrera
- * (objetivos, reputación, PE, despido, clasificación UCL/UEL, trofeos, historial y ofertas).
+ * (objetivos, reputación, PE, despido, clasificación UCL/UEL o balance Mundial C2, trofeos, historial y ofertas).
  */
 export const computeCareerSeasonEndSummary = ({
   career,
@@ -3036,6 +3267,7 @@ export const computeCareerSeasonEndSummary = ({
   season,
   clInfo = null,
   uelInfo = null,
+  wcInfo = null,
   fireRoll = null
 }: {
   career: any;
@@ -3044,10 +3276,158 @@ export const computeCareerSeasonEndSummary = ({
   season: number;
   clInfo?: any;
   uelInfo?: any;
+  wcInfo?: any;
   fireRoll?: number | null;
 }) => {
   if (!career || !careerTeam || !comps) return null;
   const comp = comps[career.compId];
+
+  if (career.compId === 'C2') {
+    const wcComp = comps['C2'] || comp;
+    const wcTeams: any[] = wcComp?.teams || [];
+    const resolvedTeam = wcTeams.find((t: any) => t.id === career.teamId || (careerTeam.name && t.name === careerTeam.name)) || careerTeam;
+    const wcSummary = resolveCupSummaryForTeam(wcComp, resolvedTeam.name, 'C2');
+    const phaseReached = wcSummary?.phase || 'groups';
+    const isWcChamp = Boolean(wcSummary?.champion);
+    const isRunnerUp = Boolean(wcSummary?.runnerUp);
+    const wcOrder = ['groups', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final'];
+    const reachedRank = Math.max(0, wcOrder.indexOf(phaseReached));
+    const currentTier = career.tier || tierOf(resolvedTeam) || 1;
+    const targetRank = currentTier >= 4 ? 3 : currentTier === 3 ? 2 : currentTier === 2 ? 1 : 0;
+    const wcWins = resolvedTeam.w || 0;
+    const objectiveMetWc = isWcChamp || reachedRank >= targetRank;
+    const scoreWc = isWcChamp ? 3 : (reachedRank - targetRank) >= 2 ? 2 : objectiveMetWc ? 1 : -1;
+    const perfLabel = isWcChamp
+      ? '🏆 Campeón del Mundo'
+      : isRunnerUp
+        ? '🥈 Subcampeón del Mundo'
+        : objectiveMetWc
+          ? `Gran Mundial (${wcPhaseLabel(phaseReached)})`
+          : `Eliminado en ${wcPhaseLabel(phaseReached)}`;
+    const performance = { key: objectiveMetWc ? 'wc_ok' : 'wc_low', label: perfLabel, detail: perfLabel, score: scoreWc };
+    const wcBoard = resolveCareerBoardState({
+      career,
+      teams: wcTeams,
+      team: resolvedTeam,
+      reputation: career.reputation,
+      pe: career.pe || 0,
+      seasonLog: career.seasonLog || [],
+      played: resolvedTeam.p || 0,
+      season,
+      clInfo: wcSummary,
+      respectFrozenDismissal: false
+    });
+    const repGainBase = isWcChamp ? 18 : isRunnerUp ? 12 : reachedRank >= 3 ? 8 : reachedRank >= 2 ? 5 : reachedRank >= 1 ? 2 : (currentTier >= 3 ? -6 : 1);
+    const repDelta = Math.round((repGainBase + wcWins * 0.5) * 10) / 10;
+    const repAfter = clampRep((career.reputation || 10) + repDelta);
+    const newTier = objectiveMetWc && reachedRank > targetRank ? Math.min(4, currentTier + 1) : currentTier;
+    const maxed = isSquadMaxed(resolvedTeam, currentTier);
+    const contractStart = career.contractStart || career.startedSeason || season;
+    const seasonsServed = season - contractStart + 1;
+    const contractEnd = seasonsServed >= (career.contractSeasons || CONTRACT_SEASONS);
+    const fired = Boolean(currentTier >= 4 && reachedRank === 0 && wcWins <= 1);
+    const kind = fired ? 'fired' : contractEnd ? 'renewal' : 'performance';
+    const leagueNames = Object.fromEntries(LEAGUE_IDS.map(id => [id, comps[id]?.name]));
+    const wcObjective = {
+      rep: repGainBase,
+      pe: isWcChamp ? 50 : reachedRank >= 2 ? 30 : 15,
+      note: perfLabel,
+      promote: newTier > currentTier,
+      fire: fired,
+      riskFire: !objectiveMetWc && currentTier >= 3
+    };
+    const offers = (career.lastProcessedSeason === season && career.offers && career.offers.length > 0)
+      ? career.offers
+      : buildOffers({
+          comps,
+          career,
+          performance,
+          reputation: repAfter,
+          season,
+          leagueNames,
+          kind,
+          objectivesMet: wcBoard.objectivesMet,
+          isSeasonEnd: true,
+          isChampion: isWcChamp,
+          isPromoted: false,
+          clChampion: false,
+          uelChampion: false,
+          objective: wcObjective,
+          currentTeamStrength: strengthOf(resolvedTeam)
+        });
+    const peRoom = Math.max(0, remainingUpgradeCost(resolvedTeam, newTier) - (career.pe || 0));
+    const peGain = maxed ? 0 : Math.min(wcObjective.pe, peRoom);
+    const wcPosition = isWcChamp ? 1 : isRunnerUp ? 2 : reachedRank >= 3 ? 4 : reachedRank === 2 ? 8 : reachedRank === 1 ? 16 : 24;
+    const clResultText = isWcChamp
+      ? '🏆 Campeón de la Copa del Mundo'
+      : isRunnerUp
+        ? '🥈 Subcampeón del Mundo'
+        : `Mundial: ${wcPhaseLabel(phaseReached)}`;
+
+    return {
+      review: {
+        season,
+        teamName: resolvedTeam.name,
+        compName: wcComp?.name || 'Copa del Mundo',
+        position: wcPosition,
+        expected: currentTier >= 4 ? 4 : 16,
+        totalTeams: wcTeams.length || 32,
+        boardConfidenceScore: wcBoard.boardConfidence.score,
+        performance: perfLabel,
+        note: wcObjective.note,
+        repDelta,
+        repAfter,
+        peGain,
+        peRoom,
+        promote: newTier > currentTier,
+        newTier,
+        currentTier,
+        fired,
+        contractEnd,
+        offers,
+        clQualified: false,
+        uelQualified: false,
+        clResult: clResultText,
+        objectivesMet: wcBoard.objectivesMet,
+        objectivesTotal: wcBoard.coreObjectives.length,
+        badStreak: objectiveMetWc ? 0 : (career.badStreak || 0) + 1,
+        unemployed: fired && offers.length === 0
+      },
+      resolvedTeam,
+      isChampionsWinner: false,
+      isUelWinner: false,
+      isWorldCupWinner: isWcChamp,
+      isPromoted: false,
+      seasonHistoryEntry: {
+        season,
+        teamName: resolvedTeam.name,
+        compName: wcComp?.name || 'Copa del Mundo',
+        div: 1,
+        pts: resolvedTeam.pts || 0,
+        position: wcPosition,
+        performance: perfLabel,
+        repAfter,
+        note: wcObjective.note,
+        objectivesMet: wcBoard.objectivesMet,
+        objectivesTotal: wcBoard.coreObjectives.length,
+        clResult: clResultText,
+        promoted: false,
+        fired,
+        isLeagueChampion: false,
+        isClChampion: false,
+        isUelChampion: false,
+        isWcChampion: isWcChamp
+      },
+      trophyDeltas: {
+        leagues: 0,
+        champions: 0,
+        uel: 0,
+        promotions: 0,
+        worldCup: isWcChamp ? 1 : 0
+      }
+    };
+  }
+
   const rawTeams = comp ? (career.div === 2 ? comp.teams2 : comp.teams) || [] : [];
   const sortedTeams = sortStandings(rawTeams);
   const posIdx = sortedTeams.findIndex(
@@ -3244,7 +3624,8 @@ export const computeCareerSeasonEndSummary = ({
     fired,
     isLeagueChampion: position === 1,
     isClChampion: isChampionsWinner,
-    isUelChampion: isUelWinner
+    isUelChampion: isUelWinner,
+    isWcChampion: false
   };
 
   return {
@@ -3252,13 +3633,15 @@ export const computeCareerSeasonEndSummary = ({
     resolvedTeam,
     isChampionsWinner,
     isUelWinner,
+    isWorldCupWinner: false,
     isPromoted,
     seasonHistoryEntry,
     trophyDeltas: {
       leagues: !alreadyFiredMidSeason && position === 1 ? 1 : 0,
       champions: isChampionsWinner ? 1 : 0,
       uel: isUelWinner ? 1 : 0,
-      promotions: isPromoted ? 1 : 0
+      promotions: isPromoted ? 1 : 0,
+      worldCup: 0
     }
   };
 };
@@ -3379,7 +3762,8 @@ export const mergeCareerSnapshotWithEndSummary = ({
       leagues: (career.trophies?.leagues || 0) + (trophyDeltas?.leagues || 0),
       champions: (career.trophies?.champions || 0) + (trophyDeltas?.champions || 0),
       uel: (career.trophies?.uel || 0) + (trophyDeltas?.uel || 0),
-      promotions: (career.trophies?.promotions || 0) + (trophyDeltas?.promotions || 0)
+      promotions: (career.trophies?.promotions || 0) + (trophyDeltas?.promotions || 0),
+      worldCup: (career.trophies?.worldCup || 0) + (trophyDeltas?.worldCup || 0)
     }
   };
 };
@@ -3411,10 +3795,13 @@ export const buildCareerArchiveEntry = ({
   const champions = career?.trophies?.champions || 0;
   const uel = career?.trophies?.uel || 0;
   const promotions = career?.trophies?.promotions || 0;
+  const worldCup = career?.trophies?.worldCup || 0;
   const isFired = Boolean(fired || career?.fired);
 
   const status =
-    champions > 0
+    worldCup > 0
+      ? 'Campeón del Mundo'
+      : champions > 0
       ? 'Leyenda de Champions'
       : uel > 0
       ? 'Campeón Continental (UEL)'
@@ -3451,11 +3838,11 @@ export const buildCareerArchiveEntry = ({
       gf: career?.stats?.gf || 0,
       ga: career?.stats?.ga || 0
     },
-    trophies: { leagues, champions, uel, promotions },
+    trophies: { leagues, champions, uel, promotions, worldCup },
     seasonHistory: [...historyList],
     clParticipations: career?.clParticipations || 0,
     hallOfFame: Boolean(career?.hallOfFame),
-    isChampion: leagues > 0 || champions > 0 || uel > 0,
+    isChampion: leagues > 0 || champions > 0 || uel > 0 || worldCup > 0,
     fired: isFired,
     status
   };

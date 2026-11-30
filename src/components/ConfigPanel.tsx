@@ -50,6 +50,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
   const [newCountryColor1, setNewCountryColor1] = useState('#0033a0');
   const [newCountryColor2, setNewCountryColor2] = useState('#ffffff');
   const [newCountryRegion, setNewCountryRegion] = useState('EU');
+  const [replaceTargetTeamId, setReplaceTargetTeamId] = useState<number | ''>('');
   const [annexToast, setAnnexToast] = useState<string | null>(null);
 
   const hasStarted = initialComp?.type === 'league'
@@ -154,6 +155,42 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       return;
     }
 
+    if (existingList.length >= 32) {
+      const preferredId = Number(replaceTargetTeamId);
+      let targetTeam = existingList.find((t: any) => t.id === preferredId);
+      if (!targetTeam) {
+        const sortedWeakest = [...existingList].sort((a: any, b: any) => {
+          const aScore = (a.att || 1) + (a.opp || 1) + (a.def || 1) + (a.id === draft.userTeamId ? 100 : 0);
+          const bScore = (b.att || 1) + (b.opp || 1) + (b.def || 1) + (b.id === draft.userTeamId ? 100 : 0);
+          return aScore - bScore;
+        });
+        targetTeam = sortedWeakest[0];
+      }
+
+      const replacementTeam = {
+        id: targetTeam.id,
+        name: cleanName,
+        att: newCountryAtt,
+        opp: newCountryOpp,
+        def: newCountryDef,
+        color1: newCountryColor1,
+        color2: newCountryColor2,
+        isFlag: true,
+        region: newCountryRegion,
+        p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0
+      };
+
+      setDraft((prev: any) => ({
+        ...prev,
+        teams: (prev.teams || []).map((t: any) => (t.id === targetTeam.id ? replacementTeam : t))
+      }));
+      setNewCountryName('');
+      setReplaceTargetTeamId('');
+      setAnnexToast(`¡${cleanName} entró por ${targetTeam.name} (32/32)! Pulsa "Sorteo por Bombos" o "Guardar".`);
+      setTimeout(() => setAnnexToast(null), 4200);
+      return;
+    }
+
     const nextId = existingList.reduce((max, t) => Math.max(max, t.id || 0), 0) + 1;
     const newTeam = {
       id: nextId,
@@ -175,9 +212,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
     }));
 
     setNewCountryName('');
-    if (newCount > 32) {
-      setAnnexToast(`¡${cleanName} anexado! (Tienes ${newCount}/32: Recuerda eliminar ${newCount - 32} selección para poder guardar)`);
-    } else if (newCount === 32) {
+    if (newCount === 32) {
       setAnnexToast(`¡${cleanName} anexado! ¡Tienes las 32 selecciones completas!`);
     } else {
       setAnnexToast(`¡Selección de ${cleanName} anexada! (${newCount}/32 selecciones)`);
@@ -479,18 +514,31 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               </div>
             </div>
 
-            {/* ÚNICA OPCIÓN DE SORTEO SOLICITADA */}
-            <button
-              onClick={() => handleDrawUI()}
-              disabled={hasStarted}
-              className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
-                hasStarted
-                  ? 'opacity-40 cursor-not-allowed bg-indigo-950/20 border border-indigo-500/10 text-indigo-400/50'
-                  : 'bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white border border-cyan-400/50 shadow-cyan-500/25 cursor-pointer'
-              }`}
-            >
-              <ShieldIcon size={14} className='text-yellow-400' /> Sorteo por Bombos
-            </button>
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
+              <button
+                onClick={() => handleDrawUI()}
+                disabled={hasStarted}
+                className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
+                  hasStarted
+                    ? 'opacity-40 cursor-not-allowed bg-indigo-950/20 border border-indigo-500/10 text-indigo-400/50'
+                    : 'bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white border border-cyan-400/50 shadow-cyan-500/25 cursor-pointer'
+                }`}
+              >
+                <ShieldIcon size={14} className='text-yellow-400' /> Sorteo por Bombos
+              </button>
+              <button
+                type='button'
+                onClick={() => handleGenerateAndDrawWC()}
+                disabled={hasStarted}
+                className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
+                  hasStarted
+                    ? 'opacity-40 cursor-not-allowed bg-emerald-950/20 border border-emerald-500/10 text-emerald-400/50'
+                    : 'bg-emerald-700/80 hover:bg-emerald-600 text-white border border-emerald-400/45 cursor-pointer'
+                }`}
+              >
+                <Shuffle size={13} className='text-emerald-200' /> Generar Nuevo Sorteo
+              </button>
+            </div>
 
             {hasStarted && (
               <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic'>
@@ -606,16 +654,36 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                 </div>
               </div>
 
+              {(draft.teams || []).length >= 32 && !hasStarted && (
+                <div className='pt-1 border-t border-white/10 space-y-1'>
+                  <label className='text-[8px] font-black uppercase text-amber-300 block'>
+                    Ya hay 32 selecciones · Sustituir a:
+                  </label>
+                  <select
+                    value={replaceTargetTeamId}
+                    onChange={(e) => setReplaceTargetTeamId(e.target.value ? Number(e.target.value) : '')}
+                    className='w-full bg-black/60 border border-white/15 rounded-sm px-2 py-1.5 text-[10px] font-bold text-white outline-none focus:border-indigo-400'
+                  >
+                    <option value=''>Auto (selección de menor fuerza)</option>
+                    {(draft.teams || []).map((t: any) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.att}/{t.opp}/{t.def})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <button
                 onClick={handleAnnexCountry}
-                disabled={!newCountryName.trim()}
+                disabled={!newCountryName.trim() || hasStarted}
                 className={`w-full py-2 rounded-sm font-black uppercase italic tracking-wider text-[10px] flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 ${
-                  newCountryName.trim()
+                  newCountryName.trim() && !hasStarted
                     ? 'bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-600 text-white border border-indigo-400 shadow-indigo-500/25 cursor-pointer'
                     : 'bg-slate-800/50 text-slate-500 border border-white/5 cursor-not-allowed'
                 }`}
               >
-                <Plus size={13} /> Anexar Selección a la Copa
+                <Plus size={13} /> {(draft.teams || []).length >= 32 ? 'Sustituir y Anexar Selección' : 'Anexar Selección a la Copa'}
               </button>
             </div>
           </div>

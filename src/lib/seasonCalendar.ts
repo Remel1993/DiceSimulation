@@ -1171,7 +1171,8 @@ export const getWcRoundName = (roundIndex: number): string => {
     case 4: return "Octavos de Final";
     case 5: return "Cuartos de Final";
     case 6: return "Semifinales";
-    case 7: return "Gran Final y 3º Puesto";
+    case 7: return "Partido por 3º Puesto";
+    case 8: return "Gran Final";
     default: return "Copa del Mundo";
   }
 };
@@ -1226,7 +1227,7 @@ export const getExpectedCupMatchdayForWeek = (compId: string, week: number): num
   }
   if (compId === 'C2') {
     const wcMap: Record<number, number> = {
-      5: 1, 13: 2, 21: 3, 29: 4, 35: 5, 41: 6, 42: 7
+      5: 1, 13: 2, 21: 3, 29: 4, 35: 5, 41: 6, 42: 8
     };
     return wcMap[week] ?? null;
   }
@@ -1270,7 +1271,7 @@ export const getLatestExpectedCupMatchdayUpToWeek = (compId: string, week: numbe
     if (week < 35) return 4;
     if (week < 41) return 5;
     if (week < 42) return 6;
-    return 7;
+    return 8;
   }
   return 0;
 };
@@ -1584,19 +1585,53 @@ export const getCompetitionWeekStatus = (
       };
     }
 
-    const roundName = actualComp?.phase === 'groups' ? `Jornada ${(actualComp?.matchday || 0) + 1}` : (actualComp?.phase || 'Fase Final');
+    const roundIndex = (actualComp?.matchday || 0) + 1;
+    const targetWeek = roundIndex <= 6 ? (WORLD_CUP_MATCH_WEEKS[roundIndex - 1] || 42) : 42;
+    const roundName = getWcRoundName(roundIndex);
+
+    if (currentWeek === targetWeek) {
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `Copa del Mundo · ${roundName}`,
+        badge: '🟢 FECHA FIFA OFICIAL',
+        badgeColor: 'emerald',
+        message: `Esta Semana ${currentWeek} está reservada en el calendario internacional para disputar la ${roundName} de la Copa del Mundo.`,
+        scheduledRoundName: roundName,
+        currentWeek,
+        targetWeek,
+        compType: 'worldcup'
+      };
+    }
+
+    if (currentWeek > targetWeek) {
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `Copa del Mundo · ${roundName} (Pendiente)`,
+        badge: `🟡 RONDA ATRASADA · SEM. ${targetWeek}`,
+        badgeColor: 'amber',
+        message: `La ${roundName} estaba programada para la Semana ${targetWeek} y sigue pendiente en la Semana ${currentWeek}. Juégala o simúlala para sincronizar el calendario FIFA.`,
+        scheduledRoundName: roundName,
+        currentWeek,
+        targetWeek,
+        compType: 'worldcup'
+      };
+    }
 
     return {
-      isScheduledThisWeek: true,
-      canPlayOrSimulate: true,
-      reason: 'IN_WEEK',
-      title: `Copa del Mundo FIFA · ${roundName}`,
-      badge: '🌍 TORNEO INDEPENDIENTE DE SELECCIONES',
-      badgeColor: 'emerald',
-      message: 'La Copa del Mundo es independiente: puedes jugar o simular jornadas libremente en cualquier momento.',
+      isScheduledThisWeek: false,
+      canPlayOrSimulate: false,
+      reason: 'OFF_WEEK',
+      title: 'Semana sin partidos de Copa del Mundo',
+      badge: `⏸️ PRÓXIMA FECHA MUNDIAL: SEMANA ${targetWeek}`,
+      badgeColor: 'blue',
+      message: `No hay partidos de Copa del Mundo en la Semana ${currentWeek}. La siguiente cita internacional (${roundName}) se disputará en la Semana ${targetWeek}. Avanza las semanas desde el Hub.`,
       scheduledRoundName: roundName,
       currentWeek,
-      targetWeek: null,
+      targetWeek,
       compType: 'worldcup'
     };
   }
@@ -1769,6 +1804,7 @@ export interface NextMatchLookupInput {
   careerDivisionFinished?: boolean;
   careerPlaysCl?: boolean;
   careerPlaysUel?: boolean;
+  careerPlaysWc?: boolean;
   hasWorldCupActive?: boolean;
 }
 
@@ -1785,7 +1821,8 @@ export const findNextPlayableWeek = (
       const hasLeague = !opts.careerDivisionFinished && fixtures.some(f => f.competicion === 'LIGA' && f.esPartido);
       const hasCl = Boolean(opts.careerPlaysCl) && fixtures.some(f => f.competicion === 'CHAMPIONS' && f.esPartido);
       const hasUel = Boolean(opts.careerPlaysUel) && fixtures.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido);
-      if (hasLeague || hasCl || hasUel) return wk;
+      const hasWc = Boolean(opts.careerPlaysWc) && fixtures.some(f => f.competicion === 'MUNDIAL' && f.esPartido);
+      if (hasLeague || hasCl || hasUel || hasWc) return wk;
     } else {
       const hasAnyMatch = fixtures.some(f => {
         if (!f.esPartido) return false;

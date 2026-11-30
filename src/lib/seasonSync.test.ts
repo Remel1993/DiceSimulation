@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {
   CHAMPIONS_MATCH_WEEKS,
   EUROPA_LEAGUE_MATCH_WEEKS,
+  WORLD_CUP_MATCH_WEEKS,
   getCompetitionWeekStatus,
   getLatestExpectedCupMatchdayUpToWeek,
   getLeagueMatchdayForWeek
 } from './seasonCalendar';
+import { getDefaultComps } from './knockoutEngine';
 import {
   canAutoOpenCareerEndSeasonModals,
   computeNextWeekAfterCupRound,
@@ -317,4 +319,75 @@ test('getHubCupBadgeMeta returns Info when cup final finished, Final only when p
   assert.equal(formatCupPhaseLabel('TercerPuesto'), '3º Puesto');
   assert.equal(formatCupPhaseLabel('Final'), 'Gran Final');
 });
+
+test('World Cup C2 auto-initializes 32 teams in 8 groups and syncs with 42-week calendar', () => {
+  assert.deepEqual(WORLD_CUP_MATCH_WEEKS, [5, 13, 21, 29, 35, 41, 42]);
+
+  const defaults = getDefaultComps();
+  const c2 = defaults['C2'];
+  assert.ok(c2, 'Default comps must include C2 World Cup');
+  assert.equal(c2.teams.length, 32);
+  assert.equal(c2.groups.length, 8);
+  assert.equal(c2.phase, 'groups');
+  assert.equal(c2.matchday, 0);
+
+  // Date activation & catch-up for C2
+  const c2Start = makeCup('C2', 0, 'groups');
+  assert.equal(isCupDateActiveForWeek({ compId: 'C2', comp: c2Start, currentWeek: 4 }), false);
+  assert.equal(isCupDateActiveForWeek({ compId: 'C2', comp: c2Start, currentWeek: 5 }), true);
+
+  // Semis (md 6) played at Week 41, Tercer Puesto (md 7) & Final (md 8) at Week 42
+  const c2AtThirdPlace = makeCup('C2', 6, 'TercerPuesto');
+  const nextAfterSemis = computeNextWeekAfterCupRound({
+    cupId: 'C2',
+    currentWeek: 41,
+    nextCupMatchday: 7
+  });
+  assert.equal(nextAfterSemis.shouldAdvanceWeek, true);
+  assert.equal(nextAfterSemis.nextWeek, 42);
+
+  // Playing Tercer Puesto (nextCupMatchday = 7) at Week 42 keeps Week 42 for Final (expected 8)
+  const stayForFinal = computeNextWeekAfterCupRound({
+    cupId: 'C2',
+    currentWeek: 42,
+    nextCupMatchday: 7
+  });
+  assert.equal(stayForFinal.shouldAdvanceWeek, false);
+  assert.equal(stayForFinal.nextWeek, 42);
+
+  // Sim remaining leagues stops at Week 35 when careerPlaysWc is true and Cuartos (W35) are pending
+  const c2PreCuartos = makeCup('C2', 4, 'Cuartos');
+  const planWcCuartos = computePostRemainingLeaguesPlan({
+    currentWeek: 33,
+    comps: {
+      C1: makeCup('C1', 10, 'Semis'),
+      C3: makeCup('C3', 6, 'Semis'),
+      C2: c2PreCuartos
+    },
+    careerActive: true,
+    careerPlaysCl: false,
+    careerPlaysUel: false,
+    careerPlaysWc: true
+  });
+  assert.equal(planWcCuartos.stopWeek, 35);
+  assert.equal(planWcCuartos.nextCurrentWeek, 35);
+
+  // Sim remaining leagues from Week 37 lands at Week 41 when WC Semis (md 5) are pending even if UCL finished
+  const c2PreSemis = makeCup('C2', 5, 'Semis');
+  const planWcSemis = computePostRemainingLeaguesPlan({
+    currentWeek: 37,
+    comps: {
+      C1: makeCup('C1', 13, 'Terminado', { showWinner: true }),
+      C3: makeCup('C3', 9, 'Terminado', { showWinner: true }),
+      C2: c2PreSemis
+    },
+    careerActive: true,
+    careerPlaysCl: false,
+    careerPlaysUel: false,
+    careerPlaysWc: true
+  });
+  assert.equal(planWcSemis.stopWeek, null);
+  assert.equal(planWcSemis.nextCurrentWeek, 41);
+});
+
 

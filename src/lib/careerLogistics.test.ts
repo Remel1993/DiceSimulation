@@ -1593,4 +1593,138 @@ test('resolveCareerBoardState guarantees 1:1 parity between Directiva UI, ultima
   );
 });
 
+test('buildOffers includes C2 national teams respecting tier, reputation, and badVerdict', () => {
+  const comps = buildMockLeagues();
+  comps['C2'] = getAutoFillData('C2', comps);
+  const leagueNames = Object.fromEntries(LEAGUE_IDS.map(id => [id, comps[id]?.name || id]));
+
+  const lowTierClub = comps.L1.teams[15];
+  const lowCareer = {
+    compId: 'L1',
+    div: 1,
+    teamId: lowTierClub.id,
+    teamName: lowTierClub.name,
+    tier: 1,
+    reputation: 15,
+    pe: 0,
+    contractStart: 1,
+    contractSeasons: 3,
+    seasonLog: []
+  };
+
+  // Low reputation + Tier 1 should NEVER receive Tier 4 national team offers
+  const lowOffers = buildOffers({
+    comps,
+    career: lowCareer,
+    performance: { key: 'mid', label: 'Cumplió', score: 0 },
+    reputation: 15,
+    season: 1,
+    leagueNames,
+    kind: 'performance',
+    objectivesMet: 1,
+    isSeasonEnd: true,
+    currentTeamStrength: 3.0
+  });
+  const lowWcOffers = lowOffers.filter((o: any) => o.compId === 'C2');
+  assert.equal(
+    lowWcOffers.some((o: any) => o.tier >= 3),
+    false,
+    'Tier 1 / Rep 15 manager must not receive Tier 3/4 national team offers'
+  );
+
+  // Elite champion manager (Tier 4, Rep 90) CAN receive national team offers including high-tier countries
+  const eliteClub = comps.L1.teams[0];
+  const eliteCareer = {
+    compId: 'L1',
+    div: 1,
+    teamId: eliteClub.id,
+    teamName: eliteClub.name,
+    tier: 4,
+    reputation: 90,
+    pe: 20,
+    contractStart: 1,
+    contractSeasons: 3,
+    seasonLog: []
+  };
+  const eliteOffers = buildOffers({
+    comps,
+    career: eliteCareer,
+    performance: { key: 'champ', label: 'Campeón', score: 3 },
+    reputation: 90,
+    season: 3,
+    leagueNames,
+    kind: 'renewal',
+    objectivesMet: 3,
+    isSeasonEnd: true,
+    isChampion: true,
+    clChampion: true,
+    currentTeamStrength: 5.0
+  });
+  assert.ok(eliteOffers.length > 0);
+  // Check across several samples that C2 offers can appear and preserve isNationalTeam + div=1
+  const sawNationalOffer = Array.from({ length: 12 }, () =>
+    buildOffers({
+      comps,
+      career: eliteCareer,
+      performance: { key: 'champ', label: 'Campeón', score: 3 },
+      reputation: 90,
+      season: 3,
+      leagueNames,
+      kind: 'renewal',
+      objectivesMet: 3,
+      isSeasonEnd: true,
+      isChampion: true,
+      clChampion: true,
+      currentTeamStrength: 5.0
+    })
+  ).some(list => list.some((o: any) => o.compId === 'C2' && o.isNationalTeam === true && o.div === 1));
+  assert.equal(sawNationalOffer, true, 'Elite manager should be eligible to receive national team offers');
+});
+
+test('computeCareerSeasonEndSummary supports managing a World Cup C2 national team to the title', () => {
+  const comps = buildMockLeagues();
+  const c2 = getAutoFillData('C2', comps);
+  const championTeam = { ...c2.teams[0], p: 7, w: 6, d: 1, l: 0, gf: 15, ga: 4, pts: 19 };
+  const runnerUpTeam = { ...c2.teams[1], p: 7, w: 5, d: 1, l: 1, gf: 11, ga: 6, pts: 16 };
+  c2.teams[0] = championTeam;
+  c2.teams[1] = runnerUpTeam;
+  c2.phase = 'Terminado';
+  c2.matchday = 8;
+  c2.bracket = {
+    Octavos: [{ hId: championTeam.id, aId: c2.teams[2].id, sh: 2, sa: 0, p1: null, p2: null }],
+    Cuartos: [{ hId: championTeam.id, aId: c2.teams[3].id, sh: 1, sa: 0, p1: null, p2: null }],
+    Semis: [{ hId: championTeam.id, aId: c2.teams[4].id, sh: 3, sa: 1, p1: null, p2: null }],
+    TercerPuesto: [{ hId: c2.teams[4].id, aId: c2.teams[5].id, sh: 2, sa: 1, p1: null, p2: null }],
+    Final: [{ hId: championTeam.id, aId: runnerUpTeam.id, sh: 2, sa: 1, p1: null, p2: null }]
+  };
+  comps['C2'] = c2;
+
+  const wcCareer = {
+    compId: 'C2',
+    div: 1,
+    teamId: championTeam.id,
+    teamName: championTeam.name,
+    tier: 4,
+    reputation: 75,
+    pe: 10,
+    contractStart: 1,
+    contractSeasons: 3,
+    seasonLog: [{ matchday: 1, result: 'W' }, { matchday: 2, result: 'W' }]
+  };
+
+  const summary = computeCareerSeasonEndSummary({
+    career: wcCareer,
+    careerTeam: championTeam,
+    comps,
+    season: 2
+  });
+  assert.ok(summary);
+  assert.equal(summary!.review.position, 1);
+  assert.equal(summary!.review.fired, false);
+  assert.equal(summary!.seasonHistoryEntry.isWcChampion, true);
+  assert.equal(summary!.trophyDeltas.worldCup, 1);
+  assert.ok(summary!.review.repDelta > 0);
+});
+
+
 

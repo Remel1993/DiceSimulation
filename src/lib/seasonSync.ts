@@ -61,7 +61,7 @@ export const isCupDateActiveForWeek = ({
     if (isCupTournamentFinished(c2)) return false;
     const latestExp = getLatestExpectedCupMatchdayUpToWeek('C2', wk);
     const md = c2?.matchday || 0;
-    return isWorldCupMatchWeek(wk) && (latestExp === 0 || md < latestExp);
+    return (latestExp > 0 && md < latestExp) || (isWorldCupMatchWeek(wk) && md < latestExp);
   }
 
   const targetComp = comp ?? allComps?.[compId];
@@ -124,18 +124,22 @@ export const computePostRemainingLeaguesPlan = ({
   comps,
   careerActive,
   careerPlaysCl,
-  careerPlaysUel
+  careerPlaysUel,
+  careerPlaysWc = false
 }: {
   currentWeek: number;
   comps: Record<string, any>;
   careerActive: boolean;
   careerPlaysCl: boolean;
   careerPlaysUel: boolean;
+  careerPlaysWc?: boolean;
 }): PostRemainingLeaguesPlan => {
   const curWk = Math.max(1, Number(currentWeek) || 1);
   const c1 = comps?.C1;
+  const c2 = comps?.C2;
   const c3 = comps?.C3;
   const c1Finished = isCupTournamentFinished(c1);
+  const c2Finished = isCupTournamentFinished(c2);
   const c3Finished = isCupTournamentFinished(c3);
 
   let earliestUserEuroWeek: number | null = null;
@@ -158,6 +162,15 @@ export const computePostRemainingLeaguesPlan = ({
         earliestUserEuroWeek = earliestUserEuroWeek === null ? w : Math.min(earliestUserEuroWeek, w);
       }
     }
+    if (careerPlaysWc && !c2Finished) {
+      const c2Md = c2?.matchday || 0;
+      const w = [5, 13, 21, 29, 35].find(
+        (wk) => wk >= curWk && wk <= 40 && c2Md < getLatestExpectedCupMatchdayUpToWeek('C2', wk)
+      );
+      if (w !== undefined) {
+        earliestUserEuroWeek = earliestUserEuroWeek === null ? w : Math.min(earliestUserEuroWeek, w);
+      }
+    }
   }
 
   if (earliestUserEuroWeek !== null) {
@@ -174,8 +187,9 @@ export const computePostRemainingLeaguesPlan = ({
 
   // No unplayed career European fixture inside Weeks [curWk..40]:
   // Finish all domestic leagues (Week 40 = J38) and resolve cups up to Week 40 (including Week 39 UEL Final if not user-played),
-  // landing on Week 41 for UCL Final (or Week 42 if UCL was already concluded).
-  const nextWeekAfterLeagues = c1Finished ? Math.max(curWk, 42) : Math.max(curWk, 41);
+  // landing on Week 41 for UCL Final / WC Semis (or Week 42 if both are already concluded/past Semis).
+  const wcHasW41 = !c2Finished && (c2?.matchday || 0) < 6;
+  const nextWeekAfterLeagues = (c1Finished && !wcHasW41) ? Math.max(curWk, 42) : Math.max(curWk, 41);
   return {
     stopWeek: null,
     targetLeagueMatchday: 38,
@@ -190,7 +204,7 @@ export const computeNextWeekAfterCupRound = ({
   currentWeek,
   nextCupMatchday
 }: {
-  cupId: 'C1' | 'C3';
+  cupId: 'C1' | 'C3' | 'C2';
   currentWeek: number;
   nextCupMatchday: number;
 }): { nextWeek: number; nextGlobalMatchday: number | null; shouldAdvanceWeek: boolean } => {
@@ -246,6 +260,9 @@ export const getHubCupBadgeMeta = ({
   if (compId === 'C2') {
     if (!Array.isArray(comp?.teams) || comp.teams.length === 0) {
       return { label: '32 Sel.', isFinished: false };
+    }
+    if (isDateActive === false && nextWeek) {
+      return { label: `S.${nextWeek}`, isFinished: false };
     }
     const phase = comp?.phase;
     const label =

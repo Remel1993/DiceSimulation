@@ -2,7 +2,7 @@
 import { PRESETS, PRESETS_2 } from '@/lib/presets';
 import { getAuthenticTeamStats } from '@/lib/teamStats';
 import { extractChampionsRepescados } from '@/lib/championsSanitizer';
-import { buildDynamicWCPool } from '@/lib/worldCup';
+import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool } from '@/lib/worldCup';
 import { isLeagueFinished, buildStandingsSnapshot } from '@/lib/leagueEngine';
 
 // Genera los 24 clubes y el cuadro de eliminatoria directa para la UEFA Europa League
@@ -446,7 +446,21 @@ export const getAutoFillData = (compId: string, compsState: any, forceNames: str
   if (isUEL) {
     return buildUELKnockout(compsState, forceNames);
   }
-  let pool = isWC ? buildDynamicWCPool({ randomize: true }) : buildCLPool(compsState, forceNames);
+  let pool: any[] = [];
+  if (isWC) {
+    const existingWcTeams: any[] = Array.isArray(compsState?.C2?.teams) ? compsState.C2.teams : [];
+    const customTeams = (forceNames || [])
+      .map((name) => {
+        const lower = (name || '').toLowerCase();
+        return existingWcTeams.find((t: any) => (t.name || '').toLowerCase() === lower) ||
+          ALL_WORLD_CUP_TEAMS.find((t) => t.name.toLowerCase() === lower) ||
+          null;
+      })
+      .filter(Boolean);
+    pool = buildDynamicWCPool({ randomize: true, customTeams });
+  } else {
+    pool = buildCLPool(compsState, forceNames);
+  }
   pool = pool.map((t, i) => ({ ...t, id: i + 1, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
   return drawKnockoutGroups(pool, isWC, true);
 };
@@ -483,12 +497,13 @@ export const getDefaultComps = () => {
   };
 
   const c1Data = getAutoFillData('C1', leagues);
+  const c2Data = getAutoFillData('C2', leagues);
   const c3Data = buildUELKnockout(leagues);
 
   return {
     ...leagues,
     'C1': { id: 'C1', type: 'cup', name: 'Champions League', ...c1Data, disqualified: false },
-    'C2': { id: 'C2', type: 'cup', name: 'Copa del Mundo', teams: [], matchday: 0, history: [], userTeamId: 1, showWinner: false, phase: 'groups', bracket: null, disqualified: false },
+    'C2': { id: 'C2', type: 'cup', name: 'Copa del Mundo', ...c2Data, isWorldCup: true, disqualified: false },
     'C3': { id: 'C3', type: 'cup', name: 'UEFA Europa League', ...c3Data, disqualified: false }
   };
 };

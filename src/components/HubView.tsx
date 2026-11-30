@@ -3,7 +3,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { 
   Trophy, Settings, Calendar, History, Swords, Globe, Play, RotateCcw,
   Sparkles, FastForward, Check, Flame, ChevronLeft, Info, X, Dices, 
-  ArrowRight, Briefcase, Shield as ShieldIcon
+  ArrowRight, Briefcase
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
@@ -52,6 +52,7 @@ export const HubView = ({
   careerDivisionFinished = false,
   careerPlaysCl = false,
   careerPlaysUel = false,
+  careerPlaysWc = false,
   onOpenWelcome
 }: any) => {
   const globalMatchday = seasonState?.globalMatchday || 1;
@@ -93,9 +94,13 @@ export const HubView = ({
     nextWeek: nextUelWeek,
     finishedOverride: uelFinished
   });
+  const isWorldCupDate = isCupDateActiveForWeek({ compId: 'C2', currentWeek, comp: comps?.['C2'], allComps: comps });
+  const nextWcWeek = getNextWorldCupWeek(currentWeek);
   const wcBadge = getHubCupBadgeMeta({
     compId: 'C2',
-    comp: comps?.['C2']
+    comp: comps?.['C2'],
+    isDateActive: isWorldCupDate,
+    nextWeek: nextWcWeek
   });
   const marketWindow = useMemo(() => getTransferMarketWindow(currentWeek), [currentWeek]);
   const hasWorldCupActive = isWorldCupActive(comps?.['C2']);
@@ -104,9 +109,10 @@ export const HubView = ({
     careerDivisionFinished: Boolean(careerDivisionFinished),
     careerPlaysCl: Boolean(careerPlaysCl),
     careerPlaysUel: Boolean(careerPlaysUel),
+    careerPlaysWc: Boolean(careerPlaysWc),
     hasWorldCupActive
-  }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, hasWorldCupActive]);
-  const isCareerSeasonDoneForClub = Boolean(career?.active && careerDivisionFinished && !careerPlaysCl && !careerPlaysUel);
+  }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, careerPlaysWc, hasWorldCupActive]);
+  const isCareerSeasonDoneForClub = Boolean(career?.active && careerDivisionFinished && !careerPlaysCl && !careerPlaysUel && !careerPlaysWc);
   const isGlobalSeasonOver = isGlobalSeasonComplete({
     currentWeek: rawCurrentWeek,
     comps,
@@ -873,9 +879,24 @@ export const HubView = ({
                   <span className='text-[9px] font-black uppercase tracking-widest text-emerald-300'>
                     {topLeagueSnapshots.some(s => s.played) ? 'Líderes en Vivo' : 'Cabeza de Ligas'}
                   </span>
-                  <span className='text-[8.5px] font-bold uppercase text-slate-400 tabular-nums'>
-                    8 Ligas
-                  </span>
+                  <div className='flex items-center gap-1.5 shrink-0' data-testid='hub-leagues-matchday'>
+                    <span className={`text-[9px] sm:text-[9.5px] font-black uppercase italic tracking-wider tabular-nums ${
+                      initializedLeagues.length === 0
+                        ? 'text-slate-400'
+                        : allLeaguesFinished
+                          ? 'text-amber-300'
+                          : pending.length > 0 && pending.length < leagues.length
+                            ? 'text-orange-300'
+                            : 'text-emerald-300'
+                    }`}>
+                      {leaguesMatchdayLabel}
+                    </span>
+                    {!allLeaguesFinished && pending.length > 0 && pending.length < leagues.length && (
+                      <span className='text-[8px] font-bold text-amber-300/90 tabular-nums'>
+                        ({leagues.length - pending.length}/{leagues.length})
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className='land:flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar grid grid-cols-2 land:grid-rows-4 gap-1 land:gap-2'>
                   {topLeagueSnapshots.map(({ id, tag, leagueName, leader, played }) => (
@@ -908,72 +929,6 @@ export const HubView = ({
                 </div>
               </section>
             )}
-
-            {/* RIEL DE LIGAS NACIONALES (2x4 EN MÓVIL VERTICAL PARA MAYOR COMODIDAD TÁCTIL, 1x8 COMPACTO EN HORIZONTAL) */}
-            <section className='shrink-0 flex flex-col gap-1'>
-              <div className='shrink-0 flex items-center justify-between gap-2 px-1'>
-                <div className='flex items-center gap-1.5 min-w-0'>
-                  <ShieldIcon size={12} className='text-emerald-300 shrink-0' />
-                  <h3 className='text-[10px] font-black uppercase italic text-white tracking-wide truncate'>
-                    Ligas
-                  </h3>
-                </div>
-                <div className='flex items-center gap-1.5 shrink-0' data-testid='hub-leagues-matchday'>
-                  <span className={`text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wider tabular-nums ${
-                    initializedLeagues.length === 0
-                      ? 'text-slate-400'
-                      : allLeaguesFinished
-                        ? 'text-amber-300'
-                        : pending.length > 0 && pending.length < leagues.length
-                          ? 'text-orange-300'
-                          : 'text-emerald-300'
-                  }`}>
-                    {leaguesMatchdayLabel}
-                  </span>
-                  {!allLeaguesFinished && pending.length > 0 && pending.length < leagues.length && (
-                    <span className='text-[8.5px] font-bold text-amber-300/90 tabular-nums'>
-                      ({leagues.length - pending.length}/{leagues.length})
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div
-                data-testid='hub-leagues-logo-grid'
-                className='bg-gradient-to-b from-white via-slate-50 to-slate-200/95 rounded-xl px-2 py-1 shortland:py-1 shadow-[0_8px_22px_rgba(0,0,0,0.45)] border border-white/60 grid grid-cols-4 sm:grid-cols-8 items-center gap-1'
-              >
-                {leagues.map(({ id, name }) => {
-                  const comp = comps[id];
-                  if (!comp) return null;
-                  const isConf = comp.teams && comp.teams.length > 0;
-                  const isPending = pending.includes(id);
-                  const finished = leagueSeasonOver(comp);
-                  const compTitle = `${comp.name || name} · ${isConf ? leagueProgressLabel(comp, globalMatchday) : 'No Inicializada'}`;
-
-                  return (
-                    <button
-                      key={id}
-                      type='button'
-                      onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
-                      title={compTitle}
-                      aria-label={compTitle}
-                      className='group relative min-h-[38px] sm:min-h-[48px] shortland:min-h-[38px] flex flex-col items-center justify-center gap-0.5 rounded-lg hover:bg-sky-500/10 active:scale-90 transition-all cursor-pointer'
-                    >
-                      <CompetitionLogo compId={id} size={28} showBackground={false} className='sm:scale-110 shortland:scale-100 group-hover:scale-120 transition-transform' />
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          finished
-                            ? 'bg-sky-500'
-                            : isPending
-                              ? 'bg-amber-500'
-                              : 'bg-emerald-500'
-                        }`}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
           </div>
         </div>
       </div>
