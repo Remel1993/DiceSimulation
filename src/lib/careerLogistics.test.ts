@@ -20,6 +20,7 @@ import {
   shouldInterceptNewSeasonForCareerBalance,
   repForMatch,
   evaluateMidSeasonDismissal,
+  resolveCareerBoardState,
   buildCareerArchiveEntry,
   mergeCareerSnapshotWithEndSummary
 } from './career';
@@ -1392,4 +1393,204 @@ test('mid-season takeover resets board confidence settling-in window and prevent
   assert.equal(caretakerEndSummary!.review.fired, false);
   assert.equal(caretakerEndSummary!.review.badStreak, 0);
 });
+
+test('resolveCareerBoardState guarantees 1:1 parity between Directiva UI, ultimatum, and dismissal modals', () => {
+  const mockComps = buildMockLeagues();
+  const baseTeams = mockComps.L1.teams;
+  const leagueNames = { L1: 'Liga', L2: 'Premier' };
+  const club = baseTeams[2];
+  const updatedTeams = baseTeams.map((t: any) =>
+    t.id === club.id ? { ...t, p: 20, w: 6, d: 3, l: 11, pts: 21 } : t
+  );
+  const losingLog = Array.from({ length: 5 }, (_, i) => ({ matchday: 20 - i, result: 'L' }));
+
+  // 1) Continental phase parity (e.g. Champions Cuartos): UI and dismissal check must yield the exact same confidence
+  const clInfoCuartos = {
+    phase: 'Cuartos',
+    alive: true,
+    champion: false,
+    eliminated: false,
+    notQualified: false
+  };
+  const careerInCrisis = {
+    active: true,
+    compId: 'L1',
+    div: 1,
+    teamId: club.id,
+    teamName: club.name,
+    tier: 3,
+    pe: 8,
+    reputation: 64,
+    badStreak: 0,
+    fired: false,
+    boardStrictness: 'exigente' as const,
+    joinedMatchday: 0,
+    joinedSeason: 1,
+    seasonLog: losingLog
+  };
+
+  const uiStateBeforeUlt = resolveCareerBoardState({
+    career: careerInCrisis,
+    teams: updatedTeams,
+    position: 16,
+    reputation: 64,
+    pe: 8,
+    seasonLog: losingLog,
+    played: 20,
+    totalRounds: 38,
+    season: 1,
+    clInfo: clInfoCuartos,
+    respectFrozenDismissal: true
+  });
+
+  const midEval = evaluateMidSeasonDismissal({
+    career: careerInCrisis,
+    teams: updatedTeams,
+    position: 16,
+    reputation: 64,
+    seasonLog: losingLog,
+    played: 20,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames,
+    clInfo: clInfoCuartos,
+    clQualified: true,
+    previousBoardConfidenceScore: 39
+  });
+
+  assert.equal(midEval.shouldFire, true);
+  assert.ok(midEval.dismissalModal);
+  assert.equal(
+    midEval.dismissalModal.boardConfidenceScore,
+    uiStateBeforeUlt.boardConfidence.score,
+    'Dismissal modal confidence must match Directiva UI confidence 1:1'
+  );
+  assert.equal(midEval.dismissalModal.previousBoardConfidenceScore, 39);
+
+  // 2) After mid-season dismissal mutates PE=0, badStreak+1, repAfter, UI with dismissalBoardConfidence stays frozen and exact
+  const careerAfterMidSeasonFire = {
+    ...careerInCrisis,
+    pe: 0,
+    fired: true,
+    badStreak: 1,
+    reputation: midEval.repAfter,
+    dismissalBoardConfidence: midEval.dismissalModal.boardConfidenceScore,
+    pendingDismissalModal: midEval.dismissalModal
+  };
+
+  const uiAfterFire = resolveCareerBoardState({
+    career: careerAfterMidSeasonFire,
+    teams: updatedTeams,
+    position: 16,
+    reputation: careerAfterMidSeasonFire.reputation,
+    pe: 0,
+    seasonLog: losingLog,
+    played: 20,
+    totalRounds: 38,
+    season: 1,
+    clInfo: clInfoCuartos,
+    respectFrozenDismissal: true
+  });
+  assert.equal(uiAfterFire.boardConfidence.score, midEval.dismissalModal.boardConfidenceScore);
+
+  // 3) Passed ultimatum (+6 institutional boost) must match between UltimatumModal and Directiva UI
+  const careerWithUlt = {
+    ...careerInCrisis,
+    tier: 2,
+    seasonLog: [{ matchday: 21, result: 'W' }, ...losingLog.slice(1)],
+    activeUltimatum: {
+      id: 'ult-test',
+      issuedAtMatchday: 19,
+      matchesTotal: 3,
+      matchesLeft: 1,
+      targetPoints: 4,
+      pointsEarned: 2,
+      startConfidence: 34,
+      reason: 'Ultimátum de prueba',
+      results: ['D', 'D'] as Array<'W' | 'D' | 'L'>
+    }
+  };
+  const passedEval = evaluateMidSeasonDismissal({
+    career: careerWithUlt,
+    teams: updatedTeams.map((t: any) => (t.id === club.id ? { ...t, p: 21, w: 7, pts: 24 } : t)),
+    position: 12,
+    reputation: 65,
+    seasonLog: careerWithUlt.seasonLog,
+    played: 21,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames,
+    clInfo: clInfoCuartos,
+    clQualified: true,
+    previousBoardConfidenceScore: 34
+  });
+
+  assert.equal(passedEval.ultimatumOutcome, 'passed');
+  assert.ok(passedEval.ultimatumModal);
+
+  const uiAfterPass = resolveCareerBoardState({
+    career: {
+      ...careerWithUlt,
+      activeUltimatum: null,
+      ultimatumCooldownUntilMatchday: passedEval.ultimatumCooldownUntilMatchday
+    },
+    teams: updatedTeams.map((t: any) => (t.id === club.id ? { ...t, p: 21, w: 7, pts: 24 } : t)),
+    position: 12,
+    reputation: 65,
+    pe: 8,
+    seasonLog: careerWithUlt.seasonLog,
+    played: 21,
+    totalRounds: 38,
+    season: 1,
+    clInfo: clInfoCuartos,
+    respectFrozenDismissal: true
+  });
+  assert.equal(
+    passedEval.ultimatumModal.boardConfidenceScore,
+    uiAfterPass.boardConfidence.score,
+    'Passed ultimatum modal confidence (+6 boost) must match Directiva UI confidence 1:1'
+  );
+
+  // 4) End-of-season dismissal clears seasonLog=[], resets PE=0: UI must still match review.boardConfidenceScore
+  mockComps.L1.teams = updatedTeams.map((t: any) => (t.id === club.id ? { ...t, p: 38, w: 7, d: 5, l: 26, pts: 26 } : t));
+  const eosSummary = computeCareerSeasonEndSummary({
+    career: { ...careerInCrisis, seasonLog: losingLog },
+    careerTeam: { ...club, p: 38, w: 7, d: 5, l: 26, pts: 26 },
+    comps: mockComps,
+    season: 1,
+    clInfo: clInfoCuartos,
+    fireRoll: 0.01
+  });
+  assert.ok(eosSummary);
+  assert.equal(eosSummary!.review.fired, true);
+
+  const careerAfterEosDismissal = {
+    ...careerInCrisis,
+    pe: 0,
+    fired: true,
+    dismissalBoardConfidence: eosSummary!.review.boardConfidenceScore,
+    seasonLog: []
+  };
+  const uiAfterEos = resolveCareerBoardState({
+    career: careerAfterEosDismissal,
+    teams: mockComps.L1.teams,
+    position: eosSummary!.review.position,
+    reputation: eosSummary!.review.repAfter,
+    pe: 0,
+    seasonLog: [],
+    played: 38,
+    totalRounds: 38,
+    season: 1,
+    clInfo: clInfoCuartos,
+    respectFrozenDismissal: true
+  });
+  assert.equal(
+    uiAfterEos.boardConfidence.score,
+    eosSummary!.review.boardConfidenceScore,
+    'Directiva UI must not jump upward when seasonLog is cleared on end-of-season dismissal'
+  );
+});
+
 

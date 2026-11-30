@@ -21,6 +21,7 @@ export interface CareerDismissalData {
   expected?: number;
   totalTeams?: number;
   boardConfidenceScore?: number;
+  previousBoardConfidenceScore?: number;
   reason: string;
   repPenalty: number;
   repAfter: number;
@@ -158,6 +159,13 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
               <p className='text-xs font-black italic text-rose-400 tabular-nums mt-0.5'>
                 {typeof dismissal.boardConfidenceScore === 'number' ? `${dismissal.boardConfidenceScore}%` : 'Crítica'}
               </p>
+              {typeof dismissal.boardConfidenceScore === 'number' &&
+                typeof dismissal.previousBoardConfidenceScore === 'number' &&
+                dismissal.previousBoardConfidenceScore !== dismissal.boardConfidenceScore && (
+                <p className='text-[7.5px] font-bold text-slate-400 tabular-nums leading-tight mt-0.5'>
+                  Antes: {dismissal.previousBoardConfidenceScore}% ({dismissal.boardConfidenceScore - dismissal.previousBoardConfidenceScore > 0 ? `+${dismissal.boardConfidenceScore - dismissal.previousBoardConfidenceScore}` : dismissal.boardConfidenceScore - dismissal.previousBoardConfidenceScore}%)
+                </p>
+              )}
             </div>
             <div className='bg-black/45 rounded-sm p-2 border border-white/10'>
               <p className='text-[7.5px] font-black uppercase tracking-wider text-slate-400'>Reputación</p>

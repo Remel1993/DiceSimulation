@@ -155,6 +155,110 @@ select,
   background: rgba(251, 191, 36, 0.6);
 }
 
+/* Career Mode Translucent Green Glass UI (covers panels & all sub-windows/modals while preserving stadium backdrop & crisp readability) */
+.career-glass-ui .cn-stadium-panel {
+  background: linear-gradient(165deg, rgba(10, 56, 29, 0.46) 0%, rgba(4, 24, 12, 0.58) 100%);
+  border: 1px solid rgba(74, 222, 128, 0.36);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  box-shadow: 0 10px 24px -10px rgba(2, 14, 7, 0.65), inset 0 1px 0 rgba(187, 247, 208, 0.18);
+}
+
+.career-glass-ui .fm-panel {
+  background: linear-gradient(170deg, rgba(9, 48, 25, 0.46) 0%, rgba(4, 22, 11, 0.57) 100%);
+  border: 1px solid rgba(74, 222, 128, 0.36);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  box-shadow: 0 10px 24px -10px rgba(2, 14, 7, 0.65), inset 0 1px 0 rgba(187, 247, 208, 0.16);
+}
+
+.career-glass-ui .fm-subpanel {
+  background: rgba(6, 38, 19, 0.40);
+  border: 1px solid rgba(134, 239, 172, 0.24);
+  box-shadow: inset 0 1px 0 rgba(187, 247, 208, 0.1);
+}
+
+/* Sub-window / modal backdrops stay lightly tinted so the stadium & panels show through (no nested blur pass) */
+.career-glass-ui .fixed.inset-0,
+body[data-career-active="true"] .career-music-modal {
+  background-color: rgba(3, 18, 9, 0.34);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Sub-window / modal dialog shells in translucent emerald green glass */
+.career-glass-ui [role="dialog"],
+.career-glass-ui .fixed.inset-0 > [class*="bg-[#06180d]"],
+.career-glass-ui .fixed.inset-0 > [class*="from-slate-900"],
+body[data-career-active="true"] .career-music-modal [role="dialog"] {
+  background: linear-gradient(165deg, rgba(10, 56, 29, 0.56) 0%, rgba(4, 24, 12, 0.68) 100%);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: 0 20px 44px -12px rgba(2, 12, 6, 0.72), inset 0 1px 0 rgba(187, 247, 208, 0.2);
+}
+
+.career-glass-ui [class*="bg-[#0b2817]"] {
+  background-color: rgba(8, 48, 24, 0.58);
+}
+
+.career-glass-ui :is(.bg-\[\#041109\], .bg-\[\#05140b\], .bg-\[\#06180d\], .bg-\[\#081d11\], .bg-\[\#082012\], .bg-slate-900, .bg-slate-950),
+body[data-career-active="true"] .career-music-modal :is(.bg-\[\#041109\], .bg-\[\#06180d\], .bg-slate-900, .bg-slate-950) {
+  background-color: rgba(6, 38, 19, 0.48);
+}
+
+.career-glass-ui .bg-\[\#092214\] {
+  background-color: rgba(6, 42, 21, 0.62);
+}
+
+.career-glass-ui .bg-\[\#144428\] {
+  background-color: rgba(20, 83, 45, 0.56);
+}
+
+.career-glass-ui :is(.bg-slate-800, [class*="bg-slate-800/"]),
+body[data-career-active="true"] .career-music-modal :is(.bg-slate-800, [class*="bg-slate-800/"]) {
+  background-color: rgba(14, 56, 32, 0.54);
+}
+
+.career-glass-ui [class*="bg-[#041109]/"],
+.career-glass-ui [class*="bg-[#082012]/"],
+.career-glass-ui [class*="bg-[#081d11]/"],
+.career-glass-ui [class*="bg-[#05140b]/"],
+.career-glass-ui [class*="bg-[#06180d]/"],
+.career-glass-ui [class*="bg-slate-900/"],
+.career-glass-ui [class*="bg-slate-950/"],
+.career-glass-ui [class*="bg-emerald-950/"],
+.career-glass-ui [class*="bg-black/"]:not(.fixed.inset-0),
+body[data-career-active="true"] .career-music-modal [class*="bg-black/"]:not(.fixed.inset-0),
+body[data-career-active="true"] .career-music-modal [class*="bg-slate-9"] {
+  background-color: rgba(6, 38, 19, 0.42);
+}
+
+.career-glass-ui [class*="bg-[#092214]/"],
+.career-glass-ui .sticky {
+  background-color: rgba(6, 42, 21, 0.78);
+}
+
+.career-glass-ui [class*="bg-[#2e7d32]/"] {
+  background-color: rgba(22, 101, 52, 0.46);
+}
+
+.career-glass-ui [class*="from-[#041109]"],
+.career-glass-ui [class*="from-[#06180d]"],
+.career-glass-ui [class*="from-[#092418]"],
+body[data-career-active="true"] .career-music-modal [class*="from-[#092418]"] {
+  background: linear-gradient(135deg, rgba(10, 56, 29, 0.48) 0%, rgba(4, 24, 12, 0.56) 62%, rgba(120, 53, 15, 0.24) 100%);
+}
+
+.career-glass-ui input,
+.career-glass-ui select {
+  background-color: rgba(5, 32, 16, 0.65);
+}
+
+.career-glass-ui :is(h1, h2, h3, h4, p, span, td, th, label, button, a):not(.cn-primary-cta):not(.cn-primary-cta *):not([class*="text-[#041109]"]):not([class*="text-[#041109]"] *):not([class*="text-slate-950"]):not([class*="text-slate-950"] *):not([class*="text-slate-900"]):not([class*="text-slate-900"] *):not([class*="text-emerald-950"]):not([class*="text-emerald-950"] *):not(.text-transparent),
+body[data-career-active="true"] .career-music-modal :is(h1, h2, h3, h4, p, span, label, button, a):not(.cn-primary-cta):not(.cn-primary-cta *):not([class*="text-slate-950"]):not([class*="text-slate-950"] *) {
+  text-shadow: 0 1px 2px rgba(2, 10, 5, 0.92);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

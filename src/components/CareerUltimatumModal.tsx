@@ -171,6 +171,12 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
               <p className={`text-xs font-black italic tabular-nums mt-0.5 ${isPassed ? 'text-emerald-400' : 'text-rose-400'}`}>
                 {ultimatum.boardConfidenceScore}%
               </p>
+              {typeof ultimatum.previousBoardConfidenceScore === 'number' &&
+                ultimatum.previousBoardConfidenceScore !== ultimatum.boardConfidenceScore && (
+                <p className='text-[7.5px] font-bold text-slate-400 tabular-nums leading-tight mt-0.5'>
+                  Antes: {ultimatum.previousBoardConfidenceScore}% ({ultimatum.boardConfidenceScore - ultimatum.previousBoardConfidenceScore > 0 ? `+${ultimatum.boardConfidenceScore - ultimatum.previousBoardConfidenceScore}` : ultimatum.boardConfidenceScore - ultimatum.previousBoardConfidenceScore}%)
+                </p>
+              )}
             </div>
           </div>
 

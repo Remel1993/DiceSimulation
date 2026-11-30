@@ -82,7 +82,7 @@ import {
   getClSpots, normalizeCareerStats, accumulateCareerStats, resolveCareerApplicationAndOffers,
   resolveCupSummaryForTeam, computeCareerSeasonEndSummary, resolveSignedForSeasonOnOffer,
   shouldInterceptNewSeasonForCareerBalance, evaluateMidSeasonDismissal,
-  buildCareerArchiveEntry, mergeCareerSnapshotWithEndSummary, type BoardStrictness
+  resolveCareerBoardState, buildCareerArchiveEntry, mergeCareerSnapshotWithEndSummary, type BoardStrictness
 } from '@/lib/career';
 import { registerTitle, registerTitles } from '@/lib/palmares';
 import { 
@@ -106,8 +106,9 @@ import {
   type AppBackSnapshot
 } from '@/lib/backNavigation';
 
+import careerStadiumBg from '@/assets/images/career_stadium_bg_1796057909034.jpg';
+
 const appBackgroundBg = '/backgrounds/soccer-ball-grass.webp';
-const appBackgroundFallback = '/backgrounds/app-background.jpg';
 
 function DiceFootballApp() {
   const [view, setView] = useState('hub');
@@ -1055,6 +1056,11 @@ function DiceFootballApp() {
         reputation: resolvedRep,
         pe: nextPe,
         fired: summaryReview ? summaryReview.fired : c.fired,
+        dismissalBoardConfidence: (summaryReview ? summaryReview.fired : c.fired)
+          ? (typeof c.dismissalBoardConfidence === 'number'
+              ? c.dismissalBoardConfidence
+              : (summaryReview?.boardConfidenceScore ?? null))
+          : null,
         badStreak: summaryReview ? summaryReview.badStreak : c.badStreak,
         clQualified: Boolean(careerQualifiedCLName),
         clQualifiedFor: careerQualifiedCLName ? seasonNow + 1 : null,
@@ -2582,9 +2588,26 @@ function DiceFootballApp() {
     const totalRoundsForDiv = Math.max(0, ((updatedTeams.length || 20) - 1) * 2);
     const leagueNamesMap = Object.fromEntries(LEAGUE_IDS.map(id => [id, comps[id]?.name]));
 
+    const prevBoardState = !career.fired
+      ? resolveCareerBoardState({
+          career,
+          teams: currentTeams,
+          team: careerTeam,
+          position: posBefore,
+          reputation: career.reputation,
+          pe: career.pe || 0,
+          seasonLog: career.seasonLog || [],
+          played: careerTeam?.p ?? careerMd,
+          totalRounds: totalRoundsForDiv,
+          season: seasonState.season || 1,
+          clInfo: careerClInfo,
+          uelInfo: careerUelInfo
+        })
+      : null;
+
     const midSeasonDismissal = !career.fired
       ? evaluateMidSeasonDismissal({
-          career,
+          career: { ...career, pe: Math.max(0, (career.pe || 0) + totalPeGained) },
           teams: updatedTeams,
           position: posAfter,
           reputation: newRepComputed,
@@ -2594,8 +2617,11 @@ function DiceFootballApp() {
           season: seasonState.season || 1,
           comps,
           leagueNames: leagueNamesMap,
+          clInfo: careerClInfo,
+          uelInfo: careerUelInfo,
           clQualified: Boolean(careerClInfo && !careerClInfo.notQualified),
-          uelQualified: Boolean(careerUelInfo && !careerUelInfo.notQualified)
+          uelQualified: Boolean(careerUelInfo && !careerUelInfo.notQualified),
+          previousBoardConfidenceScore: prevBoardState?.boardConfidence?.score
         })
       : { shouldFire: false };
 
@@ -2643,6 +2669,9 @@ function DiceFootballApp() {
         pe: isFiredNow ? 0 : Math.max(0, (c.pe || 0) + totalPeGained),
         reputation: isFiredNow ? midSeasonDismissal.repAfter : newRep,
         fired: isFiredNow ? true : c.fired,
+        dismissalBoardConfidence: isFiredNow
+          ? (midSeasonDismissal.dismissalModal?.boardConfidenceScore ?? midSeasonDismissal.boardConfidence?.score ?? null)
+          : (c.dismissalBoardConfidence ?? null),
         badStreak: isFiredNow ? (c.badStreak || 0) + 1 : c.badStreak,
         medicalImmunityWeeks: finalImmunity,
         trainedMatchday: careerMd,
@@ -3331,8 +3360,31 @@ function DiceFootballApp() {
     let finishedUelComp: any = null;
     let finishedWcComp: any = null;
 
-    setComps(prev => {
-      let next = { ...prev };
+    const prevBoardStateForWeek = (career?.active && !career?.fired && careerTeam)
+      ? (() => {
+          const prevTeamsForWeek = comps[career.compId] ? (career.div === 2 ? comps[career.compId].teams2 : comps[career.compId].teams) || [] : [];
+          const prevSortedWeek = sortStandings(prevTeamsForWeek);
+          const prevPosIdxWeek = prevSortedWeek.findIndex((t: any) => t.id === career.teamId);
+          const prevPosWeek = prevPosIdxWeek >= 0 ? prevPosIdxWeek + 1 : 1;
+          return resolveCareerBoardState({
+            career,
+            teams: prevTeamsForWeek,
+            team: careerTeam,
+            position: prevPosWeek,
+            reputation: career.reputation,
+            pe: career.pe || 0,
+            seasonLog: career.seasonLog || [],
+            played: careerTeam?.p ?? careerMd,
+            totalRounds: Math.max(0, ((prevTeamsForWeek.length || 20) - 1) * 2),
+            season: seasonState.season || 1,
+            clInfo: careerClInfo,
+            uelInfo: careerUelInfo
+          });
+        })()
+      : null;
+
+    const nextCompsSnapshot = (() => {
+      let next = { ...comps };
 
       // 1. Simular jornada de Liga para el resto del mundo
       if (hasLeague || !weekData) {
@@ -3611,20 +3663,23 @@ function DiceFootballApp() {
       }
 
       return next;
-    });
+    })();
+    setComps(nextCompsSnapshot);
 
     // Aplicar al mánager las recompensas, estadísticas, postulaciones y ofertas de la semana
     if (matchesCount > 0) {
       const newRepForCheck = clampRep((career.reputation || 10) + totalSimRep);
       const nextSeasonLogForCheck = [...newLogs, ...(career.seasonLog || [])].slice(0, 60);
-      const leagueTeamsForCheck = managerUpdatedTeams || (comps[career.compId] ? (career.div === 2 ? comps[career.compId].teams2 : comps[career.compId].teams) || [] : []);
+      const leagueTeamsForCheck = managerUpdatedTeams || (nextCompsSnapshot[career.compId] ? (career.div === 2 ? nextCompsSnapshot[career.compId].teams2 : nextCompsSnapshot[career.compId].teams) || [] : []);
       const playedForCheck = leagueTeamsForCheck.find((t: any) => t.id === career.teamId)?.p ?? (careerMd + 1);
       const totalRoundsForCheck = Math.max(0, ((leagueTeamsForCheck.length || 20) - 1) * 2);
-      const leagueNamesForCheck = Object.fromEntries(LEAGUE_IDS.map(id => [id, comps[id]?.name]));
+      const leagueNamesForCheck = Object.fromEntries(LEAGUE_IDS.map(id => [id, nextCompsSnapshot[id]?.name]));
+      const postWeekClInfo = resolveCupSummaryForTeam(nextCompsSnapshot['C1'], careerTeam?.name, 'C1') || careerClInfo;
+      const postWeekUelInfo = resolveCupSummaryForTeam(nextCompsSnapshot['C3'], careerTeam?.name, 'C3') || careerUelInfo;
 
       const midSeasonDismissal = (userPendingLeague && managerUpdatedTeams && leagueMatchFeedback && !career.fired)
         ? evaluateMidSeasonDismissal({
-            career,
+            career: { ...career, pe: Math.max(0, (career.pe || 0) + totalSimPe) },
             teams: leagueTeamsForCheck,
             position: leagueMatchFeedback.posAfter,
             reputation: newRepForCheck,
@@ -3632,10 +3687,13 @@ function DiceFootballApp() {
             played: playedForCheck,
             totalRounds: totalRoundsForCheck,
             season: seasonState.season || 1,
-            comps,
+            comps: nextCompsSnapshot,
             leagueNames: leagueNamesForCheck,
-            clQualified: Boolean(careerClInfo && !careerClInfo.notQualified),
-            uelQualified: Boolean(careerUelInfo && !careerUelInfo.notQualified)
+            clInfo: postWeekClInfo,
+            uelInfo: postWeekUelInfo,
+            clQualified: Boolean(postWeekClInfo && !postWeekClInfo.notQualified),
+            uelQualified: Boolean(postWeekUelInfo && !postWeekUelInfo.notQualified),
+            previousBoardConfidenceScore: prevBoardStateForWeek?.boardConfidence?.score
           })
         : { shouldFire: false };
 
@@ -3707,6 +3765,9 @@ function DiceFootballApp() {
           pe: isFiredNow ? 0 : Math.max(0, (c.pe || 0) + totalSimPe),
           reputation: isFiredNow ? midSeasonDismissal.repAfter : newRep,
           fired: isFiredNow ? true : c.fired,
+          dismissalBoardConfidence: isFiredNow
+            ? (midSeasonDismissal.dismissalModal?.boardConfidenceScore ?? midSeasonDismissal.boardConfidence?.score ?? null)
+            : (c.dismissalBoardConfidence ?? null),
           badStreak: isFiredNow ? (c.badStreak || 0) + 1 : c.badStreak,
           medicalImmunityWeeks: Math.max(0, (c.medicalImmunityWeeks || 0) - 1),
           activeInjury: null,
@@ -6230,6 +6291,11 @@ function DiceFootballApp() {
         pe: review.fired ? 0 : capPE(c.pe + review.peGain, resolvedTeam, review.newTier),
         tier: review.newTier,
         fired: review.fired,
+        dismissalBoardConfidence: review.fired
+          ? (c.fired && typeof c.dismissalBoardConfidence === 'number'
+              ? c.dismissalBoardConfidence
+              : (review.boardConfidenceScore ?? null))
+          : null,
         badStreak: review.badStreak,
         offers: review.offers,
         pendingDismissalModal: review.fired
@@ -6395,7 +6461,7 @@ function DiceFootballApp() {
       active: true,
       compId: offer.compId, div: offer.div, teamId: offer.teamId,
       teamName: newTeamName,
-      tier: offer.tier, pe: 0, fired: false, offers: [], seasonLog: [],
+      tier: offer.tier, pe: 0, fired: false, dismissalBoardConfidence: null, offers: [], seasonLog: [],
       activeApplication: null,
       pendingAppResolutionModal: null,
       pendingDismissalModal: null,
@@ -6454,6 +6520,7 @@ function DiceFootballApp() {
       contractSeasons: CONTRACT_SEASONS,
       seasonStartReputation: clampRep(c.reputation || 10),
       fired: false,
+      dismissalBoardConfidence: null,
       offers: [],
       pendingDismissalModal: null,
       activeUltimatum: null,
@@ -9658,20 +9725,51 @@ function DiceFootballApp() {
     view === 'career' || view === 'careerSelect' || view === 'careerMatch'
   );
 
+  useEffect(() => {
+    document.body.dataset.careerActive = isCareerActive ? 'true' : 'false';
+    return () => {
+      delete document.body.dataset.careerActive;
+    };
+  }, [isCareerActive]);
+
   return (
     <div className='relative h-dvh w-full bg-[#041109] font-sans text-slate-100 overflow-hidden flex flex-col'>
-      {/* Unified Application Background */}
+      {/* Global Hub/Competition Background */}
       <div
-        className='fixed inset-0 bg-cover bg-center bg-no-repeat z-0 scale-105 transition-all duration-700 opacity-85'
-        style={{ backgroundImage: `url(${appBackgroundBg}), url(${appBackgroundFallback}), url('/backgrounds/career-pitch.svg')` }}
+        className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-500 pointer-events-none ${
+          isCareerActive ? 'opacity-0 scale-105' : 'opacity-85 scale-105'
+        }`}
+        style={{
+          backgroundImage: `url(${appBackgroundBg}), url('/backgrounds/career-pitch.svg')`
+        }}
       />
 
-      {/* Turf Night Stadium Floodlight Vignette */}
-      <div className='fixed inset-0 bg-gradient-to-b from-[#030e07]/72 via-[#06180d]/48 to-[#030c06]/82 z-0 backdrop-blur-[0.5px] pointer-events-none transition-all duration-500' />
-      <div className='fixed -top-24 left-1/2 -translate-x-1/2 w-[520px] h-80 bg-emerald-400/14 blur-[110px] z-0 pointer-events-none rounded-full' />
-      <div className='fixed bottom-0 inset-x-0 h-56 bg-green-950/30 blur-3xl z-0 pointer-events-none' />
+      {/* Career Mode Dedicated Stadium Background (no Champions League fallback or transition flash) */}
+      <div
+        className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-500 pointer-events-none scale-100 ${
+          isCareerActive ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{
+          backgroundImage: `url(${careerStadiumBg}), url('/backgrounds/career-pitch.svg')`
+        }}
+      />
 
-      <div className='relative z-10 w-full h-full cn-safe-screen flex flex-col overflow-hidden'>
+      {/* Stadium Readability Scrim (light & transparent in Career so full stadium stays intact) */}
+      <div
+        className={`fixed inset-0 z-0 pointer-events-none transition-all duration-500 ${
+          isCareerActive
+            ? 'bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/40'
+            : 'bg-gradient-to-b from-[#030e07]/72 via-[#06180d]/48 to-[#030c06]/82 backdrop-blur-[0.5px]'
+        }`}
+      />
+      {!isCareerActive && (
+        <>
+          <div className='fixed -top-24 left-1/2 -translate-x-1/2 w-[520px] h-80 bg-emerald-400/14 blur-[110px] z-0 pointer-events-none rounded-full' />
+          <div className='fixed bottom-0 inset-x-0 h-56 bg-green-950/30 blur-3xl z-0 pointer-events-none' />
+        </>
+      )}
+
+      <div className={`relative z-10 w-full h-full cn-safe-screen flex flex-col overflow-hidden ${isCareerActive ? 'career-glass-ui' : ''}`}>
         <AnimatePresence mode='wait'>
           {(view === 'hub' || view === 'rules' || view === 'archive') && (
             <motion.div key='hub' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -9704,7 +9802,7 @@ function DiceFootballApp() {
           )}
           {view === 'competition' && <motion.div key='comp' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }}>{renderCompetitionView()}</motion.div>}
           {view === 'careerSelect' && (
-            <motion.div key='careerSelect' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <motion.div key='careerSelect' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               <CareerSelectView
                 comps={comps}
                 candidates={careerCandidates}
@@ -9720,7 +9818,7 @@ function DiceFootballApp() {
           )}
           {view === 'career' && (
             careerTeam ? (
-              <motion.div key='career' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <motion.div key='career' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <CareerView
                   career={career}
                   team={careerTeam}
@@ -9844,7 +9942,7 @@ function DiceFootballApp() {
                 />
               </motion.div>
             ) : (
-              <motion.div key='career-select-fallback' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+              <motion.div key='career-select-fallback' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                 <CareerSelectView
                   comps={comps}
                   candidates={careerCandidates}
@@ -9860,7 +9958,7 @@ function DiceFootballApp() {
             )
           )}
           {view === 'careerMatch' && (
-            <motion.div key='careerMatch' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div key='careerMatch' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }}>
               {matchState ? (
                 <CareerMatchView matchState={matchState} rolling={rolling} onRoll={handleRoll} onFinish={finishCareerMatchday} onBack={cancelActiveMatch} ui={careerUi} />
               ) : (

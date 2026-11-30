@@ -15,7 +15,7 @@ import {
   isSquadMaxed, careerSpells, CONTRACT_SEASONS, CL_SPOTS, getClSpots, signingRepBonus,
   generateRumors, getRejectionReason, getMarketVacancies, SPECIAL_OFFICE_WEEKS,
   getSpecialOfficeWeeks, calculateCurrentSeasonWeek, getContractObjectivesForTeam,
-  calculateBoardConfidence, getMatchesManagedAtClub, clPhaseLabel, uelPhaseLabel, getChampionsScheduledWeeks,
+  calculateBoardConfidence, resolveCareerBoardState, getMatchesManagedAtClub, clPhaseLabel, uelPhaseLabel, getChampionsScheduledWeeks,
   getTierDisplayName, getEuropaLeagueScheduledWeeks, BOARD_STRICTNESS_OPTIONS,
   type BoardStrictness
 } from '../lib/career';
@@ -180,7 +180,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2.5 sm:px-4 py-1.5 gap-1.5 overflow-hidden'>
-      <div className='flex items-center justify-between py-1 border-b border-emerald-400/20 shrink-0'>
+      <div className='flex items-center justify-between px-2.5 py-1.5 cn-stadium-panel backdrop-blur-md rounded-lg shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
           <button data-sfx='back' onClick={onBack} aria-label='Volver al menú principal' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0'>
@@ -1459,57 +1459,28 @@ export const CareerView = ({
   const leaguePlayed = team?.p ?? leagueOnlyLog.length;
   const hasLeagueStarted = leaguePlayed > 0;
 
-  const isDroppedToUel = Boolean(
-    cl?.eliminated &&
-    uelInfo &&
-    !uelInfo.notQualified
-  );
-
-  const objectives = useMemo(() => seasonObjectives({
-    tier,
-    div: career.div,
+  const boardState = useMemo(() => resolveCareerBoardState({
+    career,
+    teams: standings,
+    team,
     position,
     expected,
-    wins: leagueWins,
-    draws: leagueDraws,
-    played: leaguePlayed,
-    totalRounds: Math.max(0, ((standings?.length || 20) - 1) * 2),
     reputation: career.reputation,
     pe: career.pe,
-    total: standings?.length,
-    career,
-    clQualified: !!cl,
-    clPhase: cl?.phase,
-    clChampion: !!cl?.champion,
-    clEliminated: !!cl?.eliminated,
-    uelQualified: !!uelInfo && !uelInfo.notQualified,
-    uelPhase: uelInfo?.phase,
-    uelChampion: !!uelInfo?.champion,
-    uelEliminated: !!uelInfo?.eliminated,
-    droppedToUel: isDroppedToUel
-  }), [tier, career, position, expected, leagueWins, leagueDraws, leaguePlayed, standings?.length, cl, uelInfo, isDroppedToUel]);
+    seasonLog: log,
+    played: leaguePlayed,
+    totalRounds: Math.max(0, ((standings?.length || 20) - 1) * 2),
+    season: seasonState?.season,
+    clInfo: cl,
+    uelInfo,
+    respectFrozenDismissal: true
+  }), [career, standings, team, position, expected, log, leaguePlayed, seasonState?.season, cl, uelInfo]);
 
-  const coreObjectives = objectives.filter(o => !o.extra);
-  const coreMet = coreObjectives.filter(o => o.done || o.status === 'completed').length;
-
-  const matchesManaged = getMatchesManagedAtClub(career, leaguePlayed, seasonState?.season);
-
-  const boardConfidence = useMemo(() => {
-    return calculateBoardConfidence({
-      objectives,
-      performanceScore: perf.score,
-      badStreak: career.badStreak || 0,
-      reputation: career.reputation,
-      tier,
-      seasonLog: log,
-      position,
-      expected,
-      totalTeams: standings?.length || 20,
-      played: leaguePlayed,
-      matchesManaged,
-      boardStrictness: career.boardStrictness || 'exigente'
-    });
-  }, [objectives, perf.score, career.badStreak, career.reputation, tier, log, position, expected, standings?.length, leaguePlayed, matchesManaged, career.boardStrictness]);
+  const objectives = boardState.objectives;
+  const coreObjectives = boardState.coreObjectives;
+  const coreMet = boardState.objectivesMet;
+  const matchesManaged = boardState.matchesManaged;
+  const boardConfidence = boardState.boardConfidence;
 
   const news: CareerNewsItem[] = useMemo(
     () => buildCareerNews({
@@ -1584,7 +1555,7 @@ export const CareerView = ({
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
-      <header className='flex items-center justify-between gap-2 py-1 shortland:py-0.5 border-b border-emerald-400/20 shrink-0'>
+      <header className='flex items-center justify-between gap-2 px-2.5 py-1.5 shortland:py-1 cn-stadium-panel backdrop-blur-md rounded-lg shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
           <button data-sfx='back' onClick={onBack} aria-label='Volver al hub' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0 flex items-center gap-2 flex-wrap'>
@@ -3340,7 +3311,8 @@ export const CareerView = ({
                         </h4>
                       </div>
                       <p className='text-[8px] font-bold text-slate-300 text-right max-w-[140px] leading-tight'>
-                        {boardConfidence.score >= 75 ? 'Puesto seguro y respaldado' :
+                        {career.fired ? '❌ Cese ejecutado por la directiva' :
+                         boardConfidence.score >= 75 ? 'Puesto seguro y respaldado' :
                          boardConfidence.score >= 50 ? 'Bajo observación deportiva' :
                          '⚠️ Riesgo de despido'}
                       </p>

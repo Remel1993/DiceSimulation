@@ -81,7 +81,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
   const content = (
     <div className="grid grid-cols-1 land:grid-cols-12 gap-2.5 items-start">
       {/* CABECERA DE LEYENDA */}
-      <div className="land:col-span-7 bg-gradient-to-br from-[#06180d] via-[#041109] to-amber-950/40 border border-amber-500/40 rounded-md p-2.5 sm:p-3 shortland:p-2 shadow-2xl relative overflow-hidden">
+      <div className="land:col-span-7 bg-gradient-to-br from-[#06180d]/75 via-[#041109]/70 to-amber-950/30 border border-amber-500/40 rounded-md p-2.5 sm:p-3 shortland:p-2 shadow-2xl relative overflow-hidden">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-9 h-9 rounded-sm bg-slate-800/90 border border-amber-500/35 flex items-center justify-center shrink-0">
@@ -237,7 +237,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
       </div>
 
       {/* LÍNEA DEL TIEMPO (TIMELINE DE TEMPORADAS) */}
-      <div className="land:col-span-5 bg-[#06180d]/90 border border-emerald-400/20 rounded-md p-2.5 sm:p-3 shortland:p-2 shadow-xl">
+      <div className="land:col-span-5 bg-[#041109]/70 border border-emerald-400/20 rounded-md p-2.5 sm:p-3 shortland:p-2 shadow-xl">
         <p className="text-[8.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5 mb-2">
           <Calendar size={12} /> Línea del Tiempo de Temporadas
         </p>
@@ -331,7 +331,10 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
           initial={{ scale: 0.94, y: 12, opacity: 0 }}
           animate={{ scale: 1, y: 0, opacity: 1 }}
           exit={{ scale: 0.94, opacity: 0 }}
-          className="w-full max-w-md land:max-w-3xl max-h-[94dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Perfil y Rango de Leyenda"
+          className="w-full max-w-md land:max-w-3xl max-h-[94dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar bg-[#06180d] border border-emerald-400/30 rounded-md p-2.5 sm:p-3.5 shortland:p-2 shadow-2xl"
         >
           {content}
         </motion.div>

@@ -470,10 +470,7 @@ const MusicPlayerModal: React.FC = () => {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          role='dialog'
-          aria-modal='true'
-          aria-labelledby='music-player-title'
-          className='fixed inset-0 z-[150] flex items-center justify-center p-2.5 sm:p-4 bg-black/80 backdrop-blur-md'
+          className='career-music-modal fixed inset-0 z-[150] flex items-center justify-center p-2.5 sm:p-4 bg-black/80 backdrop-blur-md'
           onClick={closeModal}
         >
           <motion.div
@@ -481,6 +478,9 @@ const MusicPlayerModal: React.FC = () => {
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.94, y: 10, opacity: 0 }}
             transition={{ duration: 0.15 }}
+            role='dialog'
+            aria-modal='true'
+            aria-labelledby='music-player-title'
             onClick={(e) => e.stopPropagation()}
             className='w-full max-w-sm max-h-[92dvh] bg-[#06180d] rounded-lg border border-emerald-400/35 shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
           >

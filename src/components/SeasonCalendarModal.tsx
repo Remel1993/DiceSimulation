@@ -91,7 +91,12 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5 bg-[#030c06]/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#06180d] border border-emerald-400/30 rounded-md w-full max-w-4xl max-h-[94dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(4,17,9,0.75)] overflow-hidden">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Calendario de la Temporada"
+        className="bg-[#06180d] border border-emerald-400/30 rounded-md w-full max-w-4xl max-h-[94dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(4,17,9,0.75)] overflow-hidden"
+      >
         
         {/* HEADER */}
         <div className="p-3 sm:p-4 shortland:p-2 border-b border-emerald-400/20 flex items-center justify-between bg-[#0b2817] shrink-0">

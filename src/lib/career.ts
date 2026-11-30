@@ -760,6 +760,7 @@ export interface UltimatumModalData {
   position: number;
   expected?: number;
   boardConfidenceScore: number;
+  previousBoardConfidenceScore?: number;
   matchesTotal: number;
   targetPoints: number;
   pointsEarned: number;
@@ -833,6 +834,49 @@ export const getMatchesManagedAtClub = (career: any, played: number = 0, season?
   return safePlayed;
 };
 
+
+export const describeBoardConfidenceScore = (
+  rawScore: number,
+  completedCount: number = 0,
+  totalCount: number = 1
+) => {
+  const score = Math.max(5, Math.min(99, Math.round(rawScore)));
+  let label = 'Estable';
+  let color = 'emerald';
+  let badge = 'Confianza Plena';
+
+  if (score >= 85) {
+    label = 'Excelente';
+    color = 'emerald';
+    badge = 'Muy Satisfecha';
+  } else if (score >= 70) {
+    label = 'Buena';
+    color = 'sky';
+    badge = 'Satisfecha';
+  } else if (score >= 50) {
+    label = 'Aceptable';
+    color = 'amber';
+    badge = 'Bajo Observación';
+  } else if (score >= 30) {
+    label = 'En Peligro';
+    color = 'red';
+    badge = 'Puesto en Riesgo';
+  } else {
+    label = 'Crítica';
+    color = 'red';
+    badge = 'Al Borde del Cese';
+  }
+
+  return {
+    score,
+    label,
+    color,
+    badge,
+    completedCount,
+    totalCount
+  };
+};
+
 /** Calcula la Confianza de la Directiva (5% a 99%) estilo FIFA / PES con sensibilidad real a rachas y clasificación */
 export const calculateBoardConfidence = ({
   objectives = [],
@@ -846,7 +890,8 @@ export const calculateBoardConfidence = ({
   totalTeams = 20,
   played = 0,
   matchesManaged,
-  boardStrictness = 'exigente'
+  boardStrictness = 'exigente',
+  ultimatumCooldownUntilMatchday = 0
 }: {
   objectives?: any[];
   performanceScore?: number;
@@ -860,6 +905,7 @@ export const calculateBoardConfidence = ({
   played?: number;
   matchesManaged?: number;
   boardStrictness?: BoardStrictness | string;
+  ultimatumCooldownUntilMatchday?: number;
 }) => {
   const profile = getBoardStrictnessProfile(boardStrictness);
   const scalePenalty = (val: number) => Math.round(val * profile.penaltyScale);
@@ -945,42 +991,149 @@ export const calculateBoardConfidence = ({
   if (tier >= 4 && performanceScore < 0) baseScore -= Math.round(scalePenalty(12) * inheritedWeight);
   else if (tier === 3 && performanceScore <= -2) baseScore -= Math.round(scalePenalty(8) * inheritedWeight);
 
+  // Respaldo institucional tras superar un ultimátum (reflejado de forma idéntica en panel y modal)
+  if (played > 0 && ultimatumCooldownUntilMatchday > 0 && played <= ultimatumCooldownUntilMatchday) {
+    baseScore += 6;
+  }
+
   const minScore = isSettlingIn ? 55 : 5;
   const score = Math.max(minScore, Math.min(99, Math.round(baseScore)));
 
-  let label = 'Estable';
-  let color = 'emerald';
-  let badge = 'Confianza Plena';
+  return describeBoardConfidenceScore(score, completed, total);
+};
 
-  if (score >= 85) {
-    label = 'Excelente';
-    color = 'emerald';
-    badge = 'Muy Satisfecha';
-  } else if (score >= 70) {
-    label = 'Buena';
-    color = 'sky';
-    badge = 'Satisfecha';
-  } else if (score >= 50) {
-    label = 'Aceptable';
-    color = 'amber';
-    badge = 'Bajo Observación';
-  } else if (score >= 30) {
-    label = 'En Peligro';
-    color = 'red';
-    badge = 'Puesto en Riesgo';
-  } else {
-    label = 'Crítica';
-    color = 'red';
-    badge = 'Al Borde del Cese';
-  }
+/**
+ * Fuente única de verdad para Objetivos y Confianza de la Directiva (Panel, Ultimátum, Despido y Balance).
+ * Garantiza paridad exacta entre la interfaz del club y cualquier aviso oficial de la junta.
+ */
+export const resolveCareerBoardState = ({
+  career,
+  teams = [],
+  team = null,
+  position,
+  expected,
+  reputation,
+  pe,
+  seasonLog,
+  played,
+  totalRounds,
+  season,
+  clInfo = null,
+  uelInfo = null,
+  clQualified,
+  uelQualified,
+  ultimatumCooldownUntilMatchday,
+  respectFrozenDismissal = false
+}: {
+  career: any;
+  teams?: any[];
+  team?: any;
+  position?: number | null;
+  expected?: number;
+  reputation?: number;
+  pe?: number;
+  seasonLog?: any[];
+  played?: number;
+  totalRounds?: number;
+  season?: number;
+  clInfo?: any;
+  uelInfo?: any;
+  clQualified?: boolean;
+  uelQualified?: boolean;
+  ultimatumCooldownUntilMatchday?: number;
+  respectFrozenDismissal?: boolean;
+}) => {
+  const resolvedTeam = team || (teams || []).find((t: any) => t?.id === career?.teamId) || null;
+  const totalTeams = teams?.length || 20;
+  const resolvedExpected = typeof expected === 'number' ? expected : expectedPosition(teams, resolvedTeam?.id ?? career?.teamId);
+  const resolvedPosition = (typeof position === 'number' && position > 0) ? position : resolvedExpected;
+  const resolvedLog = seasonLog ?? career?.seasonLog ?? [];
+  const leagueOnlyLog = Array.isArray(resolvedLog)
+    ? resolvedLog.filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel)
+    : [];
+  const resolvedPlayed = typeof played === 'number' ? played : (resolvedTeam?.p ?? leagueOnlyLog.length);
+  const resolvedWins = resolvedTeam?.w ?? leagueOnlyLog.filter((l: any) => l.result === 'W').length;
+  const resolvedDraws = resolvedTeam?.d ?? leagueOnlyLog.filter((l: any) => l.result === 'D').length;
+  const resolvedRounds = (typeof totalRounds === 'number' && totalRounds > 0)
+    ? totalRounds
+    : Math.max(0, (totalTeams - 1) * 2);
+  const resolvedTier = career?.tier || 1;
+  const resolvedRep = reputation ?? career?.reputation ?? 10;
+  const resolvedPe = pe ?? career?.pe ?? 0;
+  const resolvedStrictness = (career?.boardStrictness || 'exigente') as BoardStrictness;
+  const resolvedCooldown = ultimatumCooldownUntilMatchday ?? career?.ultimatumCooldownUntilMatchday ?? 0;
+
+  const isClQualified = clInfo ? !clInfo.notQualified : Boolean(clQualified);
+  const isUelQualified = uelInfo ? !uelInfo.notQualified : Boolean(uelQualified);
+  const isDroppedToUel = Boolean(clInfo?.eliminated && isUelQualified);
+
+  const objectives = seasonObjectives({
+    tier: resolvedTier,
+    div: career?.div,
+    position: resolvedPosition,
+    expected: resolvedExpected,
+    wins: resolvedWins,
+    draws: resolvedDraws,
+    played: resolvedPlayed,
+    totalRounds: resolvedRounds,
+    reputation: resolvedRep,
+    pe: resolvedPe,
+    total: totalTeams,
+    career,
+    compId: career?.compId,
+    clQualified: isClQualified,
+    clPhase: clInfo?.phase,
+    clChampion: Boolean(clInfo?.champion),
+    clEliminated: Boolean(clInfo?.eliminated),
+    uelQualified: isUelQualified,
+    uelPhase: uelInfo?.phase,
+    uelChampion: Boolean(uelInfo?.champion),
+    uelEliminated: Boolean(uelInfo?.eliminated),
+    droppedToUel: isDroppedToUel
+  });
+
+  const coreObjectives = objectives.filter((o: any) => !o.extra);
+  const objectivesMet = coreObjectives.filter((o: any) => o.done || o.status === 'completed').length;
+  const performance = readPerformance(resolvedPosition, resolvedExpected);
+  const objective = objectiveFor(resolvedTier, resolvedPosition);
+  const matchesManaged = getMatchesManagedAtClub(career, resolvedPlayed, season);
+
+  const frozenDismissalScore = (respectFrozenDismissal && career?.fired)
+    ? (typeof career?.dismissalBoardConfidence === 'number'
+        ? career.dismissalBoardConfidence
+        : typeof career?.pendingDismissalModal?.boardConfidenceScore === 'number'
+          ? career.pendingDismissalModal.boardConfidenceScore
+          : null)
+    : null;
+
+  const boardConfidence = frozenDismissalScore !== null
+    ? describeBoardConfidenceScore(frozenDismissalScore, objectivesMet, coreObjectives.length || 1)
+    : calculateBoardConfidence({
+        objectives,
+        performanceScore: performance.score,
+        badStreak: career?.badStreak || 0,
+        reputation: resolvedRep,
+        tier: resolvedTier,
+        seasonLog: resolvedLog,
+        position: resolvedPosition,
+        expected: resolvedExpected,
+        totalTeams,
+        played: resolvedPlayed,
+        matchesManaged,
+        boardStrictness: resolvedStrictness,
+        ultimatumCooldownUntilMatchday: resolvedCooldown
+      });
 
   return {
-    score,
-    label,
-    color,
-    badge,
-    completedCount: completed,
-    totalCount: total
+    objectives,
+    coreObjectives,
+    objectivesMet,
+    performance,
+    objective,
+    expected: resolvedExpected,
+    position: resolvedPosition,
+    matchesManaged,
+    boardConfidence
   };
 };
 
@@ -1964,8 +2117,11 @@ export const evaluateMidSeasonDismissal = ({
   season = 1,
   comps = {},
   leagueNames = {},
+  clInfo = null,
+  uelInfo = null,
   clQualified = false,
-  uelQualified = false
+  uelQualified = false,
+  previousBoardConfidenceScore
 }: {
   career: any;
   teams: any[];
@@ -1977,8 +2133,11 @@ export const evaluateMidSeasonDismissal = ({
   season?: number;
   comps?: Record<string, any>;
   leagueNames?: Record<string, string>;
+  clInfo?: any;
+  uelInfo?: any;
   clQualified?: boolean;
   uelQualified?: boolean;
+  previousBoardConfidenceScore?: number;
 }): MidSeasonBoardEvalResult => {
   if (!career?.active || career?.fired) return { shouldFire: false };
   const matchesManaged = getMatchesManagedAtClub(career, played, season);
@@ -1990,43 +2149,30 @@ export const evaluateMidSeasonDismissal = ({
   const profile = getBoardStrictnessProfile(strictness);
   const team = (teams || []).find((t: any) => t.id === career.teamId) || null;
   const tier = career.tier || 1;
-  const expected = expectedPosition(teams, career.teamId);
-  const performance = readPerformance(position, expected);
-  const objective = objectiveFor(tier, position);
-
-  const objectiveItems = seasonObjectives({
-    tier,
-    div: career.div,
+  const boardState = resolveCareerBoardState({
+    career,
+    teams,
+    team,
     position,
-    expected,
-    wins: team?.w || 0,
-    draws: team?.d || 0,
+    reputation,
+    pe: career?.pe || 0,
+    seasonLog,
     played,
     totalRounds,
-    reputation: reputation ?? career.reputation ?? 10,
-    pe: career.pe || 0,
-    career,
-    total: teams?.length || 20,
+    season,
+    clInfo,
+    uelInfo,
     clQualified,
     uelQualified
   });
-  const coreObjectives = objectiveItems.filter((o: any) => !o.extra);
-  const objectivesMet = coreObjectives.filter((o: any) => o.done).length;
-
-  const boardConfidence = calculateBoardConfidence({
-    objectives: objectiveItems,
-    performanceScore: performance.score,
-    badStreak: career.badStreak || 0,
-    reputation: reputation ?? career.reputation ?? 10,
-    tier,
-    seasonLog,
-    position,
+  const {
+    coreObjectives,
+    objectivesMet,
+    performance,
+    objective,
     expected,
-    totalTeams: teams?.length || 20,
-    played,
-    matchesManaged,
-    boardStrictness: strictness
-  });
+    boardConfidence
+  } = boardState;
 
   const leagueLog = (seasonLog || []).filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel);
   let consecutiveLosses = 0;
@@ -2100,6 +2246,7 @@ export const evaluateMidSeasonDismissal = ({
       expected,
       totalTeams,
       boardConfidenceScore: boardConfidence.score,
+      previousBoardConfidenceScore: typeof previousBoardConfidenceScore === 'number' ? previousBoardConfidenceScore : undefined,
       reason,
       repPenalty,
       repAfter,
@@ -2131,6 +2278,24 @@ export const evaluateMidSeasonDismissal = ({
     const nextResults = [...(activeUlt.results || []), latestRes];
 
     if (nextPoints >= activeUlt.targetPoints) {
+      const cooldownUntilMatchday = played + 4;
+      const passedBoardState = resolveCareerBoardState({
+        career,
+        teams,
+        team,
+        position,
+        reputation,
+        pe: career?.pe || 0,
+        seasonLog,
+        played,
+        totalRounds,
+        season,
+        clInfo,
+        uelInfo,
+        clQualified,
+        uelQualified,
+        ultimatumCooldownUntilMatchday: cooldownUntilMatchday
+      });
       const ultimatumModal: UltimatumModalData = {
         id: `ult-pass-${season}-${played}-${career.teamId}`,
         kind: 'passed',
@@ -2145,7 +2310,10 @@ export const evaluateMidSeasonDismissal = ({
         isFlag: team?.isFlag,
         position,
         expected,
-        boardConfidenceScore: Math.min(99, boardConfidence.score + 6),
+        boardConfidenceScore: passedBoardState.boardConfidence.score,
+        previousBoardConfidenceScore: typeof previousBoardConfidenceScore === 'number'
+          ? previousBoardConfidenceScore
+          : boardConfidence.score,
         matchesTotal: activeUlt.matchesTotal,
         targetPoints: activeUlt.targetPoints,
         pointsEarned: nextPoints,
@@ -2154,10 +2322,10 @@ export const evaluateMidSeasonDismissal = ({
       };
       return {
         shouldFire: false,
-        boardConfidence,
+        boardConfidence: passedBoardState.boardConfidence,
         ultimatumOutcome: 'passed' as const,
         nextUltimatum: null,
-        ultimatumCooldownUntilMatchday: played + 4,
+        ultimatumCooldownUntilMatchday: cooldownUntilMatchday,
         ultimatumModal
       };
     }
@@ -2247,6 +2415,7 @@ export const evaluateMidSeasonDismissal = ({
         position,
         expected,
         boardConfidenceScore: boardConfidence.score,
+        previousBoardConfidenceScore: typeof previousBoardConfidenceScore === 'number' ? previousBoardConfidenceScore : undefined,
         matchesTotal,
         targetPoints,
         pointsEarned: 0,
@@ -2560,6 +2729,8 @@ export const DEFAULT_CAREER = {
   pendingAppResolutionModal: null,
   // Modal de alerta de despido inmediato o de fin de temporada
   pendingDismissalModal: null,
+  // Confianza oficial congelada al ejecutarse un despido (evita saltos visuales al limpiar seasonLog/PE)
+  dismissalBoardConfidence: null as number | null,
   // Exigencia de la directiva y sistema de ultimátum
   boardStrictness: 'exigente' as BoardStrictness,
   activeUltimatum: null as ActiveBoardUltimatum | null,
@@ -2895,31 +3066,25 @@ export const computeCareerSeasonEndSummary = ({
   );
 
   const totalRounds = Math.max(0, ((rawTeams.length || 20) - 1) * 2);
-  const objectiveItems = seasonObjectives({
-    tier: career.tier || 1,
-    div: career.div,
+  const boardState = resolveCareerBoardState({
+    career,
+    teams: rawTeams,
+    team: resolvedTeam,
     position,
     expected,
-    wins: resolvedTeam.w || 0,
-    draws: resolvedTeam.d || 0,
-    played: resolvedTeam.p || 0,
-    totalRounds,
     reputation: career.reputation,
     pe: career.pe || 0,
-    career,
-    total: rawTeams.length || 20,
-    clQualified: !!clInfo,
-    clPhase: clInfo?.phase,
-    clChampion: !!clInfo?.champion,
-    clEliminated: !!clInfo?.eliminated,
-    uelQualified: !!uelInfo && !uelInfo.notQualified,
-    uelPhase: uelInfo?.phase,
-    uelChampion: !!uelInfo?.champion,
-    uelEliminated: !!uelInfo?.eliminated,
-    droppedToUel: isDroppedToUel
+    seasonLog: career.seasonLog || [],
+    played: resolvedTeam.p || 0,
+    totalRounds,
+    season,
+    clInfo,
+    uelInfo,
+    respectFrozenDismissal: false
   });
-  const coreObjectives = objectiveItems.filter((o: any) => !o.extra);
-  const objectivesMet = coreObjectives.filter((o: any) => o.done).length;
+  const objectiveItems = boardState.objectives;
+  const coreObjectives = boardState.coreObjectives;
+  const objectivesMet = boardState.objectivesMet;
 
   const clRep = clProgressRep({
     champion: !!clInfo?.champion,
@@ -2950,23 +3115,18 @@ export const computeCareerSeasonEndSummary = ({
           : `Europa League: ${uelPhaseLabel(uelInfo.phase)}`)
       : null;
 
-  const matchesManaged = getMatchesManagedAtClub(career, resolvedTeam.p || 0, season);
+  const matchesManaged = boardState.matchesManaged;
   const isMidSeasonRescueCaretaker = (resolvedTeam.p || 0) > matchesManaged && matchesManaged < 8;
 
-  const boardConfidence = calculateBoardConfidence({
-    objectives: objectiveItems,
-    performanceScore: performance.score,
-    badStreak: career.badStreak || 0,
-    reputation: career.reputation,
-    tier: career.tier || 1,
-    seasonLog: career.seasonLog || [],
-    position,
-    expected,
-    totalTeams: rawTeams.length || 20,
-    played: resolvedTeam.p || 0,
-    matchesManaged,
-    boardStrictness: career.boardStrictness || 'exigente'
-  });
+  const alreadyFiredMidSeason = Boolean(career.fired);
+  const effectiveBoardConfidenceScore = alreadyFiredMidSeason && typeof career.dismissalBoardConfidence === 'number'
+    ? career.dismissalBoardConfidence
+    : boardState.boardConfidence.score;
+  const boardConfidence = describeBoardConfidenceScore(
+    effectiveBoardConfidenceScore,
+    objectivesMet,
+    coreObjectives.length || 1
+  );
 
   const chance = fireChance({
     objective,
@@ -2977,7 +3137,6 @@ export const computeCareerSeasonEndSummary = ({
     boardConfidenceScore: boardConfidence.score,
     boardStrictness: career.boardStrictness || 'exigente'
   });
-  const alreadyFiredMidSeason = Boolean(career.fired);
   const roll = typeof fireRoll === 'number' ? fireRoll : Math.random();
   const fired = alreadyFiredMidSeason || (!isMidSeasonRescueCaretaker && (chance >= 1 || (chance > 0 && roll < chance)));
 
@@ -3203,11 +3362,17 @@ export const mergeCareerSnapshotWithEndSummary = ({
       ]
     : (career.seasonHistory || []);
 
+  const nextFired = Boolean(career.fired || review.fired);
   return {
     ...career,
     reputation: review.repAfter ?? career.reputation,
     tier: review.newTier ?? career.tier,
-    fired: Boolean(career.fired || review.fired),
+    fired: nextFired,
+    dismissalBoardConfidence: nextFired
+      ? (typeof career.dismissalBoardConfidence === 'number'
+          ? career.dismissalBoardConfidence
+          : (typeof review.boardConfidenceScore === 'number' ? review.boardConfidenceScore : null))
+      : null,
     lastProcessedSeason: seasonNum,
     seasonHistory: nextHistory,
     trophies: {
