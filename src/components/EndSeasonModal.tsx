@@ -45,6 +45,8 @@ interface EndSeasonModalProps {
   standings?: any[];
   isDiv2?: boolean;
   compName?: string;
+  isWorldCup?: boolean;
+  wcPhaseLabel?: string;
   ui: any;
 }
 
@@ -73,6 +75,8 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   standings = [],
   isDiv2 = false,
   compName = '',
+  isWorldCup = false,
+  wcPhaseLabel = '',
   ui,
 }) => {
   const [activeTab, setActiveTab] = useState<'summary' | 'table'>('summary');
@@ -104,7 +108,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
         exit={{ scale: 0.94, opacity: 0 }}
         role="dialog"
         aria-modal="true"
-        aria-label="Liga Terminada"
+        aria-label={isWorldCup ? 'Mundial Terminado' : 'Liga Terminada'}
         className={`w-full ${
           activeTab === 'table' ? 'max-w-3xl' : 'max-w-lg land:max-w-2xl'
         } max-h-[95dvh] shortland:max-h-[97dvh] bg-[#06180d]/98 rounded-md border border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)] flex flex-col overflow-hidden transition-[max-width] duration-150`}
@@ -124,7 +128,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                 Temporada {season}{compName ? ` · ${compName}` : ''}
               </p>
               <h2 className="text-xs sm:text-sm font-black uppercase italic text-white tracking-tight truncate mt-0.5">
-                ¡Liga Terminada!
+                {isWorldCup ? '¡Mundial Terminado!' : '¡Liga Terminada!'}
               </h2>
             </div>
           </div>
@@ -185,15 +189,19 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                       <div className="min-w-0">
                         <p className="text-[11px] font-black uppercase italic text-white truncate">{team?.name}</p>
                         <p className="text-[8.5px] font-bold text-slate-400">
-                          {isDiv2 ? '2ª División' : '1ª División'} · Posición Final
+                          {isWorldCup
+                            ? `Copa del Mundo · ${wcPhaseLabel || 'Fase Final'}`
+                            : `${isDiv2 ? '2ª División' : '1ª División'} · Posición Final`}
                         </p>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
                       <span className={`text-base font-black italic tabular-nums ${isChampion ? 'text-yellow-400' : 'text-emerald-400'}`}>
-                        {position ? `${position}º` : '—'}
+                        {isWorldCup ? (isChampion ? '1º' : (wcPhaseLabel || 'Fin')) : (position ? `${position}º` : '—')}
                       </span>
-                      <p className="text-[8px] font-bold text-slate-400">de {totalTeams}</p>
+                      <p className="text-[8px] font-bold text-slate-400">
+                        {isWorldCup ? '32 selecciones' : `de ${totalTeams}`}
+                      </p>
                     </div>
                   </div>
 
@@ -242,7 +250,9 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
 
                   {isChampion && (
                     <div className="bg-yellow-500/15 border border-yellow-500/35 rounded-xs px-2 py-1 text-center">
-                      <p className="text-[9.5px] font-black uppercase italic text-yellow-300">🏆 ¡CAMPEÓN DE LIGA!</p>
+                      <p className="text-[9.5px] font-black uppercase italic text-yellow-300">
+                        {isWorldCup ? '🏆 ¡CAMPEÓN DEL MUNDO!' : '🏆 ¡CAMPEÓN DE LIGA!'}
+                      </p>
                     </div>
                   )}
 
@@ -258,11 +268,13 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                     <Inbox size={12} /> Aviso de Contrataciones
                   </p>
                   <p className="text-[10px] font-bold text-slate-100 leading-snug">
-                    {isClQualified && !championsFinished
-                      ? 'Revisa tu Buzón de ofertas, consulta tu balance o continúa hacia la siguiente temporada.'
-                      : isUelQualified && !uelFinished
-                      ? 'Disputa tus eliminatorias de Europa League, revisa tu Buzón o inicia la siguiente temporada.'
-                      : 'Revisa tu Buzón de ofertas y firma tu nuevo contrato, consulta tu balance o inicia la siguiente temporada.'}
+                    {isWorldCup
+                      ? 'Firma una oferta de club en tu Buzón, revisa el balance o finaliza el Mundial para volver a elegir equipo como entrenador.'
+                      : isClQualified && !championsFinished
+                        ? 'Revisa tu Buzón de ofertas, consulta tu balance o continúa hacia la siguiente temporada.'
+                        : isUelQualified && !uelFinished
+                          ? 'Disputa tus eliminatorias de Europa League, revisa tu Buzón o inicia la siguiente temporada.'
+                          : 'Revisa tu Buzón de ofertas y firma tu nuevo contrato, consulta tu balance o inicia la siguiente temporada.'}
                   </p>
                 </div>
               </div>
@@ -292,7 +304,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                     }}
                     className="w-full cn-primary-cta py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <RotateCcw size={14} /> Iniciar Nueva Temporada
+                    <RotateCcw size={14} /> {isWorldCup ? 'Finalizar Mundial · Elegir Equipo' : 'Iniciar Nueva Temporada'}
                   </button>
                 )}
 

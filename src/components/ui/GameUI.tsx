@@ -1,5 +1,5 @@
 // UI Atomic Components and Badges for Dice Football
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Trophy, TrendingUp, AlertCircle, Flame, Dice6, Swords, Eye, Star, Newspaper,
   Dice1, Dice2, Dice3, Dice4, Dice5, Dices, ChevronLeft, X 
@@ -71,6 +71,11 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
   const safeInitial = initial ? initial[0] : '?';
   const [logoFailed, setLogoFailed] = useState(false);
   const [flagFailed, setFlagFailed] = useState(false);
+
+  useEffect(() => {
+    setLogoFailed(false);
+    setFlagFailed(false);
+  }, [initial, isFlag, logoUrl]);
 
   if (isFlag) {
     const code = getCountryCode(initial);

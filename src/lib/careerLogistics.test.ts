@@ -18,6 +18,7 @@ import {
   getTierDisplayName,
   getEuropaLeagueScheduledWeeks,
   shouldInterceptNewSeasonForCareerBalance,
+  shouldEndWorldCupCareerCycle,
   repForMatch,
   evaluateMidSeasonDismissal,
   resolveCareerBoardState,
@@ -1991,6 +1992,42 @@ test('buildOffers prevents unrealistic strength, league class, or division jumps
       assert.ok(off.tier <= 3, `Villarreal rep 35 should not get Tier 4 offer (${off.teamName})`);
     }
   }
+});
+
+test('shouldEndWorldCupCareerCycle ends C2 World Cup careers unless a new offer was signed for next season', () => {
+  assert.equal(
+    shouldEndWorldCupCareerCycle({
+      career: { active: true, compId: 'C2', signedForSeason: 0 },
+      season: 2
+    }),
+    true
+  );
+
+  // If the manager accepted a new national team offer at the end of season 2, keep that new cycle for season 3
+  assert.equal(
+    shouldEndWorldCupCareerCycle({
+      career: { active: true, compId: 'C2', signedForSeason: 2 },
+      season: 2
+    }),
+    false
+  );
+
+  // Normal club careers continue across seasons
+  assert.equal(
+    shouldEndWorldCupCareerCycle({
+      career: { active: true, compId: 'L1', signedForSeason: 0 },
+      season: 2
+    }),
+    false
+  );
+
+  assert.equal(
+    shouldEndWorldCupCareerCycle({
+      career: { active: false, compId: 'C2', signedForSeason: 0 },
+      season: 2
+    }),
+    false
+  );
 });
 
 

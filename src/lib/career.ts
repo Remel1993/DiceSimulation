@@ -3838,6 +3838,23 @@ export const shouldInterceptNewSeasonForCareerBalance = ({
 };
 
 /**
+ * Determina si al finalizar la Copa del Mundo ('C2') el ciclo del técnico con la selección
+ * concluye para archivar la carrera y regresar a la selección de equipo (salvo que haya firmado otra oferta).
+ */
+export const shouldEndWorldCupCareerCycle = ({
+  career,
+  season
+}: {
+  career: any;
+  season?: number;
+}): boolean => {
+  if (!career?.active || career.compId !== 'C2') return false;
+  const seasonNum = Math.max(1, Number(season) || 1);
+  if (career.signedForSeason === seasonNum) return false;
+  return true;
+};
+
+/**
  * Fusiona los logros de cierre de temporada con la carrera en curso antes de archivarla
  * (útil cuando el usuario es despedido o inicia nueva temporada sin haber procesado aún la vista de balance).
  */
