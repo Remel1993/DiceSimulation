@@ -79,7 +79,22 @@ export default defineConfig(() => {
           }
           const distAiStudioAssets = path.resolve(distDir, 'assets/aistudio');
           if (fs.existsSync(distAiStudioAssets)) {
-            fs.rmSync(distAiStudioAssets, {recursive: true, force: true});
+            const keepMoraleArrows = new Set([
+              'abysmal_2x_04c5db22.png',
+              'very_poor_2x_0933cff0.png',
+              'poor_2x_8d55c999.png',
+              'fairly_poor_2x_4f549f89.png',
+              'okay_2x_725566c8.png',
+              'fairly_good_2x_b2c9a1ad.png',
+              'good_2x_04b1e222.png',
+              'very_good_2x_2187faa1.png',
+              'superb_2x_d258cc6f.png',
+            ]);
+            for (const entry of fs.readdirSync(distAiStudioAssets)) {
+              if (!keepMoraleArrows.has(entry)) {
+                fs.rmSync(path.join(distAiStudioAssets, entry), {recursive: true, force: true});
+              }
+            }
           }
           if (process.env.GITHUB_ACTIONS === 'true') {
             const capAssetsDir = path.resolve(rootDir, 'assets');
@@ -142,7 +157,15 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff,woff2,mp3}'],
-          globIgnores: ['**/*.zip', '**/logos/B', '**/assets/aistudio/**'],
+          globIgnores: [
+            '**/*.zip',
+            '**/logos/B',
+            '**/assets/aistudio/Screenshot_*',
+            '**/assets/aistudio/*.mp3',
+            '**/assets/aistudio/*.jpg',
+            '**/assets/aistudio/*.webp',
+            '**/assets/aistudio/file_*',
+          ],
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
           navigateFallback: '/index.html',
           cleanupOutdatedCaches: true,

@@ -6,7 +6,9 @@ import {
   MORALE_TALK_PE_COST,
   applyLockerRoomTalk,
   computePostMatchMoraleUpdate,
+  getMoraleArrow,
   getMoraleStatus,
+  MORALE_ARROW_ICONS,
   resetMoraleForNewSeason,
   resolveCareerMoraleMatchModifiers,
   simMatchGoalsWithMorale
@@ -206,4 +208,20 @@ test('simMatchGoalsWithMorale rescues failed attack die and failed GK die in sim
   assert.equal(resNoReroll.moraleRerollUsed, false);
   assert.equal(resNoReroll.moraleRerollSavedGoal, false);
   assert.equal(resNoReroll.sh, 0);
+});
+
+test('getMoraleArrow maps all 9 morale levels and defaults cleanly', () => {
+  assert.equal(getMoraleArrow(undefined).level, 'okay');
+  assert.equal(getMoraleArrow(5).level, 'abysmal');
+  assert.equal(getMoraleArrow(10).level, 'very_poor');
+  assert.equal(getMoraleArrow(25).level, 'poor');
+  assert.equal(getMoraleArrow(35).level, 'fairly_poor');
+  assert.equal(getMoraleArrow(60).level, 'okay');
+  assert.equal(getMoraleArrow(65).level, 'fairly_good');
+  assert.equal(getMoraleArrow(75).level, 'good');
+  assert.equal(getMoraleArrow(85).level, 'very_good');
+  assert.equal(getMoraleArrow(95).level, 'superb');
+  for (const meta of Object.values(MORALE_ARROW_ICONS)) {
+    assert.ok(meta.src.startsWith('/assets/aistudio/') && meta.src.endsWith('.png'));
+  }
 });

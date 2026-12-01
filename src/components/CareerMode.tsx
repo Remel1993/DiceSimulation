@@ -55,7 +55,7 @@ import { formatGoalDiff, getLeagueZoneMeta, computeClubTableStats, getLeagueZone
 import { CompetitionLogo } from './CompetitionLogo';
 import { buildStarterDrawPool, drawLuckyStarterClub, getTeamStrength, type LuckyStarterCandidate } from '../lib/careerDraw';
 import { findCareerCalendarAnchor, getCareerCalendarItemKey } from '../lib/calendarNavigation';
-import { getMoraleStatus, resolveCareerMoraleMatchModifiers, MORALE_TALK_BOOST, MORALE_TALK_PE_COST } from '../lib/careerMorale';
+import { getMoraleStatus, getMoraleArrow, resolveCareerMoraleMatchModifiers, MORALE_TALK_BOOST, MORALE_TALK_PE_COST } from '../lib/careerMorale';
 import { MusicTriggerButton } from './MusicPlayer';
 
 const Panel = ({ children, className = '' }) => (
@@ -656,6 +656,7 @@ export const CareerView = ({
       : career.activeInjury.matchday === currentMatchday
   ) ? career.activeInjury : null;
   const moraleStatus = useMemo(() => getMoraleStatus(career.morale), [career.morale]);
+  const moraleArrow = useMemo(() => getMoraleArrow(moraleStatus.score), [moraleStatus.score]);
   const moraleMods = useMemo(
     () => resolveCareerMoraleMatchModifiers({ morale: career.morale, tier, baseDist: base }),
     [career.morale, tier, base]
@@ -3824,19 +3825,28 @@ export const CareerView = ({
                       Clima Interno · Moral del Vestuario
                     </p>
                     <div className='flex items-center gap-2 flex-wrap mt-0.5'>
-                      <h4 className={`text-sm sm:text-base font-black italic ${
-                        moraleStatus.tier === 'euphoric'
-                          ? 'text-amber-300'
-                          : moraleStatus.tier === 'high'
-                          ? 'text-emerald-400'
-                          : moraleStatus.tier === 'stable'
-                          ? 'text-sky-300'
-                          : moraleStatus.tier === 'tense'
-                          ? 'text-orange-300'
-                          : 'text-rose-400'
-                      }`}>
-                        {moraleStatus.score}% · {moraleStatus.label}
-                      </h4>
+                      <div className='flex items-center gap-1.5 shrink-0'>
+                        <h4 className={`text-sm sm:text-base font-black italic ${
+                          moraleStatus.tier === 'euphoric'
+                            ? 'text-amber-300'
+                            : moraleStatus.tier === 'high'
+                            ? 'text-emerald-400'
+                            : moraleStatus.tier === 'stable'
+                            ? 'text-sky-300'
+                            : moraleStatus.tier === 'tense'
+                            ? 'text-orange-300'
+                            : 'text-rose-400'
+                        }`}>
+                          {moraleStatus.score}% · {moraleStatus.label}
+                        </h4>
+                        <img
+                          src={moraleArrow.src}
+                          alt={moraleArrow.label}
+                          title={`${moraleStatus.score}% · ${moraleArrow.label}`}
+                          data-testid='career-morale-arrow'
+                          className='w-4 h-4 sm:w-[18px] sm:h-[18px] rounded-full object-contain shrink-0 select-none'
+                        />
+                      </div>
                       {career.lastMoraleEvent?.reason && (
                         <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-xs border ${
                           (career.lastMoraleEvent.delta || 0) >= 0

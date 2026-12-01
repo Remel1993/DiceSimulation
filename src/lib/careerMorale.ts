@@ -107,6 +107,84 @@ export function getMoraleStatus(rawMorale: unknown): MoraleStatus {
   };
 }
 
+export type MoraleArrowLevel =
+  | 'abysmal'
+  | 'very_poor'
+  | 'poor'
+  | 'fairly_poor'
+  | 'okay'
+  | 'fairly_good'
+  | 'good'
+  | 'very_good'
+  | 'superb';
+
+export interface MoraleArrowMeta {
+  level: MoraleArrowLevel;
+  src: string;
+  label: string;
+}
+
+export const MORALE_ARROW_ICONS: Record<MoraleArrowLevel, MoraleArrowMeta> = {
+  abysmal: {
+    level: 'abysmal',
+    src: '/assets/aistudio/abysmal_2x_04c5db22.png',
+    label: 'Moral pésima'
+  },
+  very_poor: {
+    level: 'very_poor',
+    src: '/assets/aistudio/very_poor_2x_0933cff0.png',
+    label: 'Moral muy baja'
+  },
+  poor: {
+    level: 'poor',
+    src: '/assets/aistudio/poor_2x_8d55c999.png',
+    label: 'Moral baja'
+  },
+  fairly_poor: {
+    level: 'fairly_poor',
+    src: '/assets/aistudio/fairly_poor_2x_4f549f89.png',
+    label: 'Moral algo baja'
+  },
+  okay: {
+    level: 'okay',
+    src: '/assets/aistudio/okay_2x_725566c8.png',
+    label: 'Moral estable'
+  },
+  fairly_good: {
+    level: 'fairly_good',
+    src: '/assets/aistudio/fairly_good_2x_b2c9a1ad.png',
+    label: 'Moral positiva'
+  },
+  good: {
+    level: 'good',
+    src: '/assets/aistudio/good_2x_04b1e222.png',
+    label: 'Moral alta'
+  },
+  very_good: {
+    level: 'very_good',
+    src: '/assets/aistudio/very_good_2x_2187faa1.png',
+    label: 'Moral eufórica'
+  },
+  superb: {
+    level: 'superb',
+    src: '/assets/aistudio/superb_2x_d258cc6f.png',
+    label: 'Moral máxima'
+  }
+};
+
+export function getMoraleArrow(rawMorale: unknown): MoraleArrowMeta {
+  const score = clampMorale(rawMorale);
+  if (score >= 90) return MORALE_ARROW_ICONS.superb;
+  if (score >= 80) return MORALE_ARROW_ICONS.very_good;
+  if (score >= 70) return MORALE_ARROW_ICONS.good;
+  if (score >= 61) return MORALE_ARROW_ICONS.fairly_good;
+  if (score >= 40) return MORALE_ARROW_ICONS.okay;
+  if (score >= 30) return MORALE_ARROW_ICONS.fairly_poor;
+  if (score >= 20) return MORALE_ARROW_ICONS.poor;
+  if (score >= 10) return MORALE_ARROW_ICONS.very_poor;
+  return MORALE_ARROW_ICONS.abysmal;
+}
+
 export function isEligibleForCrisisDefPenalty(params: {
   tier?: number;
   baseDist?: { att?: number; opp?: number; def?: number } | null;

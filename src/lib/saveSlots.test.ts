@@ -83,7 +83,7 @@ test('saveSlotInRegistry and deleteSlotInRegistry manage up to 3 independent slo
   assert.equal(findFirstFreeSlotId(reg), 2);
   assert.equal(hasAnyOccupiedSlot(reg), true);
 
-  reg = saveSlotInRegistry(reg, makeSnapshot(2, { career: { active: true, manager: 'Carlos', compId: 'L1', teamId: 1, div: 1 } }));
+  reg = saveSlotInRegistry(reg, makeSnapshot(2, { career: { active: true, manager: 'Carlos', compId: 'L1', teamId: 1, div: 1, morale: 86 } }));
   assert.equal(findFirstFreeSlotId(reg), 3);
 
   reg = saveSlotInRegistry(reg, makeSnapshot(3));
@@ -93,13 +93,16 @@ test('saveSlotInRegistry and deleteSlotInRegistry manage up to 3 independent slo
   assert.equal(summaries[0].isEmpty, false);
   assert.equal(summaries[0].season, 2);
   assert.equal(summaries[0].currentWeek, 10);
+  assert.equal(summaries[0].careerMorale, null);
   assert.equal(summaries[1].careerActive, true);
   assert.equal(summaries[1].careerManager, 'Carlos');
   assert.equal(summaries[1].careerTeamName, 'Real Madrid');
+  assert.equal(summaries[1].careerMorale, 86);
 
   reg = deleteSlotInRegistry(reg, 2);
   assert.equal(findFirstFreeSlotId(reg), 2);
   assert.equal(buildSlotSummaries(reg)[1].isEmpty, true);
+  assert.equal(buildSlotSummaries(reg)[1].careerMorale, null);
 });
 
 test('persistSaveSlotsRegistry and loadSaveSlotsRegistry roundtrip cleanly', () => {

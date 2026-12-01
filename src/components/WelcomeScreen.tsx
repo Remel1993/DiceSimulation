@@ -9,6 +9,7 @@ import { useMusicPlayer } from '@/components/MusicPlayer';
 import { WelcomeSettingsModal } from '@/components/WelcomeSettingsModal';
 import { WelcomeRulesModal } from '@/components/WelcomeRulesModal';
 import { useBackHandler } from '@/lib/backNavigation';
+import { getMoraleArrow } from '@/lib/careerMorale';
 import {
   type CustomTeamOverridesMap,
   type SaveSlotSummary,
@@ -486,14 +487,28 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       }`}
                     >
                       <div className='flex items-center justify-between gap-2.5'>
-                        <div className='flex items-center gap-3 min-w-0'>
+                        <div className='flex items-center gap-2.5 min-w-0'>
                           {slot.careerActive && slot.careerTeamName ? (
-                            <Shield
-                              color1={slot.careerTeamColor1 || '#10b981'}
-                              color2={slot.careerTeamColor2 || '#ffffff'}
-                              initial={slot.careerTeamName}
-                              size='sm'
-                            />
+                            <div className='flex items-center gap-1.5 shrink-0'>
+                              <Shield
+                                color1={slot.careerTeamColor1 || '#10b981'}
+                                color2={slot.careerTeamColor2 || '#ffffff'}
+                                initial={slot.careerTeamName}
+                                size='sm'
+                              />
+                              {slot.careerMorale !== null && (() => {
+                                const arrow = getMoraleArrow(slot.careerMorale);
+                                return (
+                                  <img
+                                    src={arrow.src}
+                                    alt={`Moral ${slot.careerMorale}% (${arrow.label})`}
+                                    title={`Moral ${slot.careerMorale}% · ${arrow.label}`}
+                                    data-testid={`save-slot-morale-arrow-${slot.slotId}`}
+                                    className='w-3.5 h-3.5 rounded-full object-contain shrink-0 select-none'
+                                  />
+                                );
+                              })()}
+                            </div>
                           ) : (
                             <div className='w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-black text-xs shrink-0'>
                               {slot.slotId}

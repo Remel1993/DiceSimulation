@@ -1,6 +1,7 @@
 // 3-Slot Save System & Global Team Attribute Overrides (100% offline localStorage)
 import { APP_ID, DEFAULT_SEASON_STATE, LEAGUE_IDS, pruneCompsForStorage } from './leagueEngine';
 import { PALMARES_STORAGE_KEY } from './palmares';
+import { clampMorale } from './careerMorale';
 
 export type SlotId = 1 | 2 | 3;
 export const SAVE_SLOT_IDS: SlotId[] = [1, 2, 3];
@@ -37,6 +38,7 @@ export interface SaveSlotSummary {
   careerTeamName: string | null;
   careerTeamColor1: string | null;
   careerTeamColor2: string | null;
+  careerMorale: number | null;
   updatedAt: number | null;
 }
 
@@ -309,6 +311,7 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
         careerTeamName: null,
         careerTeamColor1: null,
         careerTeamColor2: null,
+        careerMorale: null,
         updatedAt: null
       };
     }
@@ -326,6 +329,7 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
       careerTeamName: teamInfo.name,
       careerTeamColor1: teamInfo.color1,
       careerTeamColor2: teamInfo.color2,
+      careerMorale: slot.career?.active ? clampMorale(slot.career.morale) : null,
       updatedAt: slot.updatedAt || null
     };
   });
