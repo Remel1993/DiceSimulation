@@ -7,7 +7,7 @@
 
 import { isTransferMarketOpen } from './seasonCalendar';
 import { LEAGUE_IDS, sortStandings } from './leagueEngine';
-import { ALL_WORLD_CUP_TEAMS } from './worldCup';
+import { ALL_WORLD_CUP_TEAMS, type WorldCupPlayoffState } from './worldCup';
 export { generateLeagueSchedule } from './leagueEngine';
 
 export const CAREER_LEAGUE_ID = 'L7'; // Miscelánea Europea
@@ -3057,6 +3057,8 @@ export const DEFAULT_CAREER = {
   completedOfficeWeeks: [],
   // Modal de resolución pendiente de candidatura
   pendingAppResolutionModal: null,
+  // Modal de repechaje / no clasificación al Mundial ('C2')
+  pendingWcPlayoff: null as WorldCupPlayoffState | null,
   // Modal de alerta de despido inmediato o de fin de temporada
   pendingDismissalModal: null,
   // Confianza oficial congelada al ejecutarse un despido (evita saltos visuales al limpiar seasonLog/PE)
@@ -3983,3 +3985,124 @@ export const buildCareerArchiveEntry = ({
     status
   };
 };
+
+/**
+ * Genera ofertas de cambio de banquillo cuando la selección del técnico no clasifica
+ * al Mundial (ni en el sorteo ni en el repechaje): combina selecciones clasificadas en C2
+ * y clubes disponibles acordes a su reputación/nivel.
+ */
+export const buildWorldCupNonQualifiedOffers = ({
+  comps,
+  career,
+  reputation,
+  season
+}: {
+  comps: Record<string, any>;
+  career: any;
+  reputation?: number;
+  season: number;
+}): { nationalOffers: any[]; clubOffers: any[]; allOffers: any[] } => {
+  if (!comps) return { nationalOffers: [], clubOffers: [], allOffers: [] };
+  const rep = clampRep(reputation ?? career?.reputation ?? 10);
+  const currentTier = career?.tier || 1;
+  const currentTeamNameLower = (career?.teamName || '').trim().toLowerCase();
+  const leagueNames = Object.fromEntries(LEAGUE_IDS.map((id) => [id, comps[id]?.name]));
+
+  const wcComp = comps['C2'];
+  const wcTeams: any[] = Array.isArray(wcComp?.teams) ? wcComp.teams : [];
+  const wcGroups: any[] = Array.isArray(wcComp?.groups) ? wcComp.groups : [];
+
+  const eligibleWc = wcTeams.filter(
+    (t) => t && t.name && t.name.trim().toLowerCase() !== currentTeamNameLower
+  );
+
+  const maxAllowedTier = rep >= 65 ? 4 : rep >= 45 ? Math.min(4, currentTier + 1) : Math.min(3, Math.max(2, currentTier));
+  const sortedWc = [...eligibleWc].sort((a, b) => {
+    const tA = tierOf(a);
+    const tB = tierOf(b);
+    const penaltyA = tA > maxAllowedTier ? 20 + (tA - maxAllowedTier) * 10 : Math.abs(tA - currentTier);
+    const penaltyB = tB > maxAllowedTier ? 20 + (tB - maxAllowedTier) * 10 : Math.abs(tB - currentTier);
+    if (penaltyA !== penaltyB) return penaltyA - penaltyB;
+    return Math.random() - 0.5;
+  });
+
+  const nationalOffers = sortedWc.slice(0, 3).map((team: any) => {
+    const tTier = tierOf(team);
+    const foundGroup = wcGroups.find((g: any) => Array.isArray(g.teamIds) && g.teamIds.includes(team.id));
+    const standingStatus = foundGroup
+      ? `🌍 ${foundGroup.name} · Clasificada`
+      : `🌍 Selección Clasificada (${team.region || 'FIFA'})`;
+    const requiredObjective = tTier >= 4
+      ? 'Alcanzar Semifinales o conquistar la Copa del Mundo'
+      : tTier === 3
+        ? 'Clasificar a Cuartos de Final del Mundial'
+        : tTier === 2
+          ? 'Superar la Fase de Grupos (Octavos de Final)'
+          : 'Competir en Fase de Grupos y sumar victorias históricas';
+    return {
+      id: `${season}-wc-fb-C2-${team.id}`,
+      season,
+      compId: 'C2',
+      compName: wcComp?.name || 'Copa del Mundo',
+      div: 1,
+      teamId: team.id,
+      teamName: team.name,
+      color1: team.color1,
+      color2: team.color2,
+      isFlag: true,
+      isNationalTeam: true,
+      isWorldCupFallback: true,
+      tier: tTier,
+      cls: tTier >= 4 ? 'A' : tTier === 3 ? 'B' : 'C',
+      position: 1,
+      pts: 0,
+      standingStatus,
+      requiredObjective,
+      contractObjectives: [
+        { key: 'wc_phase', category: 'Éxito Nacional', priority: 'Crítica', label: requiredObjective, detail: 'Objetivo federativo mundialista', targetValue: tTier >= 4 ? 'Semis+' : tTier === 3 ? 'Cuartos' : 'Grupos/8ºs', done: false },
+        { key: 'wins', category: 'Rendimiento', priority: 'Alta', label: `Sumar ${tTier >= 4 ? 4 : tTier === 3 ? 3 : 2} triunfos en el torneo`, detail: 'Rendimiento en Fase de Grupos y cruces', targetValue: `${tTier >= 4 ? 4 : tTier === 3 ? 3 : 2} triunfos`, done: false }
+      ],
+      step: tTier > currentTier ? 'up' : tTier === currentTier ? 'same' : 'down',
+      profile: '🌍 Selección Clasificada (Vacante)',
+      seasons: CONTRACT_SEASONS,
+      reason: '🌍 Federación clasificada al Mundial busca seleccionador de inmediato para el torneo.',
+      weeksRemaining: 2,
+      isRescue: false
+    };
+  });
+
+  const clubOnlyComps = Object.fromEntries(
+    Object.entries(comps).filter(([id]) => id !== 'C2' && id !== 'WC')
+  );
+  const baseStrength = career?.baseDist
+    ? (career.baseDist.att || 0) + (career.baseDist.opp || 0) + (career.baseDist.def || 0)
+    : 0;
+  const tierBaselineStrength = currentTier >= 4 ? 13 : currentTier === 3 ? 11 : currentTier === 2 ? 9 : 7;
+  const effectiveClubStrength = Math.max(baseStrength, tierBaselineStrength);
+
+  const rawOffers = buildOffers({
+    comps: clubOnlyComps,
+    career: { ...career, compId: career?.compId || 'C2', div: 1 },
+    performance: { score: 0, label: 'Ciclo Internacional' },
+    reputation: rep,
+    season,
+    leagueNames,
+    kind: 'performance',
+    objectivesMet: 1,
+    count: 6,
+    isSeasonEnd: true,
+    currentTeamStrength: effectiveClubStrength
+  }) || [];
+
+  const clubOffers = rawOffers
+    .filter((o: any) => o && o.compId !== 'C2')
+    .slice(0, 3)
+    .map((o: any) => ({ ...o, isWorldCupFallback: true }));
+
+  return {
+    nationalOffers,
+    clubOffers,
+    allOffers: [...nationalOffers, ...clubOffers]
+  };
+};
+

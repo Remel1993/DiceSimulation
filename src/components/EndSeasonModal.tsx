@@ -27,6 +27,8 @@ interface EndSeasonModalProps {
   onOpenReview: () => void;
   onOpenUel?: () => void;
   onNewSeason?: () => void;
+  onContinueWorldCup?: () => void;
+  contractSigned?: boolean;
   isClQualified?: boolean;
   championsFinished?: boolean;
   isUelQualified?: boolean;
@@ -57,6 +59,8 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   onOpenReview,
   onOpenUel,
   onNewSeason,
+  onContinueWorldCup,
+  contractSigned = false,
   isClQualified = false,
   championsFinished,
   isUelQualified = false,
@@ -269,7 +273,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                   </p>
                   <p className="text-[10px] font-bold text-slate-100 leading-snug">
                     {isWorldCup
-                      ? 'Firma una oferta de club en tu Buzón, revisa el balance o finaliza el Mundial para volver a elegir equipo como entrenador.'
+                      ? 'Continúa al mando de tu selección hacia el próximo Mundial, firma una oferta en tu Buzón o finaliza el ciclo para elegir un nuevo equipo.'
                       : isClQualified && !championsFinished
                         ? 'Revisa tu Buzón de ofertas, consulta tu balance o continúa hacia la siguiente temporada.'
                         : isUelQualified && !uelFinished
@@ -295,6 +299,19 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                   </button>
                 )}
 
+                {isWorldCup && onContinueWorldCup && !contractSigned && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onContinueWorldCup();
+                    }}
+                    className="w-full cn-primary-cta py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw size={14} /> Continuar en {team?.name || 'Selección'} · Próximo Mundial
+                  </button>
+                )}
+
                 {onNewSeason && isGlobalSeasonOver && (
                   <button
                     type="button"
@@ -302,9 +319,9 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                       onClose();
                       onNewSeason();
                     }}
-                    className="w-full cn-primary-cta py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className={`w-full ${isWorldCup && onContinueWorldCup && !contractSigned ? 'bg-[#092214] hover:bg-[#0e311d] text-amber-300 border border-amber-400/35' : 'cn-primary-cta'} py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
                   >
-                    <RotateCcw size={14} /> {isWorldCup ? 'Finalizar Mundial · Elegir Equipo' : 'Iniciar Nueva Temporada'}
+                    <RotateCcw size={14} /> {isWorldCup && !contractSigned ? 'Finalizar Mundial · Elegir Equipo' : 'Iniciar Nueva Temporada'}
                   </button>
                 )}
 

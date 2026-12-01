@@ -770,28 +770,28 @@ export const computeWcBracketViewData = (
 
   let userProjectedOctavosTie: WcBracketTieView | null = null;
   let userProjectedOctavosRival: any | null = null;
-  if (userTeamId != null) {
-    const directTie = octavos.find((o) => o.homeTeam?.id === userTeamId || o.awayTeam?.id === userTeamId) || null;
-    if (directTie) {
-      userProjectedOctavosTie = directTie;
-      userProjectedOctavosRival = directTie.homeTeam?.id === userTeamId ? directTie.awayTeam : directTie.homeTeam;
-    } else if (userGroupIndex >= 0) {
-      // Si el usuario va 3º o 4º, mostrar igualmente la llave potencial de 2º de su grupo para referencia
-      const pairBase = Math.floor(userGroupIndex / 2) * 2;
-      const candidateTieId = userGroupIndex % 2 === 0 ? `O${pairBase + 2}` : `O${pairBase + 1}`;
-      userProjectedOctavosTie = octavos.find((o) => o.id === candidateTieId) || null;
-      userProjectedOctavosRival = userProjectedOctavosTie?.homeTeam || null;
-    }
+  const directTie = userTeamId != null
+    ? octavos.find((o) => o.homeTeam?.id === userTeamId || o.awayTeam?.id === userTeamId) || null
+    : null;
+  if (directTie && userTeamId != null) {
+    userProjectedOctavosTie = directTie;
+    userProjectedOctavosRival = directTie.homeTeam?.id === userTeamId ? directTie.awayTeam : directTie.homeTeam;
   }
 
-  const userQualifying = Boolean(userGroupRank && userGroupRank <= 2);
+  const userQualifying = isProjected
+    ? Boolean(userGroupRank && userGroupRank <= 2)
+    : Boolean(directTie);
   let userQualifyingNote = 'Copa del Mundo en curso';
   if (isProjected && userGroupName && userGroupRank) {
     userQualifyingNote = userQualifying
       ? `${userGroupRank}º ${userGroupName} · En zona de Octavos`
       : `${userGroupRank}º ${userGroupName} · Necesitas Top 2 para avanzar`;
   } else if (!isProjected) {
-    if (final?.winnerId) {
+    if (userTeamId != null && !directTie) {
+      userQualifyingNote = userGroupRank && userGroupName
+        ? `${userGroupRank}º ${userGroupName} · Eliminado en Grupos`
+        : 'Eliminado en Fase de Grupos';
+    } else if (final?.winnerId) {
       userQualifyingNote = final.winnerId === userTeamId ? '¡Campeón del Mundo!' : 'Copa del Mundo concluida';
     } else {
       userQualifyingNote = `Eliminatoria · ${phase}`;
@@ -818,4 +818,161 @@ export const computeWcBracketViewData = (
     champion
   };
 };
+
+export interface WorldCupPlayoffState {
+  season: number;
+  userTeam: any;
+  rivalTeam: any;
+  isSameConfederation: boolean;
+  regionLabel: string;
+  status: 'pending' | 'won' | 'lost';
+  matchResult?: {
+    userGoals: number;
+    rivalGoals: number;
+    penUser: number | null;
+    penRival: number | null;
+    penHistoryUser?: boolean[];
+    penHistoryRival?: boolean[];
+    userRolls?: { att: number; opp: number; def: number };
+    rivalRolls?: { att: number; opp: number; def: number };
+  } | null;
+  fallbackOffers?: any[];
+}
+
+const WC_REGION_LABELS: Record<string, string> = {
+  EU: 'UEFA (Europa)',
+  SA: 'CONMEBOL (Sudamérica)',
+  AF: 'CAF (África)',
+  AS: 'AFC (Asia)',
+  OC: 'OFC (Oceanía)',
+  NA: 'CONCACAF (Norte y Centroamérica)'
+};
+
+export const pickWorldCupPlayoffRival = (wcTeams: any[], userTeam: any): any | null => {
+  if (!Array.isArray(wcTeams) || wcTeams.length === 0) return null;
+  const userNameLower = (userTeam?.name || '').trim().toLowerCase();
+  const candidates = wcTeams.filter(
+    (t) => t && (t.name || '').trim().toLowerCase() !== userNameLower
+  );
+  if (candidates.length === 0) return null;
+
+  const userRegion = userTeam?.region || ALL_WORLD_CUP_TEAMS.find(
+    (t) => t.name.toLowerCase() === userNameLower
+  )?.region;
+
+  const sameRegion = userRegion
+    ? candidates.filter((t) => {
+        const r = t.region || ALL_WORLD_CUP_TEAMS.find((x) => x.name.toLowerCase() === (t.name || '').toLowerCase())?.region;
+        if (userRegion === 'AS' || userRegion === 'OC') return r === 'AS' || r === 'OC';
+        return r === userRegion;
+      })
+    : [];
+
+  const pool = sameRegion.length > 0 ? sameRegion : candidates;
+  const sorted = [...pool].sort((a, b) => {
+    const strA = (a.att || 0) + (a.opp || 0) + (a.def || 0);
+    const strB = (b.att || 0) + (b.opp || 0) + (b.def || 0);
+    if (strA !== strB) return strA - strB;
+    return (a.name || '').localeCompare(b.name || '');
+  });
+  return sorted[0] ? { ...sorted[0] } : null;
+};
+
+export const replaceTeamInWorldCupDraw = (
+  wcComp: any,
+  outgoingTeamId: number,
+  incomingTeam: any
+): any => {
+  if (!wcComp || !Array.isArray(wcComp.teams) || !incomingTeam) return wcComp;
+  const idx = wcComp.teams.findIndex((t: any) => t?.id === outgoingTeamId);
+  if (idx === -1) return wcComp;
+
+  const prevSlot = wcComp.teams[idx];
+  const resolvedCode = incomingTeam.code || getTeamCode(incomingTeam);
+  const replacement = {
+    ...prevSlot,
+    id: outgoingTeamId,
+    name: incomingTeam.name,
+    code: resolvedCode,
+    att: incomingTeam.att ?? prevSlot.att ?? 3,
+    opp: incomingTeam.opp ?? prevSlot.opp ?? 3,
+    def: incomingTeam.def ?? prevSlot.def ?? 3,
+    color1: incomingTeam.color1 || prevSlot.color1 || '#0033a0',
+    color2: incomingTeam.color2 || prevSlot.color2 || '#ffffff',
+    isFlag: true,
+    region: incomingTeam.region || prevSlot.region || 'EU',
+    tier: incomingTeam.tier ?? prevSlot.tier,
+    p: 0,
+    w: 0,
+    d: 0,
+    l: 0,
+    gf: 0,
+    ga: 0,
+    pts: 0
+  };
+
+  const nextTeams = wcComp.teams.map((t: any) => (t?.id === outgoingTeamId ? replacement : t));
+  return {
+    ...wcComp,
+    teams: nextTeams,
+    careerTeamId: outgoingTeamId,
+    userTeamId: outgoingTeamId,
+    careerTeamName: replacement.name
+  };
+};
+
+export const buildWorldCupPlayoffState = ({
+  season,
+  userTeam,
+  wcComp
+}: {
+  season: number;
+  userTeam: any;
+  wcComp: any;
+}): WorldCupPlayoffState | null => {
+  if (!userTeam?.name || !Array.isArray(wcComp?.teams) || wcComp.teams.length === 0) {
+    return null;
+  }
+  const userNameLower = userTeam.name.trim().toLowerCase();
+  const alreadyQualified = wcComp.teams.some(
+    (t: any) => (t?.name || '').trim().toLowerCase() === userNameLower
+  );
+  if (alreadyQualified) return null;
+
+  const catalogMatch = ALL_WORLD_CUP_TEAMS.find((t) => t.name.toLowerCase() === userNameLower);
+  const enrichedUserTeam = {
+    ...catalogMatch,
+    ...userTeam,
+    isFlag: true,
+    region: userTeam.region || catalogMatch?.region || 'EU',
+    code: userTeam.code || catalogMatch?.code || getTeamCode(userTeam)
+  };
+
+  const rival = pickWorldCupPlayoffRival(wcComp.teams, enrichedUserTeam);
+  if (!rival) return null;
+
+  const rivalRegion = rival.region || ALL_WORLD_CUP_TEAMS.find((t) => t.name.toLowerCase() === (rival.name || '').toLowerCase())?.region;
+  const isSameConfederation = Boolean(
+    enrichedUserTeam.region &&
+    rivalRegion &&
+    (enrichedUserTeam.region === rivalRegion ||
+      ((enrichedUserTeam.region === 'AS' || enrichedUserTeam.region === 'OC') && (rivalRegion === 'AS' || rivalRegion === 'OC')))
+  );
+
+  const regionLabel = isSameConfederation
+    ? `Repechaje ${WC_REGION_LABELS[enrichedUserTeam.region] || 'Continental'}`
+    : 'Repechaje Intercontinental';
+
+  return {
+    season,
+    userTeam: enrichedUserTeam,
+    rivalTeam: rival,
+    isSameConfederation,
+    regionLabel,
+    status: 'pending',
+    matchResult: null,
+    fallbackOffers: []
+  };
+};
+
 

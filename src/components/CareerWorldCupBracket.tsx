@@ -168,27 +168,76 @@ export const ProjectedOctavosCard: React.FC<{
 }> = ({ bracketData, team, ui, onOpenFullBracket }) => {
   const { Shield } = ui;
   const tie = bracketData.userProjectedOctavosTie;
-  if (!tie) return null;
-
   const userTeamId = bracketData.userTeamId;
-  const isUserHome = userTeamId != null && tie.homeTeam?.id === userTeamId;
-  const isUserAway = userTeamId != null && tie.awayTeam?.id === userTeamId;
-  const myDisplayTeam = isUserHome ? tie.homeTeam : isUserAway ? tie.awayTeam : team;
-  const rivalTeam = isUserHome
-    ? tie.awayTeam
-    : isUserAway
-      ? tie.homeTeam
-      : bracketData.userProjectedOctavosRival;
-  const mySeedLabel = isUserHome
-    ? tie.homeSeedLabel
-    : isUserAway
-      ? tie.awaySeedLabel
-      : bracketData.userGroupRank && bracketData.userGroupName
-        ? `${bracketData.userGroupRank}º ${bracketData.userGroupName.replace(/^Grupo\s+/i, '')}`
-        : 'Tu Selección';
-  const rivalSeedLabel = isUserHome
-    ? tie.awaySeedLabel
-    : tie.homeSeedLabel;
+  const isUserHome = Boolean(tie && userTeamId != null && tie.homeTeam?.id === userTeamId);
+  const isUserAway = Boolean(tie && userTeamId != null && tie.awayTeam?.id === userTeamId);
+
+  if (!tie || (!isUserHome && !isUserAway)) {
+    if (userTeamId == null && !team) return null;
+    const isEliminated = !bracketData.isProjected;
+    return (
+      <div
+        className={`rounded-md border p-2.5 space-y-1.5 shadow-sm ${
+          isEliminated
+            ? 'border-rose-400/35 bg-gradient-to-br from-rose-950/45 via-[#061c12] to-slate-950/50'
+            : 'border-amber-400/35 bg-gradient-to-br from-amber-950/45 via-[#061c12] to-slate-950/50'
+        }`}
+      >
+        <div className='flex items-center justify-between gap-2 flex-wrap'>
+          <div className='flex items-center gap-1.5 min-w-0'>
+            {team && (
+              <Shield
+                color1={team.color1}
+                color2={team.color2}
+                initial={team.name}
+                size='xs'
+                isFlag={team.isFlag ?? true}
+              />
+            )}
+            <span
+              className={`text-[8.5px] font-black uppercase tracking-widest truncate ${
+                isEliminated ? 'text-rose-300' : 'text-amber-300'
+              }`}
+            >
+              {isEliminated
+                ? `${team?.name || 'Tu Selección'} · Eliminado en Fase de Grupos`
+                : `${team?.name || 'Tu Selección'} · Fuera de Zona de Octavos`}
+            </span>
+          </div>
+          <div className='flex items-center gap-1.5 shrink-0'>
+            <span
+              className={`px-1.5 py-0.5 rounded-xs text-[7.5px] font-black uppercase border ${
+                isEliminated
+                  ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+                  : 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+              }`}
+            >
+              {bracketData.userQualifyingNote}
+            </span>
+            {onOpenFullBracket && (
+              <button
+                type='button'
+                onClick={onOpenFullBracket}
+                className='px-2 py-0.5 rounded-xs bg-white/10 hover:bg-white/20 border border-white/20 text-slate-100 text-[8px] font-black uppercase tracking-wider flex items-center gap-1 transition-all active:scale-95 cursor-pointer'
+              >
+                Ver Llaves <ArrowRight size={9} />
+              </button>
+            )}
+          </div>
+        </div>
+        <p className='text-[8.5px] font-bold text-slate-300 leading-snug'>
+          {isEliminated
+            ? 'Tu selección no superó la fase de grupos y no participa en las llaves eliminatorias. Puedes consultar abajo el cuadro oficial del torneo.'
+            : `Actualmente marchas ${bracketData.userGroupRank || '—'}º en tu grupo. Necesitas terminar entre los 2 primeros para clasificar a Octavos de Final.`}
+        </p>
+      </div>
+    );
+  }
+
+  const myDisplayTeam = isUserHome ? tie.homeTeam : tie.awayTeam;
+  const rivalTeam = isUserHome ? tie.awayTeam : tie.homeTeam;
+  const mySeedLabel = isUserHome ? tie.homeSeedLabel : tie.awaySeedLabel;
+  const rivalSeedLabel = isUserHome ? tie.awaySeedLabel : tie.homeSeedLabel;
   const hasPlayed = tie.sh !== null && tie.sh !== undefined && tie.sa !== null && tie.sa !== undefined;
 
   return (
@@ -284,12 +333,6 @@ export const ProjectedOctavosCard: React.FC<{
           )}
         </div>
       </div>
-
-      {bracketData.isProjected && !bracketData.userQualifying && (
-        <p className='text-[7.5px] font-bold text-amber-200/90 leading-snug'>
-          Actualmente marchas {bracketData.userGroupRank}º. Si terminas 2º en tu grupo, este sería tu cruce en Octavos ({tie.id}).
-        </p>
-      )}
     </div>
   );
 };

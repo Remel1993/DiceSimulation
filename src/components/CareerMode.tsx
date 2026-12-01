@@ -569,7 +569,7 @@ export const CareerView = ({
   allComps, schedule, clComp, onPlayChampionsMatch,
   onSimulateChampionsMatch, onSimulateAllChampions, onDrawChampions, onPerformKnockoutDraw,
   wcInfo = null, wcComp = null, onPlayWcMatch = null, onSimulateWcMatch = null, onAdvanceToNextWcMatch = null,
-  onFinishWorldCup = null,
+  onFinishWorldCup = null, onContinueWorldCup = null,
   onDeleteCareer, onArchiveAndResetCareer, onSetupVillarrealScenario,
   onSetBoardStrictness, onMoraleTalk = null,
   pastCareers = [], onDeletePastCareer, tab: externalTab, onTabChange: onExternalTabChange,
@@ -2230,7 +2230,7 @@ export const CareerView = ({
                         : contractSigned
                           ? 'Contrato firmado: el balance de esta temporada está cerrado.'
                           : isNationalCareer
-                            ? 'El Mundial ha concluido. Firma una oferta de club en tu Buzón o finaliza tu etapa mundialista para elegir un nuevo equipo.'
+                            ? 'El Mundial ha concluido. Continúa al mando de tu selección hacia el próximo Mundial, firma una oferta o finaliza tu ciclo para elegir un nuevo equipo.'
                             : reviewDone
                               ? 'El balance de esta temporada ya está resuelto.'
                               : 'Todas las competiciones y finales han concluido. Abre el Balance Completo o inicia la siguiente temporada.'}
@@ -2431,16 +2431,32 @@ export const CareerView = ({
                       </div>
                     )}
 
+                    {onContinueWorldCup && isNationalCareer && !contractSigned && divisionFinished && (
+                      <button
+                        onClick={onContinueWorldCup}
+                        className='w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer cn-primary-cta shadow-md'
+                      >
+                        <Globe size={13} className='stroke-[2.5]' />
+                        <span>Continuar en {team?.name || 'Selección'} · Próximo Mundial</span>
+                      </button>
+                    )}
+
                     {onNewSeason && isGlobalSeasonOver && (
                       <button
                         onClick={isNationalCareer && !contractSigned ? (onFinishWorldCup || onNewSeason) : onNewSeason}
-                        className='w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md border border-amber-300/60'
+                        className={`w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                          isNationalCareer && !contractSigned && onContinueWorldCup
+                            ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35 shadow-md'
+                            : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md border border-amber-300/60'
+                        }`}
                       >
-                        <RotateCcw size={13} className='text-slate-950 stroke-[2.5]' />
+                        <RotateCcw size={13} className='stroke-[2.5]' />
                         <span>
                           {isNationalCareer && !contractSigned
                             ? 'Finalizar Mundial · Elegir Equipo'
-                            : 'Iniciar Nueva Temporada Global'}
+                            : isNationalCareer && contractSigned
+                              ? 'Sortear Próximo Mundial'
+                              : 'Iniciar Nueva Temporada Global'}
                         </span>
                       </button>
                     )}
@@ -3169,19 +3185,33 @@ export const CareerView = ({
                   </div>
                   <p className='text-[9.5px] font-bold text-slate-300 max-w-md mx-auto shortland:hidden'>
                     {contractSigned
-                      ? `Has completado el calendario oficial de la temporada y tu contrato ha quedado regularizado para la Temporada ${(seasonState?.season || 1) + 1}.`
+                      ? isNationalCareer
+                        ? `Continuidad confirmada al frente de ${team?.name || 'tu selección'}. Inicia la Temporada ${(seasonState?.season || 1) + 1} para disputar el sorteo del próximo Mundial.`
+                        : `Has completado el calendario oficial de la temporada y tu contrato ha quedado regularizado para la Temporada ${(seasonState?.season || 1) + 1}.`
                       : isNationalCareer
-                        ? 'La Copa del Mundo ha concluido. Revisa el balance y tus ofertas de club o finaliza tu etapa mundialista para volver a elegir equipo como entrenador.'
+                        ? 'La Copa del Mundo ha concluido. Continúa con tu selección hacia la siguiente edición, revisa tus ofertas o finaliza tu etapa para elegir nuevo destino.'
                         : reviewDone
                           ? `Has completado el calendario oficial de la temporada y tu contrato ha quedado regularizado para la Temporada ${(seasonState?.season || 1) + 1}.`
                           : 'Has completado el calendario oficial de la temporada. Revisa la evaluación directiva y tramita tu renovación o nuevo club.'}
                   </p>
+                  {isNationalCareer && !contractSigned && onContinueWorldCup && (
+                    <button
+                      onClick={onContinueWorldCup}
+                      className='w-full cn-primary-cta py-2.5 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                    >
+                      <Globe size={14} /> Continuar en {team?.name || 'Selección'} · Próximo Mundial
+                    </button>
+                  )}
                   <div className='grid grid-cols-2 gap-1.5'>
                     <button
                       onClick={isNationalCareer && !contractSigned ? (onFinishWorldCup || onNewSeason) : onNewSeason}
-                      className='bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2 px-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                      className={`${
+                        isNationalCareer && !contractSigned && onContinueWorldCup
+                          ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35'
+                          : 'bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950'
+                      } py-2 px-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
                     >
-                      <RotateCcw size={13} /> {isNationalCareer && !contractSigned ? 'Finalizar · Elegir Equipo' : `Iniciar Temp. ${(seasonState?.season || 1) + 1}`}
+                      <RotateCcw size={13} /> {isNationalCareer && !contractSigned ? 'Finalizar · Elegir Equipo' : (isNationalCareer ? `Sortear Mundial T.${(seasonState?.season || 1) + 1}` : `Iniciar Temp. ${(seasonState?.season || 1) + 1}`)}
                     </button>
                     <button
                       onClick={onOpenReview}
@@ -5825,6 +5855,8 @@ export const CareerView = ({
           setTab('main');
         }}
         onNewSeason={isGlobalSeasonOver ? (isNationalCareer && !contractSigned ? (onFinishWorldCup || onNewSeason) : onNewSeason) : undefined}
+        onContinueWorldCup={isNationalCareer && onContinueWorldCup ? onContinueWorldCup : undefined}
+        contractSigned={contractSigned}
         isClQualified={isClQualified}
         championsFinished={championsFinished}
         isUelQualified={isUelQualified && !!uelInfo?.alive}
@@ -6013,6 +6045,7 @@ export const CareerSeasonReviewModal = ({
   pendingNewSeason = false,
   onProceedNewSeason,
   onFinishWorldCup,
+  onContinueWorldCup,
   standings = [],
   teamId = null,
   isDiv2 = false,
@@ -6027,6 +6060,7 @@ export const CareerSeasonReviewModal = ({
   pendingNewSeason?: boolean;
   onProceedNewSeason?: () => void;
   onFinishWorldCup?: () => void;
+  onContinueWorldCup?: () => void;
   standings?: any[];
   teamId?: any;
   isDiv2?: boolean;
@@ -6195,7 +6229,7 @@ export const CareerSeasonReviewModal = ({
                 {review.unemployed && <p className='text-[9.5px] font-black uppercase italic text-red-300'>Ningún club te ofrece banquillo.</p>}
                 {!review.fired && review.isWorldCup && (
                   <p className='text-[9.5px] font-black uppercase italic text-cyan-300 flex items-center gap-1'>
-                    <Globe size={12} /> Copa del Mundo concluida — Firma por un club o finaliza para elegir equipo
+                    <Globe size={12} /> Copa del Mundo concluida — Continúa con tu selección, firma por un club o finaliza para elegir equipo
                   </p>
                 )}
                 {!review.fired && !review.isWorldCup && review.contractEnd && (
@@ -6234,7 +6268,7 @@ export const CareerSeasonReviewModal = ({
                             )}
                           </div>
                           <p className='text-[8px] font-bold uppercase text-slate-300 truncate'>
-                            {o.compName} · {o.div === 2 ? '2ª' : '1ª'} · T{o.tier}
+                            {o.compName} · {o.compId === 'C2' ? 'Selección' : (o.div === 2 ? '2ª' : '1ª')} · T{o.tier}
                           </p>
                         </div>
                         <Check size={13} className='text-emerald-400 shrink-0' />
@@ -6390,10 +6424,23 @@ export const CareerSeasonReviewModal = ({
               </>
             ) : review.isWorldCup ? (
               <>
+                {onContinueWorldCup && (
+                  <button
+                    type='button'
+                    onClick={onContinueWorldCup}
+                    className='w-full sm:col-span-2 shortland:col-span-2 cn-primary-cta py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                  >
+                    <Globe size={13} /> Continuar en {review.teamName} · Próximo Mundial
+                  </button>
+                )}
                 <button
                   type='button'
                   onClick={onFinishWorldCup || onProceedNewSeason || onStay}
-                  className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                  className={`w-full ${
+                    onContinueWorldCup
+                      ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35'
+                      : 'bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950'
+                  } py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
                 >
                   <RotateCcw size={13} /> Finalizar Mundial · Elegir Equipo
                 </button>

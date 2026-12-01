@@ -67,7 +67,7 @@ import {
   isWorldCupActive
 } from '@/lib/seasonSync';
 import { sanitizeChampionsBracket, syncChampionsRepescadosToUEL, sanitizeEuropaLeagueTeams } from '@/lib/championsSanitizer';
-import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool, resolveWorldCupMatchForTeam } from '@/lib/worldCup';
+import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool, buildWorldCupPlayoffState, replaceTeamInWorldCupDraw, resolveWorldCupMatchForTeam } from '@/lib/worldCup';
 import { getCountryCode, getCountryFlagUrl, inferCountryRegion } from '@/lib/countries';
 import { PRESETS, PRESETS_2, findDerby } from '@/lib/presets';
 import { 
@@ -75,7 +75,7 @@ import {
   tierOf, tierCaps, peCostFor, worstTeams, isSquadMaxed, 
   remainingUpgradeCost, capPE, signingRepBonus, clampRep, 
   objectiveFor, expectedPosition, readPerformance, seasonObjectives, 
-  clProgressRep, uelProgressRep, uelPhaseLabel, clPhaseLabel, wcPhaseLabel, buildOffers, 
+  clProgressRep, uelProgressRep, uelPhaseLabel, clPhaseLabel, wcPhaseLabel, buildOffers, buildWorldCupNonQualifiedOffers,
   evaluateApplication, fireChance, simMatchGoals, simPenaltyShootout,
   CL_PHASE_ORDER, UEL_PHASE_ORDER, roll1D6, getChampionsMatchKey,
   getEuropaLeagueMatchKey, repForMatch, peForResult,
@@ -119,6 +119,7 @@ import { SimulationInjuryAlertModal } from '@/components/SimulationInjuryAlertMo
 import { CareerDismissalModal } from '@/components/CareerDismissalModal';
 import { CareerUltimatumModal } from '@/components/CareerUltimatumModal';
 import { SeasonCalendarModal } from '@/components/SeasonCalendarModal';
+import { WorldCupPlayoffModal } from '@/components/WorldCupPlayoffModal';
 import TopWinnersTable from '@/components/TopWinnersTable';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
 import { CompetitionFinalizationModal } from '@/components/CompetitionFinalizationModal';
@@ -852,7 +853,7 @@ function DiceFootballApp() {
   };
 
   // Nueva temporada global (tras la Champions)
-  const startNewGlobalSeason = (targetView?: 'career' | 'hub' | null, opts?: { skipReviewIntercept?: boolean }) => {
+  const startNewGlobalSeason = (targetView?: 'career' | 'hub' | null, opts?: { skipReviewIntercept?: boolean; continueWorldCup?: boolean }) => {
     const seasonNow = seasonState.season || 1;
     const snapshot = resolveSeasonEndSnapshot();
     const {
@@ -948,13 +949,87 @@ function DiceFootballApp() {
       : null;
 
     const willArchiveFiredCareer = Boolean(career?.active && (career.fired || seasonEndSummary?.review?.fired));
-    const willEndWorldCupCareer = shouldEndWorldCupCareerCycle({ career, season: seasonNow });
+    const effectiveCareerForCycle = opts?.continueWorldCup
+      ? { ...career, signedForSeason: seasonNow }
+      : career;
+    const willEndWorldCupCareer = shouldEndWorldCupCareerCycle({ career: effectiveCareerForCycle, season: seasonNow });
     const shouldArchiveAndExitCareer = willArchiveFiredCareer || willEndWorldCupCareer;
 
     const leaguesForNewSeason =
       shouldArchiveAndExitCareer && (career.originalTeamStats || careerTeam)
         ? restoreClubOriginalStatsInComps(finishedLeaguesState, career.originalTeamStats, careerTeam?.name)
         : finishedLeaguesState;
+
+    const isContinuingWorldCup = Boolean(
+      career?.active &&
+      career.compId === 'C2' &&
+      !shouldArchiveAndExitCareer &&
+      careerTeam
+    );
+    const isNaturalWcDrawMode = Boolean(
+      isContinuingWorldCup &&
+      (opts?.continueWorldCup || career.wcRenewedForSeason === seasonNow)
+    );
+    const continuingWcTeamSnapshot = isContinuingWorldCup && careerTeam
+      ? {
+          ...careerTeam,
+          att: Math.max(career.baseDist?.att || 1, careerTeam.att || 1),
+          opp: Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1),
+          def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
+        }
+      : null;
+    const wcForceNames = (isContinuingWorldCup && !isNaturalWcDrawMode && continuingWcTeamSnapshot?.name)
+      ? [continuingWcTeamSnapshot.name]
+      : [];
+    const wcNewRaw = getAutoFillData('C2', { ...comps, ...finishedLeaguesState }, wcForceNames);
+    const wcMineMatched = (isContinuingWorldCup && continuingWcTeamSnapshot && wcNewRaw?.teams)
+      ? wcNewRaw.teams.find((t: any) => (t?.name || '').toLowerCase() === continuingWcTeamSnapshot.name.toLowerCase()) || null
+      : null;
+    const wcNew = (wcNewRaw && wcMineMatched && continuingWcTeamSnapshot)
+      ? {
+          ...wcNewRaw,
+          teams: wcNewRaw.teams.map((t: any) => (
+            t?.id === wcMineMatched.id
+              ? {
+                  ...t,
+                  att: continuingWcTeamSnapshot.att,
+                  opp: continuingWcTeamSnapshot.opp,
+                  def: continuingWcTeamSnapshot.def
+                }
+              : t
+          ))
+        }
+      : wcNewRaw;
+    const wcMine = (wcMineMatched && wcNew?.teams)
+      ? wcNew.teams.find((t: any) => t?.id === wcMineMatched.id) || wcMineMatched
+      : null;
+    const wcNextCompSnapshot = wcNew
+      ? {
+          ...wcNew,
+          id: 'C2',
+          type: 'cup',
+          isWorldCup: true,
+          name: comps['C2']?.name || 'Copa del Mundo',
+          matchday: 0,
+          history: [],
+          phase: 'groups',
+          bracket: null,
+          showWinner: false,
+          season: seasonNow + 1,
+          careerTeamName: wcMine ? wcMine.name : null,
+          careerTeamId: wcMine ? wcMine.id : null,
+          userTeamId: wcMine ? wcMine.id : (wcNew.userTeamId || 1),
+          disqualified: false,
+          championsHistory: comps['C2']?.championsHistory || []
+        }
+      : null;
+    const wcPlayoffForNewSeason = (isContinuingWorldCup && isNaturalWcDrawMode && continuingWcTeamSnapshot && wcNextCompSnapshot && !wcMine)
+      ? buildWorldCupPlayoffState({
+          season: seasonNow + 1,
+          userTeam: continuingWcTeamSnapshot,
+          wcComp: wcNextCompSnapshot
+        })
+      : null;
 
     // 4. Actualizar estado de las competiciones en un único commit atómico
     setComps(prev => {
@@ -1010,30 +1085,10 @@ function DiceFootballApp() {
       }
 
       // Copa del Mundo (C2): sorteo automático completo para la nueva temporada
-      const wcPrevHist = prev['C2']?.championsHistory || [];
-      const wcCareerName = career?.active && career.compId === 'C2' && !shouldArchiveAndExitCareer
-        ? (careerTeam?.name || career.teamName || null)
-        : null;
-      const wcNew = getAutoFillData('C2', next, wcCareerName ? [wcCareerName] : []);
-      if (wcNew) {
-        const wcMine = wcCareerName ? (wcNew.teams || []).find((t: any) => t.name === wcCareerName) : null;
+      if (wcNextCompSnapshot) {
         next['C2'] = {
-          ...wcNew,
-          id: 'C2',
-          type: 'cup',
-          isWorldCup: true,
-          name: prev['C2']?.name || 'Copa del Mundo',
-          matchday: 0,
-          history: [],
-          phase: 'groups',
-          bracket: null,
-          showWinner: false,
-          season: seasonNow + 1,
-          careerTeamName: wcCareerName,
-          careerTeamId: wcMine?.id || null,
-          userTeamId: wcMine?.id || wcNew.userTeamId || 1,
-          disqualified: false,
-          championsHistory: wcPrevHist
+          ...wcNextCompSnapshot,
+          championsHistory: prev['C2']?.championsHistory || []
         };
       }
 
@@ -1082,7 +1137,15 @@ function DiceFootballApp() {
 
     setCareerReview(null);
     setSeasonState({ season: seasonNow + 1, globalMatchday: 1, currentWeek: 1, phase: 'leagues' });
-    notifyWeekEntry(1);
+    if (isNaturalWcDrawMode && wcMine) {
+      setMilestoneToast({
+        title: '🌍 ¡Clasificados al Mundial!',
+        desc: `${wcMine.name} superó el sorteo y disputará la Copa del Mundo (Temp. ${seasonNow + 1}).`,
+        week: 1
+      });
+    } else {
+      notifyWeekEntry(1);
+    }
     setCareer(c => {
       if (!c.active) return c;
       if (shouldArchiveAndExitCareer) {
@@ -1121,9 +1184,11 @@ function DiceFootballApp() {
       const nextPe = summaryReview
         ? (summaryReview.fired ? 0 : capPE((c.pe || 0) + summaryReview.peGain, seasonEndSummary!.resolvedTeam, syncedTier))
         : (c.pe || 0);
-      const shouldKeepOrFillOffers = (c.offers && c.offers.length > 0)
-        ? c.offers
-        : (summaryReview ? summaryReview.offers : []);
+      const shouldKeepOrFillOffers = (isContinuingWorldCup && isNaturalWcDrawMode)
+        ? []
+        : (c.offers && c.offers.length > 0)
+          ? c.offers
+          : (summaryReview ? summaryReview.offers : []);
       const nextHistory = summaryApplied && seasonEndSummary?.seasonHistoryEntry
         ? [
             seasonEndSummary.seasonHistoryEntry,
@@ -1157,6 +1222,12 @@ function DiceFootballApp() {
       return {
         ...c,
         div: updatedDiv,
+        teamId: isContinuingWorldCup
+          ? (wcMine ? wcMine.id : (wcPlayoffForNewSeason ? null : c.teamId))
+          : c.teamId,
+        teamName: isContinuingWorldCup
+          ? (wcMine ? wcMine.name : (continuingWcTeamSnapshot?.name || c.teamName))
+          : c.teamName,
         tier: syncedTier,
         reputation: resolvedRep,
         pe: nextPe,
@@ -1176,6 +1247,10 @@ function DiceFootballApp() {
         signingBonus: 0,
         seasonStartReputation: resolvedRep,
         offers: shouldKeepOrFillOffers,
+        pendingWcPlayoff: wcPlayoffForNewSeason || null,
+        wcRenewedForSeason: null,
+        contractStart: opts?.continueWorldCup ? seasonNow + 1 : c.contractStart,
+        signedForSeason: opts?.continueWorldCup ? seasonNow : c.signedForSeason,
         pendingDismissalModal: endSeasonDismissalModal,
         activeUltimatum: null,
         ultimatumCooldownUntilMatchday: 0,
@@ -1183,6 +1258,9 @@ function DiceFootballApp() {
         lastProcessedSeason: summaryApplied ? seasonNow : (c.lastProcessedSeason || seasonNow),
         joinedSeason: seasonNow + 1,
         joinedMatchday: 0,
+        originalTeamStats: (isContinuingWorldCup && wcMine && c.originalTeamStats)
+          ? { ...c.originalTeamStats, teamId: wcMine.id }
+          : c.originalTeamStats,
         seasonHistory: nextHistory,
         trophies: {
           leagues: (c.trophies?.leagues || 0) + (summaryApplied ? seasonEndSummary!.trophyDeltas.leagues : 0),
@@ -1884,6 +1962,7 @@ function DiceFootballApp() {
   const careerTeams = careerComp?.[careerTeamsKey] || [];
   const careerTeam = useMemo(() => {
     if (!career.active) return null;
+    if (career.pendingWcPlayoff?.userTeam) return career.pendingWcPlayoff.userTeam;
     // 1. Coincidencia directa por ID en la división actual
     let found = careerTeams.find(t => t.id === career.teamId);
     // 2. Coincidencia por nombre en la división actual
@@ -1913,11 +1992,11 @@ function DiceFootballApp() {
       found = careerTeams[0];
     }
     return found || null;
-  }, [career.active, career.teamId, career.teamName, career.div, careerTeams, careerComp, comps]);
+  }, [career.active, career.pendingWcPlayoff, career.teamId, career.teamName, career.div, careerTeams, careerComp, comps]);
 
   // Sincronizar automáticamente el ID, nombre y división del club del mánager en el estado de la carrera
   useEffect(() => {
-    if (career.active && careerComp && careerTeam) {
+    if (career.active && !career.pendingWcPlayoff && careerComp && careerTeam) {
       const isInDiv1 = (careerComp.teams || []).some(t => t.id === careerTeam.id || t.name === careerTeam.name);
       const isInDiv2 = (careerComp.teams2 || []).some(t => t.id === careerTeam.id || t.name === careerTeam.name);
       const correctDiv = isInDiv1 ? 1 : isInDiv2 ? 2 : career.div;
@@ -1930,7 +2009,7 @@ function DiceFootballApp() {
         }));
       }
     }
-  }, [career.active, careerComp, careerTeam, career.teamId, career.teamName, career.div]);
+  }, [career.active, career.pendingWcPlayoff, careerComp, careerTeam, career.teamId, career.teamName, career.div]);
   const careerMdKey = career.div === 2 ? 'matchday2' : 'matchday';
   const careerHistKey = career.div === 2 ? 'history2' : 'history';
   const careerMd = careerComp?.[careerMdKey] || 0;
@@ -8055,7 +8134,8 @@ function DiceFootballApp() {
         } else {
           next[offer.compId] = { ...next[offer.compId], userTeamId: resolvedTeamId };
         }
-      } else if (next['C2']) {
+      }
+      if (!isCountryOffer && next['C2']) {
         next['C2'] = {
           ...next['C2'],
           careerTeamId: null,
@@ -8092,6 +8172,8 @@ function DiceFootballApp() {
       tier: offer.tier, pe: 0, fired: false, dismissalBoardConfidence: null, offers: [], seasonLog: [],
       activeApplication: null,
       pendingAppResolutionModal: null,
+      pendingWcPlayoff: null,
+      wcRenewedForSeason: null,
       pendingDismissalModal: null,
       activeUltimatum: null,
       ultimatumCooldownUntilMatchday: 0,
@@ -8106,9 +8188,9 @@ function DiceFootballApp() {
       uelChampion: false,
       stats: normalizeCareerStats(c.stats),
       clQualifiedFor: null, uelQualifiedFor: null, badStreak: 0,
-      contractStart: contractMeta.contractStart,
+      contractStart: offer?.isWorldCupFallback ? season : contractMeta.contractStart,
       contractSeasons: CONTRACT_SEASONS,
-      signedForSeason: contractMeta.signedForSeason,
+      signedForSeason: offer?.isWorldCupFallback ? 0 : contractMeta.signedForSeason,
       joinedSeason: season,
       joinedMatchday: team?.p || 0,
       lastProcessedSeason: c.lastProcessedSeason,
@@ -8201,6 +8283,173 @@ function DiceFootballApp() {
       return;
     }
     handleArchiveAndResetCareer();
+  };
+
+  // Continuar al mando de la selección nacional en la siguiente Copa del Mundo
+  const continueWorldCupCareer = () => {
+    playSigningSound();
+    const seasonNow = seasonState.season || 1;
+    if (isGlobalSeasonComplete({ currentWeek: seasonState.currentWeek || 1, comps, allLeaguesFinished })) {
+      setPendingNewSeasonAfterReview(false);
+      setCareerReview(null);
+      startNewGlobalSeason('career', { skipReviewIntercept: true, continueWorldCup: true });
+      return;
+    }
+    const summary = career.lastProcessedSeason !== seasonNow && careerTeam
+      ? buildCareerReviewSummary(comps)
+      : null;
+    setCareer(c => {
+      const rep = summary?.review ? summary.review.repAfter : c.reputation;
+      const newTier = summary?.review ? summary.review.newTier : c.tier;
+      const nextPe = summary?.review
+        ? capPE((c.pe || 0) + summary.review.peGain, summary.resolvedTeam || careerTeam, newTier)
+        : c.pe;
+      const nextHistory = summary?.seasonHistoryEntry
+        ? [
+            summary.seasonHistoryEntry,
+            ...(c.seasonHistory || []).filter((h: any) => h.season !== seasonNow || h.midSeasonFired)
+          ]
+        : (c.seasonHistory || []);
+      return {
+        ...c,
+        reputation: rep,
+        seasonStartReputation: clampRep(rep || 10),
+        tier: newTier,
+        pe: nextPe,
+        trophies: summary
+          ? {
+              ...c.trophies,
+              worldCup: (c.trophies?.worldCup || 0) + (summary.trophyDeltas?.worldCup || 0)
+            }
+          : c.trophies,
+        seasonHistory: nextHistory,
+        lastProcessedSeason: summary ? seasonNow : c.lastProcessedSeason,
+        contractStart: seasonNow + 1,
+        contractSeasons: CONTRACT_SEASONS,
+        signedForSeason: seasonNow,
+        wcRenewedForSeason: seasonNow,
+        offers: [],
+        activeApplication: null
+      };
+    });
+    setPendingNewSeasonAfterReview(false);
+    setCareerReview(null);
+    setMilestoneToast({
+      title: '🌍 Continuidad Confirmada',
+      desc: `Seguirás al frente de ${careerTeam?.name || career.teamName || 'tu selección'} para la Temporada ${seasonNow + 1}.`,
+      week: seasonState.currentWeek || 1
+    });
+    setView('career');
+  };
+
+  // Disputar el partido único de Repechaje Mundialista cuando la selección quedó fuera del sorteo
+  const playWorldCupPlayoffMatch = () => {
+    const playoff = career.pendingWcPlayoff;
+    if (!playoff || playoff.status !== 'pending') return;
+    playActionClick();
+
+    const { userTeam, rivalTeam, season } = playoff;
+    const { sh: userGoals, sa: rivalGoals } = simMatchGoals(
+      userTeam.opp,
+      userTeam.att,
+      rivalTeam.def,
+      rivalTeam.opp,
+      rivalTeam.att,
+      userTeam.def
+    );
+
+    let penUser: number | null = null;
+    let penRival: number | null = null;
+    if (userGoals === rivalGoals) {
+      const pens = simPenaltyShootout(userTeam.att, rivalTeam.def, rivalTeam.opp, userTeam.def);
+      penUser = pens.scoreH;
+      penRival = pens.scoreA;
+    }
+
+    const won = userGoals > rivalGoals || (userGoals === rivalGoals && (penUser || 0) > (penRival || 0));
+    const matchResult = { userGoals, rivalGoals, penUser, penRival };
+
+    if (won) {
+      setComps(prev => ({
+        ...prev,
+        C2: replaceTeamInWorldCupDraw(prev['C2'], rivalTeam.id, userTeam)
+      }));
+      setCareer(c => ({
+        ...c,
+        teamId: rivalTeam.id,
+        teamName: userTeam.name,
+        reputation: clampRep((c.reputation || 10) + 2),
+        seasonStartReputation: clampRep((c.reputation || 10) + 2),
+        originalTeamStats: c.originalTeamStats
+          ? { ...c.originalTeamStats, teamId: rivalTeam.id }
+          : {
+              teamId: rivalTeam.id,
+              compId: 'C2',
+              div: 1,
+              att: userTeam.att,
+              opp: userTeam.opp,
+              def: userTeam.def
+            },
+        pendingWcPlayoff: {
+          ...playoff,
+          status: 'won',
+          matchResult
+        }
+      }));
+    } else {
+      const { allOffers } = buildWorldCupNonQualifiedOffers({
+        comps,
+        career,
+        reputation: career.reputation,
+        season
+      });
+      setCareer(c => ({
+        ...c,
+        pendingWcPlayoff: {
+          ...playoff,
+          status: 'lost',
+          matchResult,
+          fallbackOffers: allOffers
+        }
+      }));
+    }
+  };
+
+  const skipWorldCupPlayoffToOffers = () => {
+    const playoff = career.pendingWcPlayoff;
+    if (!playoff || playoff.status !== 'pending') return;
+    const { allOffers } = buildWorldCupNonQualifiedOffers({
+      comps,
+      career,
+      reputation: career.reputation,
+      season: playoff.season
+    });
+    setCareer(c => ({
+      ...c,
+      pendingWcPlayoff: {
+        ...playoff,
+        status: 'lost',
+        matchResult: null,
+        fallbackOffers: allOffers
+      }
+    }));
+  };
+
+  const confirmWorldCupPlayoffWin = () => {
+    const playoff = career.pendingWcPlayoff;
+    setCareer(c => ({
+      ...c,
+      pendingWcPlayoff: null
+    }));
+    if (playoff?.userTeam?.name) {
+      setMilestoneToast({
+        title: '🌍 ¡Boleto Mundialista Ganado!',
+        desc: `${playoff.userTeam.name} entra a la Copa del Mundo tras superar el repechaje.`,
+        week: seasonState.currentWeek || 1
+      });
+    }
+    setCareerTab('main');
+    setView('career');
   };
 
   // Avanzar una semana de oficina (mercado o parón internacional)
@@ -10310,7 +10559,8 @@ function DiceFootballApp() {
                     type='button'
                     data-testid='wc-reroll-draw-btn'
                     onClick={() => {
-                      const redrawn = getAutoFillData('C2', comps);
+                      const wcProtected = career?.active && career.compId === 'C2' && careerTeam?.name ? [careerTeam.name] : [];
+                      const redrawn = getAutoFillData('C2', comps, wcProtected);
                       if (redrawn) updateActiveComp({ ...redrawn, matchday: 0, phase: 'groups', history: [], bracket: null, showWinner: false });
                     }}
                     className='px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-400/30 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 cursor-pointer'
@@ -11855,6 +12105,7 @@ function DiceFootballApp() {
                   onSimulateWcMatch={simulateCareerWcMatch}
                   onAdvanceToNextWcMatch={advanceToNextWcMatch}
                   onFinishWorldCup={finishWorldCupCareer}
+                  onContinueWorldCup={continueWorldCupCareer}
                   schedule={careerSchedule}
                   onOpenChampions={openCareerChampions}
                   onAcceptOffer={acceptCareerOffer}
@@ -11996,10 +12247,25 @@ function DiceFootballApp() {
               pendingNewSeason={pendingNewSeasonAfterReview}
               onProceedNewSeason={proceedNewSeasonAfterReview}
               onFinishWorldCup={finishWorldCupCareer}
+              onContinueWorldCup={career?.signedForSeason === (seasonState.season || 1) ? undefined : continueWorldCupCareer}
               standings={career?.compId && career.compId !== 'C2' && comps?.[career.compId] ? sortStandings((career.div === 2 ? comps[career.compId]?.teams2 : comps[career.compId]?.teams) || []) : []}
               teamId={career?.teamId}
               isDiv2={career?.div === 2}
               compName={career?.compId ? comps?.[career.compId]?.name : ''}
+              ui={careerUi}
+            />
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {career?.active && career?.pendingWcPlayoff && view === 'career' && (
+            <WorldCupPlayoffModal
+              isOpen={Boolean(career?.active && career?.pendingWcPlayoff && view === 'career')}
+              playoff={career.pendingWcPlayoff}
+              onPlayMatch={playWorldCupPlayoffMatch}
+              onSkipToOffers={skipWorldCupPlayoffToOffers}
+              onConfirmWin={confirmWorldCupPlayoffWin}
+              onAcceptOffer={(offer) => acceptCareerOffer(offer)}
+              onExitToSelector={handleArchiveAndResetCareer}
               ui={careerUi}
             />
           )}
