@@ -305,3 +305,59 @@ export const getHubCupBadgeMeta = ({
   };
 };
 
+export interface PostCareerWcWeekAdvancePlan {
+  shouldAutoResolveFinal: boolean;
+  userStillBehindInWc: boolean;
+  shouldAdvanceWeek: boolean;
+}
+
+export const resolvePostCareerWcMatchWeekAdvance = ({
+  prePhase,
+  postC2Comp,
+  userTeamId,
+  currentWeek
+}: {
+  prePhase: string;
+  postC2Comp: any;
+  userTeamId: string | number | null | undefined;
+  currentWeek: number;
+}): PostCareerWcWeekAdvancePlan => {
+  const curWk = Math.max(1, Number(currentWeek) || 1);
+  const expWcMd = getLatestExpectedCupMatchdayUpToWeek('C2', curWk);
+
+  const finalMatches = (
+    Array.isArray(postC2Comp?.bracket?.Final)
+      ? postC2Comp.bracket.Final
+      : [postC2Comp?.bracket?.Final]
+  ).filter(Boolean);
+  const isUserInFinal = Boolean(
+    userTeamId !== null &&
+    userTeamId !== undefined &&
+    finalMatches.some((m: any) => m && (m.hId === userTeamId || m.aId === userTeamId))
+  );
+
+  const shouldAutoResolveFinal = Boolean(
+    prePhase === 'TercerPuesto' &&
+    postC2Comp &&
+    postC2Comp.phase === 'Final' &&
+    !isCupTournamentFinished(postC2Comp) &&
+    !isUserInFinal
+  );
+
+  const postMd = Number(postC2Comp?.matchday || 0);
+  const effectiveAfterMd = shouldAutoResolveFinal ? Math.max(postMd + 1, 8) : postMd;
+
+  const userStillBehindInWc =
+    !shouldAutoResolveFinal &&
+    prePhase !== 'Final' &&
+    prePhase !== 'Terminado' &&
+    effectiveAfterMd < expWcMd;
+
+  return {
+    shouldAutoResolveFinal,
+    userStillBehindInWc,
+    shouldAdvanceWeek: !userStillBehindInWc
+  };
+};
+
+

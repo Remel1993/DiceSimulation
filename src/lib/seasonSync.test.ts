@@ -390,4 +390,60 @@ test('World Cup C2 auto-initializes 32 teams in 8 groups and syncs with 42-week 
   assert.equal(planWcSemis.nextCurrentWeek, 41);
 });
 
+test('resolvePostCareerWcMatchWeekAdvance auto-resolves Final and advances Week 42 after user plays TercerPuesto', async () => {
+  const { resolvePostCareerWcMatchWeekAdvance } = await import('./seasonSync');
+
+  // User lost Semis and just finished TercerPuesto (md 6 -> 7, phase now 'Final', user NOT in Final)
+  const postThirdPlaceC2 = makeCup('C2', 7, 'Final', {
+    bracket: {
+      TercerPuesto: [{ id: 'TP1', hId: 10, aId: 11, sh: 2, sa: 1 }],
+      Final: [{ id: 'F1', hId: 1, aId: 2, sh: null, sa: null }]
+    }
+  });
+  const planAfterThird = resolvePostCareerWcMatchWeekAdvance({
+    prePhase: 'TercerPuesto',
+    postC2Comp: postThirdPlaceC2,
+    userTeamId: 10,
+    currentWeek: 42
+  });
+  assert.equal(planAfterThird.shouldAutoResolveFinal, true);
+  assert.equal(planAfterThird.userStillBehindInWc, false);
+  assert.equal(planAfterThird.shouldAdvanceWeek, true);
+
+  // User caught up Semis at Week 42 (md 5 -> 6, phase now 'TercerPuesto') -> stays on Week 42
+  const postSemisAtW42 = makeCup('C2', 6, 'TercerPuesto', {
+    bracket: {
+      TercerPuesto: [{ id: 'TP1', hId: 10, aId: 11, sh: null, sa: null }],
+      Final: [{ id: 'F1', hId: 1, aId: 2, sh: null, sa: null }]
+    }
+  });
+  const planAfterSemisW42 = resolvePostCareerWcMatchWeekAdvance({
+    prePhase: 'Semis',
+    postC2Comp: postSemisAtW42,
+    userTeamId: 1,
+    currentWeek: 42
+  });
+  assert.equal(planAfterSemisW42.shouldAutoResolveFinal, false);
+  assert.equal(planAfterSemisW42.userStillBehindInWc, true);
+  assert.equal(planAfterSemisW42.shouldAdvanceWeek, false);
+
+  // User played Final at Week 42 -> advances to Week 43
+  const postFinal = makeCup('C2', 8, 'Terminado', {
+    showWinner: true,
+    bracket: {
+      Final: [{ id: 'F1', hId: 1, aId: 2, sh: 2, sa: 0 }]
+    }
+  });
+  const planAfterFinal = resolvePostCareerWcMatchWeekAdvance({
+    prePhase: 'Final',
+    postC2Comp: postFinal,
+    userTeamId: 1,
+    currentWeek: 42
+  });
+  assert.equal(planAfterFinal.shouldAutoResolveFinal, false);
+  assert.equal(planAfterFinal.userStillBehindInWc, false);
+  assert.equal(planAfterFinal.shouldAdvanceWeek, true);
+});
+
+
 

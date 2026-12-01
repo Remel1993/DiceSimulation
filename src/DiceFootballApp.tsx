@@ -64,7 +64,8 @@ import {
   isCupDateActiveForWeek,
   isCupTournamentFinished,
   isGlobalSeasonComplete,
-  isWorldCupActive
+  isWorldCupActive,
+  resolvePostCareerWcMatchWeekAdvance
 } from '@/lib/seasonSync';
 import {
   hasValidDistinctPenalties,
@@ -6614,7 +6615,7 @@ function DiceFootballApp() {
       };
     });
 
-    // Sincronizar ligas y copas europeas hasta la semana actual y avanzar semana si corresponde
+    // Sincronizar ligas, copas europeas y resolución de Gran Final tras Tercer Puesto en C2
     const currentWk = seasonState.currentWeek || 1;
     const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
     const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
@@ -6622,8 +6623,25 @@ function DiceFootballApp() {
     const weekData = getSemanaCalendario(currentWk);
     const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
 
+    const postRoundC2 = compsRef.current['C2'];
+    const wcAdvancePlan = resolvePostCareerWcMatchWeekAdvance({
+      prePhase: c2Comp.phase || 'groups',
+      postC2Comp: postRoundC2,
+      userTeamId: myWcTeam.id,
+      currentWeek: currentWk
+    });
+    const autoFinishedC2 = wcAdvancePlan.shouldAutoResolveFinal && postRoundC2
+      ? simulateSingleCupStage(postRoundC2, 'C2')
+      : null;
+    if (autoFinishedC2) {
+      compsRef.current = { ...compsRef.current, C2: autoFinishedC2 };
+    }
+
     setComps(prev => {
       const next = { ...prev };
+      if (autoFinishedC2) {
+        next['C2'] = autoFinishedC2;
+      }
       if (hasLeagueThisWeek && expLeagueMd !== null) {
         LEAGUE_IDS.forEach(compId => {
           const comp = next[compId];
@@ -6678,10 +6696,14 @@ function DiceFootballApp() {
       return next;
     });
 
-    const wcAfterMd = (c2Comp.matchday || 0) + 1;
-    const expWcMd = getLatestExpectedCupMatchdayUpToWeek('C2', currentWk);
-    const userStillBehindInWc = wcAfterMd < expWcMd && c2Comp.phase !== 'Final' && c2Comp.phase !== 'Terminado';
-    if (!userStillBehindInWc) {
+    if (autoFinishedC2 && isCupTournamentFinished(autoFinishedC2)) {
+      const autoWcWinner = resolveCupFinalWinnerTeam(autoFinishedC2);
+      if (autoWcWinner) {
+        archiveCompetition('C2', 1, autoWcWinner, autoFinishedC2);
+      }
+    }
+
+    if (wcAdvancePlan.shouldAdvanceWeek) {
       const nextWk = Math.min(43, currentWk + 1);
       const nextGlobalMd = getLeagueMatchdayForWeek(nextWk) || (expLeagueMd ? Math.min(38, expLeagueMd + 1) : Math.min(38, globalMatchday));
       setSeasonState(s => ({
@@ -8355,7 +8377,7 @@ function DiceFootballApp() {
     let penUser: number | null = null;
     let penRival: number | null = null;
     if (userGoals === rivalGoals) {
-      const pens = simPenaltyShootout(userTeam.att, rivalTeam.def, rivalTeam.opp, userTeam.def);
+      const pens = simPenaltyShootout(userTeam.att || 1, rivalTeam.def || 1, rivalTeam.att || 1, userTeam.def || 1);
       penUser = pens.scoreH;
       penRival = pens.scoreA;
     }
