@@ -39,6 +39,7 @@ import { TrainingDrillModal } from './TrainingDrillModal';
 import { RumorsTicker } from './RumorsTicker';
 import { CareerLiveTicker } from './CareerLiveTicker';
 import { buildCareerLiveTickerItems } from '../lib/careerTicker';
+import { getTeamCode } from '../lib/teamCodes';
 import { useBackHandler } from '@/lib/backNavigation';
 import { CareerLegendProfile } from './CareerLegendProfile';
 import { EndSeasonModal } from './EndSeasonModal';
@@ -2041,8 +2042,8 @@ export const CareerView = ({
             <div className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-7 shortland:col-span-6 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-1.5 land:pr-0.5'>
               {/* BANNER COMPACTO DEL CLUB SOLO EN MÓVIL HORIZONTAL (SCROLLEABLE CON EL COCKPIT) */}
               <Panel className='hidden shortland:block px-2 py-1'>
-                <div className='flex items-center justify-between gap-2'>
-                  <div className='flex items-center gap-2 min-w-0 flex-1'>
+                <div className='flex flex-wrap items-center justify-between gap-x-2 gap-y-1'>
+                  <div className='flex items-center gap-1.5 min-w-[130px] flex-1'>
                     <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='xs' isFlag={team?.isFlag} />
                     <div className='min-w-0'>
                       <div className='flex items-center gap-1.5'>
@@ -2546,24 +2547,42 @@ export const CareerView = ({
                         </span>
                       </div>
 
-                      <div className='bg-black/40 rounded-md px-2 py-1.5 border border-cyan-500/25 space-y-1'>
-                        <div className='flex items-center justify-between gap-2'>
-                          <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                      <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:px-1.5 shortland:py-1 border border-cyan-500/25 space-y-1'>
+                        <div className='flex items-center justify-between gap-1.5 shortland:gap-1'>
+                          <div className='flex items-center gap-1.5 shortland:gap-1 min-w-0 flex-1'>
                             <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag ?? true} />
-                            <div className='min-w-0'>
-                              <p className='text-[10px] font-black uppercase italic text-white truncate'>{team?.name}</p>
-                              <p className={`text-[7.5px] font-black uppercase truncate ${activeInjury ? 'text-rose-300' : 'text-cyan-300'}`}>
-                                {wcInfo?.isHome === false ? 'Visitante' : 'Local'} · {effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}
+                            <div className='min-w-0 flex-1'>
+                              <div className='flex items-center gap-1 flex-wrap'>
+                                <p
+                                  title={team?.name}
+                                  aria-label={team?.name}
+                                  className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-white leading-none'
+                                >
+                                  {getTeamCode(team)}
+                                </p>
+                              </div>
+                              <p className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[7.5px] font-black uppercase leading-tight tabular-nums ${activeInjury ? 'text-rose-300' : 'text-cyan-300'}`}>
+                                <span className='shrink-0'>{wcInfo?.isHome === false ? 'Visitante' : 'Local'}</span>
+                                <span className='shrink-0'>{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}</span>
                               </p>
                             </div>
                           </div>
-                          <span className='text-xs font-black italic text-cyan-200 px-1.5 py-0.5 bg-cyan-950/80 rounded-sm border border-cyan-400/30 shrink-0'>VS</span>
-                          <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
-                            <div className='min-w-0'>
-                              <p className='text-[10px] font-black uppercase italic text-cyan-200 truncate'>{wcInfo?.rivalTeam?.name || wcInfo?.rivalName || 'Selección Rival'}</p>
+                          <span className='text-[11px] sm:text-xs font-black italic text-cyan-200 px-1.5 py-0.5 bg-cyan-950/80 rounded-sm border border-cyan-400/30 shrink-0'>VS</span>
+                          <div className='flex items-center justify-end gap-1.5 shortland:gap-1 min-w-0 flex-1 text-right'>
+                            <div className='min-w-0 flex-1'>
+                              <div className='flex items-center justify-end gap-1 flex-wrap'>
+                                <p
+                                  title={wcInfo?.rivalTeam?.name || wcInfo?.rivalName || 'Selección Rival'}
+                                  aria-label={wcInfo?.rivalTeam?.name || wcInfo?.rivalName || 'Selección Rival'}
+                                  className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-cyan-200 leading-none'
+                                >
+                                  {getTeamCode(wcInfo?.rivalTeam || wcInfo?.rivalName || 'Rival')}
+                                </p>
+                              </div>
                               {wcInfo?.rivalTeam && (
-                                <p className='text-[7.5px] font-bold uppercase text-slate-400 truncate'>
-                                  {wcInfo.rivalTeam.att}/{wcInfo.rivalTeam.opp}/{wcInfo.rivalTeam.def}
+                                <p className='mt-0.5 flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0 text-[7.5px] font-bold uppercase text-slate-300 leading-tight tabular-nums'>
+                                  <span className='shrink-0'>{wcInfo?.isHome === false ? 'Local' : 'Visitante'}</span>
+                                  <span className='shrink-0'>{wcInfo.rivalTeam.att}/{wcInfo.rivalTeam.opp}/{wcInfo.rivalTeam.def} (F.{strengthOf(wcInfo.rivalTeam)})</span>
                                 </p>
                               )}
                             </div>
@@ -2703,15 +2722,41 @@ export const CareerView = ({
                         </span>
                       </div>
 
-                      <div className='bg-black/40 rounded-md px-2 py-1.5 border border-blue-500/25 space-y-1'>
-                        <div className='flex items-center justify-between gap-2'>
-                          <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                      <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:px-1.5 shortland:py-1 border border-blue-500/25 space-y-1'>
+                        <div className='flex items-center justify-between gap-1.5 shortland:gap-1'>
+                          <div className='flex items-center gap-1.5 shortland:gap-1 min-w-0 flex-1'>
                             <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
-                            <p className='text-[10px] font-black uppercase italic text-white truncate'>{team?.name}</p>
+                            <div className='min-w-0 flex-1'>
+                              <p
+                                title={team?.name}
+                                aria-label={team?.name}
+                                className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-white leading-none'
+                              >
+                                {getTeamCode(team)}
+                              </p>
+                              <p className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[7.5px] font-black uppercase leading-tight tabular-nums ${activeInjury ? 'text-rose-300' : 'text-blue-300'}`}>
+                                <span className='shrink-0'>{clInfo?.isHome === false ? 'Visitante' : clInfo?.isHome === true ? 'Local' : 'UCL'}</span>
+                                <span className='shrink-0'>{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}</span>
+                              </p>
+                            </div>
                           </div>
-                          <span className='text-xs font-black italic text-blue-200 px-1.5 py-0.5 bg-blue-950/80 rounded-sm border border-blue-400/30 shrink-0'>VS</span>
-                          <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
-                            <p className='text-[10px] font-black uppercase italic text-blue-200 truncate'>{clInfo?.rivalTeam?.name || clInfo?.rivalName || 'Rival Europeo'}</p>
+                          <span className='text-[11px] sm:text-xs font-black italic text-blue-200 px-1.5 py-0.5 bg-blue-950/80 rounded-sm border border-blue-400/30 shrink-0'>VS</span>
+                          <div className='flex items-center justify-end gap-1.5 shortland:gap-1 min-w-0 flex-1 text-right'>
+                            <div className='min-w-0 flex-1'>
+                              <p
+                                title={clInfo?.rivalTeam?.name || clInfo?.rivalName || 'Rival Europeo'}
+                                aria-label={clInfo?.rivalTeam?.name || clInfo?.rivalName || 'Rival Europeo'}
+                                className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-blue-200 leading-none'
+                              >
+                                {getTeamCode(clInfo?.rivalTeam || clInfo?.rivalName || 'Rival')}
+                              </p>
+                              {clInfo?.rivalTeam && (
+                                <p className='mt-0.5 flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0 text-[7.5px] font-bold uppercase text-slate-300 leading-tight tabular-nums'>
+                                  <span className='shrink-0'>{clInfo?.isHome === false ? 'Local' : clInfo?.isHome === true ? 'Visitante' : 'Rival'}</span>
+                                  <span className='shrink-0'>{clInfo.rivalTeam.att}/{clInfo.rivalTeam.opp}/{clInfo.rivalTeam.def} (F.{strengthOf(clInfo.rivalTeam)})</span>
+                                </p>
+                              )}
+                            </div>
                             <Shield
                               color1={clInfo?.rivalTeam?.color1 || '#1e3a8a'}
                               color2={clInfo?.rivalTeam?.color2 || '#3b82f6'}
@@ -2777,15 +2822,41 @@ export const CareerView = ({
                         </span>
                       </div>
 
-                      <div className='bg-black/40 rounded-md px-2 py-1.5 border border-amber-500/25 space-y-1'>
-                        <div className='flex items-center justify-between gap-2'>
-                          <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                      <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:px-1.5 shortland:py-1 border border-amber-500/25 space-y-1'>
+                        <div className='flex items-center justify-between gap-1.5 shortland:gap-1'>
+                          <div className='flex items-center gap-1.5 shortland:gap-1 min-w-0 flex-1'>
                             <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
-                            <p className='text-[10px] font-black uppercase italic text-white truncate'>{team?.name}</p>
+                            <div className='min-w-0 flex-1'>
+                              <p
+                                title={team?.name}
+                                aria-label={team?.name}
+                                className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-white leading-none'
+                              >
+                                {getTeamCode(team)}
+                              </p>
+                              <p className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[7.5px] font-black uppercase leading-tight tabular-nums ${activeInjury ? 'text-rose-300' : 'text-amber-300'}`}>
+                                <span className='shrink-0'>{uelInfo?.isHome === false ? 'Visitante' : uelInfo?.isHome === true ? 'Local' : 'UEL'}</span>
+                                <span className='shrink-0'>{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}</span>
+                              </p>
+                            </div>
                           </div>
-                          <span className='text-xs font-black italic text-amber-200 px-1.5 py-0.5 bg-amber-950/80 rounded-sm border border-amber-400/30 shrink-0'>VS</span>
-                          <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
-                            <p className='text-[10px] font-black uppercase italic text-amber-200 truncate'>{uelInfo?.rivalTeam?.name || uelInfo?.rivalName || 'Rival Europeo'}</p>
+                          <span className='text-[11px] sm:text-xs font-black italic text-amber-200 px-1.5 py-0.5 bg-amber-950/80 rounded-sm border border-amber-400/30 shrink-0'>VS</span>
+                          <div className='flex items-center justify-end gap-1.5 shortland:gap-1 min-w-0 flex-1 text-right'>
+                            <div className='min-w-0 flex-1'>
+                              <p
+                                title={uelInfo?.rivalTeam?.name || uelInfo?.rivalName || 'Rival Europeo'}
+                                aria-label={uelInfo?.rivalTeam?.name || uelInfo?.rivalName || 'Rival Europeo'}
+                                className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-amber-200 leading-none'
+                              >
+                                {getTeamCode(uelInfo?.rivalTeam || uelInfo?.rivalName || 'Rival')}
+                              </p>
+                              {uelInfo?.rivalTeam && (
+                                <p className='mt-0.5 flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0 text-[7.5px] font-bold uppercase text-slate-300 leading-tight tabular-nums'>
+                                  <span className='shrink-0'>{uelInfo?.isHome === false ? 'Local' : uelInfo?.isHome === true ? 'Visitante' : 'Rival'}</span>
+                                  <span className='shrink-0'>{uelInfo.rivalTeam.att}/{uelInfo.rivalTeam.opp}/{uelInfo.rivalTeam.def} (F.{strengthOf(uelInfo.rivalTeam)})</span>
+                                </p>
+                              )}
+                            </div>
                             <Shield
                               color1={uelInfo?.rivalTeam?.color1 || '#d97706'}
                               color2={uelInfo?.rivalTeam?.color2 || '#ea580c'}
@@ -2864,41 +2935,55 @@ export const CareerView = ({
                         </div>
                       )}
 
-                      <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:py-1 border border-white/5 flex items-center justify-between gap-2'>
-                        <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                      <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:px-1.5 shortland:py-1 border border-white/5 flex items-center justify-between gap-1.5 shortland:gap-1'>
+                        <div className='flex items-center gap-1.5 shortland:gap-1 min-w-0 flex-1'>
                           <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
-                          <div className='min-w-0'>
-                            <div className='flex items-center gap-1'>
-                              <p className='text-[10px] font-black uppercase italic text-white truncate'>{team?.name}</p>
+                          <div className='min-w-0 flex-1'>
+                            <div className='flex items-center gap-1 flex-wrap'>
+                              <p
+                                title={team?.name}
+                                aria-label={team?.name}
+                                className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-white leading-none'
+                              >
+                                {getTeamCode(team)}
+                              </p>
                               {hasLeagueStarted && position > 0 && (
-                                <span className='bg-amber-500/20 text-amber-300 border border-amber-400/35 text-[7.5px] font-black px-1 rounded-sm shrink-0 tabular-nums'>
+                                <span className='bg-amber-500/20 text-amber-300 border border-amber-400/35 text-[7.5px] font-black px-1 rounded-sm shrink-0 tabular-nums leading-tight'>
                                   {position}º
                                 </span>
                               )}
                             </div>
-                            <p className={`text-[7.5px] font-black uppercase truncate ${activeInjury ? 'text-rose-300' : 'text-amber-400'}`}>
-                              {isHome ? 'Local' : 'Visitante'} · {effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}
+                            <p className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[7.5px] font-black uppercase leading-tight tabular-nums ${activeInjury ? 'text-rose-300' : 'text-amber-400'}`}>
+                              <span className='shrink-0'>{isHome ? 'Local' : 'Visitante'}</span>
+                              <span className='shrink-0'>{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}</span>
                             </p>
                           </div>
                         </div>
 
-                        <span className='text-xs sm:text-sm font-black italic text-slate-200 px-1.5 py-0.5 bg-slate-900/90 rounded-sm border border-white/10 shrink-0'>VS</span>
+                        <span className='text-[11px] sm:text-xs font-black italic text-slate-200 px-1.5 py-0.5 bg-slate-900/90 rounded-sm border border-white/10 shrink-0'>VS</span>
 
-                        <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
-                          <div className='min-w-0'>
-                            <div className='flex items-center justify-end gap-1'>
+                        <div className='flex items-center justify-end gap-1.5 shortland:gap-1 min-w-0 flex-1 text-right'>
+                          <div className='min-w-0 flex-1'>
+                            <div className='flex items-center justify-end gap-1 flex-wrap'>
                               {hasLeagueStarted && (() => {
                                 const rivalPos = (standings || []).findIndex((t: any) => t.id === rival?.id) + 1;
                                 return rivalPos > 0 ? (
-                                  <span className='bg-slate-800 text-slate-300 border border-white/15 text-[7.5px] font-black px-1 rounded-sm shrink-0 tabular-nums'>
+                                  <span className='bg-slate-800 text-slate-300 border border-white/15 text-[7.5px] font-black px-1 rounded-sm shrink-0 tabular-nums leading-tight'>
                                     {rivalPos}º
                                   </span>
                                 ) : null;
                               })()}
-                              <p className='text-[10px] font-black uppercase italic text-white truncate'>{rival?.name}</p>
+                              <p
+                                title={rival?.name}
+                                aria-label={rival?.name}
+                                className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-white leading-none'
+                              >
+                                {getTeamCode(rival)}
+                              </p>
                             </div>
-                            <p className='text-[7.5px] font-bold uppercase text-slate-400 truncate'>
-                              {isHome ? 'Visitante' : 'Local'} · {rival?.att}/{rival?.opp}/{rival?.def} (F.{strengthOf(rival)})
+                            <p className='mt-0.5 flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0 text-[7.5px] font-bold uppercase text-slate-300 leading-tight tabular-nums'>
+                              <span className='shrink-0'>{isHome ? 'Visitante' : 'Local'}</span>
+                              <span className='shrink-0'>{rival?.att}/{rival?.opp}/{rival?.def} (F.{strengthOf(rival)})</span>
                             </p>
                           </div>
                           <Shield color1={rival?.color1} color2={rival?.color2} initial={rival?.name} size='sm' isFlag={rival?.isFlag} />

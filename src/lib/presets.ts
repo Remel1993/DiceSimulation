@@ -1,8 +1,10 @@
 // Club & national team presets
 import { ALL_WORLD_CUP_TEAMS } from './worldCup';
+import { getTeamCode } from './teamCodes';
 
 export interface TeamPreset {
   name: string;
+  code?: string;
   att: number;
   opp: number;
   def: number;
@@ -14,7 +16,7 @@ export interface TeamPreset {
   tier?: number;
 }
 
-export const PRESETS: Record<string, TeamPreset[]> = {
+const RAW_PRESETS: Record<string, TeamPreset[]> = {
   ES: [
     { name: 'Real Madrid', att: 5, opp: 5, def: 4, color1: '#ffffff', color2: '#1e3a8a', league: 'ES' },
     { name: 'FC Barcelona', att: 5, opp: 5, def: 4, color1: '#a71930', color2: '#004d98', league: 'ES' },
@@ -184,7 +186,17 @@ export const PRESETS: Record<string, TeamPreset[]> = {
   WC: ALL_WORLD_CUP_TEAMS.slice(0, 32)
 };
 
-export const PRESETS_2: Record<string, TeamPreset[]> = {
+const attachCodes = (map: Record<string, TeamPreset[]>): Record<string, TeamPreset[]> =>
+  Object.fromEntries(
+    Object.entries(map).map(([k, list]) => [
+      k,
+      list.map(t => ({ ...t, code: t.code || getTeamCode(t.name) }))
+    ])
+  );
+
+export const PRESETS: Record<string, TeamPreset[]> = attachCodes(RAW_PRESETS);
+
+const RAW_PRESETS_2: Record<string, TeamPreset[]> = {
   ES: [
     { name: 'Almería', att: 3, opp: 3, def: 3, color1: '#e30613', color2: '#ffffff', league: 'ES' },
     { name: 'Cádiz CF', att: 1, opp: 3, def: 2, color1: '#fde100', color2: '#0000ff', league: 'ES' },
@@ -352,6 +364,8 @@ export const PRESETS_2: Record<string, TeamPreset[]> = {
     { name: 'Sheriff Tiraspol', att: 1, opp: 2, def: 2, color1: '#ffd700', color2: '#000000', league: 'MB' }
   ]
 };
+
+export const PRESETS_2: Record<string, TeamPreset[]> = attachCodes(RAW_PRESETS_2);
 
 export const DERBY_PAIRS: { teams: [string, string]; name: string; emoji: string; intensity: number }[] = [
   // España

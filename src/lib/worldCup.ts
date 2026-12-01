@@ -1,8 +1,11 @@
 // src/lib/worldCup.ts
 // Catálogo integral de selecciones nacionales y generador dinámico para la Copa del Mundo (offline-ready)
 
+import { getTeamCode } from './teamCodes';
+
 export interface NationalTeam {
   name: string;
+  code?: string;
   att: number;
   opp: number;
   def: number;
@@ -14,7 +17,7 @@ export interface NationalTeam {
 }
 
 // Catálogo ampliado de más de 60 selecciones internacionales con estadísticas equilibradas y banderas
-export const ALL_WORLD_CUP_TEAMS: NationalTeam[] = [
+const RAW_WORLD_CUP_TEAMS: NationalTeam[] = [
   // ==========================================
   // UEFA (EUROPA) - 24 selecciones
   // ==========================================
@@ -102,6 +105,11 @@ export const ALL_WORLD_CUP_TEAMS: NationalTeam[] = [
   { name: 'Honduras', att: 2, opp: 2, def: 3, color1: '#0073cf', color2: '#ffffff', isFlag: true, region: 'NA', tier: 4 }
 ];
 
+export const ALL_WORLD_CUP_TEAMS: NationalTeam[] = RAW_WORLD_CUP_TEAMS.map(t => ({
+  ...t,
+  code: t.code || getTeamCode(t.name)
+}));
+
 // Helper para barajar un array
 const shuffleArray = <T>(array: T[]): T[] => {
   const arr = [...array];
@@ -137,6 +145,7 @@ export const buildDynamicWCPool = (options?: {
       if (t && t.name && !selectedNames.has(t.name.toLowerCase())) {
         selected.push({
           name: t.name,
+          code: getTeamCode(t),
           att: t.att || 3,
           opp: t.opp || 3,
           def: t.def || 3,
