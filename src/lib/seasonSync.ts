@@ -34,15 +34,40 @@ export const isWorldCupActive = (c2Comp: any): boolean => {
   return Boolean(c2Comp && Array.isArray(c2Comp.teams) && c2Comp.teams.length > 0 && !isCupTournamentFinished(c2Comp));
 };
 
+export const isWorldCupCareerEnded = ({
+  careerCompId,
+  wcComp,
+  wcInfo
+}: {
+  careerCompId?: string | null;
+  wcComp?: any;
+  wcInfo?: {
+    alive?: boolean;
+    eliminated?: boolean;
+    champion?: boolean;
+    awaitingFinal?: boolean;
+    notQualified?: boolean;
+  } | null;
+}): boolean => {
+  if (careerCompId !== 'C2') return false;
+  if (isCupTournamentFinished(wcComp)) return true;
+  if (!wcInfo || wcInfo.notQualified) return false;
+  if (wcInfo.champion) return true;
+  return Boolean(wcInfo.eliminated && !wcInfo.alive && !wcInfo.awaitingFinal);
+};
+
 export const isGlobalSeasonComplete = ({
   currentWeek,
   comps,
-  allLeaguesFinished
+  allLeaguesFinished,
+  careerWorldCupEliminated = false
 }: {
   currentWeek: number;
   comps: Record<string, any>;
   allLeaguesFinished: boolean;
+  careerWorldCupEliminated?: boolean;
 }): boolean => {
+  if (careerWorldCupEliminated) return true;
   const wk = Number(currentWeek) || 1;
   if (!allLeaguesFinished) return false;
   if (!isCupTournamentFinished(comps?.C1)) return false;
@@ -99,7 +124,8 @@ export const canAutoOpenCareerEndSeasonModals = ({
   comps,
   reviewDone,
   contractSigned,
-  careerReviewOpen = false
+  careerReviewOpen = false,
+  careerWorldCupEliminated = false
 }: {
   careerActive: boolean;
   careerDivisionFinished: boolean;
@@ -110,11 +136,17 @@ export const canAutoOpenCareerEndSeasonModals = ({
   reviewDone: boolean;
   contractSigned: boolean;
   careerReviewOpen?: boolean;
+  careerWorldCupEliminated?: boolean;
 }): boolean => {
   if (!careerActive || !careerDivisionFinished) return false;
   if (reviewDone || contractSigned || careerReviewOpen) return false;
   if (hasPendingUserEuropeanMatches) return false;
-  return isGlobalSeasonComplete({ currentWeek, comps, allLeaguesFinished });
+  return isGlobalSeasonComplete({
+    currentWeek,
+    comps,
+    allLeaguesFinished,
+    careerWorldCupEliminated
+  });
 };
 
 export interface PostRemainingLeaguesPlan {

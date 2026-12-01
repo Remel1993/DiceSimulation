@@ -2025,8 +2025,17 @@ function DiceFootballApp() {
     }
     return careerStandings.findIndex(t => t.id === career.teamId) + 1;
   }, [career.compId, career.teamId, career.teamName, comps, careerTeam?.name, careerStandings]);
+  const isCareerWcEliminated = useMemo(() => {
+    if (!career?.active || career.compId !== 'C2' || career.pendingWcPlayoff) return false;
+    const c2 = comps['C2'];
+    if (!c2 || isCupTournamentFinished(c2)) return false;
+    const myName = careerTeam?.name || career.teamName;
+    if (!myName) return false;
+    const summary = resolveCupSummaryForTeam(c2, myName, 'C2');
+    return Boolean(summary && summary.eliminated && !summary.alive && !summary.champion && !summary.notQualified);
+  }, [career?.active, career?.compId, career?.pendingWcPlayoff, career?.teamName, careerTeam?.name, comps]);
   const careerDivisionFinished = career.compId === 'C2'
-    ? isCupTournamentFinished(comps['C2'])
+    ? (isCupTournamentFinished(comps['C2']) || isCareerWcEliminated)
     : (careerSchedule.length > 0 && careerMd >= careerSchedule.length);
   const careerFixture = !careerDivisionFinished
     ? (careerSchedule[careerMd] || []).find(m => m.homeId === career.teamId || m.awayId === career.teamId)
@@ -7938,7 +7947,7 @@ function DiceFootballApp() {
     // sincronizamos las ligas restantes antes de construir las tablas y ofertas de fin de temporada.
     let resolvedComps: Record<string, any> = opts?.compsOverride || comps;
     let shouldCommitComps = Boolean(opts?.commitComps);
-    if (!opts?.compsOverride && careerDivisionFinished && !allLeaguesFinished) {
+    if (!opts?.compsOverride && career.compId !== 'C2' && careerDivisionFinished && !allLeaguesFinished) {
       const finishedCompsSnapshot: Record<string, any> = { ...comps };
       let changed = false;
       LEAGUE_IDS.forEach(compId => {
@@ -8313,7 +8322,12 @@ function DiceFootballApp() {
   };
 
   const finishWorldCupCareer = () => {
-    if (isGlobalSeasonComplete({ currentWeek: seasonState.currentWeek || 1, comps, allLeaguesFinished })) {
+    if (isGlobalSeasonComplete({
+      currentWeek: seasonState.currentWeek || 1,
+      comps,
+      allLeaguesFinished,
+      careerWorldCupEliminated: isCareerWcEliminated
+    })) {
       setPendingNewSeasonAfterReview(false);
       setCareerReview(null);
       startNewGlobalSeason('career', { skipReviewIntercept: true });
@@ -8326,7 +8340,12 @@ function DiceFootballApp() {
   const continueWorldCupCareer = () => {
     playSigningSound();
     const seasonNow = seasonState.season || 1;
-    if (isGlobalSeasonComplete({ currentWeek: seasonState.currentWeek || 1, comps, allLeaguesFinished })) {
+    if (isGlobalSeasonComplete({
+      currentWeek: seasonState.currentWeek || 1,
+      comps,
+      allLeaguesFinished,
+      careerWorldCupEliminated: isCareerWcEliminated
+    })) {
       setPendingNewSeasonAfterReview(false);
       setCareerReview(null);
       startNewGlobalSeason('career', { skipReviewIntercept: true, continueWorldCup: true });
@@ -8576,22 +8595,23 @@ function DiceFootballApp() {
       comps,
       reviewDone: career.lastProcessedSeason === season || career.signedForSeason === season,
       contractSigned: career.signedForSeason === season,
-      careerReviewOpen: Boolean(careerReview)
+      careerReviewOpen: Boolean(careerReview),
+      careerWorldCupEliminated: isCareerWcEliminated
     })) {
       return;
     }
 
     openCareerReview();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [career.active, careerDivisionFinished, allLeaguesFinished, careerReview, seasonState.season, seasonState.currentWeek, view, careerClInfo, careerUelInfo, isCareerAliveInC2, comps]);
+  }, [career.active, careerDivisionFinished, allLeaguesFinished, careerReview, seasonState.season, seasonState.currentWeek, view, careerClInfo, careerUelInfo, isCareerAliveInC2, isCareerWcEliminated, comps]);
 
 
   // El club puede ascender o descender de división: la carrera sigue al equipo
   // y el reseteo de puntos/estadísticas se aplica siempre, lo quiera o no el técnico
   useEffect(() => {
-    if (!career.active || !career.teamId) return;
+    if (!career.active || !career.teamId || career.compId === 'C2') return;
     const comp = comps[career.compId];
-    if (!comp) return;
+    if (!comp || comp.type !== 'league') return;
     const inCurrent = (career.div === 2 ? comp.teams2 : comp.teams)?.some(t => t.id === career.teamId);
     if (inCurrent) return;
     const otherDiv = career.div === 2 ? 1 : 2;
@@ -12338,6 +12358,7 @@ function DiceFootballApp() {
               onFinishWorldCup={finishWorldCupCareer}
               onContinueWorldCup={career?.signedForSeason === (seasonState.season || 1) ? undefined : continueWorldCupCareer}
               standings={career?.compId && career.compId !== 'C2' && comps?.[career.compId] ? sortStandings((career.div === 2 ? comps[career.compId]?.teams2 : comps[career.compId]?.teams) || []) : []}
+              wcTeam={careerWcTeam || careerTeam}
               teamId={career?.teamId}
               isDiv2={career?.div === 2}
               compName={career?.compId ? comps?.[career.compId]?.name : ''}

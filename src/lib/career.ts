@@ -3531,6 +3531,93 @@ export const resolveCupSummaryForTeam = (
   };
 };
 
+export const computeWorldCupTeamMatchStats = ({
+  team,
+  wcComp,
+  seasonLog = []
+}: {
+  team: any;
+  wcComp?: any;
+  seasonLog?: any[];
+}) => {
+  const baseP = Math.max(0, Number(team?.p) || 0);
+  const baseW = Math.max(0, Number(team?.w) || 0);
+  const baseD = Math.max(0, Number(team?.d) || 0);
+  const baseL = Math.max(0, Number(team?.l) || 0);
+  const baseGf = Math.max(0, Number(team?.gf) || 0);
+  const baseGa = Math.max(0, Number(team?.ga) || 0);
+  const basePts = Math.max(0, Number(team?.pts) || (baseW * 3 + baseD));
+
+  const teamId = team?.id;
+  const koRounds = ['Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final'];
+  const koMatches: Array<{ gf: number; ga: number; w: number; d: number; l: number }> = [];
+  if (teamId != null && wcComp?.bracket) {
+    koRounds.forEach((roundKey) => {
+      const raw = wcComp.bracket?.[roundKey];
+      const arr = Array.isArray(raw) ? raw : raw ? [raw] : [];
+      arr.forEach((m: any) => {
+        if (!m || m.sh == null || m.sa == null) return;
+        if (m.hId !== teamId && m.aId !== teamId) return;
+        const isH = m.hId === teamId;
+        const gf = Math.max(0, Number(isH ? m.sh : m.sa) || 0);
+        const ga = Math.max(0, Number(isH ? m.sa : m.sh) || 0);
+        koMatches.push({
+          gf,
+          ga,
+          w: gf > ga ? 1 : 0,
+          d: gf === ga ? 1 : 0,
+          l: gf < ga ? 1 : 0
+        });
+      });
+    });
+  }
+
+  let played = baseP;
+  let won = baseW;
+  let drawn = baseD;
+  let lost = baseL;
+  let gf = baseGf;
+  let ga = baseGa;
+  let pts = basePts;
+
+  if (baseP <= 3 && koMatches.length > 0) {
+    koMatches.forEach((km) => {
+      played += 1;
+      won += km.w;
+      drawn += km.d;
+      lost += km.l;
+      gf += km.gf;
+      ga += km.ga;
+      pts += km.w * 3 + km.d;
+    });
+  } else if (played === 0 && Array.isArray(seasonLog)) {
+    const wcLogs = seasonLog.filter((l: any) => l && l.isWorldCup);
+    if (wcLogs.length > 0) {
+      played = wcLogs.length;
+      won = wcLogs.filter((l: any) => l.result === 'W').length;
+      drawn = wcLogs.filter((l: any) => l.result === 'D').length;
+      lost = wcLogs.filter((l: any) => l.result === 'L').length;
+      gf = wcLogs.reduce((acc: number, l: any) => acc + Math.max(0, Number(l.gf) || 0), 0);
+      ga = wcLogs.reduce((acc: number, l: any) => acc + Math.max(0, Number(l.ga) || 0), 0);
+      pts = won * 3 + drawn;
+    }
+  }
+
+  const gd = gf - ga;
+  const gdText = gd > 0 ? `+${gd}` : `${gd}`;
+  return {
+    played,
+    won,
+    drawn,
+    lost,
+    gf,
+    ga,
+    gd,
+    gdText,
+    pts
+  };
+};
+
 /**
  * Calcula de forma pura y determinista el cierre de temporada del Modo Carrera
  * (objetivos, reputación, PE, despido, clasificación UCL/UEL o balance Mundial C2, trofeos, historial y ofertas).
@@ -3577,7 +3664,7 @@ export const computeCareerSeasonEndSummary = ({
       : isRunnerUp
         ? '🥈 Subcampeón del Mundo'
         : objectiveMetWc
-          ? `Gran Mundial (${wcPhaseLabel(phaseReached)})`
+          ? (reachedRank === 0 ? 'Participación en Fase de Grupos' : `Gran Mundial (${wcPhaseLabel(phaseReached)})`)
           : `Eliminado en ${wcPhaseLabel(phaseReached)}`;
     const performance = { key: objectiveMetWc ? 'wc_ok' : 'wc_low', label: perfLabel, detail: perfLabel, score: scoreWc };
     const wcBoard = resolveCareerBoardState({
@@ -3647,6 +3734,17 @@ export const computeCareerSeasonEndSummary = ({
       : isRunnerUp
         ? '🥈 Subcampeón del Mundo'
         : `Mundial: ${wcPhaseLabel(phaseReached)}`;
+    const wcStats = computeWorldCupTeamMatchStats({
+      team: resolvedTeam,
+      wcComp,
+      seasonLog: career.seasonLog || []
+    });
+    const wcEndedEarly = Boolean(
+      wcSummary?.eliminated &&
+      !isWcChamp &&
+      wcComp?.phase !== 'Terminado' &&
+      !wcComp?.showWinner
+    );
 
     return {
       review: {
@@ -3673,6 +3771,9 @@ export const computeCareerSeasonEndSummary = ({
         uelQualified: false,
         isWorldCup: true,
         wcPhaseReached: phaseReached,
+        wcResult: clResultText,
+        wcStats,
+        wcEndedEarly,
         clResult: clResultText,
         objectivesMet: wcBoard.objectivesMet,
         objectivesTotal: wcBoard.coreObjectives.length,

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeCareerSeasonEndSummary,
+  computeWorldCupTeamMatchStats,
   resolveCareerApplicationAndOffers,
   resolveCareerBoardState,
   tierOf
@@ -491,5 +492,129 @@ test('Paso 3.5: computeWcPendingMatchesCount retorna 0 al quedar eliminado en Gr
     }),
     0
   );
+});
+
+
+test('Paso 4.2: computeWorldCupTeamMatchStats y computeCareerSeasonEndSummary entregan PJ/V-E-D/Goles y wcResult propio de Mundial', () => {
+  // 1) Eliminado en Grupos (3 PJ en team, sin cruces KO)
+  const groupOnlyTeam = { id: 'mex', name: 'México', p: 3, w: 1, d: 0, l: 2, gf: 3, ga: 5, pts: 3 };
+  assert.deepEqual(
+    computeWorldCupTeamMatchStats({ team: groupOnlyTeam, wcComp: { phase: 'Octavos', bracket: {} } }),
+    { played: 3, won: 1, drawn: 0, lost: 2, gf: 3, ga: 5, gd: -2, gdText: '-2', pts: 3 }
+  );
+
+  // 2) Grupos (3 PJ) + Octavos (ganado) + Cuartos (perdido) -> 5 PJ sin doble conteo
+  const koStats = computeWorldCupTeamMatchStats({
+    team: { id: 'col', name: 'Colombia', p: 3, w: 2, d: 1, l: 0, gf: 6, ga: 2, pts: 7 },
+    wcComp: {
+      phase: 'Semis',
+      bracket: {
+        Octavos: [{ hId: 'col', aId: 'usa', sh: 2, sa: 0 }],
+        Cuartos: [{ hId: 'bra', aId: 'col', sh: 2, sa: 1 }],
+        Semis: [{ hId: 'bra', aId: 'arg', sh: null, sa: null }]
+      }
+    }
+  });
+  assert.deepEqual(koStats, {
+    played: 5,
+    won: 3,
+    drawn: 1,
+    lost: 1,
+    gf: 9,
+    ga: 4,
+    gd: 5,
+    gdText: '+5',
+    pts: 10
+  });
+
+  // 3) Fixture con p > 3 (ej. p: 7) no vuelve a sumar bracket
+  const preAggregated = computeWorldCupTeamMatchStats({
+    team: { id: 'arg', name: 'Argentina', p: 7, w: 6, d: 1, l: 0, gf: 14, ga: 4, pts: 19 },
+    wcComp: {
+      phase: 'Terminado',
+      bracket: {
+        Final: [{ hId: 'arg', aId: 'fra', sh: 2, sa: 0 }]
+      }
+    }
+  });
+  assert.equal(preAggregated.played, 7);
+  assert.equal(preAggregated.gf, 14);
+
+  // 4) Fallback a seasonLog cuando team.p es 0
+  const fromLogs = computeWorldCupTeamMatchStats({
+    team: { id: 'per', name: 'Perú', p: 0 },
+    seasonLog: [
+      { isWorldCup: true, result: 'W', gf: 2, ga: 1 },
+      { isWorldCup: true, result: 'D', gf: 0, ga: 0 },
+      { isWorldCup: false, result: 'L', gf: 0, ga: 3 }
+    ]
+  });
+  assert.deepEqual(fromLogs, {
+    played: 2,
+    won: 1,
+    drawn: 1,
+    lost: 0,
+    gf: 2,
+    ga: 1,
+    gd: 1,
+    gdText: '+1',
+    pts: 4
+  });
+
+  // 5) computeCareerSeasonEndSummary cuando cae eliminado temprano en Semana 21 (C2 aún en Octavos)
+  const elimTeam = { id: 'mex', name: 'México', att: 3, opp: 4, def: 3, p: 3, w: 1, d: 0, l: 2, pts: 3, gf: 3, ga: 5 };
+  const rival1 = { id: 'bra', name: 'Brasil', att: 5, opp: 5, def: 4, p: 3, w: 3, d: 0, l: 0, pts: 9, gf: 8, ga: 1 };
+  const rival2 = { id: 'jpn', name: 'Japón', att: 4, opp: 4, def: 4, p: 3, w: 2, d: 0, l: 1, pts: 6, gf: 5, ga: 3 };
+  const rival3 = { id: 'bol', name: 'Bolivia', att: 1, opp: 2, def: 3, p: 3, w: 0, d: 0, l: 3, pts: 0, gf: 1, ga: 8 };
+  const earlySummary = computeCareerSeasonEndSummary({
+    career: {
+      active: true,
+      compId: 'C2',
+      teamId: 'mex',
+      teamName: 'México',
+      tier: 2,
+      reputation: 42,
+      pe: 5,
+      boardStrictness: 'exigente',
+      seasonLog: [
+        { isWorldCup: true, result: 'L', gf: 1, ga: 2 },
+        { isWorldCup: true, result: 'W', gf: 2, ga: 1 },
+        { isWorldCup: true, result: 'L', gf: 0, ga: 2 }
+      ]
+    },
+    careerTeam: elimTeam,
+    comps: {
+      C2: {
+        id: 'C2',
+        name: 'Copa del Mundo',
+        phase: 'Octavos',
+        teams: [elimTeam, rival1, rival2, rival3],
+        groups: [{ name: 'Grupo A', teamIds: ['bra', 'jpn', 'mex', 'bol'] }],
+        bracket: {
+          Octavos: [{ hId: 'bra', aId: 'usa', sh: null, sa: null }]
+        }
+      },
+      L1: { id: 'L1', name: 'LaLiga', teams: [{ id: 'rm', name: 'Real Madrid', att: 5, opp: 5, def: 5 }] }
+    },
+    season: 1
+  });
+
+  assert.ok(earlySummary);
+  const rev = earlySummary.review as any;
+  assert.equal(rev.isWorldCup, true);
+  assert.equal(rev.wcEndedEarly, true);
+  assert.equal(rev.wcPhaseReached, 'groups');
+  assert.equal(rev.wcResult, 'Mundial: Fase de Grupos');
+  assert.deepEqual(rev.wcStats, {
+    played: 3,
+    won: 1,
+    drawn: 0,
+    lost: 2,
+    gf: 3,
+    ga: 5,
+    gd: -2,
+    gdText: '-2',
+    pts: 3
+  });
 });
 

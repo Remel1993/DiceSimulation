@@ -16,7 +16,7 @@ import {
   generateRumors, getRejectionReason, getMarketVacancies, SPECIAL_OFFICE_WEEKS,
   getSpecialOfficeWeeks, calculateCurrentSeasonWeek, getContractObjectivesForTeam,
   calculateBoardConfidence, resolveCareerBoardState, getMatchesManagedAtClub, clPhaseLabel, uelPhaseLabel, wcPhaseLabel, getChampionsScheduledWeeks,
-  getTierDisplayName, getEuropaLeagueScheduledWeeks, BOARD_STRICTNESS_OPTIONS,
+  getTierDisplayName, getEuropaLeagueScheduledWeeks, BOARD_STRICTNESS_OPTIONS, computeWorldCupTeamMatchStats,
   type BoardStrictness
 } from '../lib/career';
 import {
@@ -877,7 +877,8 @@ export const CareerView = ({
 
   const wcFinished = isCupTournamentFinished(wcComp) || Boolean(wcInfo?.champion);
   const isWcAlive = isNationalCareer && !wcFinished && Boolean(wcInfo?.alive) && !wcInfo?.eliminated;
-  const isWcEliminated = isNationalCareer && !isWcAlive && !wcInfo?.awaitingFinal;
+  const isWcEliminated = isNationalCareer && !isWcAlive && !wcInfo?.awaitingFinal && !wcInfo?.champion && !wcInfo?.notQualified;
+  const isWcEliminatedEarly = Boolean(isWcEliminated && !wcFinished);
   const hasWorldCupThisWeek = Boolean(currentWeekCalendar?.fixtures?.some(f => f.competicion === 'MUNDIAL' && f.esPartido));
   const expWcMd = getExpectedCupMatchdayForWeek('C2', careerCurrentWeek) ?? 99;
   const latestExpWcMd = getLatestExpectedCupMatchdayUpToWeek('C2', careerCurrentWeek);
@@ -1618,10 +1619,18 @@ export const CareerView = ({
   const isGlobalSeasonOver = isGlobalSeasonComplete({
     currentWeek: careerCurrentWeek,
     comps: allComps || { C1: clComp, C3: uelComp },
-    allLeaguesFinished
+    allLeaguesFinished,
+    careerWorldCupEliminated: isWcEliminated
   });
 
+  useEffect(() => {
+    if (!divisionFinished) {
+      setShowEndSeasonModal(false);
+    }
+  }, [divisionFinished]);
+
   // El aviso modal de fin de temporada solo aparece cuando la temporada global (ligas + finales europeas) concluye
+  // o cuando una selección nacional queda eliminada del Mundial
   useEffect(() => {
     if (career?.pendingDismissalModal || career?.pendingUltimatumModal) return;
     if (canAutoOpenCareerEndSeasonModals({
@@ -1632,14 +1641,19 @@ export const CareerView = ({
       hasPendingUserEuropeanMatches: hasPendingEuropeanMatches,
       comps: allComps || { C1: clComp, C3: uelComp },
       reviewDone,
-      contractSigned
+      contractSigned,
+      careerWorldCupEliminated: isWcEliminated
     })) {
       setShowEndSeasonModal(true);
     }
-  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned]);
+  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned, isWcEliminated]);
 
   const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isWorldCup), [log]);
   const wcOnlyLog = useMemo(() => log.filter((l: any) => l.isWorldCup), [log]);
+  const wcModalStats = useMemo(
+    () => (isNationalCareer && team ? computeWorldCupTeamMatchStats({ team, wcComp, seasonLog: log }) : null),
+    [isNationalCareer, team, wcComp, log]
+  );
   const leagueWins = team?.w ?? (isNationalCareer ? wcOnlyLog : leagueOnlyLog).filter(l => l.result === 'W').length;
   const leagueDraws = team?.d ?? (isNationalCareer ? wcOnlyLog : leagueOnlyLog).filter(l => l.result === 'D').length;
   const leaguePlayed = isNationalCareer ? (team?.p ?? wcOnlyLog.length) : (team?.p ?? leagueOnlyLog.length);
@@ -1924,9 +1938,9 @@ export const CareerView = ({
             {divisionFinished && (
               <button
                 onClick={() => setShowEndSeasonModal(true)}
-                className='px-2 py-0.5 rounded-sm bg-amber-500 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all shadow-md'
+                className={`px-2 py-0.5 rounded-sm ${isNationalCareer ? 'bg-cyan-400 text-slate-950' : 'bg-amber-500 text-slate-950'} text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all shadow-md cursor-pointer`}
               >
-                {isNationalCareer ? 'Mundial Finalizado' : 'Liga Finalizada'}
+                {isNationalCareer ? (wcFinished ? 'Mundial Finalizado' : 'Mundial Concluido') : 'Liga Finalizada'}
               </button>
             )}
           </div>
@@ -2239,36 +2253,95 @@ export const CareerView = ({
                   )}
                 </Panel>
               ) : divisionFinished ? (
-                <Panel className='p-2.5 sm:p-3 text-center relative overflow-hidden space-y-2.5'>
+                <Panel className={`p-2.5 sm:p-3 text-center relative overflow-hidden space-y-2.5 ${isNationalCareer ? 'border-cyan-400/35 bg-gradient-to-br from-[#061c24]/95 via-[#071f29]/85 to-[#041118]/95' : ''}`}>
                   <div className='flex items-center justify-center gap-2'>
-                    <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                    {isNationalCareer ? (
+                      <div className='w-6 h-6 rounded-sm bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center shrink-0'>
+                        <Globe size={14} />
+                      </div>
+                    ) : (
+                      <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                    )}
                     <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>
                       {career.fired
                         ? 'Has sido cesado del club'
-                        : isGlobalSeasonOver
-                          ? (isNationalCareer ? `Copa del Mundo ${season} Finalizada` : `Temporada ${season} Finalizada`)
-                          : hasPendingEuropeanMatches
-                            ? 'Liga Finalizada · Europa en Curso'
-                            : (isNationalCareer ? 'Mundial Finalizado · Ligas en Curso' : 'Liga Finalizada · Temporada Global en Curso')}
+                        : isWcEliminatedEarly
+                          ? `Participación Concluida · ${wcInfo?.phaseLabel || 'Mundial'}`
+                          : isGlobalSeasonOver
+                            ? (isNationalCareer ? `Copa del Mundo ${season} Finalizada` : `Temporada ${season} Finalizada`)
+                            : hasPendingEuropeanMatches
+                              ? 'Liga Finalizada · Europa en Curso'
+                              : (isNationalCareer ? 'Mundial Finalizado · Ligas en Curso' : 'Liga Finalizada · Temporada Global en Curso')}
                     </h3>
                   </div>
                   <p className='text-[9.5px] font-bold text-slate-300 shortland:hidden'>
                     {career.fired
                       ? 'La directiva ha rescindido tu contrato. Revisa tu Buzón de ofertas o el Balance Completo para firmar con tu próximo equipo.'
-                      : !isGlobalSeasonOver
-                        ? (isClPending || isUelPending
-                            ? 'Tienes un compromiso continental oficial pendiente en esta semana.'
-                            : isClActiveForMe || isUelActiveForMe
-                              ? `Tu liga doméstica concluyó. Avanza hasta tu próxima cita europea (${isClActiveForMe ? `UCL Sem. ${nextClWeek}` : `UEL Sem. ${nextUelWeek}`}).`
-                              : `Calendario global en Semana ${displayCareerWeek}/42${!uelFinished ? ' · UEL Final Sem. 39' : ''}${!clTournamentFinished ? ' · UCL Final Sem. 41' : ''}.`)
-                        : contractSigned
-                          ? 'Contrato firmado: el balance de esta temporada está cerrado.'
-                          : isNationalCareer
-                            ? 'El Mundial ha concluido. Continúa al mando de tu selección hacia el próximo Mundial, firma una oferta o finaliza tu ciclo para elegir un nuevo equipo.'
-                            : reviewDone
-                              ? 'El balance de esta temporada ya está resuelto.'
-                              : 'Todas las competiciones y finales han concluido. Abre el Balance Completo o inicia la siguiente temporada.'}
+                      : isWcEliminatedEarly
+                        ? (contractSigned
+                          ? `Continuidad confirmada con ${team?.name || 'tu selección'}. Inicia la próxima temporada para sortear el siguiente Mundial o avanza el calendario actual.`
+                          : 'Tu selección quedó eliminada del Mundial. Ya puedes abrir tu balance, explorar ofertas, continuar al próximo ciclo o cerrar la temporada sin esperar a la Semana 42.')
+                        : !isGlobalSeasonOver
+                          ? (isClPending || isUelPending
+                              ? 'Tienes un compromiso continental oficial pendiente en esta semana.'
+                              : isClActiveForMe || isUelActiveForMe
+                                ? `Tu liga doméstica concluyó. Avanza hasta tu próxima cita europea (${isClActiveForMe ? `UCL Sem. ${nextClWeek}` : `UEL Sem. ${nextUelWeek}`}).`
+                                : `Calendario global en Semana ${displayCareerWeek}/42${!uelFinished ? ' · UEL Final Sem. 39' : ''}${!clTournamentFinished ? ' · UCL Final Sem. 41' : ''}.`)
+                          : contractSigned
+                            ? 'Contrato firmado: el balance de esta temporada está cerrado.'
+                            : isNationalCareer
+                              ? 'El Mundial ha concluido. Continúa al mando de tu selección hacia el próximo Mundial, firma una oferta o finaliza tu ciclo para elegir un nuevo equipo.'
+                              : reviewDone
+                                ? 'El balance de esta temporada ya está resuelto.'
+                                : 'Todas las competiciones y finales han concluido. Abre el Balance Completo o inicia la siguiente temporada.'}
                   </p>
+
+                  {isWcEliminatedEarly && (
+                    <div className='space-y-1.5'>
+                      {onContinueWorldCup && !contractSigned && (
+                        <button
+                          onClick={onContinueWorldCup}
+                          className='w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer cn-primary-cta shadow-md'
+                        >
+                          <Globe size={13} className='stroke-[2.5]' />
+                          <span>Continuar en {team?.name || 'Selección'} · Próximo Mundial</span>
+                        </button>
+                      )}
+
+                      {onNewSeason && (
+                        <button
+                          onClick={!contractSigned ? (onFinishWorldCup || onNewSeason) : onNewSeason}
+                          className={`w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                            !contractSigned && onContinueWorldCup
+                              ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35 shadow-md'
+                              : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md border border-amber-300/60'
+                          }`}
+                        >
+                          <RotateCcw size={13} className='stroke-[2.5]' />
+                          <span>
+                            {!contractSigned
+                              ? 'Finalizar Mundial · Elegir Equipo'
+                              : 'Sortear Próximo Mundial'}
+                          </span>
+                        </button>
+                      )}
+
+                      <div className='grid grid-cols-2 gap-1.5'>
+                        <button
+                          onClick={() => setTab('market')}
+                          className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md cursor-pointer'
+                        >
+                          Buzón {career.offers?.length > 0 && `(${career.offers.length})`}
+                        </button>
+                        <button
+                          onClick={onOpenReview}
+                          className='w-full bg-cyan-950/75 hover:bg-cyan-900/75 text-cyan-100 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-cyan-400/40 cursor-pointer'
+                        >
+                          Ver balance
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Panel de sincronización de Temporada Global si otras ligas europeas aún tienen jornadas pendientes */}
                   {!allLeaguesFinished && (
@@ -2292,7 +2365,9 @@ export const CareerView = ({
                         </span>
                       </div>
                       <p className='text-[8.5px] font-bold text-slate-300 leading-snug shortland:hidden'>
-                        Tu liga ha completado sus {totalRoundsCount} jornadas. Avanza semana a semana para respetar las fechas de UEL y UCL o simula las jornadas restantes.
+                        {isNationalCareer
+                          ? 'Las ligas europeas siguen su calendario oficial. Avanza semana a semana o simula las jornadas restantes.'
+                          : `Tu liga ha completado sus ${totalRoundsCount} jornadas. Avanza semana a semana para respetar las fechas de UEL y UCL o simula las jornadas restantes.`}
                       </p>
                       <div className='grid grid-cols-2 gap-1.5'>
                         <button
@@ -2465,7 +2540,7 @@ export const CareerView = ({
                       </div>
                     )}
 
-                    {onContinueWorldCup && isNationalCareer && !contractSigned && divisionFinished && (
+                    {!isWcEliminatedEarly && onContinueWorldCup && isNationalCareer && !contractSigned && divisionFinished && (
                       <button
                         onClick={onContinueWorldCup}
                         className='w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer cn-primary-cta shadow-md'
@@ -2475,7 +2550,7 @@ export const CareerView = ({
                       </button>
                     )}
 
-                    {onNewSeason && isGlobalSeasonOver && (
+                    {!isWcEliminatedEarly && onNewSeason && isGlobalSeasonOver && (
                       <button
                         onClick={isNationalCareer && !contractSigned ? (onFinishWorldCup || onNewSeason) : onNewSeason}
                         className={`w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -2495,21 +2570,22 @@ export const CareerView = ({
                       </button>
                     )}
 
-                    <div className='grid grid-cols-2 gap-1.5'>
-                      <button
-                        onClick={() => setTab('market')}
-                        className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md cursor-pointer'
-                      >
-                        Buzón {career.offers?.length > 0 && `(${career.offers.length})`}
-                      </button>
-                      <button
-                        onClick={onOpenReview}
-                        disabled={reviewDone || contractSigned}
-                        className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all disabled:opacity-30 border border-white/10 cursor-pointer'
-                      >
-                        {contractSigned ? 'Cerrado' : reviewDone ? 'Resuelto' : 'Ver balance'}
-                      </button>
-                    </div>
+                    {!isWcEliminatedEarly && (
+                      <div className='grid grid-cols-2 gap-1.5'>
+                        <button
+                          onClick={() => setTab('market')}
+                          className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md cursor-pointer'
+                        >
+                          Buzón {career.offers?.length > 0 && `(${career.offers.length})`}
+                        </button>
+                        <button
+                          onClick={onOpenReview}
+                          className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-white/10 cursor-pointer'
+                        >
+                          Ver balance
+                        </button>
+                      </div>
+                    )}
                     {career.fired && onArchiveAndResetCareer && (
                       <button
                         type='button'
@@ -3372,7 +3448,7 @@ export const CareerView = ({
                               ? '¡Clasificado a la Gran Final! · Sem. 42'
                               : isWcAlive
                                 ? `Calendario FIFA · Próximo Mundial Sem. ${nextWcWeek || 42}`
-                                : 'Selección Eliminada del Mundial · Espera cierre de temp.')
+                                : 'Selección Eliminada · Balance Desbloqueado')
                             : 'Ventana de Gestión y Preparación Física'}
                         </p>
                       </div>
@@ -3392,11 +3468,11 @@ export const CareerView = ({
                         ? 'Tu selección ya está en la Gran Final. Resuelve el duelo por el 3º Puesto para disputar el título.'
                         : isWcAlive
                           ? `Avanza directamente hasta tu próximo partido de Copa del Mundo en la Semana ${nextWcWeek || 42} mientras se resuelven las ligas.`
-                          : 'Tu selección quedó eliminada de esta Copa del Mundo. Avanza hasta el cierre de la Semana 42 para revisar tu balance y nuevas ofertas.')
+                          : 'Tu selección quedó eliminada de esta Copa del Mundo. Puedes revisar tu balance, cerrar temporada o simular el calendario restante.')
                       : 'Esta semana no hay jornada de liga para tu club debido al calendario europeo o parón de selecciones. Aprovecha para entrenar o simular la semana.'}
                   </p>
 
-                  <div className={`grid ${isWcEliminated ? 'grid-cols-2' : 'grid-cols-3'} gap-1.5`}>
+                  <div className='grid grid-cols-3 gap-1.5'>
                     <button
                       data-sfx='action'
                       onClick={
@@ -3421,7 +3497,14 @@ export const CareerView = ({
                           : 'Avanzar'}
                       </span>
                     </button>
-                    {!isWcEliminated && (
+                    {isWcEliminated ? (
+                      <button
+                        onClick={onOpenReview}
+                        className='bg-cyan-950/75 hover:bg-cyan-900/75 text-cyan-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-cyan-400/40 cursor-pointer'
+                      >
+                        <Award size={12} /> Ver balance
+                      </button>
+                    ) : (
                       <button
                         onClick={() => setShowDrillModal(true)}
                         className='bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/40 cursor-pointer'
@@ -5967,6 +6050,8 @@ export const CareerView = ({
         compName={comp?.name}
         isWorldCup={isNationalCareer}
         wcPhaseLabel={wcInfo?.phaseLabel}
+        wcStats={wcModalStats}
+        isEliminatedEarly={isWcEliminatedEarly}
         ui={ui}
       />
 
@@ -6137,6 +6222,7 @@ export const CareerSeasonReviewModal = ({
   onFinishWorldCup,
   onContinueWorldCup,
   standings = [],
+  wcTeam = null,
   teamId = null,
   isDiv2 = false,
   compName = '',
@@ -6152,6 +6238,7 @@ export const CareerSeasonReviewModal = ({
   onFinishWorldCup?: () => void;
   onContinueWorldCup?: () => void;
   standings?: any[];
+  wcTeam?: any;
   teamId?: any;
   isDiv2?: boolean;
   compName?: string;
@@ -6179,11 +6266,27 @@ export const CareerSeasonReviewModal = ({
 
   if (!review) return null;
 
+  const isWc = Boolean(review.isWorldCup);
+  const isWcChampion = isWc && review.position === 1;
+  const isWcRunnerUp = isWc && review.position === 2;
+  const wcPhaseText = wcPhaseLabel(review.wcPhaseReached || 'groups');
+  const wcBadgeText = review.wcResult || (
+    isWcChampion
+      ? '🏆 Campeón de la Copa del Mundo'
+      : isWcRunnerUp
+        ? '🥈 Subcampeón del Mundo'
+        : `Mundial · ${wcPhaseText}`
+  );
+
   const hasStandings = Array.isArray(standings) && standings.length > 0;
   const myTeamRow = hasStandings
     ? standings.find(t => (teamId != null && t?.id === teamId) || (review.teamName && t?.name === review.teamName))
     : null;
   const myTeamStats = myTeamRow ? computeClubTableStats(myTeamRow) : null;
+  const wcStats = isWc
+    ? (review.wcStats || (wcTeam ? computeClubTableStats(wcTeam) : null))
+    : null;
+  const displayStats = myTeamStats || wcStats;
   const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, isDiv2) : [];
 
   const marketTitle = review.fired
@@ -6200,24 +6303,45 @@ export const CareerSeasonReviewModal = ({
         role='dialog'
         aria-modal='true'
         aria-label={`Balance de temporada ${review.season}`}
-        className={`w-full ${reviewTab === 'table' ? 'max-w-3xl' : 'max-w-2xl'} bg-[#06180d]/98 rounded-md border border-amber-500/40 max-h-[95dvh] shortland:max-h-[97dvh] flex flex-col overflow-hidden shadow-2xl transition-[max-width] duration-150`}
+        className={`w-full ${reviewTab === 'table' ? 'max-w-3xl' : 'max-w-2xl'} ${
+          isWc
+            ? 'bg-gradient-to-b from-[#061c24]/98 via-[#051820]/98 to-[#041118]/98 border-cyan-400/45 shadow-[0_0_45px_rgba(34,211,238,0.16)]'
+            : 'bg-[#06180d]/98 border-amber-500/40 shadow-2xl'
+        } rounded-md border max-h-[95dvh] shortland:max-h-[97dvh] flex flex-col overflow-hidden transition-[max-width] duration-150`}
       >
         {/* CABECERA FIJA */}
-        <div className='shrink-0 px-3 py-2 shortland:py-1.5 bg-[#0b2817] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
-          <div className='min-w-0'>
-            <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 leading-none truncate'>
-              Balance Temporada {review.season}{(compName || review.compName) ? ` · ${compName || review.compName}` : ''}
-            </p>
-            <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate mt-0.5'>
-              {review.isWorldCup
-                ? `${review.teamName} — ${review.position === 1 ? 'Campeón' : review.position === 2 ? 'Subcampeón' : wcPhaseLabel(review.wcPhaseReached || 'groups')}`
-                : `${review.teamName} — ${review.position}º`}
-            </h3>
-            <p className='text-[8.5px] font-bold uppercase text-slate-300 truncate shortland:hidden'>
-              {review.isWorldCup
-                ? `${review.performance} · Fin de la Copa del Mundo`
-                : `${review.performance} · esperado ${review.expected}º`}
-            </p>
+        <div className={`shrink-0 px-3 py-2 shortland:py-1.5 flex items-center justify-between gap-2 ${
+          isWc
+            ? 'bg-gradient-to-r from-[#072633] via-[#092b38] to-[#0b2630] border-b border-cyan-400/30'
+            : 'bg-[#0b2817] border-b border-emerald-400/20'
+        }`}>
+          <div className='flex items-center gap-2 min-w-0'>
+            {isWc && (
+              <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-sm flex items-center justify-center shrink-0 border ${
+                isWcChampion
+                  ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
+                  : 'bg-cyan-500/20 border-cyan-400/40 text-cyan-300'
+              }`}>
+                {isWcChampion ? <Trophy size={15} /> : <Globe size={15} />}
+              </div>
+            )}
+            <div className='min-w-0'>
+              <p className={`text-[8.5px] font-black uppercase tracking-widest leading-none truncate ${isWc ? (isWcChampion ? 'text-amber-300' : 'text-cyan-300') : 'text-amber-400'}`}>
+                {isWc
+                  ? `Copa del Mundo · Temporada ${review.season}`
+                  : `Balance Temporada ${review.season}${(compName || review.compName) ? ` · ${compName || review.compName}` : ''}`}
+              </p>
+              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate mt-0.5'>
+                {isWc
+                  ? `${review.teamName} — ${isWcChampion ? 'Campeón del Mundo' : isWcRunnerUp ? 'Subcampeón del Mundo' : wcPhaseText}`
+                  : `${review.teamName} — ${review.position}º`}
+              </h3>
+              <p className='text-[8.5px] font-bold uppercase text-slate-300 truncate shortland:hidden'>
+                {isWc
+                  ? `${review.performance} · ${review.wcEndedEarly ? 'Eliminación en Copa del Mundo' : 'Copa del Mundo'}`
+                  : `${review.performance} · esperado ${review.expected}º`}
+              </p>
+            </div>
           </div>
           <div className='flex items-center gap-1.5 shrink-0'>
             {hasStandings && (
@@ -6276,37 +6400,75 @@ export const CareerSeasonReviewModal = ({
         <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3.5 shortland:p-2 space-y-2.5'>
           {reviewTab === 'summary' ? (
             <>
-              <div className={`grid gap-2 ${myTeamStats && myTeamStats.played > 0 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
+              <div className={`grid gap-2 ${displayStats && displayStats.played > 0 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
                 <Stat label='Reputación' value={review.repAfter} hint={`${review.repDelta > 0 ? '+' : ''}${review.repDelta}`} accent='amber' />
                 <Stat
                   label='PE ganados'
                   value={`+${review.peGain}`}
-                  hint={review.peRoom === 0 ? 'Sin margen' : review.peGain === 0 ? 'Al máximo' : 'Del club'}
+                  hint={review.peRoom === 0 ? 'Sin margen' : review.peGain === 0 ? 'Al máximo' : (isWc ? 'De selección' : 'Del club')}
                 />
-                {myTeamStats && myTeamStats.played > 0 && (
-                  <div className='col-span-2 sm:col-span-1 bg-[#041109]/85 rounded-md px-2.5 py-1.5 border border-emerald-400/20 flex items-center justify-between gap-2 tabular-nums'>
-                    <div>
-                      <p className='text-[8px] font-black uppercase tracking-wider text-emerald-400'>Liga</p>
-                      <p className='text-[11px] font-black text-white'>{myTeamStats.pts} PTS</p>
+                {displayStats && displayStats.played > 0 && (
+                  isWc ? (
+                    <div
+                      data-testid='wc-review-stats-card'
+                      className='col-span-2 sm:col-span-1 bg-[#041820]/90 rounded-md px-2.5 py-1.5 border border-cyan-400/35 flex items-center justify-between gap-2 tabular-nums'
+                    >
+                      <div>
+                        <p className='text-[8px] font-black uppercase tracking-wider text-cyan-300 flex items-center gap-1'>
+                          <Globe size={9} /> Mundial
+                        </p>
+                        <p className='text-[11px] font-black text-white'>{displayStats.played} PJ</p>
+                      </div>
+                      <div className='text-right'>
+                        <p className='text-[9.5px] font-bold text-cyan-100'>{displayStats.won}V-{displayStats.drawn}E-{displayStats.lost}D</p>
+                        <p className='text-[8.5px] font-bold text-slate-300'>Goles {displayStats.gf}:{displayStats.ga} ({displayStats.gdText})</p>
+                      </div>
                     </div>
-                    <div className='text-right'>
-                      <p className='text-[9.5px] font-bold text-slate-200'>{myTeamStats.won}V-{myTeamStats.drawn}E-{myTeamStats.lost}D</p>
-                      <p className='text-[8.5px] font-bold text-slate-400'>{myTeamStats.gf}:{myTeamStats.ga} ({myTeamStats.gdText})</p>
+                  ) : (
+                    <div className='col-span-2 sm:col-span-1 bg-[#041109]/85 rounded-md px-2.5 py-1.5 border border-emerald-400/20 flex items-center justify-between gap-2 tabular-nums'>
+                      <div>
+                        <p className='text-[8px] font-black uppercase tracking-wider text-emerald-400'>Liga</p>
+                        <p className='text-[11px] font-black text-white'>{displayStats.pts} PTS</p>
+                      </div>
+                      <div className='text-right'>
+                        <p className='text-[9.5px] font-bold text-slate-200'>{displayStats.won}V-{displayStats.drawn}E-{displayStats.lost}D</p>
+                        <p className='text-[8.5px] font-bold text-slate-400'>{displayStats.gf}:{displayStats.ga} ({displayStats.gdText})</p>
+                      </div>
                     </div>
-                  </div>
+                  )
                 )}
               </div>
 
-              <div className='bg-[#05140b] rounded-sm px-3 py-2 border border-emerald-400/20 space-y-1'>
-                <p className='text-[8.5px] font-black uppercase tracking-widest text-slate-400'>Veredicto</p>
+              <div className={`rounded-sm px-3 py-2 border space-y-1.5 ${
+                isWc
+                  ? 'bg-[#041820]/90 border-cyan-400/30'
+                  : 'bg-[#05140b] border-emerald-400/20'
+              }`}>
+                <p className={`text-[8.5px] font-black uppercase tracking-widest ${isWc ? 'text-cyan-300' : 'text-slate-400'}`}>
+                  Veredicto
+                </p>
                 <p className='text-[10.5px] font-bold text-white leading-snug'>{review.note}</p>
-                <div className='flex flex-wrap gap-x-3 gap-y-1 pt-0.5'>
+                <div className='flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5'>
                   {typeof review.objectivesMet === 'number' && (
                     <p className={`text-[9.5px] font-black uppercase italic ${review.objectivesMet === 0 ? 'text-red-400' : review.objectivesMet === review.objectivesTotal ? 'text-emerald-400' : 'text-amber-300'}`}>
                       Objetivos: {review.objectivesMet}/{review.objectivesTotal}
                     </p>
                   )}
-                  {review.clResult && <p className='text-[9.5px] font-black uppercase italic text-blue-300'>{review.clResult}</p>}
+                  {isWc ? (
+                    <span
+                      data-testid='wc-review-phase-badge'
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-xs border text-[9px] font-black uppercase italic ${
+                        isWcChampion || isWcRunnerUp
+                          ? 'bg-amber-500/15 text-amber-200 border-amber-400/40'
+                          : 'bg-cyan-500/15 text-cyan-200 border-cyan-400/35'
+                      }`}
+                    >
+                      {isWcChampion ? <Trophy size={10} /> : <Globe size={10} />}
+                      <span>{wcBadgeText}</span>
+                    </span>
+                  ) : (
+                    review.clResult && <p className='text-[9.5px] font-black uppercase italic text-blue-300'>{review.clResult}</p>
+                  )}
                   {review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-blue-400'>Clasificado Champions</p>}
                   {review.uelQualified && !review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-amber-400'>Clasificado Europa League</p>}
                   {review.promote && <p className='text-[9.5px] font-black uppercase italic text-emerald-400'>Ascenso a Tier {review.newTier}</p>}
@@ -6317,12 +6479,12 @@ export const CareerSeasonReviewModal = ({
                   </p>
                 )}
                 {review.unemployed && <p className='text-[9.5px] font-black uppercase italic text-red-300'>Ningún club te ofrece banquillo.</p>}
-                {!review.fired && review.isWorldCup && (
+                {!review.fired && isWc && (
                   <p className='text-[9.5px] font-black uppercase italic text-cyan-300 flex items-center gap-1'>
-                    <Globe size={12} /> Copa del Mundo concluida — Continúa con tu selección, firma por un club o finaliza para elegir equipo
+                    <Globe size={12} /> {review.wcEndedEarly ? 'Participación en Copa del Mundo concluida' : 'Copa del Mundo concluida'} — Continúa con tu selección, firma por un club o finaliza para elegir equipo
                   </p>
                 )}
-                {!review.fired && !review.isWorldCup && review.contractEnd && (
+                {!review.fired && !isWc && review.contractEnd && (
                   <p className='text-[9.5px] font-black uppercase italic text-amber-300 flex items-center gap-1'>
                     <FileSignature size={12} /> Contrato cumplido ({CONTRACT_SEASONS} temporadas)
                   </p>
@@ -6468,7 +6630,7 @@ export const CareerSeasonReviewModal = ({
         </div>
 
         {/* FOOTER FIJO SIEMPRE VISIBLE SIN SCROLL */}
-        <div className='shrink-0 px-3 py-2 shortland:py-1.5 bg-[#041109] border-t border-emerald-400/20'>
+        <div className={`shrink-0 px-3 py-2 shortland:py-1.5 border-t ${isWc ? 'bg-[#041218] border-cyan-400/25' : 'bg-[#041109] border-emerald-400/20'}`}>
           <div className={`grid gap-1.5 ${
             review.fired && !(pendingNewSeason && onProceedNewSeason)
               ? 'grid-cols-1'

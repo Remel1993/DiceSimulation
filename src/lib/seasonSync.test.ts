@@ -17,7 +17,8 @@ import {
   getHubCupBadgeMeta,
   isCupDateActiveForWeek,
   isCupTournamentFinished,
-  isGlobalSeasonComplete
+  isGlobalSeasonComplete,
+  isWorldCupCareerEnded
 } from './seasonSync';
 
 const makeCup = (id: string, matchday: number, phase: string, opts: any = {}) => ({
@@ -444,6 +445,111 @@ test('resolvePostCareerWcMatchWeekAdvance auto-resolves Final and advances Week 
   assert.equal(planAfterFinal.userStillBehindInWc, false);
   assert.equal(planAfterFinal.shouldAdvanceWeek, true);
 });
+
+test('Paso 4.1: isWorldCupCareerEnded y desbloqueo de balance/cierre en eliminación temprana (Semana 21)', () => {
+  const wcAtOctavos = makeCup('C2', 3, 'Octavos', {
+    bracket: { Octavos: [{ hId: 1, aId: 2, sh: null, sa: null }] }
+  });
+  const c1Ongoing = makeCup('C1', 5, 'groups');
+  const c3Ongoing = makeCup('C3', 0, 'Dieciseisavos');
+
+  // Club career never triggers World Cup ended helper
+  assert.equal(
+    isWorldCupCareerEnded({
+      careerCompId: 'L1',
+      wcComp: wcAtOctavos,
+      wcInfo: { eliminated: true, alive: false }
+    }),
+    false
+  );
+
+  // Eliminated in Groups at Week 21 (C2 now at Octavos) -> ended immediately
+  assert.equal(
+    isWorldCupCareerEnded({
+      careerCompId: 'C2',
+      wcComp: wcAtOctavos,
+      wcInfo: { eliminated: true, alive: false, awaitingFinal: false }
+    }),
+    true
+  );
+
+  // Still awaiting Final or alive or notQualified -> NOT ended early
+  assert.equal(
+    isWorldCupCareerEnded({
+      careerCompId: 'C2',
+      wcComp: makeCup('C2', 7, 'Final'),
+      wcInfo: { eliminated: false, alive: false, awaitingFinal: true }
+    }),
+    false
+  );
+  assert.equal(
+    isWorldCupCareerEnded({
+      careerCompId: 'C2',
+      wcComp: wcAtOctavos,
+      wcInfo: { eliminated: false, alive: true }
+    }),
+    false
+  );
+  assert.equal(
+    isWorldCupCareerEnded({
+      careerCompId: 'C2',
+      wcComp: wcAtOctavos,
+      wcInfo: { eliminated: true, alive: false, notQualified: true }
+    }),
+    false
+  );
+
+  // At Week 21 with unfinished leagues & cups, careerWorldCupEliminated=true unlocks global completion & auto modal
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 21,
+      comps: { C1: c1Ongoing, C3: c3Ongoing, C2: wcAtOctavos },
+      allLeaguesFinished: false,
+      careerWorldCupEliminated: true
+    }),
+    true
+  );
+  assert.equal(
+    canAutoOpenCareerEndSeasonModals({
+      careerActive: true,
+      careerDivisionFinished: true,
+      allLeaguesFinished: false,
+      currentWeek: 21,
+      hasPendingUserEuropeanMatches: false,
+      comps: { C1: c1Ongoing, C3: c3Ongoing, C2: wcAtOctavos },
+      reviewDone: false,
+      contractSigned: false,
+      careerWorldCupEliminated: true
+    }),
+    true
+  );
+
+  // Without early WC elimination, Week 21 stays locked waiting for Week 42
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 21,
+      comps: { C1: c1Ongoing, C3: c3Ongoing, C2: wcAtOctavos },
+      allLeaguesFinished: false,
+      careerWorldCupEliminated: false
+    }),
+    false
+  );
+  assert.equal(
+    canAutoOpenCareerEndSeasonModals({
+      careerActive: true,
+      careerDivisionFinished: true,
+      allLeaguesFinished: false,
+      currentWeek: 21,
+      hasPendingUserEuropeanMatches: false,
+      comps: { C1: c1Ongoing, C3: c3Ongoing, C2: wcAtOctavos },
+      reviewDone: false,
+      contractSigned: false,
+      careerWorldCupEliminated: false
+    }),
+    false
+  );
+});
+
 
 
 

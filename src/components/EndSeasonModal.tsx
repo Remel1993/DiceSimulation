@@ -49,6 +49,18 @@ interface EndSeasonModalProps {
   compName?: string;
   isWorldCup?: boolean;
   wcPhaseLabel?: string;
+  wcStats?: {
+    played: number;
+    won: number;
+    drawn: number;
+    lost: number;
+    gf: number;
+    ga: number;
+    gd: number;
+    gdText: string;
+    pts: number;
+  } | null;
+  isEliminatedEarly?: boolean;
   ui: any;
 }
 
@@ -81,6 +93,8 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   compName = '',
   isWorldCup = false,
   wcPhaseLabel = '',
+  wcStats = null,
+  isEliminatedEarly = false,
   ui,
 }) => {
   const [activeTab, setActiveTab] = useState<'summary' | 'table'>('summary');
@@ -101,7 +115,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   const allMet = objectivesMet >= objectivesTotal && objectivesTotal > 0;
   const partialMet = objectivesMet > 0;
   const hasStandings = Array.isArray(standings) && standings.length > 0;
-  const teamStats = team ? computeClubTableStats(team) : null;
+  const teamStats = (isWorldCup && wcStats) ? wcStats : (team ? computeClubTableStats(team) : null);
   const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, isDiv2) : [];
 
   return (
@@ -112,27 +126,27 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
         exit={{ scale: 0.94, opacity: 0 }}
         role="dialog"
         aria-modal="true"
-        aria-label={isWorldCup ? 'Mundial Terminado' : 'Liga Terminada'}
+        aria-label={isWorldCup ? (isEliminatedEarly ? 'Participación Mundialista Concluida' : 'Mundial Terminado') : 'Liga Terminada'}
         className={`w-full ${
           activeTab === 'table' ? 'max-w-3xl' : 'max-w-lg land:max-w-2xl'
-        } max-h-[95dvh] shortland:max-h-[97dvh] bg-[#06180d]/98 rounded-md border border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)] flex flex-col overflow-hidden transition-[max-width] duration-150`}
+        } max-h-[95dvh] shortland:max-h-[97dvh] ${isWorldCup ? 'bg-[#051820]/98 border-cyan-400/45 shadow-[0_0_40px_rgba(34,211,238,0.16)]' : 'bg-[#06180d]/98 border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)]'} rounded-md border flex flex-col overflow-hidden transition-[max-width] duration-150`}
       >
         {/* Header compacto */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:py-1.5 bg-[#0b2817] border-b border-amber-500/25">
+        <div className={`shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:py-1.5 ${isWorldCup ? 'bg-[#072633] border-b border-cyan-400/25' : 'bg-[#0b2817] border-b border-amber-500/25'}`}>
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-sm bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+            <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-sm flex items-center justify-center shrink-0 ${isWorldCup ? 'bg-cyan-500/20 border border-cyan-400/40' : 'bg-amber-500/20 border border-amber-400/40'}`}>
               {isChampion ? (
                 <img src="/assets/aistudio/career-trophy-clean.png" alt="" aria-hidden="true" className="w-5 h-5 object-contain shrink-0 select-none" />
               ) : (
-                <ShieldIcon size={16} className="text-amber-400" />
+                <ShieldIcon size={16} className={isWorldCup ? 'text-cyan-300' : 'text-amber-400'} />
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-[8.5px] font-black uppercase tracking-widest text-amber-400 leading-none truncate">
+              <p className={`text-[8.5px] font-black uppercase tracking-widest leading-none truncate ${isWorldCup ? 'text-cyan-300' : 'text-amber-400'}`}>
                 Temporada {season}{compName ? ` · ${compName}` : ''}
               </p>
               <h2 className="text-xs sm:text-sm font-black uppercase italic text-white tracking-tight truncate mt-0.5">
-                {isWorldCup ? '¡Mundial Terminado!' : '¡Liga Terminada!'}
+                {isWorldCup ? (isEliminatedEarly ? '¡Participación Concluida!' : '¡Mundial Terminado!') : '¡Liga Terminada!'}
               </h2>
             </div>
           </div>
@@ -212,8 +226,8 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                   {teamStats && teamStats.played > 0 && (
                     <div className="grid grid-cols-4 gap-1 bg-[#081d11] rounded-xs p-1.5 border border-white/10 text-center tabular-nums">
                       <div>
-                        <p className="text-[7.5px] font-bold uppercase text-slate-400">PTS</p>
-                        <p className="text-[11px] font-black text-amber-300">{teamStats.pts}</p>
+                        <p className="text-[7.5px] font-bold uppercase text-slate-400">{isWorldCup ? 'PJ' : 'PTS'}</p>
+                        <p className="text-[11px] font-black text-amber-300">{isWorldCup ? teamStats.played : teamStats.pts}</p>
                       </div>
                       <div>
                         <p className="text-[7.5px] font-bold uppercase text-slate-400">Balance</p>
