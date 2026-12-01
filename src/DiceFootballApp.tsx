@@ -3108,7 +3108,8 @@ function DiceFootballApp() {
         currentPosition: posAfter,
         reputationOverride: newRep,
         matchdayLabel: careerMd + 1,
-        season: seasonState.season || 1
+        season: seasonState.season || 1,
+        wcComp: finalCompsSnapshot['C2'] || comps['C2']
       });
 
       // Si en esta misma jornada se produjo lesión, se activan 3 semanas de inmunidad para las siguientes jornadas.
@@ -4488,10 +4489,10 @@ function DiceFootballApp() {
           ga: goalsAgainstCount
         });
 
-        const currentComp = comps[career.compId];
-        const currentTeams = managerUpdatedTeams || (currentComp ? (career.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : []);
-        const expPos = expectedPosition(currentTeams, career.teamId);
-        const tgtPos = (career.tier || 1) >= 4 ? 1 : (career.tier || 1) === 3 ? 4 : (career.div === 2 ? 3 : 10);
+        const currentComp = nextCompsSnapshot[c.compId] || comps[c.compId];
+        const currentTeams = managerUpdatedTeams || (currentComp ? (c.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : []);
+        const expPos = expectedPosition(currentTeams, c.teamId);
+        const tgtPos = (c.tier || 1) >= 4 ? 1 : (c.tier || 1) === 3 ? 4 : (c.div === 2 ? 3 : 10);
         const newRep = clampRep((c.reputation || 10) + totalSimRep);
 
         const resolvedAppState = resolveCareerApplicationAndOffers(c, {
@@ -4499,7 +4500,8 @@ function DiceFootballApp() {
           currentPosition: leagueMatchFeedback?.posAfter,
           reputationOverride: newRep,
           matchdayLabel: careerMd + 1,
-          season: seasonState.season || 1
+          season: seasonState.season || 1,
+          wcComp: nextCompsSnapshot['C2'] || comps['C2']
         });
 
         const freshWeekMorale = computeWeekMorale(c.morale ?? MORALE_DEFAULT, c.tier || 1);
@@ -4595,12 +4597,13 @@ function DiceFootballApp() {
     } else if (career?.active && (career.activeApplication || (career.offers && career.offers.length > 0))) {
       setCareer(c => {
         if (!c.active) return c;
-        const currentComp = comps[c.compId];
+        const currentComp = nextCompsSnapshot[c.compId] || comps[c.compId];
         const currentTeams = currentComp ? (c.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
         const resolvedAppState = resolveCareerApplicationAndOffers(c, {
           currentTeams,
           matchdayLabel: careerMd,
-          season: seasonState.season || 1
+          season: seasonState.season || 1,
+          wcComp: nextCompsSnapshot['C2'] || comps['C2']
         });
         return {
           ...c,
@@ -4699,7 +4702,8 @@ function DiceFootballApp() {
               const resolved = resolveCareerApplicationAndOffers(nextState, {
                 currentTeams,
                 matchdayLabel: careerMd,
-                season: seasonState.season || 1
+                season: seasonState.season || 1,
+                wcComp: compsRef.current['C2'] || comps['C2']
               });
               nextState = {
                 ...nextState,
@@ -6508,6 +6512,22 @@ function DiceFootballApp() {
     const repGained = result === 'W' ? (currentPhase === 'Final' ? 3.0 : 1.0) : result === 'D' ? 0.3 : -0.2;
     const isWcWinner = currentPhase === 'Final' && (result === 'W' || (penalties && (isHome ? penalties.scoreH > penalties.scoreA : penalties.scoreA > penalties.scoreH)));
 
+    const currentWk = seasonState.currentWeek || 1;
+    const postRoundC2 = compsRef.current['C2'];
+    const wcAdvancePlan = resolvePostCareerWcMatchWeekAdvance({
+      prePhase: c2Comp.phase || 'groups',
+      postC2Comp: postRoundC2,
+      userTeamId: myWcTeam.id,
+      currentWeek: currentWk
+    });
+    const autoFinishedC2 = wcAdvancePlan.shouldAutoResolveFinal && postRoundC2
+      ? simulateSingleCupStage(postRoundC2, 'C2')
+      : null;
+    if (autoFinishedC2) {
+      compsRef.current = { ...compsRef.current, C2: autoFinishedC2 };
+    }
+    const effectivePostC2 = autoFinishedC2 || postRoundC2 || c2Comp;
+
     setCareer(c => {
       const cleanBase = {
         att: Math.max(c.baseDist?.att || 1, careerTeam.att || 1),
@@ -6523,6 +6543,16 @@ function DiceFootballApp() {
         gf: myGf,
         ga: myGa
       });
+
+      const resolvedAppState = wcAdvancePlan.shouldAdvanceWeek
+        ? resolveCareerApplicationAndOffers(c, {
+            currentTeams: effectivePostC2?.teams || c2Comp.teams || [],
+            reputationOverride: newRep,
+            matchdayLabel: (c2Comp.matchday || 0) + 1,
+            season: seasonState.season || 1,
+            wcComp: effectivePostC2
+          })
+        : null;
 
       const injuryHappened = injuryOccurredInSim || (c.activeInjury && c.activeInjury.matchKey === currentMatchKey);
       const resolvedImmunity = nextImmunityWeeks !== null && nextImmunityWeeks !== undefined
@@ -6563,6 +6593,12 @@ function DiceFootballApp() {
           source: 'match'
         },
         stats: newStats,
+        ...(resolvedAppState ? {
+          activeApplication: resolvedAppState.activeApplication,
+          offers: resolvedAppState.offers,
+          applicationHistory: resolvedAppState.applicationHistory,
+          pendingAppResolutionModal: resolvedAppState.appResolutionModal || c.pendingAppResolutionModal
+        } : {}),
         lastSimulationFeedback: {
           matchday: (c2Comp.matchday || 0) + 1,
           isWorldCup: true,
@@ -6616,26 +6652,11 @@ function DiceFootballApp() {
     });
 
     // Sincronizar ligas, copas europeas y resolución de Gran Final tras Tercer Puesto en C2
-    const currentWk = seasonState.currentWeek || 1;
     const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
     const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const weekData = getSemanaCalendario(currentWk);
     const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
-
-    const postRoundC2 = compsRef.current['C2'];
-    const wcAdvancePlan = resolvePostCareerWcMatchWeekAdvance({
-      prePhase: c2Comp.phase || 'groups',
-      postC2Comp: postRoundC2,
-      userTeamId: myWcTeam.id,
-      currentWeek: currentWk
-    });
-    const autoFinishedC2 = wcAdvancePlan.shouldAutoResolveFinal && postRoundC2
-      ? simulateSingleCupStage(postRoundC2, 'C2')
-      : null;
-    if (autoFinishedC2) {
-      compsRef.current = { ...compsRef.current, C2: autoFinishedC2 };
-    }
 
     setComps(prev => {
       const next = { ...prev };
@@ -8481,7 +8502,8 @@ function DiceFootballApp() {
       const resolvedAppState = resolveCareerApplicationAndOffers(c, {
         currentTeams,
         matchdayLabel: careerMd,
-        season: seasonState.season || 1
+        season: seasonState.season || 1,
+        wcComp: compsRef.current['C2'] || comps['C2']
       });
 
       return {

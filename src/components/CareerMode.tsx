@@ -1633,8 +1633,9 @@ export const CareerView = ({
     season: seasonState?.season,
     clInfo: cl,
     uelInfo,
+    wcInfo,
     respectFrozenDismissal: true
-  }), [career, standings, team, position, expected, log, leaguePlayed, seasonState?.season, cl, uelInfo]);
+  }), [career, standings, team, position, expected, log, leaguePlayed, seasonState?.season, cl, uelInfo, wcInfo]);
 
   const objectives = boardState.objectives;
   const coreObjectives = boardState.coreObjectives;
@@ -3980,7 +3981,7 @@ export const CareerView = ({
                     </div>
 
                     <p className='text-[8.5px] font-semibold text-slate-300 leading-snug'>
-                      Evalúa los <strong>{coreObjectives.length} pilares</strong> (Liga, Victorias, Desarrollo y Prestigio) para decidir continuidad y ofertas.
+                      Evalúa los <strong>{coreObjectives.length} pilares</strong> ({isNationalCareer ? 'Mundial, Victorias y Prestigio' : 'Liga, Victorias, Desarrollo y Prestigio'}) para decidir continuidad y ofertas.
                     </p>
                   </div>
 

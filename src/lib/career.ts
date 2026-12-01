@@ -1036,6 +1036,7 @@ export const resolveCareerBoardState = ({
   season,
   clInfo = null,
   uelInfo = null,
+  wcInfo = null,
   clQualified,
   uelQualified,
   ultimatumCooldownUntilMatchday,
@@ -1054,6 +1055,7 @@ export const resolveCareerBoardState = ({
   season?: number;
   clInfo?: any;
   uelInfo?: any;
+  wcInfo?: any;
   clQualified?: boolean;
   uelQualified?: boolean;
   ultimatumCooldownUntilMatchday?: number;
@@ -1080,8 +1082,22 @@ export const resolveCareerBoardState = ({
   const resolvedCooldown = ultimatumCooldownUntilMatchday ?? career?.ultimatumCooldownUntilMatchday ?? 0;
 
   if (career?.compId === 'C2') {
-    const wcMatchesPlayed = resolvedTeam?.p ?? resolvedLog.length;
-    const wcWins = resolvedTeam?.w ?? resolvedLog.filter((l: any) => l.result === 'W').length;
+    const activeWcInfo = wcInfo ?? clInfo;
+    const wcOnlyLog = Array.isArray(resolvedLog)
+      ? resolvedLog.filter((l: any) => l && l.isWorldCup)
+      : [];
+    const wcMatchesPlayed = resolvedTeam?.p ?? wcOnlyLog.length;
+    const wcWins = resolvedTeam?.w ?? wcOnlyLog.filter((l: any) => l.result === 'W').length;
+    const wcDraws = resolvedTeam?.d ?? wcOnlyLog.filter((l: any) => l.result === 'D').length;
+    const wcLosses = resolvedTeam?.l ?? wcOnlyLog.filter((l: any) => l.result === 'L').length;
+
+    const wcOrder = ['groups', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final'];
+    const isWcChampion = Boolean(activeWcInfo?.champion);
+    const isWcEliminated = Boolean(activeWcInfo?.eliminated) && !isWcChampion;
+    const reachedPhase = isWcChampion ? 'Final' : (activeWcInfo?.phase || 'groups');
+    const reachedRank = Math.max(0, wcOrder.indexOf(reachedPhase));
+    const targetRank = resolvedTier >= 4 ? 3 : resolvedTier === 3 ? 2 : resolvedTier === 2 ? 1 : 0;
+
     const targetLabel = resolvedTier >= 4
       ? 'Alcanzar Semifinales / Título Mundial'
       : resolvedTier === 3
@@ -1090,7 +1106,47 @@ export const resolveCareerBoardState = ({
           ? 'Superar la Fase de Grupos (Octavos)'
           : 'Competir y sumar puntos en Fase de Grupos';
     const winGoal = resolvedTier >= 4 ? 4 : resolvedTier === 3 ? 3 : resolvedTier === 2 ? 2 : 1;
-    const repGoal = clampRep(Math.min(100, resolvedRep + 4));
+    const baseWcRep = career?.seasonStartReputation ?? resolvedRep;
+    const repGoal = clampRep(Math.min(100, baseWcRep + 4));
+
+    const phaseObjDone = isWcChampion || (resolvedTier >= 2
+      ? reachedRank >= targetRank
+      : (reachedRank >= 1 || wcWins >= 1));
+    const phaseProgress = phaseObjDone
+      ? 100
+      : isWcEliminated
+        ? Math.max(10, Math.round((reachedRank / Math.max(1, targetRank)) * 75))
+        : targetRank > 0
+          ? Math.max(15, Math.min(90, Math.round(((reachedRank + 0.5) / (targetRank + 0.5)) * 85)))
+          : (wcMatchesPlayed > 0 ? Math.min(85, wcMatchesPlayed * 25) : 15);
+    const phaseStatus: 'completed' | 'on_track' | 'at_risk' | 'failed' = phaseObjDone
+      ? 'completed'
+      : isWcEliminated
+        ? 'failed'
+        : 'on_track';
+    const currentPhaseText = activeWcInfo?.phaseLabel || wcPhaseLabel(reachedPhase);
+    const phaseStatusLabel = isWcChampion
+      ? 'Campeón'
+      : phaseObjDone
+        ? 'Objetivo Cumplido'
+        : isWcEliminated
+          ? 'Eliminado'
+          : (wcMatchesPlayed > 0 || reachedRank > 0 ? currentPhaseText : 'En Torneo');
+
+    const winsDone = wcWins >= winGoal;
+    const winsStatus: 'completed' | 'on_track' | 'at_risk' | 'failed' = winsDone
+      ? 'completed'
+      : isWcEliminated
+        ? 'failed'
+        : 'on_track';
+    const winsStatusLabel = winsDone
+      ? 'Cumplido'
+      : isWcEliminated
+        ? 'No Alcanzado'
+        : `${wcWins}/${winGoal} W`;
+
+    const repDone = resolvedRep >= repGoal;
+
     const wcObjectives: any[] = [
       {
         key: 'wc_phase',
@@ -1098,12 +1154,12 @@ export const resolveCareerBoardState = ({
         priority: 'Crítica',
         label: targetLabel,
         detail: `Selección Tier ${resolvedTier} en la Copa del Mundo`,
-        done: Boolean(clInfo?.champion || (resolvedTier === 1 && wcWins >= 1)),
-        progress: clInfo?.champion ? 100 : Math.min(90, Math.max(15, wcMatchesPlayed * 14)),
-        currentValue: clInfo?.phaseLabel || 'Grupos',
+        done: phaseObjDone,
+        progress: phaseProgress,
+        currentValue: isWcChampion ? 'Campeón' : isWcEliminated ? `Eliminado (${currentPhaseText})` : currentPhaseText,
         targetValue: resolvedTier >= 4 ? 'Semis+' : resolvedTier === 3 ? 'Cuartos' : resolvedTier === 2 ? 'Octavos' : 'Grupos',
-        status: clInfo?.eliminated ? 'failed' : 'on_track',
-        statusLabel: clInfo?.champion ? 'Campeón' : clInfo?.eliminated ? 'Eliminado' : 'En Torneo'
+        status: phaseStatus,
+        statusLabel: phaseStatusLabel
       },
       {
         key: 'wins',
@@ -1111,12 +1167,12 @@ export const resolveCareerBoardState = ({
         priority: 'Alta',
         label: `Lograr al menos ${winGoal} victoria(s) en el Mundial`,
         detail: `Llevas ${wcWins} victoria(s) en ${wcMatchesPlayed} partidos`,
-        done: wcWins >= winGoal,
+        done: winsDone,
         progress: Math.min(100, Math.round((wcWins / winGoal) * 100)),
         currentValue: `${wcWins} W`,
         targetValue: `${winGoal} W`,
-        status: wcWins >= winGoal ? 'completed' : 'on_track',
-        statusLabel: wcWins >= winGoal ? 'Cumplido' : `${wcWins}/${winGoal} W`
+        status: winsStatus,
+        statusLabel: winsStatusLabel
       },
       {
         key: 'reputation',
@@ -1124,19 +1180,54 @@ export const resolveCareerBoardState = ({
         priority: 'Media',
         label: `Elevar reputación de seleccionador a ${repGoal} pts`,
         detail: `Reputación actual: ${resolvedRep} pts`,
-        done: resolvedRep >= repGoal,
+        done: repDone,
         progress: Math.min(100, Math.round((resolvedRep / Math.max(1, repGoal)) * 100)),
         currentValue: `${resolvedRep} pts`,
         targetValue: `${repGoal} pts`,
-        status: resolvedRep >= repGoal ? 'completed' : 'on_track',
-        statusLabel: resolvedRep >= repGoal ? 'Cumplido' : `${resolvedRep}/${repGoal}`
+        status: repDone ? 'completed' : 'on_track',
+        statusLabel: repDone ? 'Cumplido' : `${resolvedRep}/${repGoal}`
       }
     ];
     const coreWc = wcObjectives;
     const metWc = coreWc.filter((o) => o.done).length;
     const perfWc = readPerformance(resolvedPosition, resolvedExpected);
     const objWc = objectiveFor(resolvedTier, resolvedPosition);
-    const confScore = Math.max(45, Math.min(98, 74 + wcWins * 5 - (clInfo?.eliminated ? 12 : 0)));
+
+    const frozenWcConfidence = (respectFrozenDismissal && career?.fired && typeof career?.dismissalBoardConfidence === 'number')
+      ? career.dismissalBoardConfidence
+      : null;
+
+    let confScore: number;
+    if (frozenWcConfidence !== null) {
+      confScore = frozenWcConfidence;
+    } else {
+      const strictnessProfile = getBoardStrictnessProfile(resolvedStrictness);
+      const scalePen = (v: number) => Math.round(v * strictnessProfile.penaltyScale);
+      let rawConf = 72;
+      rawConf += metWc * 6;
+      rawConf += wcWins * 4 + wcDraws * 1;
+      rawConf -= scalePen(wcLosses * (resolvedTier >= 4 ? 7 : resolvedTier === 3 ? 5 : 3));
+
+      if (isWcChampion) {
+        rawConf += 20;
+      } else if (reachedRank > targetRank) {
+        rawConf += Math.min(14, (reachedRank - targetRank) * 6);
+      } else if (isWcEliminated) {
+        rawConf -= 12;
+        const phaseGap = Math.max(0, targetRank - reachedRank);
+        if (phaseGap > 0) {
+          rawConf -= scalePen(phaseGap * (resolvedTier >= 4 ? 10 : resolvedTier === 3 ? 7 : 5));
+        }
+      }
+
+      if (resolvedTier >= 4 && wcMatchesPlayed >= 2 && wcWins === 0) {
+        rawConf -= scalePen(10);
+      }
+
+      const minWcConf = wcMatchesPlayed === 0 && !isWcEliminated ? 55 : 5;
+      confScore = Math.max(minWcConf, Math.min(99, Math.round(rawConf)));
+    }
+
     return {
       objectives: wcObjectives,
       coreObjectives: coreWc,
@@ -3163,13 +3254,15 @@ export const resolveCareerApplicationAndOffers = (
     currentPosition = null,
     reputationOverride = null,
     matchdayLabel = 0,
-    season = 1
+    season = 1,
+    wcComp = null
   }: {
     currentTeams?: any[];
     currentPosition?: number | null;
     reputationOverride?: number | null;
     matchdayLabel?: number;
     season?: number;
+    wcComp?: any;
   } = {}
 ) => {
   let updatedActiveApp = careerState?.activeApplication || null;
@@ -3180,21 +3273,82 @@ export const resolveCareerApplicationAndOffers = (
   if (updatedActiveApp && updatedActiveApp.status === 'review') {
     const remaining = (updatedActiveApp.weeksRemaining ?? 3) - 1;
     if (remaining <= 0) {
-      const expPos = expectedPosition(currentTeams, careerState?.teamId);
-      const pos = currentPosition || expPos;
-      const currentPerf = readPerformance(pos, expPos);
       const trophies = careerState?.trophies || {};
-      const hasRecentHistoryBonus = (trophies.leagues || 0) > 0 || (trophies.champions || 0) > 0 || (trophies.uel || 0) > 0 || (trophies.promotions || 0) > 0;
+      const hasRecentHistoryBonus = (trophies.leagues || 0) > 0
+        || (trophies.champions || 0) > 0
+        || (trophies.uel || 0) > 0
+        || (trophies.promotions || 0) > 0
+        || (trophies.worldCup || 0) > 0;
       const repToEval = reputationOverride !== null && reputationOverride !== undefined
         ? reputationOverride
         : (careerState?.reputation || 10);
 
+      let evalPerfScore = 0;
+      let evalPos: number | null = null;
+      let evalExpPos: number | null = null;
+
+      if (careerState?.compId === 'C2') {
+        const wcPool = Array.isArray(wcComp?.teams) && wcComp.teams.length > 0 ? wcComp.teams : currentTeams;
+        const wcTeam = (wcPool || []).find(
+          (t: any) => t && (t.id === careerState?.teamId || (careerState?.teamName && t.name === careerState.teamName))
+        ) || null;
+        const wcLog = Array.isArray(careerState?.seasonLog)
+          ? careerState.seasonLog.filter((l: any) => l && l.isWorldCup)
+          : [];
+        const wcPlayed = wcTeam?.p ?? wcLog.length;
+        const wcWins = wcTeam?.w ?? wcLog.filter((l: any) => l.result === 'W').length;
+        const wcLosses = wcTeam?.l ?? wcLog.filter((l: any) => l.result === 'L').length;
+        const currentTier = careerState?.tier || (wcTeam ? tierOf(wcTeam) : 1);
+        const targetRank = currentTier >= 4 ? 3 : currentTier === 3 ? 2 : currentTier === 2 ? 1 : 0;
+
+        const effectiveWcComp = wcComp || (wcPool?.length ? { teams: wcPool, phase: 'groups', groups: [] } : null);
+        const wcSummary = effectiveWcComp
+          ? resolveCupSummaryForTeam(effectiveWcComp, wcTeam?.name || careerState?.teamName, 'C2')
+          : null;
+        const wcOrder = ['groups', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final'];
+        const reachedPhase = wcSummary?.champion ? 'Final' : (wcSummary?.phase || 'groups');
+        const reachedRank = Math.max(0, wcOrder.indexOf(reachedPhase));
+
+        let groupPos: number | null = null;
+        if (wcTeam && Array.isArray(effectiveWcComp?.groups)) {
+          const grp = effectiveWcComp.groups.find((g: any) => Array.isArray(g.teamIds) && g.teamIds.includes(wcTeam.id));
+          if (grp) {
+            const grpSorted = sortStandings(wcPool.filter((t: any) => grp.teamIds.includes(t.id)));
+            const idx = grpSorted.findIndex((t: any) => t.id === wcTeam.id);
+            if (idx >= 0) groupPos = idx + 1;
+          }
+        }
+
+        if (wcSummary?.champion) {
+          evalPerfScore = 3;
+        } else if (wcSummary?.eliminated) {
+          if (reachedRank >= targetRank) evalPerfScore = 1;
+          else if (reachedRank === targetRank - 1) evalPerfScore = -1;
+          else evalPerfScore = -2;
+        } else if (wcPlayed > 0) {
+          if (reachedRank > targetRank || (targetRank >= 1 && reachedRank >= targetRank)) {
+            evalPerfScore = 1;
+          } else if (reachedPhase === 'groups') {
+            if (wcWins >= 2 || (currentTier <= 2 && groupPos === 1)) evalPerfScore = 1;
+            else if (wcPlayed >= 2 && wcWins === 0 && (wcLosses >= 2 || (groupPos !== null && groupPos >= 3))) evalPerfScore = -1;
+            else evalPerfScore = 0;
+          }
+        }
+      } else {
+        const expPos = expectedPosition(currentTeams, careerState?.teamId);
+        const pos = currentPosition || expPos;
+        const currentPerf = readPerformance(pos, expPos);
+        evalPerfScore = currentPerf?.score || 0;
+        evalPos = pos;
+        evalExpPos = expPos;
+      }
+
       const evalRes = evaluateApplication({
         clubTier: updatedActiveApp.tier || 1,
         reputation: repToEval,
-        performanceScore: currentPerf?.score || 0,
-        position: pos,
-        expected: expPos,
+        performanceScore: evalPerfScore,
+        position: evalPos,
+        expected: evalExpPos,
         hasRecentHistoryBonus
       });
 
@@ -3435,7 +3589,7 @@ export const computeCareerSeasonEndSummary = ({
       seasonLog: career.seasonLog || [],
       played: resolvedTeam.p || 0,
       season,
-      clInfo: wcSummary,
+      wcInfo: wcSummary,
       respectFrozenDismissal: false
     });
     const repGainBase = isWcChamp ? 18 : isRunnerUp ? 12 : reachedRank >= 3 ? 8 : reachedRank >= 2 ? 5 : reachedRank >= 1 ? 2 : (currentTier >= 3 ? -6 : 1);
@@ -3446,7 +3600,16 @@ export const computeCareerSeasonEndSummary = ({
     const contractStart = career.contractStart || career.startedSeason || season;
     const seasonsServed = season - contractStart + 1;
     const contractEnd = seasonsServed >= (career.contractSeasons || CONTRACT_SEASONS);
-    const fired = Boolean(currentTier >= 4 && reachedRank === 0 && wcWins <= 1);
+    const resolvedStrictness = (career?.boardStrictness || 'exigente') as BoardStrictness;
+    const isTier4GroupExit = Boolean(currentTier >= 4 && reachedRank === 0 && !isWcChamp);
+    const isImplacableTier3Collapse = Boolean(
+      currentTier === 3 &&
+      reachedRank === 0 &&
+      !isWcChamp &&
+      resolvedStrictness === 'implacable' &&
+      wcBoard.boardConfidence.score < 40
+    );
+    const fired = Boolean(career.fired || isTier4GroupExit || isImplacableTier3Collapse);
     const kind = fired ? 'fired' : contractEnd ? 'renewal' : 'performance';
     const leagueNames = Object.fromEntries(LEAGUE_IDS.map(id => [id, comps[id]?.name]));
     const wcObjective = {

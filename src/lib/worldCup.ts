@@ -14,102 +14,127 @@ export interface NationalTeam {
   color2: string;
   isFlag: boolean;
   region: 'EU' | 'SA' | 'NA' | 'AF' | 'AS' | 'OC';
-  tier?: 1 | 2 | 3 | 4; // 1: Élite mundial, 2: Potencia continental, 3: Aspirante competitivo, 4: Revelación/Sorpresa
+  wcPot?: 1 | 2 | 3 | 4; // Bombo clasificatorio WC: 1: Élite mundial, 2: Potencia continental, 3: Aspirante, 4: Revelación
+  tier?: 1 | 2 | 3 | 4;  // Jerarquía unificada con career.ts (tierOf): 4: Élite, 3: Fuerte, 2: Media, 1: Modesta
 }
+
+const computeCareerTierFromStats = (t: { att?: number; opp?: number; def?: number }): 1 | 2 | 3 | 4 => {
+  const total = (t?.att || 0) + (t?.opp || 0) + (t?.def || 0);
+  if (total >= 14) return 4;
+  if (total >= 13) return 3;
+  if (total >= 11) return 2;
+  return 1;
+};
 
 // Catálogo ampliado de más de 60 selecciones internacionales con estadísticas equilibradas y banderas
 const RAW_WORLD_CUP_TEAMS: NationalTeam[] = [
   // ==========================================
   // UEFA (EUROPA) - 24 selecciones
   // ==========================================
-  { name: 'Francia', att: 5, opp: 5, def: 4, color1: '#002395', color2: '#ffffff', isFlag: true, region: 'EU', tier: 1 },
-  { name: 'España', att: 5, opp: 5, def: 4, color1: '#aa151b', color2: '#f1bf00', isFlag: true, region: 'EU', tier: 1 },
-  { name: 'Inglaterra', att: 5, opp: 5, def: 4, color1: '#ffffff', color2: '#ce1124', isFlag: true, region: 'EU', tier: 1 },
-  { name: 'Alemania', att: 4, opp: 4, def: 4, color1: '#000000', color2: '#ffce00', isFlag: true, region: 'EU', tier: 1 },
-  { name: 'Portugal', att: 4, opp: 5, def: 4, color1: '#046a38', color2: '#da291c', isFlag: true, region: 'EU', tier: 1 },
-  { name: 'Países Bajos', att: 4, opp: 4, def: 4, color1: '#f36c21', color2: '#ffffff', isFlag: true, region: 'EU', tier: 1 },
-  { name: 'Italia', att: 3, opp: 4, def: 3, color1: '#008c45', color2: '#ffffff', isFlag: true, region: 'EU', tier: 1 },
+  { name: 'Francia', att: 5, opp: 5, def: 4, color1: '#002395', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 1 },
+  { name: 'España', att: 5, opp: 5, def: 4, color1: '#aa151b', color2: '#f1bf00', isFlag: true, region: 'EU', wcPot: 1 },
+  { name: 'Inglaterra', att: 5, opp: 5, def: 4, color1: '#ffffff', color2: '#ce1124', isFlag: true, region: 'EU', wcPot: 1 },
+  { name: 'Alemania', att: 4, opp: 4, def: 4, color1: '#000000', color2: '#ffce00', isFlag: true, region: 'EU', wcPot: 1 },
+  { name: 'Portugal', att: 4, opp: 5, def: 4, color1: '#046a38', color2: '#da291c', isFlag: true, region: 'EU', wcPot: 1 },
+  { name: 'Países Bajos', att: 4, opp: 4, def: 4, color1: '#f36c21', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 1 },
+  { name: 'Italia', att: 3, opp: 4, def: 3, color1: '#008c45', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 1 },
   
   // Nivel 2 y 3 (Variabilidad alta en clasificaciones y playoffs europeos)
-  { name: 'Croacia', att: 3, opp: 4, def: 4, color1: '#ff0000', color2: '#ffffff', isFlag: true, region: 'EU', tier: 2 },
-  { name: 'Bélgica', att: 4, opp: 4, def: 4, color1: '#e30613', color2: '#000000', isFlag: true, region: 'EU', tier: 2 },
-  { name: 'Dinamarca', att: 3, opp: 4, def: 3, color1: '#c60c30', color2: '#ffffff', isFlag: true, region: 'EU', tier: 2 },
-  { name: 'Suiza', att: 3, opp: 4, def: 4, color1: '#d52b1e', color2: '#ffffff', isFlag: true, region: 'EU', tier: 2 },
-  { name: 'Austria', att: 3, opp: 4, def: 3, color1: '#ed2939', color2: '#ffffff', isFlag: true, region: 'EU', tier: 2 },
-  { name: 'Turquía', att: 3, opp: 4, def: 3, color1: '#e30a17', color2: '#ffffff', isFlag: true, region: 'EU', tier: 2 },
+  { name: 'Croacia', att: 3, opp: 4, def: 4, color1: '#ff0000', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
+  { name: 'Bélgica', att: 4, opp: 4, def: 4, color1: '#e30613', color2: '#000000', isFlag: true, region: 'EU', wcPot: 2 },
+  { name: 'Dinamarca', att: 3, opp: 4, def: 3, color1: '#c60c30', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
+  { name: 'Suiza', att: 3, opp: 4, def: 4, color1: '#d52b1e', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
+  { name: 'Austria', att: 3, opp: 4, def: 3, color1: '#ed2939', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
+  { name: 'Turquía', att: 3, opp: 4, def: 3, color1: '#e30a17', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
   
-  { name: 'Noruega', att: 4, opp: 4, def: 3, color1: '#ba0c2f', color2: '#00205b', isFlag: true, region: 'EU', tier: 3 },
-  { name: 'Suecia', att: 3, opp: 3, def: 3, color1: '#006aa7', color2: '#fecc00', isFlag: true, region: 'EU', tier: 3 },
-  { name: 'Polonia', att: 3, opp: 3, def: 3, color1: '#ffffff', color2: '#dc143c', isFlag: true, region: 'EU', tier: 3 },
-  { name: 'Serbia', att: 3, opp: 3, def: 3, color1: '#c6363c', color2: '#0c4076', isFlag: true, region: 'EU', tier: 3 },
-  { name: 'Escocia', att: 2, opp: 3, def: 4, color1: '#003366', color2: '#ffffff', isFlag: true, region: 'EU', tier: 3 },
-  { name: 'Ucrania', att: 3, opp: 3, def: 3, color1: '#0057b7', color2: '#ffd700', isFlag: true, region: 'EU', tier: 3 },
-  { name: 'República Checa', att: 2, opp: 3, def: 3, color1: '#d7141a', color2: '#11457e', isFlag: true, region: 'EU', tier: 3 },
-  { name: 'Hungría', att: 2, opp: 3, def: 3, color1: '#ce2939', color2: '#477050', isFlag: true, region: 'EU', tier: 3 },
-  { name: 'Grecia', att: 2, opp: 2, def: 4, color1: '#0d5eaf', color2: '#ffffff', isFlag: true, region: 'EU', tier: 3 },
-  { name: 'Rumania', att: 2, opp: 3, def: 3, color1: '#002b7f', color2: '#fcd116', isFlag: true, region: 'EU', tier: 3 },
-  { name: 'Gales', att: 2, opp: 3, def: 3, color1: '#d30731', color2: '#00ab39', isFlag: true, region: 'EU', tier: 3 },
+  { name: 'Noruega', att: 4, opp: 4, def: 3, color1: '#ba0c2f', color2: '#00205b', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Suecia', att: 3, opp: 3, def: 3, color1: '#006aa7', color2: '#fecc00', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Polonia', att: 3, opp: 3, def: 3, color1: '#ffffff', color2: '#dc143c', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Serbia', att: 3, opp: 3, def: 3, color1: '#c6363c', color2: '#0c4076', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Escocia', att: 2, opp: 3, def: 4, color1: '#003366', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Ucrania', att: 3, opp: 3, def: 3, color1: '#0057b7', color2: '#ffd700', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'República Checa', att: 2, opp: 3, def: 3, color1: '#d7141a', color2: '#11457e', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Hungría', att: 2, opp: 3, def: 3, color1: '#ce2939', color2: '#477050', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Grecia', att: 2, opp: 2, def: 4, color1: '#0d5eaf', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Rumania', att: 2, opp: 3, def: 3, color1: '#002b7f', color2: '#fcd116', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Gales', att: 2, opp: 3, def: 3, color1: '#d30731', color2: '#00ab39', isFlag: true, region: 'EU', wcPot: 3 },
 
   // ==========================================
   // CONMEBOL (SUDAMÉRICA) - 10 selecciones
   // ==========================================
-  { name: 'Argentina', att: 5, opp: 5, def: 4, color1: '#75aadb', color2: '#ffffff', isFlag: true, region: 'SA', tier: 1 },
-  { name: 'Brasil', att: 4, opp: 4, def: 4, color1: '#fedf00', color2: '#009b3a', isFlag: true, region: 'SA', tier: 1 },
-  { name: 'Uruguay', att: 4, opp: 4, def: 4, color1: '#0081c8', color2: '#ffffff', isFlag: true, region: 'SA', tier: 1 },
-  { name: 'Colombia', att: 4, opp: 5, def: 3, color1: '#fcd116', color2: '#003893', isFlag: true, region: 'SA', tier: 2 },
-  { name: 'Ecuador', att: 3, opp: 4, def: 4, color1: '#ffdd00', color2: '#0033a0', isFlag: true, region: 'SA', tier: 2 },
-  { name: 'Chile', att: 2, opp: 2, def: 3, color1: '#0039a6', color2: '#d52b1e', isFlag: true, region: 'SA', tier: 3 },
-  { name: 'Paraguay', att: 2, opp: 3, def: 4, color1: '#d52b1e', color2: '#003893', isFlag: true, region: 'SA', tier: 3 },
-  { name: 'Perú', att: 2, opp: 2, def: 3, color1: '#ffffff', color2: '#d91023', isFlag: true, region: 'SA', tier: 3 },
-  { name: 'Venezuela', att: 2, opp: 3, def: 3, color1: '#800000', color2: '#ffffff', isFlag: true, region: 'SA', tier: 3 },
-  { name: 'Bolivia', att: 1, opp: 2, def: 3, color1: '#007934', color2: '#d52b1e', isFlag: true, region: 'SA', tier: 4 },
+  { name: 'Argentina', att: 5, opp: 5, def: 4, color1: '#75aadb', color2: '#ffffff', isFlag: true, region: 'SA', wcPot: 1 },
+  { name: 'Brasil', att: 4, opp: 4, def: 4, color1: '#fedf00', color2: '#009b3a', isFlag: true, region: 'SA', wcPot: 1 },
+  { name: 'Uruguay', att: 4, opp: 4, def: 4, color1: '#0081c8', color2: '#ffffff', isFlag: true, region: 'SA', wcPot: 1 },
+  { name: 'Colombia', att: 4, opp: 5, def: 3, color1: '#fcd116', color2: '#003893', isFlag: true, region: 'SA', wcPot: 2 },
+  { name: 'Ecuador', att: 3, opp: 4, def: 4, color1: '#ffdd00', color2: '#0033a0', isFlag: true, region: 'SA', wcPot: 2 },
+  { name: 'Chile', att: 2, opp: 2, def: 3, color1: '#0039a6', color2: '#d52b1e', isFlag: true, region: 'SA', wcPot: 3 },
+  { name: 'Paraguay', att: 2, opp: 3, def: 4, color1: '#d52b1e', color2: '#003893', isFlag: true, region: 'SA', wcPot: 3 },
+  { name: 'Perú', att: 2, opp: 2, def: 3, color1: '#ffffff', color2: '#d91023', isFlag: true, region: 'SA', wcPot: 3 },
+  { name: 'Venezuela', att: 2, opp: 3, def: 3, color1: '#800000', color2: '#ffffff', isFlag: true, region: 'SA', wcPot: 3 },
+  { name: 'Bolivia', att: 1, opp: 2, def: 3, color1: '#007934', color2: '#d52b1e', isFlag: true, region: 'SA', wcPot: 4 },
 
   // ==========================================
   // CAF (ÁFRICA) - 12 selecciones
   // ==========================================
-  { name: 'Marruecos', att: 4, opp: 5, def: 4, color1: '#c1272d', color2: '#006233', isFlag: true, region: 'AF', tier: 1 },
-  { name: 'Senegal', att: 4, opp: 4, def: 4, color1: '#00853f', color2: '#fdef42', isFlag: true, region: 'AF', tier: 2 },
-  { name: 'Nigeria', att: 4, opp: 4, def: 3, color1: '#008751', color2: '#ffffff', isFlag: true, region: 'AF', tier: 2 },
-  { name: 'Costa de Marfil', att: 4, opp: 3, def: 3, color1: '#f77f00', color2: '#009b3a', isFlag: true, region: 'AF', tier: 2 },
-  { name: 'Argelia', att: 3, opp: 4, def: 3, color1: '#006633', color2: '#ffffff', isFlag: true, region: 'AF', tier: 2 },
-  { name: 'Egipto', att: 3, opp: 3, def: 3, color1: '#ce1126', color2: '#000000', isFlag: true, region: 'AF', tier: 2 },
-  { name: 'Camerún', att: 3, opp: 3, def: 3, color1: '#007a5e', color2: '#ce1126', isFlag: true, region: 'AF', tier: 3 },
-  { name: 'Ghana', att: 3, opp: 3, def: 2, color1: '#ffffff', color2: '#000000', isFlag: true, region: 'AF', tier: 3 },
-  { name: 'Túnez', att: 2, opp: 3, def: 3, color1: '#e70013', color2: '#ffffff', isFlag: true, region: 'AF', tier: 3 },
-  { name: 'Malí', att: 2, opp: 3, def: 3, color1: '#14b53a', color2: '#fcd116', isFlag: true, region: 'AF', tier: 3 },
-  { name: 'RD Congo', att: 2, opp: 3, def: 3, color1: '#007fff', color2: '#ce1126', isFlag: true, region: 'AF', tier: 3 },
-  { name: 'Sudáfrica', att: 2, opp: 3, def: 3, color1: '#007a3d', color2: '#ffb612', isFlag: true, region: 'AF', tier: 3 },
+  { name: 'Marruecos', att: 4, opp: 5, def: 4, color1: '#c1272d', color2: '#006233', isFlag: true, region: 'AF', wcPot: 1 },
+  { name: 'Senegal', att: 4, opp: 4, def: 4, color1: '#00853f', color2: '#fdef42', isFlag: true, region: 'AF', wcPot: 2 },
+  { name: 'Nigeria', att: 4, opp: 4, def: 3, color1: '#008751', color2: '#ffffff', isFlag: true, region: 'AF', wcPot: 2 },
+  { name: 'Costa de Marfil', att: 4, opp: 3, def: 3, color1: '#f77f00', color2: '#009b3a', isFlag: true, region: 'AF', wcPot: 2 },
+  { name: 'Argelia', att: 3, opp: 4, def: 3, color1: '#006633', color2: '#ffffff', isFlag: true, region: 'AF', wcPot: 2 },
+  { name: 'Egipto', att: 3, opp: 3, def: 3, color1: '#ce1126', color2: '#000000', isFlag: true, region: 'AF', wcPot: 2 },
+  { name: 'Camerún', att: 3, opp: 3, def: 3, color1: '#007a5e', color2: '#ce1126', isFlag: true, region: 'AF', wcPot: 3 },
+  { name: 'Ghana', att: 3, opp: 3, def: 2, color1: '#ffffff', color2: '#000000', isFlag: true, region: 'AF', wcPot: 3 },
+  { name: 'Túnez', att: 2, opp: 3, def: 3, color1: '#e70013', color2: '#ffffff', isFlag: true, region: 'AF', wcPot: 3 },
+  { name: 'Malí', att: 2, opp: 3, def: 3, color1: '#14b53a', color2: '#fcd116', isFlag: true, region: 'AF', wcPot: 3 },
+  { name: 'RD Congo', att: 2, opp: 3, def: 3, color1: '#007fff', color2: '#ce1126', isFlag: true, region: 'AF', wcPot: 3 },
+  { name: 'Sudáfrica', att: 2, opp: 3, def: 3, color1: '#007a3d', color2: '#ffb612', isFlag: true, region: 'AF', wcPot: 3 },
 
   // ==========================================
   // AFC & OFC (ASIA Y OCEANÍA) - 10 selecciones
   // ==========================================
-  { name: 'Japón', att: 4, opp: 4, def: 4, color1: '#ffffff', color2: '#bc002d', isFlag: true, region: 'AS', tier: 2 },
-  { name: 'Corea del Sur', att: 3, opp: 4, def: 3, color1: '#ffffff', color2: '#cd2e3a', isFlag: true, region: 'AS', tier: 2 },
-  { name: 'Australia', att: 2, opp: 3, def: 3, color1: '#00008b', color2: '#ffcd00', isFlag: true, region: 'AS', tier: 2 },
-  { name: 'Arabia Saudita', att: 2, opp: 3, def: 3, color1: '#006c35', color2: '#ffffff', isFlag: true, region: 'AS', tier: 2 },
-  { name: 'Irán', att: 2, opp: 3, def: 4, color1: '#239f40', color2: '#da0000', isFlag: true, region: 'AS', tier: 2 },
-  { name: 'Catar', att: 2, opp: 3, def: 3, color1: '#8a1538', color2: '#ffffff', isFlag: true, region: 'AS', tier: 3 },
-  { name: 'Uzbekistán', att: 2, opp: 3, def: 3, color1: '#0099b5', color2: '#1eb53a', isFlag: true, region: 'AS', tier: 3 },
-  { name: 'Irak', att: 2, opp: 2, def: 3, color1: '#000000', color2: '#ce1126', isFlag: true, region: 'AS', tier: 3 },
-  { name: 'Emiratos Árabes', att: 2, opp: 2, def: 3, color1: '#00732f', color2: '#ff0000', isFlag: true, region: 'AS', tier: 4 },
-  { name: 'Nueva Zelanda', att: 2, opp: 2, def: 3, color1: '#ffffff', color2: '#000000', isFlag: true, region: 'OC', tier: 3 },
+  { name: 'Japón', att: 4, opp: 4, def: 4, color1: '#ffffff', color2: '#bc002d', isFlag: true, region: 'AS', wcPot: 2 },
+  { name: 'Corea del Sur', att: 3, opp: 4, def: 3, color1: '#ffffff', color2: '#cd2e3a', isFlag: true, region: 'AS', wcPot: 2 },
+  { name: 'Australia', att: 2, opp: 3, def: 3, color1: '#00008b', color2: '#ffcd00', isFlag: true, region: 'AS', wcPot: 2 },
+  { name: 'Arabia Saudita', att: 2, opp: 3, def: 3, color1: '#006c35', color2: '#ffffff', isFlag: true, region: 'AS', wcPot: 2 },
+  { name: 'Irán', att: 2, opp: 3, def: 4, color1: '#239f40', color2: '#da0000', isFlag: true, region: 'AS', wcPot: 2 },
+  { name: 'Catar', att: 2, opp: 3, def: 3, color1: '#8a1538', color2: '#ffffff', isFlag: true, region: 'AS', wcPot: 3 },
+  { name: 'Uzbekistán', att: 2, opp: 3, def: 3, color1: '#0099b5', color2: '#1eb53a', isFlag: true, region: 'AS', wcPot: 3 },
+  { name: 'Irak', att: 2, opp: 2, def: 3, color1: '#000000', color2: '#ce1126', isFlag: true, region: 'AS', wcPot: 3 },
+  { name: 'Emiratos Árabes', att: 2, opp: 2, def: 3, color1: '#00732f', color2: '#ff0000', isFlag: true, region: 'AS', wcPot: 4 },
+  { name: 'Nueva Zelanda', att: 2, opp: 2, def: 3, color1: '#ffffff', color2: '#000000', isFlag: true, region: 'OC', wcPot: 3 },
 
   // ==========================================
   // CONCACAF (NORTE, CENTROAMÉRICA Y CARIBE) - 7 selecciones
   // ==========================================
-  { name: 'USA', att: 3, opp: 4, def: 3, color1: '#b22234', color2: '#3c3b6e', isFlag: true, region: 'NA', tier: 2 },
-  { name: 'México', att: 3, opp: 4, def: 3, color1: '#006847', color2: '#ce1126', isFlag: true, region: 'NA', tier: 2 },
-  { name: 'Canadá', att: 3, opp: 3, def: 3, color1: '#ff0000', color2: '#ffffff', isFlag: true, region: 'NA', tier: 2 },
-  { name: 'Costa Rica', att: 2, opp: 3, def: 3, color1: '#002b7f', color2: '#ce1126', isFlag: true, region: 'NA', tier: 3 },
-  { name: 'Panamá', att: 2, opp: 3, def: 3, color1: '#da121a', color2: '#072357', isFlag: true, region: 'NA', tier: 3 },
-  { name: 'Jamaica', att: 2, opp: 3, def: 2, color1: '#fed100', color2: '#009b3a', isFlag: true, region: 'NA', tier: 3 },
-  { name: 'Honduras', att: 2, opp: 2, def: 3, color1: '#0073cf', color2: '#ffffff', isFlag: true, region: 'NA', tier: 4 }
+  { name: 'USA', att: 3, opp: 4, def: 3, color1: '#b22234', color2: '#3c3b6e', isFlag: true, region: 'NA', wcPot: 2 },
+  { name: 'México', att: 3, opp: 4, def: 3, color1: '#006847', color2: '#ce1126', isFlag: true, region: 'NA', wcPot: 2 },
+  { name: 'Canadá', att: 3, opp: 3, def: 3, color1: '#ff0000', color2: '#ffffff', isFlag: true, region: 'NA', wcPot: 2 },
+  { name: 'Costa Rica', att: 2, opp: 3, def: 3, color1: '#002b7f', color2: '#ce1126', isFlag: true, region: 'NA', wcPot: 3 },
+  { name: 'Panamá', att: 2, opp: 3, def: 3, color1: '#da121a', color2: '#072357', isFlag: true, region: 'NA', wcPot: 3 },
+  { name: 'Jamaica', att: 2, opp: 3, def: 2, color1: '#fed100', color2: '#009b3a', isFlag: true, region: 'NA', wcPot: 3 },
+  { name: 'Honduras', att: 2, opp: 2, def: 3, color1: '#0073cf', color2: '#ffffff', isFlag: true, region: 'NA', wcPot: 4 }
 ];
 
 export const ALL_WORLD_CUP_TEAMS: NationalTeam[] = RAW_WORLD_CUP_TEAMS.map(t => ({
   ...t,
-  code: t.code || getTeamCode(t.name)
+  code: t.code || getTeamCode(t.name),
+  wcPot: t.wcPot || 3,
+  tier: computeCareerTierFromStats(t)
 }));
+
+const resolveWcPot = (team: any): 1 | 2 | 3 | 4 => {
+  if (team?.wcPot && team.wcPot >= 1 && team.wcPot <= 4) return team.wcPot;
+  const nameLower = (team?.name || '').trim().toLowerCase();
+  if (nameLower) {
+    const catalog = ALL_WORLD_CUP_TEAMS.find((c) => c.name.toLowerCase() === nameLower);
+    if (catalog?.wcPot) return catalog.wcPot;
+  }
+  const total = (team?.att || 0) + (team?.opp || 0) + (team?.def || 0);
+  if (total >= 13) return 1;
+  if (total >= 10) return 2;
+  if (total >= 8) return 3;
+  return 4;
+};
 
 // Helper para barajar un array
 const shuffleArray = <T>(array: T[]): T[] => {
@@ -154,7 +179,8 @@ export const buildDynamicWCPool = (options?: {
           color2: t.color2 || '#ffffff',
           isFlag: t.isFlag ?? true,
           region: (t.region as any) || 'EU',
-          tier: t.tier || 3
+          wcPot: resolveWcPot(t),
+          tier: computeCareerTierFromStats(t)
         });
         selectedNames.add(t.name.toLowerCase());
       }
@@ -193,10 +219,10 @@ export const buildDynamicWCPool = (options?: {
     const needed = Math.max(0, targetCount - currentInRegion);
     if (needed <= 0 || !pool.length) return [];
 
-    // Separar por Tiers: Tier 1 (fijos/alta prob), Tier 2 (muy probables), Tier 3 (rotativos/sorpresa)
-    const t1 = pool.filter((t) => t.tier === 1);
-    const t2 = pool.filter((t) => t.tier === 2);
-    const t3 = pool.filter((t) => (t.tier || 3) >= 3);
+    // Separar por Bombos clasificatorios (wcPot 1..4): Bombo 1 (fijos/alta prob), Bombo 2 (muy probables), Bombo 3-4 (rotativos/sorpresa)
+    const t1 = pool.filter((t) => resolveWcPot(t) === 1);
+    const t2 = pool.filter((t) => resolveWcPot(t) === 2);
+    const t3 = pool.filter((t) => resolveWcPot(t) >= 3);
 
     const result: NationalTeam[] = [];
 
@@ -901,7 +927,12 @@ export const replaceTeamInWorldCupDraw = (
     color2: incomingTeam.color2 || prevSlot.color2 || '#ffffff',
     isFlag: true,
     region: incomingTeam.region || prevSlot.region || 'EU',
-    tier: incomingTeam.tier ?? prevSlot.tier,
+    wcPot: incomingTeam.wcPot ?? resolveWcPot(incomingTeam) ?? prevSlot.wcPot,
+    tier: computeCareerTierFromStats({
+      att: incomingTeam.att ?? prevSlot.att ?? 3,
+      opp: incomingTeam.opp ?? prevSlot.opp ?? 3,
+      def: incomingTeam.def ?? prevSlot.def ?? 3
+    }),
     p: 0,
     w: 0,
     d: 0,
