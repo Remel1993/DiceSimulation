@@ -3,7 +3,7 @@ import { PRESETS, PRESETS_2 } from '@/lib/presets';
 import { getAuthenticTeamStats } from '@/lib/teamStats';
 import { extractChampionsRepescados } from '@/lib/championsSanitizer';
 import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool } from '@/lib/worldCup';
-import { isLeagueFinished, buildStandingsSnapshot } from '@/lib/leagueEngine';
+import { isLeagueFinished, buildStandingsSnapshot, sortStandings } from '@/lib/leagueEngine';
 
 // Genera los 24 clubes y el cuadro de eliminatoria directa para la UEFA Europa League
 // Formato de eliminatoria directa:
@@ -305,6 +305,172 @@ export const buildCLPool = (compsState: any, forceNames: string[] = []) => {
   return pool.slice(0, 32);
 };
 
+const WC_REGION_LABELS: Record<string, string> = {
+  EU: 'UEFA',
+  SA: 'CONMEBOL',
+  NA: 'CONCACAF',
+  AF: 'CAF',
+  AS: 'AFC',
+  OC: 'OFC'
+};
+
+export interface GroupConstraintConflict {
+  group: string;
+  region: string;
+  label: string;
+  count: number;
+  limit: number;
+}
+
+const detectPoolConstraintImpossibility = (pool: any[], isWC?: boolean) => {
+  const sample = (Array.isArray(pool) ? pool : []).slice(0, 32);
+  if (isWC) {
+    const counts: Record<string, number> = {};
+    sample.forEach((t) => {
+      const reg = t?.region || 'EU';
+      counts[reg] = (counts[reg] || 0) + 1;
+    });
+    const excessRegions = Object.entries(counts)
+      .map(([region, count]) => ({
+        region,
+        label: WC_REGION_LABELS[region] || region,
+        count,
+        limit: region === 'EU' ? 16 : 8
+      }))
+      .filter((item) => item.count > item.limit);
+    return {
+      impossible: excessRegions.length > 0,
+      excessRegions
+    };
+  }
+
+  const leagueCounts: Record<string, number> = {};
+  sample.forEach((t) => {
+    const lg = t?.league;
+    if (lg) leagueCounts[lg] = (leagueCounts[lg] || 0) + 1;
+  });
+  const excessRegions = Object.entries(leagueCounts)
+    .map(([league, count]) => ({
+      region: league,
+      label: league,
+      count,
+      limit: 8
+    }))
+    .filter((item) => item.count > item.limit);
+  return {
+    impossible: excessRegions.length > 0,
+    excessRegions
+  };
+};
+
+const analyzeGroupConstraints = (groups: any[][], isWC?: boolean): GroupConstraintConflict[] => {
+  const conflicts: GroupConstraintConflict[] = [];
+  groups.forEach((group, idx) => {
+    const groupName = 'Grupo ' + String.fromCharCode(65 + idx);
+    if (isWC) {
+      const regCounts: Record<string, number> = {};
+      (group || []).forEach((t) => {
+        const reg = t?.region || 'EU';
+        regCounts[reg] = (regCounts[reg] || 0) + 1;
+      });
+      Object.entries(regCounts).forEach(([region, count]) => {
+        const limit = region === 'EU' ? 2 : 1;
+        if (count > limit) {
+          conflicts.push({
+            group: groupName,
+            region,
+            label: WC_REGION_LABELS[region] || region,
+            count,
+            limit
+          });
+        }
+      });
+    } else {
+      const leagueCounts: Record<string, number> = {};
+      (group || []).forEach((t) => {
+        const lg = t?.league;
+        if (lg) leagueCounts[lg] = (leagueCounts[lg] || 0) + 1;
+      });
+      Object.entries(leagueCounts).forEach(([league, count]) => {
+        if (count > 1) {
+          conflicts.push({
+            group: groupName,
+            region: league,
+            label: league,
+            count,
+            limit: 1
+          });
+        }
+      });
+    }
+  });
+  return conflicts;
+};
+
+const assignMinConflictGroups = (basePots: any[][], isWC?: boolean, randomize: boolean = true): any[][] => {
+  const groups: any[][] = Array.from({ length: 8 }, () => []);
+  const allTeams = basePots.flat();
+  const regionTotals: Record<string, number> = {};
+  allTeams.forEach((t) => {
+    const key = isWC ? (t?.region || 'EU') : (t?.league || '');
+    if (key) regionTotals[key] = (regionTotals[key] || 0) + 1;
+  });
+
+  for (let potIdx = 0; potIdx < 4; potIdx++) {
+    const pot = [...(basePots[potIdx] || [])];
+    if (randomize) {
+      pot.sort(() => Math.random() - 0.5);
+    }
+    // Place harder-to-fit (non-EU / high-frequency) teams earlier within the pot
+    pot.sort((a, b) => {
+      if (isWC) {
+        const regA = a?.region || 'EU';
+        const regB = b?.region || 'EU';
+        const prioA = regA === 'EU' ? 0 : (regionTotals[regA] || 0) + 10;
+        const prioB = regB === 'EU' ? 0 : (regionTotals[regB] || 0) + 10;
+        return prioB - prioA;
+      }
+      const lA = regionTotals[a?.league || ''] || 0;
+      const lB = regionTotals[b?.league || ''] || 0;
+      return lB - lA;
+    });
+
+    for (const team of pot) {
+      const candidateIndices = [0, 1, 2, 3, 4, 5, 6, 7].filter((gIdx) => groups[gIdx].length === potIdx);
+      if (randomize) {
+        candidateIndices.sort(() => Math.random() - 0.5);
+      }
+      let bestGIdx = candidateIndices[0] ?? 0;
+      let bestPenalty = Infinity;
+
+      for (const gIdx of candidateIndices) {
+        let penalty = 0;
+        if (isWC) {
+          const reg = team?.region || 'EU';
+          const regCount = groups[gIdx].filter((t) => (t?.region || 'EU') === reg).length;
+          if (reg === 'EU') {
+            penalty = regCount >= 2 ? (regCount - 1) * 1000 : regCount * 10;
+          } else {
+            penalty = regCount >= 1 ? regCount * 1000 : 0;
+          }
+        } else {
+          const lg = team?.league;
+          const sameLeague = lg ? groups[gIdx].filter((t) => t?.league === lg).length : 0;
+          penalty = sameLeague * 1000;
+        }
+        if (penalty < bestPenalty) {
+          bestPenalty = penalty;
+          bestGIdx = gIdx;
+        }
+      }
+
+      groups[bestGIdx].push(team);
+    }
+  }
+
+  return groups;
+};
+
 export const drawKnockoutGroups = (pool: any[], isWC?: boolean, randomize: boolean = true) => {
   const leagueCodeMap: Record<string, string> = { L1: 'ES', L2: 'IT', L3: 'EN', L4: 'DE', L5: 'NL', L6: 'FR', L7: 'MI', L8: 'MB' };
   
@@ -328,73 +494,78 @@ export const drawKnockoutGroups = (pool: any[], isWC?: boolean, randomize: boole
     sortedPool.slice(24, 32)
   ];
 
+  const impossibility = detectPoolConstraintImpossibility(sortedPool, isWC);
   let finalGroups: any[][] | null = null;
+  const maxAttempts = randomize ? 250 : 1;
 
-  if (isWC) {
-    for (let attempt = 0; attempt < 250; attempt++) {
-      const pots = basePots.map(pot => [...pot].sort(() => Math.random() - 0.5));
-      const groups: any[][] = Array.from({ length: 8 }, () => []);
-      let steps = 0;
-      const solveWC = (potIdx: number, teamIdx: number): boolean => {
-        if (++steps > 3500) return false;
-        if (potIdx === 4) return true;
-        if (teamIdx === 8) return solveWC(potIdx + 1, 0);
-        const team = pots[potIdx][teamIdx];
-        const validGroupIndices = [0, 1, 2, 3, 4, 5, 6, 7]
-          .filter(gIdx => groups[gIdx].length === potIdx)
-          .filter(gIdx => {
-            const regCount = groups[gIdx].filter(t => t.region === team.region).length;
-            if (team.region === 'EU' && regCount >= 2) return false;
-            if (team.region !== 'EU' && regCount >= 1) return false;
-            return true;          })
-          .sort(() => Math.random() - 0.5);
-        for (const gIdx of validGroupIndices) {
-          groups[gIdx].push(team);
-          if (solveWC(potIdx, teamIdx + 1)) return true;
-          groups[gIdx].pop();
+  if (!impossibility.impossible) {
+    if (isWC) {
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const pots = basePots.map(pot => randomize ? [...pot].sort(() => Math.random() - 0.5) : [...pot]);
+        const groups: any[][] = Array.from({ length: 8 }, () => []);
+        let steps = 0;
+        const solveWC = (potIdx: number, teamIdx: number): boolean => {
+          if (++steps > 5000) return false;
+          if (potIdx === 4) return true;
+          if (teamIdx === 8) return solveWC(potIdx + 1, 0);
+          const team = pots[potIdx][teamIdx];
+          const teamRegion = team?.region || 'EU';
+          const validGroupIndices = [0, 1, 2, 3, 4, 5, 6, 7]
+            .filter(gIdx => groups[gIdx].length === potIdx)
+            .filter(gIdx => {
+              const regCount = groups[gIdx].filter(t => (t?.region || 'EU') === teamRegion).length;
+              if (teamRegion === 'EU' && regCount >= 2) return false;
+              if (teamRegion !== 'EU' && regCount >= 1) return false;
+              return true;
+            });
+          if (randomize) {
+            validGroupIndices.sort(() => Math.random() - 0.5);
+          }
+          for (const gIdx of validGroupIndices) {
+            groups[gIdx].push(team);
+            if (solveWC(potIdx, teamIdx + 1)) return true;
+            groups[gIdx].pop();
+          }
+          return false;
+        };
+        if (solveWC(0, 0)) {
+          finalGroups = groups;
+          break;
         }
-        return false;
-      };
-      if (solveWC(0, 0)) {
-        finalGroups = groups;
-        break;
       }
-    }
-  } else {
-    for (let attempt = 0; attempt < 250; attempt++) {
-      const pots = basePots.map(pot => [...pot].sort(() => Math.random() - 0.5));
-      const groups: any[][] = Array.from({ length: 8 }, () => []);
-      let steps = 0;
-      const solveCL = (potIdx: number, teamIdx: number): boolean => {
-        if (++steps > 3500) return false;
-        if (potIdx === 4) return true;
-        if (teamIdx === 8) return solveCL(potIdx + 1, 0);
-        const team = pots[potIdx][teamIdx];
-        const validGroupIndices = [0, 1, 2, 3, 4, 5, 6, 7]
-          .filter(gIdx => groups[gIdx].length === potIdx)
-          .filter(gIdx => !groups[gIdx].some(existing => existing.league && team.league && existing.league === team.league))
-          .sort(() => Math.random() - 0.5);
-        for (const gIdx of validGroupIndices) {
-          groups[gIdx].push(team);
-          if (solveCL(potIdx, teamIdx + 1)) return true;
-          groups[gIdx].pop();
+    } else {
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const pots = basePots.map(pot => randomize ? [...pot].sort(() => Math.random() - 0.5) : [...pot]);
+        const groups: any[][] = Array.from({ length: 8 }, () => []);
+        let steps = 0;
+        const solveCL = (potIdx: number, teamIdx: number): boolean => {
+          if (++steps > 5000) return false;
+          if (potIdx === 4) return true;
+          if (teamIdx === 8) return solveCL(potIdx + 1, 0);
+          const team = pots[potIdx][teamIdx];
+          const validGroupIndices = [0, 1, 2, 3, 4, 5, 6, 7]
+            .filter(gIdx => groups[gIdx].length === potIdx)
+            .filter(gIdx => !groups[gIdx].some(existing => existing.league && team.league && existing.league === team.league));
+          if (randomize) {
+            validGroupIndices.sort(() => Math.random() - 0.5);
+          }
+          for (const gIdx of validGroupIndices) {
+            groups[gIdx].push(team);
+            if (solveCL(potIdx, teamIdx + 1)) return true;
+            groups[gIdx].pop();
+          }
+          return false;
+        };
+        if (solveCL(0, 0)) {
+          finalGroups = groups;
+          break;
         }
-        return false;
-      };
-      if (solveCL(0, 0)) {
-        finalGroups = groups;
-        break;
       }
     }
   }
 
   if (!finalGroups) {
-    finalGroups = Array.from({ length: 8 }, (_, i) => [
-      basePots[0][i],
-      basePots[1][i],
-      basePots[2][i],
-      basePots[3][i]
-    ].filter(Boolean));
+    finalGroups = assignMinConflictGroups(basePots, isWC, randomize);
   }
 
   finalGroups = finalGroups.map(group =>
@@ -404,6 +575,28 @@ export const drawKnockoutGroups = (pool: any[], isWC?: boolean, randomize: boole
       return pB - pA;
     })
   );
+
+  const confederationConflicts = analyzeGroupConstraints(finalGroups, isWC);
+  const regionalSeparationRespected = confederationConflicts.length === 0;
+  let drawWarning: string | null = null;
+
+  if (!regionalSeparationRespected) {
+    if (isWC && impossibility.impossible) {
+      const detail = impossibility.excessRegions
+        .map((r) => `${r.label}: ${r.count}/${r.limit} máx.`)
+        .join(', ');
+      drawWarning = `No es matemáticamente posible separar confederaciones en 8 grupos (${detail}). Se aplicó el sorteo con menor coincidencia regional posible.`;
+    } else if (isWC) {
+      drawWarning = 'La distribución actual de bombos impide evitar todas las coincidencias regionales; se aplicó la asignación con menor conflicto.';
+    } else if (impossibility.impossible) {
+      const detail = impossibility.excessRegions
+        .map((r) => `${r.label}: ${r.count}/${r.limit} máx.`)
+        .join(', ');
+      drawWarning = `No es posible separar todos los clubes por liga en 8 grupos (${detail}). Se aplicó el sorteo con menor coincidencia.`;
+    } else {
+      drawWarning = 'Algunos grupos comparten liga de origen por restricción de bombos.';
+    }
+  }
 
   const allTeams = finalGroups.flat();
   const reindexedTeams = allTeams.map((t, idx) => ({ ...t, id: idx + 1, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
@@ -436,7 +629,127 @@ export const drawKnockoutGroups = (pool: any[], isWC?: boolean, randomize: boole
       name: t.name,
       origin: t.clOrigin || 'preset',
       provisional: !!t.clProvisional
-    }))
+    })),
+    regionalSeparationRespected,
+    confederationImpossible: impossibility.impossible,
+    confederationConflicts,
+    drawWarning
+  };
+};
+
+export const syncKnockoutGroupsAfterTeamEdit = ({
+  prevDraft,
+  nextTeams,
+  isWC,
+  forceRedraw = false,
+  randomize = true
+}: {
+  prevDraft: any;
+  nextTeams: any[];
+  isWC: boolean;
+  forceRedraw?: boolean;
+  randomize?: boolean;
+}) => {
+  const safeTeams = Array.isArray(nextTeams) ? nextTeams : [];
+  const teamById = new Map<any, any>();
+  safeTeams.forEach((t) => {
+    if (t && t.id != null) teamById.set(t.id, t);
+  });
+
+  const prevUserTeam = prevDraft?.userTeamId != null
+    ? (prevDraft?.teams || []).find((t: any) => t?.id === prevDraft.userTeamId)
+    : null;
+  const prevCareerTeam = prevDraft?.careerTeamName
+    ? { name: prevDraft.careerTeamName }
+    : (prevDraft?.careerTeamId != null
+      ? (prevDraft?.teams || []).find((t: any) => t?.id === prevDraft.careerTeamId)
+      : null);
+
+  const cleanedGroups = Array.isArray(prevDraft?.groups)
+    ? prevDraft.groups.map((g: any) => ({
+        ...g,
+        teamIds: Array.isArray(g?.teamIds)
+          ? g.teamIds.filter((id: any) => teamById.has(id))
+          : []
+      }))
+    : [];
+
+  if (safeTeams.length !== 32) {
+    const keptUser = prevDraft?.userTeamId != null && teamById.has(prevDraft.userTeamId)
+      ? prevDraft.userTeamId
+      : (safeTeams[0]?.id ?? null);
+    const keptCareer = prevCareerTeam?.name
+      ? safeTeams.find((t) => String(t?.name || '').toLowerCase() === String(prevCareerTeam.name).toLowerCase()) || null
+      : null;
+
+    return {
+      teams: safeTeams,
+      groups: cleanedGroups,
+      userTeamId: keptUser,
+      careerTeamId: keptCareer ? keptCareer.id : null,
+      careerTeamName: keptCareer ? keptCareer.name : (prevDraft?.careerTeamName ?? null),
+      drawWarning: null as string | null,
+      regionalSeparationRespected: null as boolean | null,
+      confederationImpossible: false,
+      confederationConflicts: [] as GroupConstraintConflict[]
+    };
+  }
+
+  const assignedIds = new Set<any>();
+  const hasEightValidGroups =
+    cleanedGroups.length === 8 &&
+    cleanedGroups.every((g: any) => Array.isArray(g.teamIds) && g.teamIds.length === 4);
+  if (hasEightValidGroups) {
+    cleanedGroups.forEach((g: any) => g.teamIds.forEach((id: any) => assignedIds.add(id)));
+  }
+  const allTeamsCovered = hasEightValidGroups && assignedIds.size === 32 && safeTeams.every((t) => assignedIds.has(t.id));
+
+  const currentConflicts = allTeamsCovered
+    ? analyzeGroupConstraints(
+        cleanedGroups.map((g: any) => g.teamIds.map((id: any) => teamById.get(id)).filter(Boolean)),
+        isWC
+      )
+    : [];
+
+  if (!forceRedraw && allTeamsCovered && currentConflicts.length === 0) {
+    const keptUser = prevDraft?.userTeamId != null && teamById.has(prevDraft.userTeamId)
+      ? prevDraft.userTeamId
+      : (safeTeams[0]?.id ?? 1);
+    const keptCareer = prevCareerTeam?.name
+      ? safeTeams.find((t) => String(t?.name || '').toLowerCase() === String(prevCareerTeam.name).toLowerCase()) || null
+      : null;
+
+    return {
+      teams: safeTeams,
+      groups: cleanedGroups,
+      userTeamId: keptUser,
+      careerTeamId: keptCareer ? keptCareer.id : null,
+      careerTeamName: keptCareer ? keptCareer.name : (prevDraft?.careerTeamName ?? null),
+      drawWarning: null as string | null,
+      regionalSeparationRespected: true,
+      confederationImpossible: false,
+      confederationConflicts: [] as GroupConstraintConflict[]
+    };
+  }
+
+  const drawData = drawKnockoutGroups(safeTeams, isWC, randomize);
+  const remappedUser = prevUserTeam?.name
+    ? drawData.teams.find((t: any) => String(t?.name || '').toLowerCase() === String(prevUserTeam.name).toLowerCase()) || null
+    : null;
+  const remappedCareer = prevCareerTeam?.name
+    ? drawData.teams.find((t: any) => String(t?.name || '').toLowerCase() === String(prevCareerTeam.name).toLowerCase()) || null
+    : null;
+
+  return {
+    teams: drawData.teams,
+    groups: drawData.groups,
+    userTeamId: remappedUser ? remappedUser.id : (drawData.teams[0]?.id || 1),
+    careerTeamId: remappedCareer ? remappedCareer.id : null,
+    careerTeamName: remappedCareer ? remappedCareer.name : (prevDraft?.careerTeamName ?? null),
+    drawWarning: drawData.drawWarning,
+    regionalSeparationRespected: drawData.regionalSeparationRespected,
+    confederationImpossible: drawData.confederationImpossible,
+    confederationConflicts: drawData.confederationConflicts
   };
 };
 
@@ -463,6 +776,43 @@ export const getAutoFillData = (compId: string, compsState: any, forceNames: str
   }
   pool = pool.map((t, i) => ({ ...t, id: i + 1, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
   return drawKnockoutGroups(pool, isWC, true);
+};
+
+export const buildProtectedWorldCupResetData = ({
+  protectedTeam,
+  prevHistory = []
+}: {
+  protectedTeam?: any | null;
+  prevHistory?: any[];
+} = {}) => {
+  const customTeams = protectedTeam?.name
+    ? [{ ...protectedTeam, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }]
+    : [];
+  const fresh = buildDynamicWCPool({ randomize: true, customTeams });
+  const pool = fresh
+    .slice(0, 32)
+    .map((t, i) => ({ ...t, id: i + 1, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
+  pool.sort((a, b) => (b.att + b.opp + b.def) - (a.att + a.opp + a.def));
+  const drawData = drawKnockoutGroups(pool, true, true);
+
+  const protectedNameLower = protectedTeam?.name ? String(protectedTeam.name).trim().toLowerCase() : '';
+  const protectedInDraw = protectedNameLower
+    ? (drawData.teams || []).find((t: any) => String(t?.name || '').trim().toLowerCase() === protectedNameLower) || null
+    : null;
+
+  return {
+    teams: drawData.teams,
+    groups: drawData.groups,
+    phase: 'groups',
+    matchday: 0,
+    history: [],
+    bracket: null,
+    showWinner: false,
+    userTeamId: protectedInDraw ? protectedInDraw.id : (drawData.teams?.[0]?.id || 1),
+    careerTeamId: protectedInDraw ? protectedInDraw.id : null,
+    careerTeamName: protectedInDraw ? protectedInDraw.name : null,
+    championsHistory: Array.isArray(prevHistory) ? prevHistory : []
+  };
 };
 
 // Genera el estado inicial completo de todas las ligas y torneos europeos
@@ -566,7 +916,7 @@ export const getShuffleData = (compId: string, compsState: any) => {
 export const generateKnockoutBrackets = (comp: any) => {
   if (!comp || !Array.isArray(comp.groups) || !Array.isArray(comp.teams)) return null;
   const groupResults = comp.groups.map((g: any) => {
-    const teams = comp.teams.filter((t: any) => g.teamIds && g.teamIds.includes(t.id)).sort((a: any, b: any) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
+    const teams = sortStandings(comp.teams.filter((t: any) => g.teamIds && g.teamIds.includes(t.id)));
     return { first: teams[0], second: teams[1] };
   });
   const numGroups = groupResults.length;

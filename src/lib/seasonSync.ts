@@ -1,6 +1,7 @@
 import {
   CHAMPIONS_MATCH_WEEKS,
   EUROPA_LEAGUE_MATCH_WEEKS,
+  getCompetitionWeekStatus,
   getLatestExpectedCupMatchdayUpToWeek,
   getLeagueMatchdayForWeek,
   isChampionsMatchWeek,
@@ -113,6 +114,30 @@ export const isCupDateActiveForWeek = ({
   const latestExp = getLatestExpectedCupMatchdayUpToWeek('C3', wk);
   const md = targetComp?.matchday || 0;
   return (latestExp > 0 && md < latestExp) || (isEuropaLeagueMatchWeek(wk) && md < latestExp);
+};
+
+export const shouldContinueCupAutoSim = ({
+  cupAutoSim,
+  activeComp,
+  compView,
+  currentWeek,
+  allComps
+}: {
+  cupAutoSim: boolean;
+  activeComp?: any;
+  compView?: string;
+  currentWeek: number;
+  allComps?: Record<string, any>;
+}): { shouldRun: boolean; shouldStop: boolean } => {
+  if (!cupAutoSim) return { shouldRun: false, shouldStop: false };
+  if (!activeComp || activeComp.type === 'league') return { shouldRun: false, shouldStop: true };
+  if (isCupTournamentFinished(activeComp)) return { shouldRun: false, shouldStop: true };
+  if (compView !== 'main') return { shouldRun: false, shouldStop: false };
+  const weekStatus = getCompetitionWeekStatus(activeComp, Math.max(1, Number(currentWeek) || 1), false, allComps);
+  if (!weekStatus.canPlayOrSimulate) {
+    return { shouldRun: false, shouldStop: true };
+  }
+  return { shouldRun: true, shouldStop: false };
 };
 
 export const canAutoOpenCareerEndSeasonModals = ({

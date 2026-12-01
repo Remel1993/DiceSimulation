@@ -19,7 +19,7 @@ export interface NationalTeam {
   tier?: 1 | 2 | 3 | 4;  // Jerarquía unificada con career.ts (tierOf): 4: Élite, 3: Fuerte, 2: Media, 1: Modesta
 }
 
-const computeCareerTierFromStats = (t: { att?: number; opp?: number; def?: number }): 1 | 2 | 3 | 4 => {
+export const computeCareerTierFromStats = (t: { att?: number; opp?: number; def?: number }): 1 | 2 | 3 | 4 => {
   const total = (t?.att || 0) + (t?.opp || 0) + (t?.def || 0);
   if (total >= 14) return 4;
   if (total >= 13) return 3;
@@ -123,7 +123,7 @@ export const ALL_WORLD_CUP_TEAMS: NationalTeam[] = RAW_WORLD_CUP_TEAMS.map(t => 
   tier: computeCareerTierFromStats(t)
 }));
 
-const resolveWcPot = (team: any): 1 | 2 | 3 | 4 => {
+export const resolveWcPot = (team: any): 1 | 2 | 3 | 4 => {
   if (team?.wcPot && team.wcPot >= 1 && team.wcPot <= 4) return team.wcPot;
   const nameLower = (team?.name || '').trim().toLowerCase();
   if (nameLower) {
@@ -162,7 +162,7 @@ export const buildDynamicWCPool = (options?: {
   randomize?: boolean;
   customTeams?: any[];
 }): NationalTeam[] => {
-  const { customTeams = [] } = options || {};
+  const { randomize = true, customTeams = [] } = options || {};
   const selected: NationalTeam[] = [];
   const selectedNames = new Set<string>();
 
@@ -227,22 +227,24 @@ export const buildDynamicWCPool = (options?: {
 
     const result: NationalTeam[] = [];
 
-    // 85-100% de los Tier 1 clasifican casi siempre
-    const shuffledT1 = shuffleArray(t1);
-    const t1Count = Math.min(needed, shuffledT1.length);
+    // 85-100% de los Tier 1 clasifican casi siempre (determinístico si randomize === false)
+    const orderedT1 = randomize ? shuffleArray(t1) : [...t1];
+    const t1Count = Math.min(needed, orderedT1.length);
     for (let i = 0; i < t1Count; i++) {
-      result.push(shuffledT1[i]);
+      result.push(orderedT1[i]);
     }
 
-    // El resto se reparte con peso entre Tier 2 y Tier 3 (para crear variabilidad realista: Noruega, Suecia, Turquía, Argelia, Chile, Costa Rica, etc.)
+    // El resto se reparte con peso entre Tier 2 y Tier 3 (para crear variabilidad realista si randomize === true)
     const remainingNeeded = needed - result.length;
     if (remainingNeeded > 0) {
-      // Combinar Tier 2 (peso doble) y Tier 3
-      const contenders = shuffleArray([
-        ...t2,
-        ...t2, // doble probabilidad
-        ...t3
-      ]);
+      // Combinar Tier 2 (peso doble cuando es aleatorio) y Tier 3
+      const contenders = randomize
+        ? shuffleArray([
+            ...t2,
+            ...t2, // doble probabilidad
+            ...t3
+          ])
+        : [...t2, ...t3];
 
       const seen = new Set(result.map((r) => r.name.toLowerCase()));
       for (const candidate of contenders) {
@@ -275,7 +277,8 @@ export const buildDynamicWCPool = (options?: {
 
   // 4. Si aún faltan para llegar a 32 (por restricciones de pool), rellenar con las mejores selecciones restantes
   if (selected.length < 32) {
-    const remainingGlobal = shuffleArray(ALL_WORLD_CUP_TEAMS.filter((t) => !selectedNames.has(t.name.toLowerCase())));
+    const candidates = ALL_WORLD_CUP_TEAMS.filter((t) => !selectedNames.has(t.name.toLowerCase()));
+    const remainingGlobal = randomize ? shuffleArray(candidates) : candidates;
     for (const team of remainingGlobal) {
       selected.push(team);
       selectedNames.add(team.name.toLowerCase());

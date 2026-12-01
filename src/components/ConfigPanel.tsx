@@ -9,13 +9,14 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Shield, AttrStepper, MenuButton } from '@/components/ui/GameUI';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
 import { PRESETS, PRESETS_2 } from '@/lib/presets';
-import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool } from '@/lib/worldCup';
+import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool, computeCareerTierFromStats, resolveWcPot } from '@/lib/worldCup';
 import { getCountryCode, getCountryFlagUrl, inferCountryRegion } from '@/lib/countries';
+import { getTeamCode } from '@/lib/teamCodes';
 import { getPresetStatsForTeam, getAuthenticTeamStats } from '@/lib/teamStats';
 import { WC_POPULAR_SUGGESTIONS } from '@/lib/newsGenerator';
 import { 
   buildUELKnockout, buildCLPool, drawKnockoutGroups, 
-  getDefaultComps, getShuffleData 
+  syncKnockoutGroupsAfterTeamEdit, getDefaultComps, getShuffleData 
 } from '@/lib/knockoutEngine';
 import { APP_ID, generateLeagueSchedule } from '@/lib/leagueEngine';
 import { useBackHandler } from '@/lib/backNavigation';
@@ -155,6 +156,16 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       return;
     }
 
+    const teamStats = {
+      name: cleanName,
+      att: newCountryAtt,
+      opp: newCountryOpp,
+      def: newCountryDef
+    };
+    const teamCode = getTeamCode(cleanName);
+    const teamTier = computeCareerTierFromStats(teamStats);
+    const teamWcPot = resolveWcPot(teamStats);
+
     if (existingList.length >= 32) {
       const preferredId = Number(replaceTargetTeamId);
       let targetTeam = existingList.find((t: any) => t.id === preferredId);
@@ -170,6 +181,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       const replacementTeam = {
         id: targetTeam.id,
         name: cleanName,
+        code: teamCode,
         att: newCountryAtt,
         opp: newCountryOpp,
         def: newCountryDef,
@@ -177,17 +189,36 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
         color2: newCountryColor2,
         isFlag: true,
         region: newCountryRegion,
+        wcPot: teamWcPot,
+        tier: teamTier,
         p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0
       };
 
+      const nextTeams = existingList.map((t: any) => (t.id === targetTeam.id ? replacementTeam : t));
+      const synced = syncKnockoutGroupsAfterTeamEdit({
+        prevDraft: draft,
+        nextTeams,
+        isWC,
+        forceRedraw: nextTeams.length === 32
+      });
+
       setDraft((prev: any) => ({
         ...prev,
-        teams: (prev.teams || []).map((t: any) => (t.id === targetTeam.id ? replacementTeam : t))
+        teams: synced.teams,
+        groups: synced.groups,
+        userTeamId: synced.userTeamId,
+        careerTeamId: synced.careerTeamId,
+        careerTeamName: synced.careerTeamName
       }));
       setNewCountryName('');
       setReplaceTargetTeamId('');
-      setAnnexToast(`¡${cleanName} entró por ${targetTeam.name} (32/32)! Pulsa "Sorteo por Bombos" o "Guardar".`);
-      setTimeout(() => setAnnexToast(null), 4200);
+      if (synced.drawWarning) {
+        setAnnexToast(`⚠️ ${cleanName} entró por ${targetTeam.name}. ${synced.drawWarning}`);
+        setTimeout(() => setAnnexToast(null), 6000);
+      } else {
+        setAnnexToast(`¡${cleanName} entró por ${targetTeam.name} (32/32)! Grupos A-H actualizados.`);
+        setTimeout(() => setAnnexToast(null), 4200);
+      }
       return;
     }
 
@@ -195,6 +226,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
     const newTeam = {
       id: nextId,
       name: cleanName,
+      code: teamCode,
       att: newCountryAtt,
       opp: newCountryOpp,
       def: newCountryDef,
@@ -202,30 +234,62 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       color2: newCountryColor2,
       isFlag: true,
       region: newCountryRegion,
+      wcPot: teamWcPot,
+      tier: teamTier,
       p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0
     };
 
-    const newCount = existingList.length + 1;
+    const nextTeams = [...existingList, newTeam];
+    const newCount = nextTeams.length;
+    const synced = syncKnockoutGroupsAfterTeamEdit({
+      prevDraft: draft,
+      nextTeams,
+      isWC,
+      forceRedraw: newCount === 32
+    });
+
     setDraft(prev => ({
       ...prev,
-      teams: [...(prev.teams || []), newTeam]
+      teams: synced.teams,
+      groups: synced.groups,
+      userTeamId: synced.userTeamId,
+      careerTeamId: synced.careerTeamId,
+      careerTeamName: synced.careerTeamName
     }));
 
     setNewCountryName('');
-    if (newCount === 32) {
-      setAnnexToast(`¡${cleanName} anexado! ¡Tienes las 32 selecciones completas!`);
+    if (newCount === 32 && synced.drawWarning) {
+      setAnnexToast(`⚠️ ${cleanName} anexado (32/32). ${synced.drawWarning}`);
+      setTimeout(() => setAnnexToast(null), 6000);
+    } else if (newCount === 32) {
+      setAnnexToast(`¡${cleanName} anexado! ¡Tienes las 32 selecciones completas y sorteadas!`);
+      setTimeout(() => setAnnexToast(null), 4000);
     } else {
       setAnnexToast(`¡Selección de ${cleanName} anexada! (${newCount}/32 selecciones)`);
+      setTimeout(() => setAnnexToast(null), 4000);
     }
-    setTimeout(() => setAnnexToast(null), 4000);
   };
 
   const handleRemoveTeam = (teamId) => {
     if (hasStarted) return;
+    const nextTeams = (draft.teams || []).filter((t: any) => t.id !== teamId);
+    const synced = syncKnockoutGroupsAfterTeamEdit({
+      prevDraft: draft,
+      nextTeams,
+      isWC
+    });
     setDraft(prev => ({
       ...prev,
-      teams: (prev.teams || []).filter(t => t.id !== teamId)
+      teams: synced.teams,
+      groups: synced.groups,
+      userTeamId: synced.userTeamId,
+      careerTeamId: synced.careerTeamId,
+      careerTeamName: synced.careerTeamName
     }));
+    if (nextTeams.length === 32 && synced.drawWarning) {
+      setAnnexToast(`⚠️ ${synced.drawWarning}`);
+      setTimeout(() => setAnnexToast(null), 6000);
+    }
   };
 
   const handleGenerateAndDrawWC = () => {
@@ -249,8 +313,13 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       showWinner: false
     }));
     setDrawModal({ step: 'groups', pots, groups: drawData.groups, drawData });
-    setAnnexToast('¡32 selecciones oficiales generadas y sorteadas en 8 grupos A-H!');
-    setTimeout(() => setAnnexToast(null), 3500);
+    if (drawData.drawWarning) {
+      setAnnexToast(`⚠️ ${drawData.drawWarning}`);
+      setTimeout(() => setAnnexToast(null), 6000);
+    } else {
+      setAnnexToast('¡32 selecciones oficiales generadas y sorteadas en 8 grupos A-H!');
+      setTimeout(() => setAnnexToast(null), 3500);
+    }
   };
 
   const handleDrawUI = () => {
@@ -323,9 +392,16 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                     </div>
                 ) : (
                     <div className='flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden'>
-                         <p className='text-[10px] text-center text-slate-300 font-bold uppercase shrink-0'>
-                           {isWC ? '8 Grupos formados respetando reglas continentales oficiales.' : '8 Grupos formados sin coincidencia de equipos del mismo país.'}
-                         </p>
+                         {drawModal.drawData?.drawWarning ? (
+                           <div className='bg-amber-500/15 border border-amber-400/50 rounded-sm p-2 text-[10px] text-amber-200 font-bold flex items-start gap-2 shrink-0'>
+                             <AlertTriangle size={14} className='text-amber-400 shrink-0 mt-0.5' />
+                             <span>{drawModal.drawData.drawWarning}</span>
+                           </div>
+                         ) : (
+                           <p className='text-[10px] text-center text-slate-300 font-bold uppercase shrink-0'>
+                             {isWC ? '8 Grupos formados respetando reglas continentales oficiales.' : '8 Grupos formados sin coincidencia de equipos del mismo país.'}
+                           </p>
+                         )}
                          <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pr-1'>
                              {drawModal.groups.map((g, i) => (
                                  <div key={i} className='bg-slate-900/60 p-2.5 rounded-sm border border-white/10'>
@@ -350,7 +426,28 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                          </div>
                          <div className='shrink-0 pt-2 border-t border-white/10 flex gap-2'>
                             <button type='button' onClick={() => setDrawModal(null)} className='flex-1 bg-slate-900 border border-white/10 py-2.5 rounded-sm font-black uppercase italic text-slate-300 text-xs active:scale-95 transition-all cursor-pointer'>Cerrar</button>
-                            <button type='button' onClick={() => { setDraft(prev => ({...prev, ...drawModal.drawData})); setDrawModal(null); }} className='flex-[2] bg-gradient-to-r from-blue-600 to-indigo-600 py-2.5 px-3 rounded-sm font-black uppercase italic text-white text-xs sm:text-sm active:scale-95 shadow-lg transition-all border border-blue-400/40 flex items-center justify-center gap-1.5 cursor-pointer'><Check size={15} /> Confirmar y Guardar</button>
+                            <button
+                              type='button'
+                              onClick={() => {
+                                const { drawWarning: _w, regionalSeparationRespected: _r, confederationImpossible: _i, confederationConflicts: _c, ...cleanDraw } = drawModal.drawData || {};
+                                setDraft(prev => {
+                                  const careerName = prev?.careerTeamName || (prev?.careerTeamId != null ? (prev?.teams || []).find((t: any) => t?.id === prev.careerTeamId)?.name : null);
+                                  const remappedCareer = careerName && Array.isArray(cleanDraw.teams)
+                                    ? cleanDraw.teams.find((t: any) => String(t?.name || '').toLowerCase() === String(careerName).toLowerCase())
+                                    : null;
+                                  return {
+                                    ...prev,
+                                    ...cleanDraw,
+                                    careerTeamId: remappedCareer ? remappedCareer.id : prev?.careerTeamId,
+                                    careerTeamName: remappedCareer ? remappedCareer.name : prev?.careerTeamName
+                                  };
+                                });
+                                setDrawModal(null);
+                              }}
+                              className='flex-[2] bg-gradient-to-r from-blue-600 to-indigo-600 py-2.5 px-3 rounded-sm font-black uppercase italic text-white text-xs sm:text-sm active:scale-95 shadow-lg transition-all border border-blue-400/40 flex items-center justify-center gap-1.5 cursor-pointer'
+                            >
+                              <Check size={15} /> Confirmar y Guardar
+                            </button>
                          </div>
                     </div>
                 )}
@@ -385,8 +482,20 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       )}
 
       {annexToast && (
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className='mb-3 p-2.5 bg-emerald-500/20 border border-emerald-500/40 rounded-md text-emerald-300 text-[10px] font-black uppercase text-center shadow-lg flex items-center justify-center gap-2'>
-          <Sparkles size={13} className='text-emerald-400 shrink-0' /> <span>{annexToast}</span>
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          className={`mb-3 p-2.5 rounded-md text-[10px] font-black uppercase text-center shadow-lg flex items-center justify-center gap-2 border ${
+            annexToast.startsWith('⚠️')
+              ? 'bg-amber-500/20 border-amber-500/45 text-amber-200'
+              : 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+          }`}
+        >
+          {annexToast.startsWith('⚠️')
+            ? <AlertTriangle size={13} className='text-amber-400 shrink-0' />
+            : <Sparkles size={13} className='text-emerald-400 shrink-0' />}
+          <span>{annexToast}</span>
         </motion.div>
       )}
 
@@ -859,11 +968,28 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                         type='button'
                         onClick={() => {
                           const newTeams = (draft.teams || []).filter((x: any) => x.id !== t.id);
-                          setDraft((prev: any) => ({ ...prev, teams: newTeams }));
+                          const synced = syncKnockoutGroupsAfterTeamEdit({
+                            prevDraft: draft,
+                            nextTeams: newTeams,
+                            isWC
+                          });
+                          setDraft((prev: any) => ({
+                            ...prev,
+                            teams: synced.teams,
+                            groups: synced.groups,
+                            userTeamId: synced.userTeamId,
+                            careerTeamId: synced.careerTeamId,
+                            careerTeamName: synced.careerTeamName
+                          }));
                           if (newTeams.length === 32) {
                             setValidationWarningModal(null);
-                            setAnnexToast('¡Cupo exacto de 32 selecciones alcanzado! Ya puedes guardar.');
-                            setTimeout(() => setAnnexToast(null), 3000);
+                            if (synced.drawWarning) {
+                              setAnnexToast(`⚠️ Cupo exacto de 32 alcanzado. ${synced.drawWarning}`);
+                              setTimeout(() => setAnnexToast(null), 6000);
+                            } else {
+                              setAnnexToast('¡Cupo exacto de 32 selecciones alcanzado y grupos actualizados! Ya puedes guardar.');
+                              setTimeout(() => setAnnexToast(null), 3000);
+                            }
                           } else if (newTeams.length > 32) {
                             setValidationWarningModal({
                               type: 'excess',

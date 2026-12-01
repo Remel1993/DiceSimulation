@@ -18,7 +18,8 @@ import {
   isCupDateActiveForWeek,
   isCupTournamentFinished,
   isGlobalSeasonComplete,
-  isWorldCupCareerEnded
+  isWorldCupCareerEnded,
+  shouldContinueCupAutoSim
 } from './seasonSync';
 
 const makeCup = (id: string, matchday: number, phase: string, opts: any = {}) => ({
@@ -547,6 +548,122 @@ test('Paso 4.1: isWorldCupCareerEnded y desbloqueo de balance/cierre en eliminac
       careerWorldCupEliminated: false
     }),
     false
+  );
+});
+
+test('Paso 5.1: C2 individual respeta semanas FIFA [5, 13, 21, 29, 35, 41, 42] y detiene cupAutoSim fuera de ventana', () => {
+  const c2J0 = makeCup('C2', 0, 'groups');
+  const c2J1Done = makeCup('C2', 1, 'groups');
+  const c2ThirdPlace = makeCup('C2', 6, 'TercerPuesto');
+  const c2Final = makeCup('C2', 7, 'Final');
+  const c2Done = makeCup('C2', 8, 'Terminado', {
+    showWinner: true,
+    bracket: { Final: [{ hId: 1, aId: 2, sh: 2, sa: 1 }] }
+  });
+
+  // Up-to-date C2 on off-weeks blocks getCompetitionWeekStatus & shouldContinueCupAutoSim
+  const offWeekCases: Array<{ wk: number; md: number; phase: string }> = [
+    { wk: 1, md: 0, phase: 'groups' },
+    { wk: 4, md: 0, phase: 'groups' },
+    { wk: 6, md: 1, phase: 'groups' },
+    { wk: 14, md: 2, phase: 'groups' },
+    { wk: 22, md: 3, phase: 'Octavos' },
+    { wk: 30, md: 4, phase: 'Cuartos' },
+    { wk: 36, md: 5, phase: 'Semis' }
+  ];
+  for (const { wk, md, phase } of offWeekCases) {
+    const compForOffWk = makeCup('C2', md, phase);
+    const status = getCompetitionWeekStatus(compForOffWk, wk, false, { C2: compForOffWk });
+    assert.equal(status.canPlayOrSimulate, false, `Week ${wk} (md=${md}) should block C2 auto-sim`);
+    assert.deepEqual(
+      shouldContinueCupAutoSim({
+        cupAutoSim: true,
+        activeComp: compForOffWk,
+        compView: 'main',
+        currentWeek: wk,
+        allComps: { C2: compForOffWk }
+      }),
+      { shouldRun: false, shouldStop: true }
+    );
+  }
+
+  // Catch-up: J2 was Week 13, so if still md=1 at Week 14 it CAN simulate J2 to catch up
+  assert.deepEqual(
+    shouldContinueCupAutoSim({
+      cupAutoSim: true,
+      activeComp: c2J1Done,
+      compView: 'main',
+      currentWeek: 14,
+      allComps: { C2: c2J1Done }
+    }),
+    { shouldRun: true, shouldStop: false }
+  );
+
+  // FIFA match weeks allow C2 auto-sim on schedule (e.g., Week 5 for J1, Week 13 for J2)
+  assert.deepEqual(
+    shouldContinueCupAutoSim({
+      cupAutoSim: true,
+      activeComp: c2J0,
+      compView: 'main',
+      currentWeek: 5,
+      allComps: { C2: c2J0 }
+    }),
+    { shouldRun: true, shouldStop: false }
+  );
+  // After Week 5 J1 finishes, currentWeek becomes 6 -> must stop cleanly!
+  assert.deepEqual(
+    shouldContinueCupAutoSim({
+      cupAutoSim: true,
+      activeComp: c2J1Done,
+      compView: 'main',
+      currentWeek: 6,
+      allComps: { C2: c2J1Done }
+    }),
+    { shouldRun: false, shouldStop: true }
+  );
+
+  // Week 42 supports both TercerPuesto (md=6) and Final (md=7), then stops at Terminado
+  assert.deepEqual(
+    shouldContinueCupAutoSim({
+      cupAutoSim: true,
+      activeComp: c2ThirdPlace,
+      compView: 'main',
+      currentWeek: 42,
+      allComps: { C2: c2ThirdPlace }
+    }),
+    { shouldRun: true, shouldStop: false }
+  );
+  assert.deepEqual(
+    shouldContinueCupAutoSim({
+      cupAutoSim: true,
+      activeComp: c2Final,
+      compView: 'main',
+      currentWeek: 42,
+      allComps: { C2: c2Final }
+    }),
+    { shouldRun: true, shouldStop: false }
+  );
+  assert.deepEqual(
+    shouldContinueCupAutoSim({
+      cupAutoSim: true,
+      activeComp: c2Done,
+      compView: 'main',
+      currentWeek: 42,
+      allComps: { C2: c2Done }
+    }),
+    { shouldRun: false, shouldStop: true }
+  );
+
+  // Pausing in sub-view keeps cupAutoSim without running or forcing stop
+  assert.deepEqual(
+    shouldContinueCupAutoSim({
+      cupAutoSim: true,
+      activeComp: c2J0,
+      compView: 'bracket',
+      currentWeek: 5,
+      allComps: { C2: c2J0 }
+    }),
+    { shouldRun: false, shouldStop: false }
   );
 });
 

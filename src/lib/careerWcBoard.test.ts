@@ -16,6 +16,13 @@ import {
   replaceTeamInWorldCupDraw,
   resolveWcActiveUserTie
 } from './worldCup.ts';
+import {
+  buildProtectedWorldCupResetData,
+  drawKnockoutGroups,
+  generateKnockoutBrackets,
+  syncKnockoutGroupsAfterTeamEdit
+} from './knockoutEngine.ts';
+import { sortStandings } from './leagueEngine.ts';
 
 test('Paso 2.1: ALL_WORLD_CUP_TEAMS unifica tier con career.ts (tierOf) y preserva wcPot para el bombo', () => {
   const arg = ALL_WORLD_CUP_TEAMS.find((t) => t.name === 'Argentina');
@@ -617,4 +624,215 @@ test('Paso 4.2: computeWorldCupTeamMatchStats y computeCareerSeasonEndSummary en
     pts: 3
   });
 });
+
+test('Paso 5.2: buildProtectedWorldCupResetData protege careerTeam, atributos entrenados y resetea historial/grupos en C2', () => {
+  const boliviaTrained = {
+    name: 'Bolivia',
+    att: 4,
+    opp: 4,
+    def: 4,
+    color1: '#007934',
+    color2: '#d52b1e',
+    isFlag: true,
+    region: 'SA',
+    p: 5,
+    w: 3,
+    d: 1,
+    l: 1,
+    gf: 9,
+    ga: 5,
+    pts: 10
+  };
+  const prevHistory = [{ season: 1, champion: 'España' }];
+
+  // Run multiple randomized resets to guarantee a Pot-4 nation with trained stats is never dropped
+  for (let i = 0; i < 6; i++) {
+    const resetData = buildProtectedWorldCupResetData({
+      protectedTeam: boliviaTrained,
+      prevHistory
+    });
+
+    assert.equal(resetData.teams.length, 32);
+    assert.equal(resetData.groups.length, 8);
+    assert.equal(resetData.matchday, 0);
+    assert.equal(resetData.phase, 'groups');
+    assert.equal(resetData.showWinner, false);
+    assert.equal(resetData.bracket, null);
+    assert.deepEqual(resetData.championsHistory, prevHistory);
+
+    const boliviaInDraw = resetData.teams.find((t: any) => t.name === 'Bolivia');
+    assert.ok(boliviaInDraw, `Bolivia must remain protected in reset #${i + 1}`);
+    assert.equal(boliviaInDraw.att, 4);
+    assert.equal(boliviaInDraw.opp, 4);
+    assert.equal(boliviaInDraw.def, 4);
+    assert.equal(boliviaInDraw.p, 0);
+    assert.equal(boliviaInDraw.pts, 0);
+    assert.equal(resetData.careerTeamId, boliviaInDraw.id);
+    assert.equal(resetData.careerTeamName, 'Bolivia');
+    assert.equal(resetData.userTeamId, boliviaInDraw.id);
+    assert.ok(
+      resetData.groups.some((g: any) => Array.isArray(g.teamIds) && g.teamIds.includes(boliviaInDraw.id)),
+      'Protected team must be assigned to one of the 8 groups'
+    );
+  }
+
+  // Standalone reset without active C2 career clears careerTeamId/Name
+  const standaloneReset = buildProtectedWorldCupResetData({ protectedTeam: null, prevHistory });
+  assert.equal(standaloneReset.teams.length, 32);
+  assert.equal(standaloneReset.careerTeamId, null);
+  assert.equal(standaloneReset.careerTeamName, null);
+  assert.equal(standaloneReset.userTeamId, standaloneReset.teams[0].id);
+});
+
+test('Paso 6.1: buildDynamicWCPool({ randomize: false }) es determinístico y syncKnockoutGroupsAfterTeamEdit sincroniza grupos tras alta, baja y sustitución', () => {
+  const customMadagascar = {
+    name: 'Madagascar',
+    att: 2,
+    opp: 3,
+    def: 2,
+    color1: '#fc3d32',
+    color2: '#007e3a',
+    isFlag: true,
+    region: 'AF'
+  };
+
+  const poolA = buildDynamicWCPool({ randomize: false, customTeams: [customMadagascar] });
+  const poolB = buildDynamicWCPool({ randomize: false, customTeams: [customMadagascar] });
+
+  assert.equal(poolA.length, 32);
+  assert.deepEqual(poolA, poolB);
+  assert.equal(poolA[0].name, 'Madagascar');
+  assert.equal(poolA[0].code, 'MAD');
+  assert.equal(poolA[0].tier, 1);
+
+  const initialDraw = drawKnockoutGroups(poolA, true, false);
+  const removedTarget = initialDraw.teams[5];
+
+  // 1) Eliminar una selección (32 -> 31) limpia cualquier ID huérfano en groups
+  const afterRemove = syncKnockoutGroupsAfterTeamEdit({
+    prevDraft: { ...initialDraw, userTeamId: removedTarget.id },
+    nextTeams: initialDraw.teams.filter((t: any) => t.id !== removedTarget.id),
+    isWC: true
+  });
+  assert.equal(afterRemove.teams.length, 31);
+  assert.ok(
+    afterRemove.groups.every((g: any) => !g.teamIds.includes(removedTarget.id)),
+    'Removed team ID must not linger inside groups'
+  );
+  assert.ok(afterRemove.teams.some((t: any) => t.id === afterRemove.userTeamId));
+
+  // 2) Anexar hasta 32 re-arma 8 grupos completos de 4 cubriendo los 32 equipos
+  const reAdded = {
+    id: 99,
+    name: 'Islandia',
+    code: 'ISL',
+    att: 3,
+    opp: 3,
+    def: 3,
+    color1: '#02529c',
+    color2: '#dc1e35',
+    isFlag: true,
+    region: 'EU',
+    tier: 1
+  };
+  const afterAddTo32 = syncKnockoutGroupsAfterTeamEdit({
+    prevDraft: { ...afterRemove },
+    nextTeams: [...afterRemove.teams, reAdded],
+    isWC: true,
+    forceRedraw: true,
+    randomize: false
+  });
+  assert.equal(afterAddTo32.teams.length, 32);
+  assert.equal(afterAddTo32.groups.length, 8);
+  assert.ok(afterAddTo32.groups.every((g: any) => g.teamIds.length === 4));
+  const icelandInDraw = afterAddTo32.teams.find((t: any) => t.name === 'Islandia');
+  assert.ok(icelandInDraw);
+  assert.ok(afterAddTo32.groups.some((g: any) => g.teamIds.includes(icelandInDraw.id)));
+
+  // 3) Sustitución (32 -> 32) actualiza grupos y preserva careerTeam por nombre
+  const careerTeam = afterAddTo32.teams[0];
+  const subOut = afterAddTo32.teams[31];
+  const afterSub = syncKnockoutGroupsAfterTeamEdit({
+    prevDraft: { ...afterAddTo32, careerTeamId: careerTeam.id, careerTeamName: careerTeam.name },
+    nextTeams: afterAddTo32.teams.map((t: any) =>
+      t.id === subOut.id
+        ? { ...subOut, name: 'Luxemburgo', code: 'LUX', region: 'EU' }
+        : t
+    ),
+    isWC: true,
+    forceRedraw: true,
+    randomize: false
+  });
+  assert.equal(afterSub.teams.length, 32);
+  assert.ok(afterSub.teams.some((t: any) => t.name === 'Luxemburgo'));
+  assert.equal(afterSub.careerTeamName, careerTeam.name);
+  const careerRemapped = afterSub.teams.find((t: any) => t.id === afterSub.careerTeamId);
+  assert.equal(careerRemapped?.name, careerTeam.name);
+
+  // 4) Exceso (33 -> 32) re-sincroniza grupos completos
+  const excess33 = [...afterSub.teams, { ...reAdded, id: 150, name: 'Feroe', code: 'FER' }];
+  const afterExcessTrim = syncKnockoutGroupsAfterTeamEdit({
+    prevDraft: { ...afterSub, teams: excess33 },
+    nextTeams: excess33.filter((t: any) => t.name !== 'Feroe'),
+    isWC: true,
+    randomize: false
+  });
+  assert.equal(afterExcessTrim.teams.length, 32);
+  assert.equal(afterExcessTrim.groups.length, 8);
+  assert.ok(afterExcessTrim.groups.every((g: any) => g.teamIds.length === 4));
+});
+
+test('Paso 6.2: drawKnockoutGroups alerta cuando es imposible separar confederaciones y generateKnockoutBrackets desempata igual que sortStandings', () => {
+  // 1) Pool estándar de Mundial respeta separación continental sin warning
+  const validPool = buildDynamicWCPool({ randomize: false });
+  const validDraw = drawKnockoutGroups(validPool, true, true);
+  assert.equal(validDraw.regionalSeparationRespected, true);
+  assert.equal(validDraw.confederationImpossible, false);
+  assert.equal(validDraw.drawWarning, null);
+  assert.equal(validDraw.confederationConflicts.length, 0);
+
+  // 2) Pool matemáticamente imposible: 10 selecciones CONMEBOL (SA) > 8 grupos (máx 1/grupo)
+  const allSA = ALL_WORLD_CUP_TEAMS.filter((t) => t.region === 'SA'); // 10 selecciones SA
+  const filler = ALL_WORLD_CUP_TEAMS.filter((t) => t.region !== 'SA').slice(0, 22);
+  const impossiblePool = [...allSA, ...filler];
+  assert.equal(impossiblePool.length, 32);
+
+  const impossibleDraw = drawKnockoutGroups(impossiblePool, true, false);
+  assert.equal(impossibleDraw.teams.length, 32);
+  assert.equal(impossibleDraw.groups.length, 8);
+  assert.equal(impossibleDraw.confederationImpossible, true);
+  assert.equal(impossibleDraw.regionalSeparationRespected, false);
+  assert.ok(impossibleDraw.confederationConflicts.length >= 1);
+  assert.ok(impossibleDraw.drawWarning && impossibleDraw.drawWarning.includes('CONMEBOL: 10/8'));
+
+  // 3) Empate exacto en Pts/DG/GF en generateKnockoutBrackets sigue el mismo orden alfabético estable que sortStandings
+  const zambia = { id: 1, name: 'Zambia', pts: 6, gf: 4, ga: 2 };
+  const argelia = { id: 2, name: 'Argelia', pts: 6, gf: 4, ga: 2 };
+  const third = { id: 3, name: 'Canadá', pts: 3, gf: 2, ga: 4 };
+  const fourth = { id: 4, name: 'Honduras', pts: 3, gf: 1, ga: 3 };
+
+  const comp = {
+    id: 'C2',
+    name: 'Copa del Mundo',
+    teams: [zambia, argelia, third, fourth, ...Array.from({ length: 28 }, (_, i) => ({ id: i + 5, name: `Sel ${i + 5}`, pts: i % 4, gf: 2, ga: 2 }))],
+    groups: [
+      { name: 'Grupo A', teamIds: [1, 2, 3, 4] },
+      ...Array.from({ length: 7 }, (_, gIdx) => ({
+        name: `Grupo ${String.fromCharCode(66 + gIdx)}`,
+        teamIds: [5 + gIdx * 4, 6 + gIdx * 4, 7 + gIdx * 4, 8 + gIdx * 4]
+      }))
+    ]
+  };
+
+  const expectedOrder = sortStandings([zambia, argelia, third, fourth]);
+  assert.equal(expectedOrder[0].name, 'Argelia');
+  assert.equal(expectedOrder[1].name, 'Zambia');
+
+  const bracket = generateKnockoutBrackets(comp);
+  assert.ok(bracket);
+  // Grupo A 1º es hId de O1; Grupo A 2º es aId de O2
+  assert.equal(bracket.Octavos[0].hId, argelia.id);
+  assert.equal(bracket.Octavos[1].aId, zambia.id);
+});
+
 

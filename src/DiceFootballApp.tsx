@@ -28,7 +28,8 @@ import {
 } from '@/lib/leagueEngine';
 import { 
   buildUELKnockout, buildCLPool, drawKnockoutGroups, 
-  getAutoFillData, getDefaultComps, getShuffleData, generateKnockoutBrackets 
+  getAutoFillData, getDefaultComps, getShuffleData, generateKnockoutBrackets,
+  buildProtectedWorldCupResetData
 } from '@/lib/knockoutEngine';
 import { 
   ChampionRecord, leaderBy, buildSeasonRecord, buildCupSeasonRecord, 
@@ -65,7 +66,8 @@ import {
   isCupTournamentFinished,
   isGlobalSeasonComplete,
   isWorldCupActive,
-  resolvePostCareerWcMatchWeekAdvance
+  resolvePostCareerWcMatchWeekAdvance,
+  shouldContinueCupAutoSim
 } from '@/lib/seasonSync';
 import {
   hasValidDistinctPenalties,
@@ -1954,11 +1956,16 @@ function DiceFootballApp() {
   const careerTeam = useMemo(() => {
     if (!career.active) return null;
     if (career.pendingWcPlayoff?.userTeam) return career.pendingWcPlayoff.userTeam;
-    // 1. Coincidencia directa por ID en la división actual
-    let found = careerTeams.find(t => t.id === career.teamId);
-    // 2. Coincidencia por nombre en la división actual
+    // 1. En C2 (donde los IDs 1..32 se reindexan en cada sorteo), priorizar nombre antes que ID
+    let found = career.compId === 'C2' && career.teamName
+      ? careerTeams.find(t => t.name === career.teamName)
+      : careerTeams.find(t => t.id === career.teamId);
+    // 2. Coincidencia por nombre o ID en la división actual
     if (!found && career.teamName) {
       found = careerTeams.find(t => t.name === career.teamName);
+    }
+    if (!found) {
+      found = careerTeams.find(t => t.id === career.teamId);
     }
     // 3. Coincidencia en la otra división de la misma liga (por ascensos o descensos)
     if (!found && careerComp) {
@@ -5329,7 +5336,9 @@ function DiceFootballApp() {
 
       // Sincronizar C2 (Copa del Mundo) si entrena selección nacional
       if (career.compId === 'C2' && next['C2']?.teams?.length) {
-        const wcMember = next['C2'].teams.find((t: any) => t.name === careerTeam.name || t.id === career.teamId);
+        const wcMember =
+          next['C2'].teams.find((t: any) => t.name === careerTeam.name) ||
+          next['C2'].teams.find((t: any) => t.id === career.teamId);
         const targetWcId = wcMember ? wcMember.id : null;
         const targetWcName = wcMember ? wcMember.name : null;
         if (targetWcId && (next['C2'].careerTeamId !== targetWcId || next['C2'].careerTeamName !== targetWcName || next['C2'].userTeamId !== targetWcId)) {
@@ -5355,7 +5364,7 @@ function DiceFootballApp() {
         uelQualified: inC3
       }));
     }
-  }, [career.active, careerTeam?.name, comps['C1']?.teams, comps['C3']?.teams]);
+  }, [career.active, careerTeam?.name, comps['C1']?.teams, comps['C2']?.teams, comps['C3']?.teams]);
 
   // Inicializa o sortea la Champions League sin alterar ni terminar las ligas en juego.
   // En Modo Carrera el sorteo es automático y no manipulable si ya existen grupos definidos.
@@ -8658,11 +8667,14 @@ function DiceFootballApp() {
     if (!currentComp || currentComp.type === 'league') return;
     const isAutoSim = isAutoSimManual ?? (!ms && cupAutoSim);
 
-    // Verificación estricta de calendario para copas europeas (C1 y C3) cuando es simulación automática
-    if (!ms && (cId === 'C1' || cId === 'C3')) {
+    // Verificación estricta de calendario para copas y Mundial (C1, C3 y C2) cuando es simulación automática
+    if (!ms && (cId === 'C1' || cId === 'C3' || cId === 'C2')) {
       const currentWk = seasonState.currentWeek || 1;
       const status = getCompetitionWeekStatus(latestComps[cId] || currentComp, currentWk, false, latestComps);
       if (!status.canPlayOrSimulate) {
+        if (!targetCompId && cupAutoSim) {
+          setCupAutoSim(false);
+        }
         return;
       }
     }
@@ -9300,15 +9312,23 @@ function DiceFootballApp() {
     setCompView('main');
   };
 
-  // Simulación automática de copas/mundiales hasta el campeón
+  // Simulación automática de copas/mundiales respetando el calendario oficial (semanas FIFA/UEFA)
   useEffect(() => {
-    if (!cupAutoSim) return;
-    if (!activeComp || activeComp.type === 'league') { setCupAutoSim(false); return; }
-    if (activeComp.showWinner || activeComp.phase === 'Terminado') { setCupAutoSim(false); return; }
-    if (compView !== 'main') return;
+    const decision = shouldContinueCupAutoSim({
+      cupAutoSim,
+      activeComp,
+      compView,
+      currentWeek: seasonState.currentWeek || 1,
+      allComps: comps
+    });
+    if (decision.shouldStop) {
+      setCupAutoSim(false);
+      return;
+    }
+    if (!decision.shouldRun) return;
     const t = setTimeout(() => processCupRound(null), 420);
     return () => clearTimeout(t);
-  }, [cupAutoSim, activeComp, compView]);
+  }, [cupAutoSim, activeComp, compView, seasonState.currentWeek, comps]);
 
   const handlePromotionAndNewSeason = () => {
     if (!activeComp || activeComp.type !== 'league') return;
@@ -9355,21 +9375,17 @@ function DiceFootballApp() {
     const prevHistory2 = comps[targetCompId]?.championsHistory2 || [];
 
     if (targetCompId === 'C2') {
-      const fresh = buildDynamicWCPool({ randomize: true, customTeams: [] });
-      const pool = fresh.slice(0, 32).map((t, i) => ({ ...t, id: i + 1, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
-      pool.sort((a, b) => (b.att + b.opp + b.def) - (a.att + a.opp + a.def));
-      const drawData = drawKnockoutGroups(pool, true, true);
-      updateCompById('C2', {
-        teams: drawData.teams,
-        groups: drawData.groups,
-        phase: 'groups',
-        matchday: 0,
-        history: [],
-        bracket: null,
-        showWinner: false,
-        userTeamId: drawData.teams?.[0]?.id || 1,
-        championsHistory: prevHistory
+      const protectedWcTeam = career?.active && career.compId === 'C2' && careerTeam?.name ? careerTeam : null;
+      const resetWcData = buildProtectedWorldCupResetData({
+        protectedTeam: protectedWcTeam,
+        prevHistory
       });
+      updateCompById('C2', resetWcData);
+      if (protectedWcTeam && resetWcData.careerTeamId) {
+        setCareer(c => (c.active && c.compId === 'C2'
+          ? { ...c, teamId: resetWcData.careerTeamId, teamName: resetWcData.careerTeamName || c.teamName }
+          : c));
+      }
     } else if (targetCompId === 'C1') {
       const clData = getAutoFillData('C1', comps);
       updateCompById('C1', {
@@ -10694,9 +10710,30 @@ function DiceFootballApp() {
                     type='button'
                     data-testid='wc-reroll-draw-btn'
                     onClick={() => {
-                      const wcProtected = career?.active && career.compId === 'C2' && careerTeam?.name ? [careerTeam.name] : [];
+                      const isWcCareer = Boolean(career?.active && career.compId === 'C2' && careerTeam?.name);
+                      const wcProtected = isWcCareer ? [careerTeam.name] : [];
                       const redrawn = getAutoFillData('C2', comps, wcProtected);
-                      if (redrawn) updateActiveComp({ ...redrawn, matchday: 0, phase: 'groups', history: [], bracket: null, showWinner: false });
+                      if (redrawn) {
+                        const protectedMatch = isWcCareer
+                          ? (redrawn.teams || []).find((t: any) => t.name === careerTeam.name) || null
+                          : null;
+                        updateActiveComp({
+                          ...redrawn,
+                          matchday: 0,
+                          phase: 'groups',
+                          history: [],
+                          bracket: null,
+                          showWinner: false,
+                          careerTeamId: protectedMatch ? protectedMatch.id : null,
+                          careerTeamName: protectedMatch ? protectedMatch.name : null,
+                          userTeamId: protectedMatch ? protectedMatch.id : (redrawn.teams?.[0]?.id || 1)
+                        });
+                        if (protectedMatch) {
+                          setCareer(c => (c.active && c.compId === 'C2'
+                            ? { ...c, teamId: protectedMatch.id, teamName: protectedMatch.name }
+                            : c));
+                        }
+                      }
                     }}
                     className='px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-400/30 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 cursor-pointer'
                   >
