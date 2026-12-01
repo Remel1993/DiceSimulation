@@ -79,7 +79,7 @@ export default defineConfig(() => {
           }
           const distAiStudioAssets = path.resolve(distDir, 'assets/aistudio');
           if (fs.existsSync(distAiStudioAssets)) {
-            const keepMoraleArrows = new Set([
+            const keepAiStudioIcons = new Set([
               'abysmal_2x_04c5db22.png',
               'very_poor_2x_0933cff0.png',
               'poor_2x_8d55c999.png',
@@ -89,9 +89,14 @@ export default defineConfig(() => {
               'good_2x_04b1e222.png',
               'very_good_2x_2187faa1.png',
               'superb_2x_d258cc6f.png',
+              'fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg',
+              'market-briefcase-clean.png',
+              'career-tactics-clean.png',
+              'career-trophy-clean.png',
+              'career-match-clean.png',
             ]);
             for (const entry of fs.readdirSync(distAiStudioAssets)) {
-              if (!keepMoraleArrows.has(entry)) {
+              if (!keepAiStudioIcons.has(entry)) {
                 fs.rmSync(path.join(distAiStudioAssets, entry), {recursive: true, force: true});
               }
             }

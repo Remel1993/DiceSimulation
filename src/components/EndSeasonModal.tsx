@@ -114,7 +114,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-sm bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
               {isChampion ? (
-                <Trophy size={16} className="text-yellow-400" />
+                <img src="/assets/aistudio/career-trophy-clean.png" alt="" aria-hidden="true" className="w-5 h-5 object-contain shrink-0 select-none" />
               ) : (
                 <ShieldIcon size={16} className="text-amber-400" />
               )}

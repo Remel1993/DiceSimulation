@@ -3,7 +3,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { 
   Trophy, Settings, Calendar, History, Swords, Globe, Play, RotateCcw,
   Sparkles, FastForward, Check, Flame, ChevronLeft, Info, X, Dices, 
-  ArrowRight, Briefcase
+  ArrowRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
@@ -386,7 +386,12 @@ export const HubView = ({
             className='w-full px-2 py-2 shortland:px-1.5 shortland:py-1 bg-gradient-to-r from-[#092418] via-[#0c2d2a] to-cyan-950/80 rounded-md border border-cyan-400/45 border-l-2 border-l-cyan-300 flex items-center justify-between hover:border-cyan-300 active:scale-[0.98] transition-all text-left cursor-pointer shrink-0'
           >
             <div className='flex items-center gap-1.5 min-w-0'>
-              <Briefcase size={14} className='text-cyan-300 shrink-0' />
+              <img
+                src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg'
+                alt=''
+                aria-hidden='true'
+                className='w-5 h-5 object-contain shrink-0 select-none'
+              />
               <div className='min-w-0'>
                 <h3 className='text-[10px] shortland:text-[8.5px] font-black uppercase italic text-white leading-tight truncate'>Carrera DT</h3>
                 <p className='shortland:hidden text-[8px] text-cyan-200/90 font-bold uppercase truncate'>
@@ -548,8 +553,13 @@ export const HubView = ({
               className='land:hidden shrink-0 w-full px-2.5 py-2 bg-gradient-to-r from-[#092418]/95 via-[#0c2d2a]/90 to-cyan-950/75 backdrop-blur-xl rounded-lg border border-cyan-400/40 border-l-2 border-l-cyan-300 flex items-center justify-between hover:border-cyan-300/75 active:scale-[0.98] transition-all group text-left cursor-pointer'
             >
               <div className='flex items-center gap-2 min-w-0'>
-                <div className='w-7 h-7 rounded-md bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shrink-0'>
-                  <Briefcase size={14} />
+                <div className='w-7 h-7 rounded-md bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center shrink-0'>
+                  <img
+                    src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg'
+                    alt=''
+                    aria-hidden='true'
+                    className='w-5 h-5 object-contain shrink-0 select-none'
+                  />
                 </div>
                 <div className='min-w-0'>
                   <h3 className='text-[11px] font-black uppercase italic text-white tracking-wide truncate'>Carrera DT</h3>

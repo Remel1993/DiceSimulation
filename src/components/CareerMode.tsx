@@ -3,8 +3,8 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  ChevronLeft, ChevronRight, Trophy, Dices, Star, TrendingUp, Users, BarChart3, Swords,
-  Briefcase, Target, Sparkles, AlertTriangle, AlertOctagon, Trash2, Check, X, Globe, History, Newspaper, Play,
+  ChevronLeft, ChevronRight, Trophy, Dices, Star, TrendingUp, Users, BarChart3,
+  Target, Sparkles, AlertTriangle, AlertOctagon, Trash2, Check, X, Globe, History, Newspaper, Play,
   FileSignature, ShieldCheck, Pencil, CalendarPlus, Dumbbell, Zap, HeartPulse,
   Calendar, Award, ArrowUp, ArrowDown, Minus, CheckCircle, XCircle, ArrowRight, Lock,
   Plane, Mail, FastForward, Clock, RotateCcw, Flame, Megaphone, MessageCircle, Navigation
@@ -50,8 +50,8 @@ import { DeleteCareerModal } from './DeleteCareerModal';
 import { CareerHistoryArchiveModal } from './CareerHistoryArchiveModal';
 import { GameModal, NewsIcon } from './ui/GameUI';
 import { buildCareerNews, CareerNewsItem } from '../lib/careerNews';
-import { CareerStandingsTable } from './CareerStandingsTable';
-import { formatGoalDiff, getLeagueZoneMeta, computeClubTableStats, getLeagueZoneLegend } from '../lib/careerStandingsView';
+import { CareerStandingsTable, StandingsMovementArrow } from './CareerStandingsTable';
+import { formatGoalDiff, getLeagueZoneMeta, computeClubTableStats, getLeagueZoneLegend, computeStandingsPositionDeltas } from '../lib/careerStandingsView';
 import { CompetitionLogo } from './CompetitionLogo';
 import { buildStarterDrawPool, drawLuckyStarterClub, getTeamStrength, type LuckyStarterCandidate } from '../lib/careerDraw';
 import { findCareerCalendarAnchor, getCareerCalendarItemKey } from '../lib/calendarNavigation';
@@ -202,7 +202,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
               onClick={() => setShowArchiveModal(true)}
               className='bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 rounded-md px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-sky-200 flex items-center gap-1.5 active:scale-95 transition-all shadow-md'
             >
-              <Trophy size={13} className='text-amber-300' />
+              <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
               Historial ({pastCareers.length})
             </button>
           )}
@@ -378,7 +378,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
                 onClick={() => setConfirming(true)}
                 className='flex-1 bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer border border-amber-300/60'
               >
-                <Briefcase size={14} /> Firmar contrato
+                <img src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Firmar contrato
               </button>
             </div>
           )}
@@ -1780,7 +1780,7 @@ export const CareerView = ({
             className='px-2 py-1 rounded-md bg-gradient-to-tr from-sky-500/20 to-amber-400/15 border border-sky-400/35 flex items-center gap-1 text-amber-300 shrink-0 shadow-md active:scale-95 transition-all text-[9px] font-black uppercase cursor-pointer'
             title='Ver Perfil e Historial de Leyenda'
           >
-            <Trophy size={13} />
+            <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
             <span className='hidden sm:inline'>Leyenda</span>
           </button>
         </div>
@@ -1894,7 +1894,7 @@ export const CareerView = ({
           <div className='flex items-center justify-between gap-2 mb-1'>
             <div className='flex items-center gap-2 min-w-0'>
               <div className='w-7 h-7 rounded-sm bg-amber-500/20 text-amber-400 border border-amber-500/35 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0'>
-                <Trophy size={13} className='text-yellow-400' />
+                <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
               </div>
               <div className='min-w-0'>
                 <p className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
@@ -1974,7 +1974,7 @@ export const CareerView = ({
             className='fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] bg-[#06180d]/95 border border-sky-400/50 shadow-2xl rounded-md p-2.5 flex items-center gap-2.5 backdrop-blur-xl'
           >
             <div className='w-7 h-7 rounded-sm bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/35'>
-              <Briefcase size={14} />
+              <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
             </div>
             <p className='text-[10.5px] font-bold text-sky-100 flex-grow leading-snug'>
               {toastMessage}
@@ -1994,32 +1994,32 @@ export const CareerView = ({
       <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
         <aside className='order-last land:order-first land:w-[152px] shortland:w-[148px] lg:w-[166px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
           <Panel className='p-1 shortland:p-0.5 grid grid-cols-5 land:grid-cols-1 gap-1 shrink-0'>
-            <TabButton active={tab === 'main'} onClick={() => setTab('main')} icon={<Swords size={13} />} label='Partido' />
+            <TabButton active={tab === 'main'} onClick={() => setTab('main')} icon={<img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />} label='Partido' />
             <TabButton
               active={tab === 'squad'}
               onClick={() => setTab('squad')}
-              icon={<Dumbbell size={13} />}
+              icon={<img src='/assets/aistudio/career-tactics-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />}
               label='Plantilla'
               badge={`${(career.tactic || base).att}-${(career.tactic || base).opp}-${(career.tactic || base).def}`}
             />
             <TabButton
               active={tab === 'competitions'}
               onClick={() => setTab('competitions')}
-              icon={<Trophy size={13} className={(isChampionsDate || isEuropaDate || isWcPending) ? 'text-amber-400' : ''} />}
+              icon={<img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />}
               label='Torneos'
               badge={isNationalCareer ? (wcInfo?.phaseLabel || 'Mundial') : isClAlive ? 'UCL' : isUelAlive ? 'UEL' : isClQualified ? 'UCL' : isUelQualified ? 'UEL' : (hasLeagueStarted && position ? `${position}º` : 'Pre')}
             />
             <TabButton
               active={tab === 'market'}
               onClick={() => setTab('market')}
-              icon={<Briefcase size={13} className={isMarketOpen ? 'text-sky-400' : ''} />}
+              icon={<img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />}
               label='Mercado'
               badge={(career.offers || []).length > 0 ? career.offers.length : (isMarketOpen ? 'ON' : null)}
             />
             <TabButton
               active={tab === 'career'}
               onClick={() => setTab('career')}
-              icon={<Target size={13} />}
+              icon={<img src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />}
               label='Carrera'
               badge={`${coreMet}/${coreObjectives.length}`}
             />
@@ -2082,7 +2082,7 @@ export const CareerView = ({
                 <div className='bg-gradient-to-r from-cyan-950/90 via-slate-900/95 to-emerald-950/85 border border-cyan-400/45 rounded-lg px-2.5 py-1 shadow-lg flex items-center justify-between gap-2'>
                   <div className='flex items-center gap-2 min-w-0'>
                     <div className='w-6 h-6 rounded-sm bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center shrink-0'>
-                      <Briefcase size={12} />
+                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' />
                     </div>
                     <div className='min-w-0'>
                       <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300 block'>
@@ -2166,7 +2166,7 @@ export const CareerView = ({
                       onClick={() => setTab('inbox')}
                       className='w-full cn-primary-cta py-2 px-3 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <Briefcase size={13} />
+                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
                       <span>Ofertas de Rescate ({career.offers?.length || 0})</span>
                     </button>
                     {(onSimulateGlobalMatchday || onSimulateWorld) && (
@@ -2193,7 +2193,7 @@ export const CareerView = ({
               ) : divisionFinished ? (
                 <Panel className='p-2.5 sm:p-3 text-center relative overflow-hidden space-y-2.5'>
                   <div className='flex items-center justify-center gap-2'>
-                    <Trophy size={20} className='text-yellow-400 shrink-0' />
+                    <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
                     <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>
                       {career.fired
                         ? 'Has sido cesado del club'
@@ -2321,7 +2321,7 @@ export const CareerView = ({
                               }}
                               className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-blue-600 hover:bg-blue-500 text-white border-blue-400/40 active:scale-95 shadow-md cursor-pointer'
                             >
-                              <Swords size={13} className='text-amber-300' />
+                              <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
                               <span>Jugar UCL</span>
                             </button>
                             {onSimulateChampionsMatch && (
@@ -2344,7 +2344,7 @@ export const CareerView = ({
                           onClick={() => setTab('cl')}
                           className='w-full py-1.5 rounded-md text-[8.5px] font-black uppercase tracking-wider bg-blue-950/40 hover:bg-blue-900/50 text-blue-300 border border-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                         >
-                          <Trophy size={11} className='text-amber-400' /> Ver Hub de Champions League
+                          <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' /> Ver Hub de Champions League
                         </button>
                       </div>
                     )}
@@ -2354,7 +2354,7 @@ export const CareerView = ({
                         onClick={() => setTab('cl')}
                         className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 border border-blue-400/20 cursor-pointer'
                       >
-                        <Trophy size={13} className='text-blue-300' />
+                        <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
                         <span>Ver Hub UCL {clTournamentFinished ? '(Finalizada)' : ''}</span>
                       </button>
                     )}
@@ -2375,7 +2375,7 @@ export const CareerView = ({
                                 }}
                                 className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-500 hover:to-orange-600 text-white border-amber-400/40 active:scale-95 shadow-md cursor-pointer'
                               >
-                                <Swords size={13} className='text-amber-300' />
+                                <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
                                 <span>Jugar UEL</span>
                               </button>
                               {onSimulateUelMatch && (
@@ -2473,7 +2473,7 @@ export const CareerView = ({
                       </p>
                     </div>
                     <div className='w-8 h-8 rounded-md bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0 border border-cyan-400/35'>
-                      <Briefcase size={15} />
+                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
                     </div>
                   </div>
 
@@ -2491,7 +2491,7 @@ export const CareerView = ({
                       onClick={() => setTab('squad')}
                       className='p-1.5 bg-[#041109]/70 hover:bg-[#0b2817]/90 rounded-md border border-emerald-400/20 text-center active:scale-95 transition-all cursor-pointer'
                     >
-                      <Target size={13} className='text-cyan-400 mx-auto mb-0.5' />
+                      <img src='/assets/aistudio/career-tactics-clean.png' alt='' aria-hidden='true' className='w-4 h-4 mx-auto mb-0.5 object-contain shrink-0 select-none' />
                       <p className='text-[8px] font-black uppercase text-white'>Táctica</p>
                       <p className='text-[7px] font-bold text-sky-300'>{(career.tactic || base).att}-{(career.tactic || base).opp}-{(career.tactic || base).def}</p>
                     </button>
@@ -2499,7 +2499,7 @@ export const CareerView = ({
                       onClick={() => setTab('jobs')}
                       className='p-1.5 rounded-md border text-center active:scale-95 transition-all bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/40 text-sky-300 cursor-pointer'
                     >
-                      <Briefcase size={13} className='mx-auto mb-0.5 text-sky-300' />
+                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 mx-auto mb-0.5 object-contain shrink-0 select-none' />
                       <p className='text-[8px] font-black uppercase text-white'>Mercado</p>
                       <p className='text-[7px] font-black text-sky-300'>Verano Abierto</p>
                     </button>
@@ -2672,7 +2672,7 @@ export const CareerView = ({
                           onClick={onPlayWcMatch || onPlayMatch}
                           className='bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-[#041109] py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <Swords size={12} /> Jugar Mundial
+                          <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Jugar Mundial
                         </button>
                         <button
                           data-sfx='action'
@@ -2696,7 +2696,7 @@ export const CareerView = ({
                     <Panel className='p-2.5 border-blue-500/40 border-l-2 border-l-blue-400 bg-gradient-to-br from-slate-900/95 via-blue-950/50 to-indigo-950/40 space-y-2'>
                       <div className='flex items-center justify-between gap-2'>
                         <p className='text-[8.5px] font-black uppercase tracking-widest text-blue-400 flex items-center gap-1.5 truncate'>
-                          <Trophy size={12} className='text-amber-400 shrink-0' /> UCL · {clInfo?.phaseLabel || 'Fase Continental'}
+                          <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' /> UCL · {clInfo?.phaseLabel || 'Fase Continental'}
                         </p>
                         <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-blue-900/60 text-blue-200 border border-blue-400/40 shrink-0'>
                           Sem. {displayCareerWeek}/42
@@ -2746,7 +2746,7 @@ export const CareerView = ({
                           onClick={onPlayChampionsMatch}
                           className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <Swords size={12} /> Jugar UCL
+                          <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Jugar UCL
                         </button>
                         <button
                           data-sfx='action'
@@ -2759,7 +2759,7 @@ export const CareerView = ({
                           onClick={() => setTab('cl')}
                           className='bg-blue-950/60 hover:bg-blue-900/60 text-blue-300 hover:text-blue-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-blue-500/30 cursor-pointer'
                         >
-                          <Trophy size={12} /> Hub UCL
+                          <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' /> Hub UCL
                         </button>
                       </div>
                     </Panel>
@@ -2820,7 +2820,7 @@ export const CareerView = ({
                           onClick={onPlayUelMatch || onOpenUel}
                           className='bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <Swords size={12} /> Jugar UEL
+                          <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Jugar UEL
                         </button>
                         <button
                           data-sfx='action'
@@ -3024,7 +3024,7 @@ export const CareerView = ({
                             onClick={isClPending ? onPlayChampionsMatch : (onPlayUelMatch || onOpenUel)}
                             className='cn-primary-cta w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <Swords size={13} />
+                            <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
                             <span>Ir al Partido de {isClPending ? 'Champions League' : 'Europa League'}</span>
                           </button>
                         </div>
@@ -3034,7 +3034,7 @@ export const CareerView = ({
                             onClick={onPlayMatch}
                             className='cn-primary-cta py-2 shortland:py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <Swords size={13} /> Jugar Partido
+                            <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Jugar Partido
                           </button>
                           <button
                             data-sfx='action'
@@ -3052,7 +3052,7 @@ export const CareerView = ({
                 <Panel className='p-2.5 sm:p-3 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-2.5'>
                   <div className='flex items-center justify-center gap-2'>
                     <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0'>
-                      <Trophy size={16} />
+                      <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
                     </div>
                     <h3 className='text-xs sm:text-sm font-black uppercase italic tracking-wider text-white'>
                       Temporada {seasonState?.season || 1} Finalizada
@@ -3082,7 +3082,7 @@ export const CareerView = ({
                 <Panel className='p-2.5 sm:p-3 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-2.5'>
                   <div className='flex items-center justify-center gap-2'>
                     <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0'>
-                      <Trophy size={16} />
+                      <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
                     </div>
                     <h3 className='text-xs sm:text-sm font-black uppercase italic tracking-wider text-white'>
                       {isNationalCareer ? `Copa del Mundo Concluida · Sem. ${displayCareerWeek}/42` : `Temporada Liguera Concluida · Sem. ${displayCareerWeek}/42`}
@@ -3221,7 +3221,7 @@ export const CareerView = ({
                       onClick={() => setTab('jobs')}
                       className='bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                     >
-                      <Briefcase size={12} /> Empleo
+                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Empleo
                     </button>
                   </div>
                 </Panel>
@@ -3436,41 +3436,53 @@ export const CareerView = ({
                               </button>
                             </div>
                             <div className='space-y-0.5'>
-                              <div className='grid grid-cols-[20px_1fr_24px_30px_30px] gap-1 px-1.5 py-1 border-b border-emerald-400/20 text-[8px] font-black uppercase text-slate-300 sticky top-0 bg-[#092214]/95 z-10'>
+                              <div className='grid grid-cols-[26px_1fr_24px_30px_30px] gap-1 px-1.5 py-1 border-b border-emerald-400/20 text-[8px] font-black uppercase text-slate-300 sticky top-0 bg-[#092214]/95 z-10'>
                                 <span>#</span>
                                 <span>{isNationalCareer ? 'Sel.' : 'Club'}</span>
                                 <span className='text-center'>PJ</span>
                                 <span className='text-center'>DG</span>
                                 <span className='text-right text-amber-300'>Pts</span>
                               </div>
-                              {(isNationalCareer ? wcGroupStandings : (standings || [])).map((t, idx) => {
+                              {(() => {
                                 const rows = isNationalCareer ? wcGroupStandings : (standings || []);
-                                const rank = idx + 1;
-                                const zone = isNationalCareer
-                                  ? { rankClass: rank <= 2 ? 'text-emerald-400' : 'text-slate-400' }
-                                  : getLeagueZoneMeta(rank, rows.length || 20, career.div === 2);
-                                const gd = (t.gf || 0) - (t.ga || 0);
-                                const isMine = t.id === career.teamId || (team?.name && t.name === team.name);
-                                return (
-                                  <div
-                                    key={t.id}
-                                    className={`grid grid-cols-[20px_1fr_24px_30px_30px] items-center gap-1 px-1.5 py-1 rounded-sm ${
-                                      isMine ? 'bg-sky-500/20 border border-sky-400/40' : idx % 2 ? 'bg-black/25' : ''
-                                    }`}
-                                  >
-                                    <span className={`text-[9px] font-black tabular-nums ${zone.rankClass}`}>{rank}</span>
-                                    <div className='flex items-center gap-1.5 min-w-0'>
-                                      <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                      <span className={`text-[9.5px] font-black uppercase italic truncate ${isMine ? 'text-amber-300' : 'text-white'}`}>{t.name}</span>
+                                const leagueHist = career.div === 2 ? (comp?.history2 || []) : (comp?.history || []);
+                                const careerTableDeltas = !isNationalCareer
+                                  ? computeStandingsPositionDeltas(rows, leagueHist)
+                                  : {};
+                                return rows.map((t, idx) => {
+                                  const rank = idx + 1;
+                                  const zone = isNationalCareer
+                                    ? { rankClass: rank <= 2 ? 'text-emerald-400' : 'text-slate-400' }
+                                    : getLeagueZoneMeta(rank, rows.length || 20, career.div === 2);
+                                  const gd = (t.gf || 0) - (t.ga || 0);
+                                  const isMine = t.id === career.teamId || (team?.name && t.name === team.name);
+                                  const move = !isNationalCareer && t?.id != null ? careerTableDeltas[String(t.id)] : undefined;
+                                  return (
+                                    <div
+                                      key={t.id}
+                                      className={`grid grid-cols-[26px_1fr_24px_30px_30px] items-center gap-1 px-1.5 py-1 rounded-sm ${
+                                        isMine ? 'bg-sky-500/20 border border-sky-400/40' : idx % 2 ? 'bg-black/25' : ''
+                                      }`}
+                                    >
+                                      <span className={`flex items-center gap-[3px] text-[9px] font-black tabular-nums ${zone.rankClass}`}>
+                                        <span className='min-w-[12px]'>{rank}</span>
+                                        {!isNationalCareer && (
+                                          <StandingsMovementArrow direction={move?.direction} delta={move?.delta} />
+                                        )}
+                                      </span>
+                                      <div className='flex items-center gap-1.5 min-w-0'>
+                                        <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
+                                        <span className={`text-[9.5px] font-black uppercase italic truncate ${isMine ? 'text-amber-300' : 'text-white'}`}>{t.name}</span>
+                                      </div>
+                                      <span className='text-[9px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
+                                      <span className={`text-[9px] font-bold tabular-nums text-center ${gd > 0 ? 'text-emerald-300' : gd < 0 ? 'text-rose-300' : 'text-slate-400'}`}>
+                                        {formatGoalDiff(t.gf, t.ga)}
+                                      </span>
+                                      <span className='text-[9.5px] font-black text-emerald-400 tabular-nums text-right'>{t.pts}</span>
                                     </div>
-                                    <span className='text-[9px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
-                                    <span className={`text-[9px] font-bold tabular-nums text-center ${gd > 0 ? 'text-emerald-300' : gd < 0 ? 'text-rose-300' : 'text-slate-400'}`}>
-                                      {formatGoalDiff(t.gf, t.ga)}
-                                    </span>
-                                    <span className='text-[9.5px] font-black text-emerald-400 tabular-nums text-right'>{t.pts}</span>
-                                  </div>
-                                );
-                              })}
+                                  );
+                                });
+                              })()}
                             </div>
                           </div>
                         )}
@@ -4044,7 +4056,7 @@ export const CareerView = ({
                     onClick={() => setTab('tactic')}
                     className='p-2 bg-black/35 hover:bg-black/55 rounded-sm border border-white/10 flex flex-col land:flex-row items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
                   >
-                    <ShieldCheck size={14} className='text-amber-400 shrink-0' />
+                    <img src='/assets/aistudio/career-tactics-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
                     <span className='text-[8.5px] font-black uppercase text-white'>Pizarra Táctica</span>
                   </button>
                   <button
@@ -4058,7 +4070,7 @@ export const CareerView = ({
                     onClick={() => setTab('jobs')}
                     className='p-2 bg-black/35 hover:bg-black/55 rounded-sm border border-white/10 flex flex-col land:flex-row items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
                   >
-                    <Briefcase size={14} className='text-sky-400 shrink-0' />
+                    <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
                     <span className='text-[8.5px] font-black uppercase text-white'>Bolsa de Empleo</span>
                   </button>
                 </div>
@@ -4094,7 +4106,7 @@ export const CareerView = ({
                   </h3>
                 </div>
                 <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35 shrink-0'>
-                  <Target size={15} />
+                  <img src='/assets/aistudio/career-tactics-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
                 </div>
               </div>
 
@@ -4258,7 +4270,7 @@ export const CareerView = ({
                         : 'text-blue-300 hover:bg-blue-500/10'
                     }`}
                   >
-                    <Trophy size={12} /> UCL {clPhaseText ? `· ${clPhaseText}` : ''}
+                    <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' /> UCL {clPhaseText ? `· ${clPhaseText}` : ''}
                   </button>
                 )}
                 {isUelQualified && (
@@ -4856,7 +4868,7 @@ export const CareerView = ({
                       : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
-                  <Briefcase size={12} /> Bolsa de Empleo ({marketVacancies?.length || 0})
+                  <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Bolsa de Empleo ({marketVacancies?.length || 0})
                 </button>
                 <button
                   onClick={() => setMarketSubTab('inbox')}
@@ -4939,7 +4951,7 @@ export const CareerView = ({
                     <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>Bolsa de Empleo ({marketVacancies?.length || 0}/10)</h3>
                   </div>
                   <div className='w-8 h-8 rounded-sm bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/35'>
-                    <Briefcase size={15} />
+                    <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
                   </div>
                 </div>
 
@@ -5085,7 +5097,7 @@ export const CareerView = ({
                                     onClick={() => handleApplyToJob(v)}
                                     className='w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow cursor-pointer'
                                   >
-                                    <Briefcase size={12} /> Postularse al Club (3 Semanas)
+                                    <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Postularse al Club (3 Semanas)
                                   </button>
                                 )}
                               </div>
@@ -5094,7 +5106,7 @@ export const CareerView = ({
                         </div>
                       ) : (
                         <div className='text-center py-5 bg-black/25 rounded-sm border border-white/10'>
-                          <Briefcase size={22} className='text-slate-600 mx-auto mb-1.5' />
+                          <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-6 h-6 mx-auto mb-1.5 opacity-60 object-contain select-none' />
                           <p className='text-[9.5px] font-bold text-slate-300'>No hay vacantes abiertas afines a tu jerarquía en este momento.</p>
                         </div>
                       )}
@@ -5688,7 +5700,7 @@ export const CareerView = ({
             >
               <div className='flex items-center gap-2.5 pb-2 border-b border-white/10'>
                 <div className='w-9 h-9 rounded-sm bg-sky-500/20 text-sky-400 border border-sky-500/35 flex items-center justify-center shrink-0'>
-                  <Briefcase size={18} />
+                  <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
                 </div>
                 <div className='min-w-0 text-left'>
                   <span className='px-1.5 py-0.5 rounded-xs bg-sky-500/20 text-sky-300 border border-sky-500/35 text-[8px] font-black uppercase tracking-wider'>
@@ -6389,7 +6401,7 @@ export const CareerMatchView = ({
             </div>
           ) : (
             <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>
-              <Trophy size={26} className='text-yellow-400 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]' />
+              <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-7 h-7 mx-auto mb-1 object-contain select-none drop-shadow-[0_0_10px_rgba(250,204,21,0.45)]' />
               <h3 className='text-sm font-black uppercase italic mb-2 text-white drop-shadow-md'>¡Fin del Partido!</h3>
               <button
                 onClick={onFinish}

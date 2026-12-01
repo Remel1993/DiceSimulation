@@ -4,9 +4,53 @@ import { CompetitionLogo } from './CompetitionLogo';
 import { getLast5 } from './ui/GameUI';
 import {
   computeClubTableStats,
+  computeStandingsPositionDeltas,
   getLeagueZoneMeta,
   getLeagueZoneLegend,
+  type StandingsMovementDirection,
 } from '../lib/careerStandingsView';
+
+export const StandingsMovementArrow: React.FC<{
+  direction?: StandingsMovementDirection;
+  delta?: number;
+}> = ({ direction = 'same', delta = 0 }) => {
+  if (direction === 'up') {
+    const steps = Math.abs(delta || 1);
+    return (
+      <svg
+        viewBox='0 0 6 5'
+        aria-label={`Sube ${steps}`}
+        data-movement='up'
+        className='w-[6px] h-[5px] text-emerald-400 shrink-0'
+      >
+        <title>{`Sube ${steps} ${steps === 1 ? 'puesto' : 'puestos'}`}</title>
+        <polygon points='3,0 6,5 0,5' fill='currentColor' />
+      </svg>
+    );
+  }
+  if (direction === 'down') {
+    const steps = Math.abs(delta || 1);
+    return (
+      <svg
+        viewBox='0 0 6 5'
+        aria-label={`Baja ${steps}`}
+        data-movement='down'
+        className='w-[6px] h-[5px] text-rose-400 shrink-0'
+      >
+        <title>{`Baja ${steps} ${steps === 1 ? 'puesto' : 'puestos'}`}</title>
+        <polygon points='0,0 6,0 3,5' fill='currentColor' />
+      </svg>
+    );
+  }
+  return (
+    <span
+      aria-label='Se mantiene'
+      title='Se mantiene'
+      data-movement='same'
+      className='w-[5px] h-[1.5px] rounded-full bg-slate-500 shrink-0 inline-block'
+    />
+  );
+};
 
 interface CareerStandingsTableProps {
   comp: any;
@@ -51,6 +95,9 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
   const myZone = myRank > 0 ? getLeagueZoneMeta(myRank, rows.length, isDiv2) : null;
   const myForm = myRow ? getLast5(myRow.id, leagueHistory) : [];
   const legendItems = getLeagueZoneLegend(rows.length || 20, isDiv2);
+  const positionDeltas = effectiveView === 'current'
+    ? computeStandingsPositionDeltas(rows, leagueHistory)
+    : {};
 
   return (
     <div className='cn-stadium-panel backdrop-blur-xl rounded-md border border-white/10 p-2.5 sm:p-3 shortland:p-2 space-y-2 sm:space-y-2.5 shortland:space-y-1.5 shadow-xl'>
@@ -179,8 +226,8 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
         <table className='w-full text-left border-collapse min-w-[532px]'>
           <thead>
             <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>
-              <th className='sticky left-0 z-30 bg-[#092214] px-1.5 py-2 shortland:py-1.5 text-center w-[34px] min-w-[34px]'>#</th>
-              <th className='sticky left-[34px] z-30 bg-[#092214] px-2 py-2 shortland:py-1.5 min-w-[126px] sm:min-w-[172px] border-r border-emerald-400/15'>Club</th>
+              <th className='sticky left-0 z-30 bg-[#092214] px-1 py-2 shortland:py-1.5 text-center w-[42px] min-w-[42px]'>#</th>
+              <th className='sticky left-[42px] z-30 bg-[#092214] px-2 py-2 shortland:py-1.5 min-w-[126px] sm:min-w-[172px] border-r border-emerald-400/15'>Club</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[32px]'>PJ</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px] text-emerald-300'>G</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px]'>E</th>
@@ -199,6 +246,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
               const zoneMeta = getLeagueZoneMeta(rank, rows.length, isDiv2);
               const stats = computeClubTableStats(t);
               const form = effectiveView === 'previous' ? [] : getLast5(t?.id, leagueHistory);
+              const move = t?.id != null ? positionDeltas[String(t.id)] : undefined;
 
               const stickyBg = isUser
                 ? 'bg-[#144428]'
@@ -213,16 +261,19 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
 
               return (
                 <tr key={t?.id || `${t?.name}-${i}`} className={`${rowBg} transition-colors`}>
-                  <td className={`sticky left-0 z-20 ${stickyBg} px-1 py-1.5 sm:py-2 text-center w-[34px] min-w-[34px]`}>
-                    <div className='flex items-center justify-center gap-1'>
+                  <td className={`sticky left-0 z-20 ${stickyBg} px-1 py-1.5 sm:py-2 text-center w-[42px] min-w-[42px]`}>
+                    <div className='flex items-center justify-center gap-[3px]'>
                       <span className={`w-[2.5px] h-3.5 rounded-full shrink-0 ${zoneMeta.markerClass}`} />
-                      <span className={`text-[10px] font-black tabular-nums ${zoneMeta.rankClass}`}>
+                      <span className={`text-[10px] font-black tabular-nums w-[13px] text-right ${zoneMeta.rankClass}`}>
                         {rank}
                       </span>
+                      {effectiveView === 'current' && (
+                        <StandingsMovementArrow direction={move?.direction} delta={move?.delta} />
+                      )}
                     </div>
                   </td>
 
-                  <td className={`sticky left-[34px] z-20 ${stickyBg} px-2 py-1.5 sm:py-2 min-w-[126px] sm:min-w-[172px] border-r border-white/10`}>
+                  <td className={`sticky left-[42px] z-20 ${stickyBg} px-2 py-1.5 sm:py-2 min-w-[126px] sm:min-w-[172px] border-r border-white/10`}>
                     <div className='flex items-center gap-1.5 min-w-0'>
                       <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
                       <span className={`text-[10px] sm:text-[10.5px] font-black uppercase italic truncate max-w-[78px] sm:max-w-[122px] ${

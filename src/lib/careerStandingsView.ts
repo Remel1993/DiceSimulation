@@ -166,3 +166,126 @@ export function getLeagueZoneLegend(totalTeams: number, isDiv2: boolean): League
 
   return items;
 }
+
+export type StandingsMovementDirection = 'up' | 'down' | 'same';
+
+export interface StandingsPositionDelta {
+  direction: StandingsMovementDirection;
+  delta: number;
+}
+
+function compareStandingsCanonical(a: any, b: any): number {
+  return (
+    ((b?.pts || 0) - (a?.pts || 0)) ||
+    (((b?.gf || 0) - (b?.ga || 0)) - ((a?.gf || 0) - (a?.ga || 0))) ||
+    ((b?.gf || 0) - (a?.gf || 0)) ||
+    String(a?.name || '').localeCompare(String(b?.name || ''))
+  );
+}
+
+/**
+ * Calcula el movimiento de posición (sube / baja / estático) comparando la clasificación
+ * actual contra el estado inmediatamente anterior a la última jornada registrada en history[0].
+ * En jornadas 0 o 1 (cuando aún no hay 2 jornadas jugadas) devuelve {} para mostrar estado neutro.
+ */
+export function computeStandingsPositionDeltas(
+  rows: any[],
+  leagueHistory: any[]
+): Record<string, StandingsPositionDelta> {
+  if (!Array.isArray(rows) || rows.length === 0) return {};
+  if (!Array.isArray(leagueHistory) || leagueHistory.length < 2) return {};
+
+  const latestResults = leagueHistory[0]?.results;
+  if (!Array.isArray(latestResults) || latestResults.length === 0) return {};
+
+  const latestImpactById = new Map<
+    string,
+    { p: number; w: number; d: number; l: number; gf: number; ga: number; pts: number }
+  >();
+
+  for (const r of latestResults) {
+    if (!r || r.sh == null || r.sa == null) continue;
+    const sh = Number(r.sh) || 0;
+    const sa = Number(r.sa) || 0;
+
+    if (r.hId != null) {
+      const wH = sh > sa ? 1 : 0;
+      const dH = sh === sa ? 1 : 0;
+      const lH = sh < sa ? 1 : 0;
+      const keyH = String(r.hId);
+      const prevH = latestImpactById.get(keyH) || { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+      latestImpactById.set(keyH, {
+        p: prevH.p + 1,
+        w: prevH.w + wH,
+        d: prevH.d + dH,
+        l: prevH.l + lH,
+        gf: prevH.gf + sh,
+        ga: prevH.ga + sa,
+        pts: prevH.pts + (wH * 3 + dH),
+      });
+    }
+
+    if (r.aId != null) {
+      const wA = sa > sh ? 1 : 0;
+      const dA = sa === sh ? 1 : 0;
+      const lA = sa < sh ? 1 : 0;
+      const keyA = String(r.aId);
+      const prevA = latestImpactById.get(keyA) || { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+      latestImpactById.set(keyA, {
+        p: prevA.p + 1,
+        w: prevA.w + wA,
+        d: prevA.d + dA,
+        l: prevA.l + lA,
+        gf: prevA.gf + sa,
+        ga: prevA.ga + sh,
+        pts: prevA.pts + (wA * 3 + dA),
+      });
+    }
+  }
+
+  if (latestImpactById.size === 0) return {};
+
+  const prevRows = rows
+    .filter((t) => t && t.id != null)
+    .map((t) => {
+      const imp = latestImpactById.get(String(t.id));
+      if (!imp) return t;
+      return {
+        ...t,
+        p: Math.max(0, (Number(t.p) || 0) - imp.p),
+        w: Math.max(0, (Number(t.w) || 0) - imp.w),
+        d: Math.max(0, (Number(t.d) || 0) - imp.d),
+        l: Math.max(0, (Number(t.l) || 0) - imp.l),
+        gf: Math.max(0, (Number(t.gf) || 0) - imp.gf),
+        ga: Math.max(0, (Number(t.ga) || 0) - imp.ga),
+        pts: Math.max(0, (Number(t.pts) || 0) - imp.pts),
+      };
+    })
+    .sort(compareStandingsCanonical);
+
+  const prevRankById = new Map<string, number>();
+  prevRows.forEach((t, idx) => {
+    if (t?.id != null) {
+      prevRankById.set(String(t.id), idx + 1);
+    }
+  });
+
+  const out: Record<string, StandingsPositionDelta> = {};
+  rows.forEach((t, idx) => {
+    if (!t || t.id == null) return;
+    const key = String(t.id);
+    const prevRank = prevRankById.get(key);
+    const currentRank = idx + 1;
+    if (typeof prevRank !== 'number') {
+      out[key] = { direction: 'same', delta: 0 };
+      return;
+    }
+    const delta = prevRank - currentRank;
+    out[key] = {
+      direction: delta > 0 ? 'up' : delta < 0 ? 'down' : 'same',
+      delta,
+    };
+  });
+
+  return out;
+}

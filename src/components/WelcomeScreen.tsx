@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Settings, FolderOpen, X, Trash2, Play, Pause, SkipForward, Music, Calendar, Briefcase, AlertTriangle, Lock, BookOpen
+  Settings, FolderOpen, X, Trash2, Play, Pause, SkipForward, Music, Calendar, AlertTriangle, Lock, BookOpen
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
@@ -535,7 +535,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                               <span aria-hidden='true' className='text-slate-500'>·</span>
                               {slot.careerActive ? (
                                 <span className='inline-flex items-center gap-1 text-cyan-300 truncate'>
-                                  <Briefcase size={11} />
+                                  <img
+                                    src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg'
+                                    alt=''
+                                    aria-hidden='true'
+                                    className='w-4 h-4 object-contain shrink-0 select-none'
+                                  />
                                   {slot.careerTeamName || 'Carrera DT'} ({slot.careerManager})
                                 </span>
                               ) : (

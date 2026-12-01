@@ -85,7 +85,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-9 h-9 rounded-sm bg-slate-800/90 border border-amber-500/35 flex items-center justify-center shrink-0">
-              <Trophy size={18} className="text-amber-400" />
+              <img src="/assets/aistudio/career-trophy-clean.png" alt="" aria-hidden="true" className="w-5 h-5 object-contain shrink-0 select-none" />
             </div>
             <div className="min-w-0">
               <p className="text-[8px] font-black uppercase tracking-widest text-amber-400">Historial y Rango de Leyenda</p>
@@ -192,7 +192,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         {/* VITRINA DE TROFEOS */}
         <div className="mt-2 pt-2 border-t border-white/10 grid grid-cols-4 gap-1.5 text-center">
           <div className="bg-black/35 rounded-sm p-1.5 border border-white/10">
-            <Trophy size={13} className="text-yellow-400 mx-auto mb-0.5" />
+            <img src="/assets/aistudio/career-trophy-clean.png" alt="" aria-hidden="true" className="w-4 h-4 mx-auto mb-0.5 object-contain select-none" />
             <p className="text-sm font-black italic text-white tabular-nums leading-none">{trophies.leagues || 0}</p>
             <p className="text-[7.5px] font-black uppercase tracking-wider text-slate-400 mt-0.5">Ligas</p>
           </div>

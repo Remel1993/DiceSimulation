@@ -6,7 +6,6 @@ import {
   Dices,
   Sliders,
   Play,
-  Briefcase,
   Sparkles,
   ChevronRight,
   ChevronLeft,
@@ -285,7 +284,15 @@ function renderSectionIcon(icon: RulesIconKey, size = 16, className = '') {
     case 'howToPlay':
       return <Play size={size} className={className} />;
     case 'careerSystems':
-      return <Briefcase size={size} className={className} />;
+      return (
+        <img
+          src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg'
+          alt=''
+          aria-hidden='true'
+          style={{ width: size + 2, height: size + 2 }}
+          className={`object-contain shrink-0 select-none ${className}`}
+        />
+      );
     case 'tips':
       return <Sparkles size={size} className={className} />;
     default:

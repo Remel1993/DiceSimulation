@@ -5,6 +5,7 @@ import {
   computeClubTableStats,
   getLeagueZoneMeta,
   getLeagueZoneLegend,
+  computeStandingsPositionDeltas,
 } from './careerStandingsView.ts';
 
 test('formatGoalDiff formats positive, zero, and negative differences with explicit signs', () => {
@@ -52,4 +53,44 @@ test('getLeagueZoneLegend computes dynamic relegation cutoff for 18- and 20-team
   const legDiv2 = getLeagueZoneLegend(20, true);
   assert.equal(legDiv2.length, 1);
   assert.equal(legDiv2[0].range, '1º–3º');
+});
+
+test('computeStandingsPositionDeltas detects teams moving up, down, and staying static', () => {
+  const rows = [
+    { id: 1, name: 'Alpha', p: 2, w: 2, d: 0, l: 0, gf: 5, ga: 1, pts: 6 },
+    { id: 2, name: 'Beta', p: 2, w: 1, d: 1, l: 0, gf: 3, ga: 1, pts: 4 },
+    { id: 3, name: 'Gamma', p: 2, w: 1, d: 0, l: 1, gf: 2, ga: 2, pts: 3 },
+    { id: 4, name: 'Delta', p: 2, w: 0, d: 1, l: 1, gf: 1, ga: 3, pts: 1 },
+  ];
+
+  // Jornada 1 (only 1 history entry) -> neutral empty map
+  assert.deepEqual(
+    computeStandingsPositionDeltas(rows, [{ day: 1, results: [{ hId: 1, aId: 4, sh: 2, sa: 0 }] }]),
+    {}
+  );
+
+  // Jornada 2: Alpha beat Gamma (3-0), Beta beat Delta (2-0)
+  // Previous table after Jornada 1: Alpha 3(+1), Gamma 3(+3 -> 1st!), Beta 1(0), Delta 1(-2)
+  // After Jornada 2: Alpha 1st (was 2nd -> UP +1), Beta 2nd (was 3rd -> UP +1), Gamma 3rd (was 1st -> DOWN -2), Delta 4th (was 4th -> SAME 0)
+  const history = [
+    {
+      day: 2,
+      results: [
+        { hId: 1, aId: 3, sh: 3, sa: 0 },
+        { hId: 2, aId: 4, sh: 2, sa: 0 },
+      ],
+    },
+    {
+      day: 1,
+      results: [
+        { hId: 3, aId: 4, sh: 2, sa: 0 },
+        { hId: 1, aId: 2, sh: 1, sa: 1 },
+      ],
+    },
+  ];
+  const deltas = computeStandingsPositionDeltas(rows, history);
+  assert.deepEqual(deltas['1'], { direction: 'up', delta: 1 });
+  assert.deepEqual(deltas['2'], { direction: 'up', delta: 1 });
+  assert.deepEqual(deltas['3'], { direction: 'down', delta: -2 });
+  assert.deepEqual(deltas['4'], { direction: 'same', delta: 0 });
 });
