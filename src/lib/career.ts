@@ -3504,6 +3504,8 @@ export const computeCareerSeasonEndSummary = ({
         offers,
         clQualified: false,
         uelQualified: false,
+        isWorldCup: true,
+        wcPhaseReached: phaseReached,
         clResult: clResultText,
         objectivesMet: wcBoard.objectivesMet,
         objectivesTotal: wcBoard.coreObjectives.length,

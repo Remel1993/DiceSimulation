@@ -1835,3 +1835,86 @@ export const findNextPlayableWeek = (
   return null;
 };
 
+// =========================================================================
+// AVANCE DIRECTO AL PRÓXIMO PARTIDO DE COPA DEL MUNDO (MODO CARRERA 'C2')
+// =========================================================================
+
+export const getLatestExpectedLeagueMatchdayUpToWeek = (weekIndex: number): number => {
+  const cap = Math.max(0, Math.min(42, Number(weekIndex) || 0));
+  let maxMd = 0;
+  for (let w = 1; w <= cap; w++) {
+    const md = getLeagueMatchdayForWeek(w);
+    if (md !== null && md > maxMd) {
+      maxMd = md;
+    }
+  }
+  return maxMd;
+};
+
+export interface WcAdvancePlan {
+  mode: 'NEXT_WC_MATCH' | 'SEASON_END';
+  targetWeek: number;
+  skippedWeeks: number;
+  targetLeagueMatchday: number;
+  targetClMatchday: number;
+  targetUelMatchday: number;
+  finishAllLeaguesAndCups: boolean;
+}
+
+/**
+ * Calcula de forma pura el salto directo desde la semana actual hacia el próximo partido
+ * de la Copa del Mundo (o al cierre de temporada si la selección ya fue eliminada o terminó el torneo).
+ */
+export const computeWcAdvancePlan = ({
+  currentWeek,
+  isWcAlive,
+  wcMatchday = 0,
+  nextWcWeek = null,
+  wcAwaitingFinal = false
+}: {
+  currentWeek: number;
+  isWcAlive: boolean;
+  wcMatchday?: number;
+  nextWcWeek?: number | null;
+  wcAwaitingFinal?: boolean;
+}): WcAdvancePlan => {
+  const curWk = Math.max(1, Math.min(43, Number(currentWeek) || 1));
+
+  if (!isWcAlive || curWk >= 43) {
+    return {
+      mode: 'SEASON_END',
+      targetWeek: 43,
+      skippedWeeks: Math.max(0, 43 - curWk),
+      targetLeagueMatchday: 38,
+      targetClMatchday: 13,
+      targetUelMatchday: 9,
+      finishAllLeaguesAndCups: true
+    };
+  }
+
+  // Mapa determinístico de jornada WC (matchday 0..6/7) -> semana oficial del calendario
+  const mdIdx = Math.max(0, Number(wcMatchday) || 0);
+  const weekByMd = wcAwaitingFinal
+    ? 42
+    : (mdIdx < WORLD_CUP_MATCH_WEEKS.length ? WORLD_CUP_MATCH_WEEKS[mdIdx] : 42);
+
+  const candidateWeek = Math.max(
+    weekByMd,
+    nextWcWeek && nextWcWeek >= curWk ? nextWcWeek : weekByMd
+  );
+
+  // Si ya estamos en o más allá de la semana esperada para ese partido (sin haberlo jugado), mantener en curWk <= 42;
+  // en caso normal de descanso/pretemporada, avanzar directo a candidateWeek.
+  const targetWeek = Math.min(42, Math.max(curWk, candidateWeek));
+  const simUpToWeek = Math.max(0, targetWeek - 1);
+
+  return {
+    mode: 'NEXT_WC_MATCH',
+    targetWeek,
+    skippedWeeks: Math.max(0, targetWeek - curWk),
+    targetLeagueMatchday: getLatestExpectedLeagueMatchdayUpToWeek(simUpToWeek),
+    targetClMatchday: getLatestExpectedCupMatchdayUpToWeek('C1', simUpToWeek),
+    targetUelMatchday: getLatestExpectedCupMatchdayUpToWeek('C3', simUpToWeek),
+    finishAllLeaguesAndCups: false
+  };
+};
