@@ -3,7 +3,6 @@
 
 import { getTeamCode } from './teamCodes';
 import { generateLeagueSchedule, sortStandings } from './leagueEngine';
-import { generateLeagueSchedule, sortStandings } from './leagueEngine';
 
 export interface NationalTeam {
   name: string;
