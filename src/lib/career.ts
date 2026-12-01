@@ -899,7 +899,8 @@ export const calculateBoardConfidence = ({
   played = 0,
   matchesManaged,
   boardStrictness = 'exigente',
-  ultimatumCooldownUntilMatchday = 0
+  ultimatumCooldownUntilMatchday = 0,
+  morale = 60
 }: {
   objectives?: any[];
   performanceScore?: number;
@@ -914,6 +915,7 @@ export const calculateBoardConfidence = ({
   matchesManaged?: number;
   boardStrictness?: BoardStrictness | string;
   ultimatumCooldownUntilMatchday?: number;
+  morale?: number;
 }) => {
   const profile = getBoardStrictnessProfile(boardStrictness);
   const scalePenalty = (val: number) => Math.round(val * profile.penaltyScale);
@@ -1002,6 +1004,12 @@ export const calculateBoardConfidence = ({
   // Respaldo institucional tras superar un ultimátum (reflejado de forma idéntica en panel y modal)
   if (played > 0 && ultimatumCooldownUntilMatchday > 0 && played <= ultimatumCooldownUntilMatchday) {
     baseScore += 6;
+  }
+
+  // Pulso del vestuario (moral alta respalda el proyecto; crisis presiona a la junta)
+  if (typeof morale === 'number') {
+    if (morale >= 65) baseScore += 2;
+    else if (morale < 20) baseScore -= scalePenalty(3);
   }
 
   const minScore = isSettlingIn ? 55 : 5;
@@ -1202,7 +1210,8 @@ export const resolveCareerBoardState = ({
         played: resolvedPlayed,
         matchesManaged,
         boardStrictness: resolvedStrictness,
-        ultimatumCooldownUntilMatchday: resolvedCooldown
+        ultimatumCooldownUntilMatchday: resolvedCooldown,
+        morale: career?.morale ?? 60
       });
 
   return {
@@ -3057,6 +3066,10 @@ export const DEFAULT_CAREER = {
   activeUltimatum: null as ActiveBoardUltimatum | null,
   ultimatumCooldownUntilMatchday: 0,
   pendingUltimatumModal: null as UltimatumModalData | null,
+  // Moral del Vestuario (0-100, neutro en 60)
+  morale: 60,
+  moraleTalkCooldown: 0,
+  lastMoraleEvent: null as { delta: number; reason: string } | null,
   // Registro de estadísticas originales para restaurar el club si el DT cambia de equipo
   originalTeamStats: null,
   // Estadísticas agregadas de por vida e Historial de Leyenda

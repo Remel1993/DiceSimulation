@@ -1,0 +1,347 @@
+import { roll1D6, simOpportunity } from './career';
+
+export const MORALE_DEFAULT = 60;
+export const MORALE_TALK_COOLDOWN_MATCHES = 5;
+export const MORALE_TALK_BOOST = 14;
+
+export type MoraleTier = 'euphoric' | 'high' | 'stable' | 'tense' | 'crisis';
+
+export interface MoraleStatus {
+  score: number;
+  tier: MoraleTier;
+  label: string;
+  shortLabel: string;
+  description: string;
+  hasUltimoAliento: boolean;
+  isCrisis: boolean;
+}
+
+export interface MoraleMatchModifiers {
+  status: MoraleStatus;
+  rerollAvailable: boolean;
+  crisisDefPenalty: number;
+  protectedFromStatPenalty: boolean;
+  boardWinBonus: number;
+  boardLossPenalty: number;
+}
+
+export interface MoralePostMatchInput {
+  currentMorale?: number | null;
+  tier?: number;
+  result: 'W' | 'D' | 'L';
+  isHome: boolean;
+  myGf: number;
+  myGa: number;
+  myStrength: number;
+  rivalStrength: number;
+  competitionType?: 'league' | 'champions' | 'europa' | 'worldcup';
+}
+
+export interface MoralePostMatchResult {
+  nextMorale: number;
+  delta: number;
+  reason: string;
+  status: MoraleStatus;
+}
+
+export function clampMorale(value: unknown): number {
+  const num = typeof value === 'number' && Number.isFinite(value) ? value : MORALE_DEFAULT;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+export function getMoraleStatus(rawMorale: unknown): MoraleStatus {
+  const score = clampMorale(rawMorale);
+  if (score >= 80) {
+    return {
+      score,
+      tier: 'euphoric',
+      label: 'Eufórica',
+      shortLabel: 'Eufórica',
+      description: 'Último Aliento activo: 1 reintento de dado fallado en el partido.',
+      hasUltimoAliento: true,
+      isCrisis: false
+    };
+  }
+  if (score >= 65) {
+    return {
+      score,
+      tier: 'high',
+      label: 'Alta',
+      shortLabel: 'Alta',
+      description: 'Vestuario unido: impulsa el respaldo de la directiva al ganar.',
+      hasUltimoAliento: false,
+      isCrisis: false
+    };
+  }
+  if (score >= 40) {
+    return {
+      score,
+      tier: 'stable',
+      label: 'Estable',
+      shortLabel: 'Estable',
+      description: 'Equilibrio normal sin bonos ni penalizaciones en el campo.',
+      hasUltimoAliento: false,
+      isCrisis: false
+    };
+  }
+  if (score >= 20) {
+    return {
+      score,
+      tier: 'tense',
+      label: 'Tensa',
+      shortLabel: 'Tensa',
+      description: 'Alerta en el vestuario: sin ventajas activas y presión en prensa.',
+      hasUltimoAliento: false,
+      isCrisis: false
+    };
+  }
+  return {
+    score,
+    tier: 'crisis',
+    label: 'En Crisis',
+    shortLabel: 'Crisis',
+    description: 'Castigo B activo: -1 DEF en clubes grandes y presión directiva en clubes modestos.',
+    hasUltimoAliento: false,
+    isCrisis: true
+  };
+}
+
+export function isEligibleForCrisisDefPenalty(params: {
+  tier?: number;
+  baseDist?: { att?: number; opp?: number; def?: number } | null;
+}): boolean {
+  const tier = params.tier || 1;
+  const dist = params.baseDist;
+  const total = (dist?.att || 0) + (dist?.opp || 0) + (dist?.def || 0);
+  // Castigo B: clubes grandes / Primera (tier >= 3 o plantilla fuerte >= 11) sufren -1 DEF temporal en crisis;
+  // clubes chicos / Segunda con plantilla baja conservan sus atributos intactos.
+  return tier >= 3 || total >= 11;
+}
+
+export function resolveCareerMoraleMatchModifiers(params: {
+  morale?: number | null;
+  tier?: number;
+  baseDist?: { att?: number; opp?: number; def?: number } | null;
+}): MoraleMatchModifiers {
+  const status = getMoraleStatus(params.morale);
+  const eligiblePenalty = isEligibleForCrisisDefPenalty({
+    tier: params.tier,
+    baseDist: params.baseDist
+  });
+  const crisisDefPenalty = status.isCrisis && eligiblePenalty ? 1 : 0;
+
+  return {
+    status,
+    rerollAvailable: status.hasUltimoAliento,
+    crisisDefPenalty,
+    protectedFromStatPenalty: status.isCrisis && !eligiblePenalty,
+    boardWinBonus: status.score >= 65 ? 2 : 0,
+    boardLossPenalty: status.isCrisis ? 3 : 0
+  };
+}
+
+export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): MoralePostMatchResult {
+  const current = clampMorale(input.currentMorale);
+  const tier = input.tier || 1;
+  const isSmallClub = tier <= 2;
+  const gd = (input.myGf || 0) - (input.myGa || 0);
+  const rivalGap = (input.rivalStrength || 0) - (input.myStrength || 0);
+  const isStrongerRival = rivalGap >= 1;
+  const isWeakerRival = rivalGap <= -2;
+  const isCup = input.competitionType && input.competitionType !== 'league';
+
+  let delta = 0;
+  let reason = '';
+
+  if (input.result === 'W') {
+    if (isSmallClub) {
+      delta = 9;
+      if (gd >= 2) delta += 2;
+      if (!input.isHome) delta += 2;
+      if (isStrongerRival) delta += 3;
+      reason = isStrongerRival
+        ? 'Campanazo del vestuario ante un rival superior'
+        : gd >= 2
+        ? 'Victoria contundente que dispara la moral'
+        : !input.isHome
+        ? 'Triunfo de carácter fuera de casa'
+        : 'Victoria que fortalece al grupo';
+    } else {
+      delta = 6;
+      if (gd >= 3) delta += 3;
+      else if (gd >= 2) delta += 1;
+      if (!input.isHome) delta += 1;
+      if (isStrongerRival || isCup) delta += 2;
+      reason = isCup
+        ? 'Triunfo de peso en torneo internacional'
+        : gd >= 3
+        ? 'Goleada que ilusiona al vestuario'
+        : 'Victoria sólida del plantel';
+    }
+  } else if (input.result === 'D') {
+    if (isSmallClub) {
+      if (isStrongerRival || !input.isHome) {
+        delta = isStrongerRival ? 3 : 2;
+        reason = isStrongerRival
+          ? 'Punto de orgullo frente a un rival superior'
+          : 'Empate valioso como visitante';
+      } else {
+        delta = 0;
+        reason = 'Empate en casa sin sobresaltos en el vestuario';
+      }
+    } else {
+      if (tier >= 4 && input.isHome && !isStrongerRival) {
+        delta = -3;
+        reason = 'Empate en casa que deja mal sabor por la exigencia';
+      } else if (isWeakerRival) {
+        delta = -2;
+        reason = 'Tropiezo ante un rival inferior';
+      } else if (!input.isHome && isStrongerRival) {
+        delta = 1;
+        reason = 'Empate trabajado a domicilio';
+      } else {
+        delta = 0;
+        reason = 'Empate que mantiene el equilibrio interno';
+      }
+    }
+  } else {
+    // Derrota
+    if (isSmallClub) {
+      if (gd === -1 && isStrongerRival && !input.isHome) {
+        delta = -2;
+        reason = 'Derrota mínima compitiendo ante un favorito';
+      } else if (gd <= -3) {
+        delta = -8;
+        reason = 'Dura goleada que golpea al vestuario';
+      } else if (input.isHome && isWeakerRival) {
+        delta = -7;
+        reason = 'Derrota inesperada en casa';
+      } else {
+        delta = -4;
+        reason = 'Derrota que resta algo de confianza';
+      }
+    } else {
+      if (gd <= -3) {
+        delta = -12;
+        reason = 'Goleada dolorosa que sacude el vestuario';
+      } else if (input.isHome && isWeakerRival) {
+        delta = -11;
+        reason = 'Derrota en casa ante un rival menor';
+      } else {
+        delta = -8;
+        reason = 'Derrota que genera tensión interna';
+      }
+    }
+  }
+
+  const nextMorale = clampMorale(current + delta);
+  return {
+    nextMorale,
+    delta: nextMorale - current,
+    reason,
+    status: getMoraleStatus(nextMorale)
+  };
+}
+
+export function applyLockerRoomTalk(params: {
+  currentMorale?: number | null;
+  cooldown?: number | null;
+}): {
+  applied: boolean;
+  nextMorale: number;
+  delta: number;
+  nextCooldown: number;
+  reason: string;
+  status: MoraleStatus;
+} {
+  const current = clampMorale(params.currentMorale);
+  const cooldown = Math.max(0, Math.round(params.cooldown || 0));
+  if (cooldown > 0) {
+    return {
+      applied: false,
+      nextMorale: current,
+      delta: 0,
+      nextCooldown: cooldown,
+      reason: `Charla en enfriamiento (${cooldown} partidos restantes).`,
+      status: getMoraleStatus(current)
+    };
+  }
+
+  const nextMorale = clampMorale(current + MORALE_TALK_BOOST);
+  const delta = nextMorale - current;
+  const status = getMoraleStatus(nextMorale);
+  const reason =
+    status.hasUltimoAliento
+      ? 'Charla motivacional: el vestuario entra en Euforia (Último Aliento listo).'
+      : current < 20
+      ? 'Charla de emergencia: el grupo reacciona y sale de la crisis.'
+      : 'Charla de vestuario: sube la unión y el compromiso del plantel.';
+
+  return {
+    applied: true,
+    nextMorale,
+    delta,
+    nextCooldown: MORALE_TALK_COOLDOWN_MATCHES,
+    reason,
+    status
+  };
+}
+
+export function resetMoraleForNewSeason(rawMorale: unknown): number {
+  const current = clampMorale(rawMorale);
+  const regressed = Math.round(MORALE_DEFAULT + (current - MORALE_DEFAULT) * 0.35);
+  return Math.max(48, Math.min(72, regressed));
+}
+
+export function simMatchGoalsWithMorale(params: {
+  oppH?: number;
+  attH?: number;
+  defA?: number;
+  oppA?: number;
+  attA?: number;
+  defH?: number;
+  userSide?: 'H' | 'A' | null;
+  rerollAvailable?: boolean;
+}): {
+  sh: number;
+  sa: number;
+  moraleRerollUsed: boolean;
+  moraleRerollSavedGoal: boolean;
+} {
+  let sh = 0;
+  let sa = 0;
+  let rerollRemaining = Boolean(params.rerollAvailable && params.userSide);
+  let moraleRerollUsed = false;
+  let moraleRerollSavedGoal = false;
+
+  const oppH = params.oppH || 0;
+  const attH = params.attH || 1;
+  const defA = params.defA || 1;
+  const oppA = params.oppA || 0;
+  const attA = params.attA || 1;
+  const defH = params.defH || 1;
+
+  for (let i = 0; i < oppH; i++) {
+    let scored = simOpportunity(attH, defA);
+    if (!scored && params.userSide === 'H' && rerollRemaining) {
+      rerollRemaining = false;
+      moraleRerollUsed = true;
+      scored = roll1D6() <= attH && roll1D6() > defA;
+      if (scored) moraleRerollSavedGoal = true;
+    }
+    if (scored) sh++;
+  }
+
+  for (let i = 0; i < oppA; i++) {
+    let scored = simOpportunity(attA, defH);
+    if (!scored && params.userSide === 'A' && rerollRemaining) {
+      rerollRemaining = false;
+      moraleRerollUsed = true;
+      scored = roll1D6() <= attA && roll1D6() > defH;
+      if (scored) moraleRerollSavedGoal = true;
+    }
+    if (scored) sa++;
+  }
+
+  return { sh, sa, moraleRerollUsed, moraleRerollSavedGoal };
+}

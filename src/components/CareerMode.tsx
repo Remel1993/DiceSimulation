@@ -53,6 +53,7 @@ import { formatGoalDiff, getLeagueZoneMeta, computeClubTableStats, getLeagueZone
 import { CompetitionLogo } from './CompetitionLogo';
 import { buildStarterDrawPool, drawLuckyStarterClub, getTeamStrength, type LuckyStarterCandidate } from '../lib/careerDraw';
 import { findCareerCalendarAnchor, getCareerCalendarItemKey } from '../lib/calendarNavigation';
+import { getMoraleStatus, resolveCareerMoraleMatchModifiers, MORALE_TALK_BOOST } from '../lib/careerMorale';
 import { MusicTriggerButton } from './MusicPlayer';
 
 const Panel = ({ children, className = '' }) => (
@@ -564,7 +565,7 @@ export const CareerView = ({
   onSimulateChampionsMatch, onSimulateAllChampions, onDrawChampions, onPerformKnockoutDraw,
   wcInfo = null, wcComp = null, onPlayWcMatch = null, onSimulateWcMatch = null,
   onDeleteCareer, onArchiveAndResetCareer, onSetupVillarrealScenario,
-  onSetBoardStrictness,
+  onSetBoardStrictness, onMoraleTalk = null,
   pastCareers = [], onDeletePastCareer, tab: externalTab, onTabChange: onExternalTabChange,
   currentMatchKey = '', ui
 }) => {
@@ -652,17 +653,31 @@ export const CareerView = ({
       ? career.activeInjury.matchKey === currentMatchKey
       : career.activeInjury.matchday === currentMatchday
   ) ? career.activeInjury : null;
-  const effectiveBase = activeInjury ? { ...base, [activeInjury.attr]: Math.max(1, (base[activeInjury.attr] || 1) - 1) } : base;
+  const moraleStatus = useMemo(() => getMoraleStatus(career.morale), [career.morale]);
+  const moraleMods = useMemo(
+    () => resolveCareerMoraleMatchModifiers({ morale: career.morale, tier, baseDist: base }),
+    [career.morale, tier, base]
+  );
+
+  const effectiveBase = useMemo(() => {
+    const next = activeInjury ? { ...base, [activeInjury.attr]: Math.max(1, (base[activeInjury.attr] || 1) - 1) } : { ...base };
+    if (moraleMods.crisisDefPenalty > 0) {
+      next.def = Math.max(1, (next.def || 1) - moraleMods.crisisDefPenalty);
+    }
+    return next;
+  }, [base, activeInjury, moraleMods.crisisDefPenalty]);
   const totalTeamStrength = (base?.att || 0) + (base?.opp || 0) + (base?.def || 0);
 
   const effectiveTactic = useMemo(() => {
-    const t = career.tactic || base;
-    if (!activeInjury) return t;
-    return {
-      ...t,
-      [activeInjury.attr]: Math.max(1, (t[activeInjury.attr] || base[activeInjury.attr] || 1) - 1)
-    };
-  }, [career.tactic, base, activeInjury]);
+    const t = { ...(career.tactic || base) };
+    if (activeInjury) {
+      t[activeInjury.attr] = Math.max(1, (t[activeInjury.attr] || base[activeInjury.attr] || 1) - 1);
+    }
+    if (moraleMods.crisisDefPenalty > 0) {
+      t.def = Math.max(1, (t.def || 1) - moraleMods.crisisDefPenalty);
+    }
+    return t;
+  }, [career.tactic, base, activeInjury, moraleMods.crisisDefPenalty]);
 
   const maxLeagueStrength = useMemo(() => {
     const allSquads = (standings?.length ? standings : (comp?.teams || [])).filter(Boolean);
@@ -1765,12 +1780,33 @@ export const CareerView = ({
                       Baja: -1 {activeInjury.label}
                     </span>
                   )}
+                  <button
+                    type='button'
+                    data-testid='career-morale-pill'
+                    onClick={() => setTab('career')}
+                    title={moraleStatus.description}
+                    className={`px-1.5 py-0.5 rounded-sm border text-[7.5px] font-black uppercase flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
+                      moraleStatus.tier === 'euphoric'
+                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
+                        : moraleStatus.tier === 'high'
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                        : moraleStatus.tier === 'stable'
+                        ? 'bg-slate-800/90 text-slate-200 border-white/15'
+                        : moraleStatus.tier === 'tense'
+                        ? 'bg-orange-500/20 text-orange-200 border-orange-400/40'
+                        : 'bg-rose-500/20 text-rose-200 border-rose-400/50'
+                    }`}
+                  >
+                    {moraleStatus.hasUltimoAliento && <Flame size={9} className='text-amber-300' />}
+                    {moraleStatus.isCrisis && <AlertTriangle size={9} className='text-rose-300' />}
+                    <span>Moral {moraleStatus.score}% · {moraleStatus.shortLabel}</span>
+                  </button>
                 </div>
                 <div className='flex items-baseline gap-2 flex-wrap'>
                   <h2 className='text-xs sm:text-sm font-black uppercase italic text-white tracking-tight truncate'>{team?.name}</h2>
                   <p className='text-[8.5px] font-bold uppercase tracking-wider text-slate-300 truncate'>
                     Tier {tier} · {team?.att}/{team?.opp}/{team?.def}
-                    {activeInjury && (
+                    {(activeInjury || moraleMods.crisisDefPenalty > 0) && (
                       <span className='text-red-400 font-bold ml-1'>
                         ({effectiveBase.att}/{effectiveBase.opp}/{effectiveBase.def})
                       </span>
@@ -1975,6 +2011,19 @@ export const CareerView = ({
                     </div>
                   </div>
                   <div className='flex items-center gap-1.5 shrink-0'>
+                    <button
+                      type='button'
+                      onClick={() => setTab('career')}
+                      className={`px-1.5 py-0.5 rounded border text-[8.5px] font-black tabular-nums cursor-pointer ${
+                        moraleStatus.hasUltimoAliento
+                          ? 'bg-amber-950/85 border-amber-400/45 text-amber-200'
+                          : moraleStatus.isCrisis
+                          ? 'bg-rose-950/85 border-rose-400/45 text-rose-200'
+                          : 'bg-[#041109]/85 border-emerald-400/25 text-emerald-200'
+                      }`}
+                    >
+                      Moral {moraleStatus.score}%
+                    </button>
                     <span className='px-1.5 py-0.5 rounded bg-[#041109]/85 border border-amber-400/30 text-[8.5px] font-black text-amber-300 tabular-nums'>Rep {career.reputation}</span>
                     <span className='px-1.5 py-0.5 rounded bg-[#041109]/85 border border-cyan-400/30 text-[8.5px] font-black text-cyan-300 tabular-nums'>{maxed ? 'PE Max' : `${career.pe} PE`}</span>
                     <span className='px-1.5 py-0.5 rounded bg-[#041109]/85 border border-blue-400/30 text-[8.5px] font-black text-blue-300 tabular-nums'>{hasLeagueStarted && position ? `${position}º` : '—'}</span>
@@ -2525,6 +2574,25 @@ export const CareerView = ({
                         </div>
                       )}
 
+                      {(moraleMods.rerollAvailable || moraleMods.crisisDefPenalty > 0 || moraleMods.protectedFromStatPenalty) && (
+                        <div className={`rounded-md px-2 py-1 flex items-center gap-2 border ${
+                          moraleMods.rerollAvailable
+                            ? 'bg-amber-950/45 border-amber-400/40 text-amber-200'
+                            : moraleMods.crisisDefPenalty > 0
+                            ? 'bg-rose-950/50 border-rose-500/45 text-rose-200'
+                            : 'bg-orange-950/45 border-orange-400/40 text-orange-200'
+                        }`}>
+                          {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
+                          <p className='text-[8px] font-bold truncate'>
+                            {moraleMods.rerollAvailable
+                              ? 'Último Aliento listo · 1 reintento si fallas un dado en el partido'
+                              : moraleMods.crisisDefPenalty > 0
+                              ? 'Crisis de Vestuario (Castigo B) · -1 DEF temporal hasta recuperar 20%'
+                              : 'Crisis de Vestuario · Base intacta, presión directiva (-3)'}
+                          </p>
+                        </div>
+                      )}
+
                       <div className='bg-gradient-to-r from-cyan-950/35 via-[#082012]/90 to-amber-950/25 rounded-md px-2 py-1.5 border border-emerald-400/20 flex items-center justify-between gap-2'>
                         <div className='flex items-center gap-1.5 min-w-0'>
                           <Dumbbell size={12} className='text-amber-400 shrink-0' />
@@ -2611,6 +2679,21 @@ export const CareerView = ({
                         </p>
                       </div>
 
+                      {(moraleMods.rerollAvailable || moraleMods.crisisDefPenalty > 0) && (
+                        <div className={`rounded-md px-2 py-1 flex items-center gap-2 border ${
+                          moraleMods.rerollAvailable
+                            ? 'bg-amber-950/45 border-amber-400/40 text-amber-200'
+                            : 'bg-rose-950/50 border-rose-500/45 text-rose-200'
+                        }`}>
+                          {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
+                          <p className='text-[8px] font-bold truncate'>
+                            {moraleMods.rerollAvailable
+                              ? 'Último Aliento listo · 1 reintento si fallas un dado en el partido'
+                              : 'Crisis de Vestuario (Castigo B) · -1 DEF temporal en este partido'}
+                          </p>
+                        </div>
+                      )}
+
                       <div className='grid grid-cols-3 gap-1.5'>
                         <button
                           onClick={onPlayChampionsMatch}
@@ -2669,6 +2752,21 @@ export const CareerView = ({
                           Eliminatoria Directa · {uelPhaseLabel(uelComp?.phase)}
                         </p>
                       </div>
+
+                      {(moraleMods.rerollAvailable || moraleMods.crisisDefPenalty > 0) && (
+                        <div className={`rounded-md px-2 py-1 flex items-center gap-2 border ${
+                          moraleMods.rerollAvailable
+                            ? 'bg-amber-950/45 border-amber-400/40 text-amber-200'
+                            : 'bg-rose-950/50 border-rose-500/45 text-rose-200'
+                        }`}>
+                          {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
+                          <p className='text-[8px] font-bold truncate'>
+                            {moraleMods.rerollAvailable
+                              ? 'Último Aliento listo · 1 reintento si fallas un dado en el partido'
+                              : 'Crisis de Vestuario (Castigo B) · -1 DEF temporal en este partido'}
+                          </p>
+                        </div>
+                      )}
 
                       <div className='grid grid-cols-3 gap-1.5'>
                         <button
@@ -2809,6 +2907,25 @@ export const CareerView = ({
                           <AlertTriangle size={12} className='text-red-400 shrink-0' />
                           <p className='text-[8px] font-bold text-red-200 truncate'>
                             <span className='text-white font-black uppercase'>Baja: -1 {activeInjury.label}</span> · Solo este partido
+                          </p>
+                        </div>
+                      )}
+
+                      {(moraleMods.rerollAvailable || moraleMods.crisisDefPenalty > 0 || moraleMods.protectedFromStatPenalty) && (
+                        <div className={`rounded-md px-2 py-1 flex items-center gap-2 border ${
+                          moraleMods.rerollAvailable
+                            ? 'bg-amber-950/45 border-amber-400/40 text-amber-200'
+                            : moraleMods.crisisDefPenalty > 0
+                            ? 'bg-rose-950/50 border-rose-500/45 text-rose-200'
+                            : 'bg-orange-950/45 border-orange-400/40 text-orange-200'
+                        }`}>
+                          {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
+                          <p className='text-[8px] font-bold truncate'>
+                            {moraleMods.rerollAvailable
+                              ? 'Último Aliento listo · 1 reintento si fallas un dado en el partido'
+                              : moraleMods.crisisDefPenalty > 0
+                              ? 'Crisis de Vestuario (Castigo B) · -1 DEF temporal hasta recuperar 20%'
+                              : 'Crisis de Vestuario · Base intacta, presión directiva (-3)'}
                           </p>
                         </div>
                       )}
@@ -3631,6 +3748,89 @@ export const CareerView = ({
                     </div>
                   )}
                 </div>
+              </Panel>
+
+              {/* MORAL DEL VESTUARIO Y CHARLA DE VESTUARIO */}
+              <Panel
+                data-testid='career-morale-card'
+                className='p-2.5 sm:p-3 shortland:p-2 space-y-2 border-emerald-400/25 bg-gradient-to-br from-[#06180d] via-[#041109] to-sky-950/20'
+              >
+                <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2'>
+                  <div className='min-w-0'>
+                    <p className='text-[8px] font-black uppercase tracking-widest text-slate-400'>
+                      Clima Interno · Moral del Vestuario
+                    </p>
+                    <div className='flex items-center gap-2 flex-wrap mt-0.5'>
+                      <h4 className={`text-sm sm:text-base font-black italic ${
+                        moraleStatus.tier === 'euphoric'
+                          ? 'text-amber-300'
+                          : moraleStatus.tier === 'high'
+                          ? 'text-emerald-400'
+                          : moraleStatus.tier === 'stable'
+                          ? 'text-sky-300'
+                          : moraleStatus.tier === 'tense'
+                          ? 'text-orange-300'
+                          : 'text-rose-400'
+                      }`}>
+                        {moraleStatus.score}% · {moraleStatus.label}
+                      </h4>
+                      {career.lastMoraleEvent?.reason && (
+                        <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-xs border ${
+                          (career.lastMoraleEvent.delta || 0) >= 0
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                            : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+                        }`}>
+                          {(career.lastMoraleEvent.delta || 0) > 0 ? `+${career.lastMoraleEvent.delta}` : career.lastMoraleEvent.delta}% · {career.lastMoraleEvent.reason}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {onMoraleTalk && (
+                    <button
+                      type='button'
+                      data-testid='morale-talk-btn'
+                      data-sfx='action'
+                      onClick={onMoraleTalk}
+                      disabled={(career.moraleTalkCooldown || 0) > 0 || Boolean(career.fired) || moraleStatus.score >= 100}
+                      className='px-3 py-1.5 rounded-sm bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5 shrink-0 cursor-pointer'
+                    >
+                      <MessageCircle size={12} />
+                      <span>
+                        {(career.moraleTalkCooldown || 0) > 0
+                          ? `Charla en ${career.moraleTalkCooldown} part.`
+                          : moraleStatus.score >= 100
+                          ? 'Moral al Máximo'
+                          : `Charla de Vestuario (+${MORALE_TALK_BOOST}%)`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                <div className='h-2 w-full bg-slate-800 rounded-xs overflow-hidden'>
+                  <div
+                    className={`h-full rounded-xs transition-all duration-500 ${
+                      moraleStatus.tier === 'euphoric'
+                        ? 'bg-gradient-to-r from-amber-500 to-yellow-300'
+                        : moraleStatus.tier === 'high'
+                        ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                        : moraleStatus.tier === 'stable'
+                        ? 'bg-gradient-to-r from-sky-500 to-cyan-400'
+                        : moraleStatus.tier === 'tense'
+                        ? 'bg-gradient-to-r from-orange-500 to-amber-400'
+                        : 'bg-gradient-to-r from-rose-600 to-red-400'
+                    }`}
+                    style={{ width: `${Math.max(4, moraleStatus.score)}%` }}
+                  />
+                </div>
+
+                <p className='text-[8.5px] font-semibold text-slate-300 leading-snug'>
+                  {moraleMods.protectedFromStatPenalty
+                    ? 'Vestuario en crisis: tu club modesto protege sus atributos base, pero la directiva resta -3 pts de confianza.'
+                    : moraleMods.crisisDefPenalty > 0
+                    ? 'Castigo B activo: el peso del vestuario resta -1 DEF temporal hasta que superes el 20% de moral.'
+                    : moraleStatus.description}
+                </p>
               </Panel>
 
               {/* LISTA DETALLADA DE OBJETIVOS POR PILARES */}
@@ -5923,13 +6123,23 @@ export const CareerSeasonReviewModal = ({
 };
 
 /* ============================ PARTIDO DE CARRERA ============================ */
-export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack, ui }) => {
+export const CareerMatchView = ({
+  matchState,
+  rolling,
+  onRoll,
+  onMoraleReroll = null,
+  onSkipMoraleReroll = null,
+  onFinish,
+  onBack,
+  ui
+}) => {
   const { Shield, DieIcon, PenaltyDots } = ui || {};
   if (!matchState) return null;
 
   const isChampions = matchState.isChampions || matchState.careerChampionsMatch;
   const isEuropaLeague = matchState.isEuropaLeague || matchState.careerUelMatch;
   const isWorldCup = matchState.isWorldCup || matchState.careerWcMatch;
+  const pendingMoraleReroll = matchState.pendingMoraleReroll || null;
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
@@ -5960,6 +6170,19 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
           }`}>
             {isChampions ? '⭐ UEFA Champions League' : isEuropaLeague ? '🟠 UEFA Europa League' : isWorldCup ? '🌍 Copa del Mundo' : 'En Directo'}
           </div>
+          {matchState.careerMoraleRerollAvailable && (
+            <span
+              data-testid='match-morale-reroll-badge'
+              className={`px-2 py-0.5 rounded-sm text-[8px] font-black uppercase tracking-wider border shrink-0 hidden sm:inline-flex items-center gap-1 ${
+                matchState.careerMoraleRerollUsed
+                  ? 'bg-slate-800/80 text-slate-400 border-white/10'
+                  : 'bg-amber-500/20 text-amber-200 border-amber-400/45'
+              }`}
+            >
+              <Flame size={10} className={matchState.careerMoraleRerollUsed ? 'text-slate-500' : 'text-amber-300'} />
+              {matchState.careerMoraleRerollUsed ? 'Último Aliento usado' : 'Último Aliento (1x)'}
+            </span>
+          )}
           <span className='text-[9.5px] font-black uppercase italic text-slate-300 tracking-wider hidden sm:inline truncate'>
             {isChampions
               ? `${matchState.championsPhase ? clPhaseLabel(matchState.championsPhase) : 'Noche Europea'}${
@@ -6040,14 +6263,49 @@ export const CareerMatchView = ({ matchState, rolling, onRoll, onFinish, onBack,
               <div className={'transition-all duration-300 transform ' + (rolling ? 'scale-125 rotate-45' : 'scale-100')}>
                 <DieIcon value={matchState.lastDie} className='w-14 h-14 shortland:w-10 shortland:h-10 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
               </div>
-              <button
-                data-sfx='action'
-                onClick={onRoll}
-                disabled={rolling}
-                className='bg-white/95 hover:bg-white backdrop-blur-sm text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 cursor-pointer border border-emerald-200'
-              >
-                {rolling ? 'Lanzando...' : 'Lanzar Dado'}
-              </button>
+              {pendingMoraleReroll ? (
+                <div
+                  data-testid='morale-reroll-prompt'
+                  className='bg-black/75 border border-amber-400/55 rounded-lg p-2.5 max-w-xs w-full text-center space-y-2 shadow-2xl'
+                >
+                  <p className='text-[9px] font-black uppercase tracking-wider text-amber-300 flex items-center justify-center gap-1'>
+                    <Flame size={12} className='text-amber-300' />
+                    {pendingMoraleReroll.phase === 'att'
+                      ? '¡Ocasión fallada! ¿Usar Último Aliento?'
+                      : '¡Paradón rival! ¿Usar Último Aliento?'}
+                  </p>
+                  <div className='grid grid-cols-2 gap-1.5'>
+                    <button
+                      type='button'
+                      data-testid='morale-reroll-btn'
+                      data-sfx='action'
+                      onClick={onMoraleReroll}
+                      disabled={rolling}
+                      className='bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 px-2.5 py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all disabled:opacity-50 cursor-pointer'
+                    >
+                      {rolling ? 'Repitiendo...' : 'Repetir Dado'}
+                    </button>
+                    <button
+                      type='button'
+                      data-testid='morale-skip-reroll-btn'
+                      onClick={onSkipMoraleReroll}
+                      disabled={rolling}
+                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all disabled:opacity-50 cursor-pointer'
+                    >
+                      Seguir Turno
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  data-sfx='action'
+                  onClick={onRoll}
+                  disabled={rolling}
+                  className='bg-white/95 hover:bg-white backdrop-blur-sm text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 cursor-pointer border border-emerald-200'
+                >
+                  {rolling ? 'Lanzando...' : 'Lanzar Dado'}
+                </button>
+              )}
             </div>
           ) : (
             <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>

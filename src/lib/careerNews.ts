@@ -568,6 +568,40 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
     }, false);
   }
 
+  // Pulso emocional de la Moral del Vestuario
+  const moraleScore = typeof career?.morale === 'number' ? career.morale : 60;
+  if (moraleScore >= 80) {
+    pushItem({
+      id: `vestuario-morale-euphoria-${week}`,
+      section: 'VESTUARIO',
+      type: 'promotion',
+      tag: '🔥 VESTUARIO · EUFORIA TOTAL',
+      title: `🔥 ¡VESTUARIO ENCHUFADO! ${teamName} llega al partido con moral al ${moraleScore}%`,
+      desc: `El grupo cree ciegamente en ${managerName}. Con la moral eufórica, el plantel desbloquea "Último Aliento" para repetir 1 dado fallado en un momento clave.`,
+      dialogues: [
+        { speaker: `Capitán de ${teamName}`, role: 'Vestuario unido', quote: `«Hoy entramos volando. Si falla una jugada, nadie baja los brazos.»` },
+        { speaker: managerName, role: 'Liderazgo', quote: `«Esta energía es nuestro diferencial cuando los partidos se ponen cerrados.»` }
+      ],
+      team,
+      priority: 2
+    }, false);
+  } else if (moraleScore < 20) {
+    pushItem({
+      id: `vestuario-morale-crisis-${week}`,
+      section: 'VESTUARIO',
+      type: 'crisis',
+      tag: '⚠️ VESTUARIO · EN CRISIS',
+      title: `⚠️ ¡ALARMA INTERNA! La moral de ${teamName} cae al ${moraleScore}% y crece la presión`,
+      desc: `Momento delicado puertas adentro bajo la gestión de ${managerName}. Urge sumar o dar una charla de vestuario para evitar que la directiva pierda la paciencia.`,
+      dialogues: [
+        { speaker: `Referente del plantel`, role: 'Zona mixta', quote: `«Nos está pesando la racha. Necesitamos unirnos ya antes de que esto se rompa.»` },
+        { speaker: managerName, role: 'Autocrítica', quote: `«Toca hablar claro en el vestuario y responder en la cancha desde el próximo pitazo.»` }
+      ],
+      team,
+      priority: 1
+    }, false);
+  }
+
   // ------------------------------------------------------------------
   // 4. LO QUE PASÓ EN LA LIGA INTERNA (LÍDER CAE, CAMBIO DE LÍDER, BATACAZOS)
   // ------------------------------------------------------------------
