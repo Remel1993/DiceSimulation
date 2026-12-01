@@ -55,7 +55,7 @@ import { formatGoalDiff, getLeagueZoneMeta, computeClubTableStats, getLeagueZone
 import { CompetitionLogo } from './CompetitionLogo';
 import { buildStarterDrawPool, drawLuckyStarterClub, getTeamStrength, type LuckyStarterCandidate } from '../lib/careerDraw';
 import { findCareerCalendarAnchor, getCareerCalendarItemKey } from '../lib/calendarNavigation';
-import { getMoraleStatus, resolveCareerMoraleMatchModifiers, MORALE_TALK_BOOST } from '../lib/careerMorale';
+import { getMoraleStatus, resolveCareerMoraleMatchModifiers, MORALE_TALK_BOOST, MORALE_TALK_PE_COST } from '../lib/careerMorale';
 import { MusicTriggerButton } from './MusicPlayer';
 
 const Panel = ({ children, className = '' }) => (
@@ -3855,7 +3855,12 @@ export const CareerView = ({
                       data-testid='morale-talk-btn'
                       data-sfx='action'
                       onClick={onMoraleTalk}
-                      disabled={(career.moraleTalkCooldown || 0) > 0 || Boolean(career.fired) || moraleStatus.score >= 100}
+                      disabled={
+                        (career.moraleTalkCooldown || 0) > 0 ||
+                        Boolean(career.fired) ||
+                        moraleStatus.score >= 100 ||
+                        (career.pe || 0) < MORALE_TALK_PE_COST
+                      }
                       className='px-3 py-1.5 rounded-sm bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5 shrink-0 cursor-pointer'
                     >
                       <MessageCircle size={12} />
@@ -3864,7 +3869,9 @@ export const CareerView = ({
                           ? `Charla en ${career.moraleTalkCooldown} part.`
                           : moraleStatus.score >= 100
                           ? 'Moral al Máximo'
-                          : `Charla de Vestuario (+${MORALE_TALK_BOOST}%)`}
+                          : (career.pe || 0) < MORALE_TALK_PE_COST
+                          ? `Requiere ${MORALE_TALK_PE_COST} P/E`
+                          : `Charla de Vestuario (+${MORALE_TALK_BOOST}% · ${MORALE_TALK_PE_COST} P/E)`}
                       </span>
                     </button>
                   )}

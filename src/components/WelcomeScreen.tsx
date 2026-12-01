@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Settings, FolderOpen, X, Trash2, Play, Pause, SkipForward, Music, Calendar, Briefcase, AlertTriangle, Lock
+  Settings, FolderOpen, X, Trash2, Play, Pause, SkipForward, Music, Calendar, Briefcase, AlertTriangle, Lock, BookOpen
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
 import { PWAInstallButton } from '@/components/PWAControls';
 import { useMusicPlayer } from '@/components/MusicPlayer';
 import { WelcomeSettingsModal } from '@/components/WelcomeSettingsModal';
+import { WelcomeRulesModal } from '@/components/WelcomeRulesModal';
 import { useBackHandler } from '@/lib/backNavigation';
 import {
   type CustomTeamOverridesMap,
@@ -141,6 +142,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 }) => {
   const [showLoadModal, setShowLoadModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showRulesModal, setShowRulesModal] = useState(false);
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [confirmDeleteSlotId, setConfirmDeleteSlotId] = useState<SlotId | null>(null);
   const musicCtx = useMusicPlayer();
@@ -165,7 +167,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   // Support Enter / Space shortcut on the welcome screen when no modal is open
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (showLoadModal || showSettingsModal || showOverwriteModal || musicCtx?.isModalOpen) return;
+      if (showLoadModal || showSettingsModal || showRulesModal || showOverwriteModal || musicCtx?.isModalOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
         return;
@@ -200,27 +202,53 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <PWAInstallButton />
           </div>
 
-          <button
-            type='button'
-            onClick={() => setShowSettingsModal(true)}
-            aria-label='Configuración'
-            title='Configuración (Sonido y Atributos de Equipos)'
-            className='group relative w-11 h-11 shortland:w-9 shortland:h-9 shortland:mt-1 shortland:mr-1.5 flex items-center justify-center text-emerald-100 hover:text-white active:scale-95 transition-transform cursor-pointer'
-          >
-            <svg
-              viewBox='0 0 48 48'
-              className='absolute inset-0 w-full h-full drop-shadow-[0_6px_16px_rgba(0,0,0,0.75)]'
-              aria-hidden='true'
+          <div className='relative flex flex-col items-end shrink-0'>
+            <button
+              type='button'
+              onClick={() => setShowSettingsModal(true)}
+              aria-label='Configuración'
+              title='Configuración (Sonido y Atributos de Equipos)'
+              className='group relative w-11 h-11 shortland:w-9 shortland:h-9 shortland:mt-1 shortland:mr-1.5 flex items-center justify-center text-emerald-100 hover:text-white active:scale-95 transition-transform cursor-pointer'
             >
-              <polygon
-                points='10,2 46,2 46,38 38,46 2,46 2,10'
-                className='fill-[#06180d]/90 stroke-emerald-400/80 group-hover:fill-emerald-950/95 group-hover:stroke-emerald-300 transition-colors'
-                strokeWidth='2'
-                strokeLinejoin='round'
-              />
-            </svg>
-            <Settings size={19} className='relative z-10 shortland:w-4 shortland:h-4 group-hover:rotate-45 transition-transform duration-300' />
-          </button>
+              <svg
+                viewBox='0 0 48 48'
+                className='absolute inset-0 w-full h-full drop-shadow-[0_6px_16px_rgba(0,0,0,0.75)]'
+                aria-hidden='true'
+              >
+                <polygon
+                  points='10,2 46,2 46,38 38,46 2,46 2,10'
+                  className='fill-[#06180d]/90 stroke-emerald-400/80 group-hover:fill-emerald-950/95 group-hover:stroke-emerald-300 transition-colors'
+                  strokeWidth='2'
+                  strokeLinejoin='round'
+                />
+              </svg>
+              <Settings size={19} className='relative z-10 shortland:w-4 shortland:h-4 group-hover:rotate-45 transition-transform duration-300' />
+            </button>
+
+            <button
+              type='button'
+              data-testid='welcome-rules-btn'
+              data-sfx='action'
+              onClick={() => setShowRulesModal(true)}
+              aria-label='Reglas y Manual'
+              title='Reglas y Manual de Usuario'
+              className='group absolute top-full right-0 mt-2 shortland:mt-1.5 w-11 h-11 shortland:w-9 shortland:h-9 shortland:mr-1.5 flex items-center justify-center text-emerald-100 hover:text-white active:scale-95 transition-transform cursor-pointer'
+            >
+              <svg
+                viewBox='0 0 48 48'
+                className='absolute inset-0 w-full h-full drop-shadow-[0_6px_16px_rgba(0,0,0,0.75)]'
+                aria-hidden='true'
+              >
+                <polygon
+                  points='10,2 46,2 46,38 38,46 2,46 2,10'
+                  className='fill-[#06180d]/90 stroke-emerald-400/80 group-hover:fill-emerald-950/95 group-hover:stroke-emerald-300 transition-colors'
+                  strokeWidth='2'
+                  strokeLinejoin='round'
+                />
+              </svg>
+              <BookOpen size={18} className='relative z-10 shortland:w-4 shortland:h-4 group-hover:scale-110 transition-transform duration-200' />
+            </button>
+          </div>
         </header>
 
         {/* Center Hero Lockup & 2 Main Actions */}
@@ -673,6 +701,16 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             overrides={teamOverrides}
             onSaveOverrides={onSaveTeamOverrides}
             onResetAllOverrides={onResetAllTeamOverrides}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Modal de Reglas y Manual de Usuario */}
+      <AnimatePresence>
+        {showRulesModal && (
+          <WelcomeRulesModal
+            isOpen={showRulesModal}
+            onClose={() => setShowRulesModal(false)}
           />
         )}
       </AnimatePresence>

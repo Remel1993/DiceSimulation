@@ -2409,11 +2409,13 @@ function DiceFootballApp() {
     setCareer(c => {
       const res = applyLockerRoomTalk({
         currentMorale: c.morale ?? MORALE_DEFAULT,
-        cooldown: c.moraleTalkCooldown ?? 0
+        cooldown: c.moraleTalkCooldown ?? 0,
+        currentPE: c.pe ?? 0
       });
       if (!res.applied) return c;
       return {
         ...c,
+        pe: res.nextPE,
         morale: res.nextMorale,
         moraleTalkCooldown: res.nextCooldown,
         lastMoraleEvent: {

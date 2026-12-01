@@ -3,6 +3,7 @@ import { roll1D6 } from './career';
 export const MORALE_DEFAULT = 60;
 export const MORALE_TALK_COOLDOWN_MATCHES = 5;
 export const MORALE_TALK_BOOST = 14;
+export const MORALE_TALK_PE_COST = 1;
 
 export type MoraleTier = 'euphoric' | 'high' | 'stable' | 'tense' | 'crisis';
 
@@ -246,29 +247,66 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
 export function applyLockerRoomTalk(params: {
   currentMorale?: number | null;
   cooldown?: number | null;
+  currentPE?: number | null;
 }): {
   applied: boolean;
   nextMorale: number;
   delta: number;
   nextCooldown: number;
+  peCost: number;
+  nextPE: number;
   reason: string;
   status: MoraleStatus;
 } {
   const current = clampMorale(params.currentMorale);
   const cooldown = Math.max(0, Math.round(params.cooldown || 0));
+  const currentPE =
+    typeof params.currentPE === 'number' && Number.isFinite(params.currentPE)
+      ? Math.max(0, Math.floor(params.currentPE))
+      : 0;
+
   if (cooldown > 0) {
     return {
       applied: false,
       nextMorale: current,
       delta: 0,
       nextCooldown: cooldown,
+      peCost: 0,
+      nextPE: currentPE,
       reason: `Charla en enfriamiento (${cooldown} partidos restantes).`,
+      status: getMoraleStatus(current)
+    };
+  }
+
+  if (current >= 100) {
+    return {
+      applied: false,
+      nextMorale: current,
+      delta: 0,
+      nextCooldown: 0,
+      peCost: 0,
+      nextPE: currentPE,
+      reason: 'La moral ya está al máximo (100%).',
+      status: getMoraleStatus(current)
+    };
+  }
+
+  if (currentPE < MORALE_TALK_PE_COST) {
+    return {
+      applied: false,
+      nextMorale: current,
+      delta: 0,
+      nextCooldown: 0,
+      peCost: 0,
+      nextPE: currentPE,
+      reason: `Necesitas al menos ${MORALE_TALK_PE_COST} P/E para dar una charla de vestuario.`,
       status: getMoraleStatus(current)
     };
   }
 
   const nextMorale = clampMorale(current + MORALE_TALK_BOOST);
   const delta = nextMorale - current;
+  const nextPE = Math.max(0, currentPE - MORALE_TALK_PE_COST);
   const status = getMoraleStatus(nextMorale);
   const reason =
     status.hasUltimoAliento
@@ -282,6 +320,8 @@ export function applyLockerRoomTalk(params: {
     nextMorale,
     delta,
     nextCooldown: MORALE_TALK_COOLDOWN_MATCHES,
+    peCost: MORALE_TALK_PE_COST,
+    nextPE,
     reason,
     status
   };

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MORALE_DEFAULT,
   MORALE_TALK_COOLDOWN_MATCHES,
+  MORALE_TALK_PE_COST,
   applyLockerRoomTalk,
   computePostMatchMoraleUpdate,
   getMoraleStatus,
@@ -79,15 +80,42 @@ test('post-match morale rewards small-club away draws and punishes big-club home
   assert.equal(bigHomeDraw.delta < 0, true);
 });
 
-test('applyLockerRoomTalk boosts morale and enforces cooldown', () => {
-  const first = applyLockerRoomTalk({ currentMorale: 15, cooldown: 0 });
+test('applyLockerRoomTalk costs 1 P/E, boosts morale, and enforces cooldown/guards', () => {
+  assert.equal(MORALE_TALK_PE_COST, 1);
+
+  const noPe = applyLockerRoomTalk({ currentMorale: 50, cooldown: 0, currentPE: 0 });
+  assert.equal(noPe.applied, false);
+  assert.equal(noPe.peCost, 0);
+  assert.equal(noPe.nextPE, 0);
+  assert.equal(noPe.nextMorale, 50);
+
+  const missingPe = applyLockerRoomTalk({ currentMorale: 50, cooldown: 0 });
+  assert.equal(missingPe.applied, false);
+  assert.equal(missingPe.peCost, 0);
+  assert.equal(missingPe.nextPE, 0);
+
+  const first = applyLockerRoomTalk({ currentMorale: 15, cooldown: 0, currentPE: 3 });
   assert.equal(first.applied, true);
+  assert.equal(first.peCost, 1);
+  assert.equal(first.nextPE, 2);
   assert.equal(first.nextMorale, 29);
   assert.equal(first.nextCooldown, MORALE_TALK_COOLDOWN_MATCHES);
 
-  const blocked = applyLockerRoomTalk({ currentMorale: first.nextMorale, cooldown: first.nextCooldown });
+  const blocked = applyLockerRoomTalk({
+    currentMorale: first.nextMorale,
+    cooldown: first.nextCooldown,
+    currentPE: first.nextPE
+  });
   assert.equal(blocked.applied, false);
+  assert.equal(blocked.peCost, 0);
+  assert.equal(blocked.nextPE, 2);
   assert.equal(blocked.nextMorale, 29);
+
+  const maxed = applyLockerRoomTalk({ currentMorale: 100, cooldown: 0, currentPE: 5 });
+  assert.equal(maxed.applied, false);
+  assert.equal(maxed.peCost, 0);
+  assert.equal(maxed.nextPE, 5);
+  assert.equal(maxed.nextMorale, 100);
 });
 
 test('resetMoraleForNewSeason pulls extremes back toward neutral', () => {
