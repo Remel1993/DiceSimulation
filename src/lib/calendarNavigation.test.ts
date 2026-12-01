@@ -107,3 +107,20 @@ test('findCareerCalendarAnchor returns null nextPendingKey at end of season even
   assert.equal(anchor.nextPendingKey, null);
   assert.equal(anchor.anchorKey, 'match-38');
 });
+
+test('getCareerCalendarItemKey builds wc-* keys and findCareerCalendarAnchor ignores eliminated WC future slots', () => {
+  const wcItems = [
+    { weekNum: 5, isWorldCup: true, matchday: 'WC-1', shortLabel: 'Grupos J1', played: true, result: 'W' },
+    { weekNum: 13, isWorldCup: true, matchday: 'WC-2', shortLabel: 'Grupos J2', played: true, result: 'L' },
+    { weekNum: 21, isWorldCup: true, matchday: 'WC-3', shortLabel: 'Grupos J3', played: true, result: 'L' },
+    { weekNum: 29, isWorldCup: true, matchday: 'WC-4', shortLabel: 'Octavos', played: false, isEliminated: true },
+    { weekNum: 35, isWorldCup: true, matchday: 'WC-5', shortLabel: 'Cuartos', played: false, isEliminated: true }
+  ];
+
+  assert.equal(getCareerCalendarItemKey(wcItems[0]), 'wc-5-WC-1');
+  const anchor = findCareerCalendarAnchor(wcItems, 29, 'TODOS');
+  assert.equal(anchor.lastPlayedKey, 'wc-21-WC-3');
+  assert.equal(anchor.nextPendingKey, null);
+  assert.equal(anchor.anchorKey, 'wc-21-WC-3');
+});
+

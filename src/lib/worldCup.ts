@@ -3,6 +3,7 @@
 
 import { getTeamCode } from './teamCodes';
 import { generateLeagueSchedule, sortStandings } from './leagueEngine';
+import { WORLD_CUP_MATCH_WEEKS, getSemanaCalendario } from './seasonCalendar';
 
 export interface NationalTeam {
   name: string;
@@ -843,6 +844,463 @@ export const computeWcBracketViewData = (
     final,
     champion
   };
+};
+
+export interface WcActiveUserTieResolution {
+  tie: WcBracketTieView | null;
+  round: 'Octavos' | 'Cuartos' | 'Semis' | 'TercerPuesto' | 'Final' | null;
+  headerTitle: string;
+  compactLabel: string;
+  badgeText: string;
+  badgeTone: 'emerald' | 'amber' | 'rose' | 'cyan';
+  rivalTeam: any | null;
+  isProjected: boolean;
+  userWonMatch: boolean;
+  userLostMatch: boolean;
+  isChampion: boolean;
+}
+
+/**
+ * Resuelve la llave destacada actual (o última jugada) de la selección del usuario
+ * priorizando la ronda real más avanzada alcanzada: Final -> 3º Puesto -> Semis -> Cuartos -> Octavos.
+ */
+export const resolveWcActiveUserTie = (bracketData: WcBracketViewData): WcActiveUserTieResolution => {
+  const uid = bracketData?.userTeamId ?? null;
+
+  if (!bracketData || bracketData.isProjected) {
+    const projTie = bracketData?.userProjectedOctavosTie || null;
+    const projRival = bracketData?.userProjectedOctavosRival || null;
+    return {
+      tie: projTie,
+      round: projTie ? 'Octavos' : null,
+      headerTitle: 'Tu Posible Cruce en Octavos (Proyección)',
+      compactLabel: 'Octavos (proy.):',
+      badgeText: bracketData?.userQualifyingNote || 'Fase de Grupos',
+      badgeTone: bracketData?.userQualifying ? 'emerald' : 'amber',
+      rivalTeam: projRival,
+      isProjected: true,
+      userWonMatch: false,
+      userLostMatch: false,
+      isChampion: false
+    };
+  }
+
+  const involves = (t: WcBracketTieView | null | undefined) =>
+    Boolean(t && uid != null && (t.homeTeam?.id === uid || t.awayTeam?.id === uid));
+
+  const finalTie = involves(bracketData.final) ? bracketData.final : null;
+  const tpTie = involves(bracketData.tercerPuesto) ? bracketData.tercerPuesto : null;
+  const semisTie = bracketData.semis.find((t) => involves(t)) || null;
+  const cuartosTie = bracketData.cuartos.find((t) => involves(t)) || null;
+  const octavosTie = bracketData.octavos.find((t) => involves(t)) || null;
+
+  const activeTie = finalTie || tpTie || semisTie || cuartosTie || octavosTie || null;
+  if (!activeTie || uid == null) {
+    return {
+      tie: null,
+      round: null,
+      headerTitle: 'Eliminado en Fase de Grupos',
+      compactLabel: 'Grupos:',
+      badgeText: bracketData.userQualifyingNote || 'Eliminado en Fase de Grupos',
+      badgeTone: 'rose',
+      rivalTeam: null,
+      isProjected: false,
+      userWonMatch: false,
+      userLostMatch: false,
+      isChampion: false
+    };
+  }
+
+  const hasPlayed =
+    activeTie.sh !== null && activeTie.sh !== undefined && activeTie.sa !== null && activeTie.sa !== undefined;
+  const userWonMatch = Boolean(hasPlayed && activeTie.winnerId != null && activeTie.winnerId === uid);
+  const userLostMatch = Boolean(hasPlayed && activeTie.winnerId != null && activeTie.winnerId !== uid);
+  const rivalTeam = activeTie.homeTeam?.id === uid ? activeTie.awayTeam : activeTie.homeTeam;
+
+  switch (activeTie.round) {
+    case 'Final':
+      return {
+        tie: activeTie,
+        round: 'Final',
+        headerTitle: userWonMatch
+          ? '¡Campeón del Mundo! · Gran Final'
+          : userLostMatch
+            ? 'Subcampeón del Mundo · Gran Final'
+            : 'Tu Cruce en la Gran Final',
+        compactLabel: 'Gran Final:',
+        badgeText: userWonMatch
+          ? '¡Campeón del Mundo!'
+          : userLostMatch
+            ? 'Subcampeón del Mundo'
+            : 'Gran Final · Por el Título',
+        badgeTone: userWonMatch ? 'emerald' : userLostMatch ? 'amber' : 'cyan',
+        rivalTeam,
+        isProjected: false,
+        userWonMatch,
+        userLostMatch,
+        isChampion: userWonMatch
+      };
+    case 'TercerPuesto':
+      return {
+        tie: activeTie,
+        round: 'TercerPuesto',
+        headerTitle: userWonMatch
+          ? '3º Puesto Mundial · Victoria en el Podio'
+          : userLostMatch
+            ? 'Partido por el 3º Puesto · 4º Lugar'
+            : 'Tu Cruce por el 3º Puesto',
+        compactLabel: '3º Puesto:',
+        badgeText: userWonMatch
+          ? '3º Puesto del Mundo'
+          : userLostMatch
+            ? '4º Puesto del Mundo'
+            : 'Definición del Podio',
+        badgeTone: userWonMatch ? 'emerald' : userLostMatch ? 'amber' : 'cyan',
+        rivalTeam,
+        isProjected: false,
+        userWonMatch,
+        userLostMatch,
+        isChampion: false
+      };
+    case 'Semis':
+      return {
+        tie: activeTie,
+        round: 'Semis',
+        headerTitle: 'Tu Cruce en Semifinales',
+        compactLabel: 'Semis:',
+        badgeText: userLostMatch
+          ? 'Eliminado en Semifinales'
+          : userWonMatch
+            ? 'Clasificado a la Gran Final'
+            : 'Eliminatoria · Semifinales',
+        badgeTone: userLostMatch ? 'rose' : 'emerald',
+        rivalTeam,
+        isProjected: false,
+        userWonMatch,
+        userLostMatch,
+        isChampion: false
+      };
+    case 'Cuartos':
+      return {
+        tie: activeTie,
+        round: 'Cuartos',
+        headerTitle: 'Tu Cruce en Cuartos de Final',
+        compactLabel: 'Cuartos:',
+        badgeText: userLostMatch
+          ? 'Eliminado en Cuartos'
+          : userWonMatch
+            ? 'Clasificado a Semifinales'
+            : 'Eliminatoria · Cuartos de Final',
+        badgeTone: userLostMatch ? 'rose' : 'emerald',
+        rivalTeam,
+        isProjected: false,
+        userWonMatch,
+        userLostMatch,
+        isChampion: false
+      };
+    case 'Octavos':
+    default:
+      return {
+        tie: activeTie,
+        round: 'Octavos',
+        headerTitle: 'Tu Cruce en Octavos de Final',
+        compactLabel: 'Octavos:',
+        badgeText: userLostMatch
+          ? 'Eliminado en Octavos'
+          : userWonMatch
+            ? 'Clasificado a Cuartos'
+            : 'Eliminatoria · Octavos de Final',
+        badgeTone: userLostMatch ? 'rose' : 'emerald',
+        rivalTeam,
+        isProjected: false,
+        userWonMatch,
+        userLostMatch,
+        isChampion: false
+      };
+  }
+};
+
+/**
+ * Calcula los partidos pendientes restantes en la Copa del Mundo.
+ * Si la selección ya quedó eliminada en Grupos, Octavos o Cuartos (o el torneo concluyó), retorna 0.
+ */
+export const computeWcPendingMatchesCount = ({
+  wcMatchesPlayed = 0,
+  wcComp,
+  wcInfo,
+  wcFinished = false
+}: {
+  wcMatchesPlayed?: number;
+  wcComp?: any;
+  wcInfo?: any;
+  wcFinished?: boolean;
+}): number => {
+  const isFinished = Boolean(wcFinished || wcComp?.phase === 'Terminado' || wcComp?.showWinner || wcInfo?.champion);
+  if (isFinished) return 0;
+
+  const hasExplicitElimination = Boolean(
+    wcInfo?.eliminated ||
+    (wcComp && wcComp.phase && wcComp.phase !== 'groups' && wcInfo && !wcInfo.alive && !wcInfo.awaitingFinal)
+  );
+  if (hasExplicitElimination) return 0;
+
+  return Math.max(0, 7 - (wcMatchesPlayed || 0));
+};
+
+const WC_DEFAULT_MONTH_BY_WEEK: Record<number, string> = {
+  5: 'SEPTIEMBRE',
+  13: 'NOVIEMBRE',
+  21: 'ENERO',
+  29: 'MARZO',
+  35: 'ABRIL',
+  41: 'JUNIO',
+  42: 'JUNIO'
+};
+
+/**
+ * Construye los meses del calendario oficial FIFA (semanas [5, 13, 21, 29, 35, 41, 42])
+ * cruzando `l.isWorldCup` de `career.seasonLog`, rivales de grupo y llaves reales.
+ */
+export const buildWorldCupCalendarMonths = ({
+  wcComp,
+  career,
+  team,
+  wcBracketData
+}: {
+  wcComp: any;
+  career: any;
+  team: any;
+  wcBracketData?: WcBracketViewData | null;
+}): Array<{ monthName: string; items: any[] }> => {
+  const wcTeams = Array.isArray(wcComp?.teams) ? wcComp.teams : [];
+  const userTeam = findWcTeamInComp(wcComp, team || career?.teamId) || team || null;
+  const userTeamId = userTeam?.id ?? null;
+  const bracketData = wcBracketData || (wcComp ? computeWcBracketViewData(wcComp, userTeam || career?.teamId) : null);
+
+  // career.seasonLog está ordenado del más reciente al más antiguo
+  const wcLogsChronological = [...(career?.seasonLog || []).filter((l: any) => l && l.isWorldCup)].reverse();
+
+  const groupLogs = wcLogsChronological.filter((l: any) => {
+    if (!l.phase) {
+      const md = String(l.matchday || '').toLowerCase();
+      return !md || md.includes('grupo');
+    }
+    return l.phase === 'groups';
+  });
+
+  const findKnockoutLog = (phaseKey: 'Octavos' | 'Cuartos' | 'Semis' | 'TercerPuesto' | 'Final') =>
+    wcLogsChronological.find((l: any) => {
+      if (l.phase === phaseKey) return true;
+      const md = String(l.matchday || '').toLowerCase();
+      if (phaseKey === 'Octavos') return md.includes('octavos');
+      if (phaseKey === 'Cuartos') return md.includes('cuartos');
+      if (phaseKey === 'Semis') return md.includes('semifinal') || md.includes('semis');
+      if (phaseKey === 'TercerPuesto') return md.includes('tercer') || md.includes('3º');
+      if (phaseKey === 'Final') {
+        return md.includes('gran final') || (md.includes('final') && !md.includes('semi') && !md.includes('octavos') && !md.includes('cuartos'));
+      }
+      return false;
+    }) || null;
+
+  let wcEliminatedPhase: string | null = null;
+  if (wcComp && wcComp.phase && wcComp.phase !== 'groups' && userTeamId != null && bracketData && !bracketData.isProjected) {
+    const octTie = bracketData.octavos.find((t) => t.involvesUser) || null;
+    if (!octTie) {
+      wcEliminatedPhase = 'Fase de Grupos';
+    } else if (octTie.winnerId != null && octTie.winnerId !== userTeamId) {
+      wcEliminatedPhase = 'Octavos de Final';
+    } else {
+      const qTie = bracketData.cuartos.find((t) => t.involvesUser) || null;
+      if (qTie && qTie.winnerId != null && qTie.winnerId !== userTeamId) {
+        wcEliminatedPhase = 'Cuartos de Final';
+      }
+    }
+  }
+
+  const userGroup = (wcComp?.groups || []).find(
+    (g: any) => Array.isArray(g.teamIds) && userTeamId != null && g.teamIds.includes(userTeamId)
+  ) || null;
+  const groupSchedule = userGroup ? generateLeagueSchedule(getWcGroupTeams(wcComp, userGroup), false) : [];
+
+  const fallbackRival = (name: string) => ({
+    name,
+    color1: '#0f766e',
+    color2: '#14b8a6',
+    isFlag: true
+  });
+
+  const resolveLoggedRival = (logEntry: any) => {
+    const rivalName = typeof logEntry.rival === 'string' ? logEntry.rival : logEntry.rival?.name;
+    const rivalId = typeof logEntry.rival === 'object' ? logEntry.rival?.id : undefined;
+    return (
+      wcTeams.find((t: any) => (rivalId != null && t.id === rivalId) || (rivalName && t.name === rivalName)) ||
+      fallbackRival(rivalName || 'Selección Rival')
+    );
+  };
+
+  const slots: Array<{
+    slotIdx: number;
+    weekNum: number;
+    wcCategory: 'GRUPOS' | 'ELIMINATORIAS';
+    wcPhase: 'groups' | 'Octavos' | 'Cuartos' | 'Semis' | 'TercerPuesto' | 'Final';
+    shortLabel: string;
+    phaseLabel: string;
+  }> = [
+    { slotIdx: 0, weekNum: WORLD_CUP_MATCH_WEEKS[0] ?? 5, wcCategory: 'GRUPOS', wcPhase: 'groups', shortLabel: 'Grupos J1', phaseLabel: 'Fase de Grupos (J1)' },
+    { slotIdx: 1, weekNum: WORLD_CUP_MATCH_WEEKS[1] ?? 13, wcCategory: 'GRUPOS', wcPhase: 'groups', shortLabel: 'Grupos J2', phaseLabel: 'Fase de Grupos (J2)' },
+    { slotIdx: 2, weekNum: WORLD_CUP_MATCH_WEEKS[2] ?? 21, wcCategory: 'GRUPOS', wcPhase: 'groups', shortLabel: 'Grupos J3', phaseLabel: 'Fase de Grupos (J3)' },
+    { slotIdx: 3, weekNum: WORLD_CUP_MATCH_WEEKS[3] ?? 29, wcCategory: 'ELIMINATORIAS', wcPhase: 'Octavos', shortLabel: 'Octavos', phaseLabel: 'Octavos de Final' },
+    { slotIdx: 4, weekNum: WORLD_CUP_MATCH_WEEKS[4] ?? 35, wcCategory: 'ELIMINATORIAS', wcPhase: 'Cuartos', shortLabel: 'Cuartos', phaseLabel: 'Cuartos de Final' },
+    { slotIdx: 5, weekNum: WORLD_CUP_MATCH_WEEKS[5] ?? 41, wcCategory: 'ELIMINATORIAS', wcPhase: 'Semis', shortLabel: 'Semis', phaseLabel: 'Semifinales' },
+    { slotIdx: 6, weekNum: WORLD_CUP_MATCH_WEEKS[6] ?? 42, wcCategory: 'ELIMINATORIAS', wcPhase: 'Final', shortLabel: 'Final / 3º', phaseLabel: 'Gran Final / 3º Puesto' }
+  ];
+
+  const monthsMap = new Map<string, any[]>();
+
+  slots.forEach((slot) => {
+    let shortLabel = slot.shortLabel;
+    let phaseLabel = slot.phaseLabel;
+    let wcPhase = slot.wcPhase;
+    let isPlayed = false;
+    let isEliminated = false;
+    let isProbable = false;
+    let isHome = slot.slotIdx % 2 === 0;
+    let rival: any = null;
+    let result: string | null = null;
+    let scoreText: string | null = null;
+    let gf: number | undefined;
+    let ga: number | undefined;
+    let repEarned: number | null = null;
+    let peEarned: number | null = null;
+
+    if (slot.wcCategory === 'GRUPOS') {
+      const logEntry = groupLogs[slot.slotIdx];
+      if (logEntry) {
+        isPlayed = true;
+        isHome = logEntry.isHome !== undefined ? Boolean(logEntry.isHome) : isHome;
+        rival = resolveLoggedRival(logEntry);
+        result = logEntry.result || null;
+        gf = logEntry.gf;
+        ga = logEntry.ga;
+        scoreText = `${logEntry.gf} - ${logEntry.ga}`;
+        repEarned = logEntry.rep ?? null;
+        peEarned = logEntry.pe ?? null;
+      } else {
+        const roundMatches = groupSchedule[slot.slotIdx] || [];
+        const fix = roundMatches.find(
+          (m: any) => m && (m.homeId === userTeamId || m.awayId === userTeamId || m.hId === userTeamId || m.aId === userTeamId)
+        );
+        if (fix && userTeamId != null) {
+          const hId = fix.homeId ?? fix.hId;
+          const aId = fix.awayId ?? fix.aId;
+          isHome = hId === userTeamId;
+          const rivalId = isHome ? aId : hId;
+          rival = wcTeams.find((t: any) => t.id === rivalId) || fallbackRival(`Rival Grupo J${slot.slotIdx + 1}`);
+        } else {
+          rival = fallbackRival(`Rival Grupo J${slot.slotIdx + 1}`);
+        }
+      }
+    } else {
+      if (wcEliminatedPhase) {
+        if (
+          wcEliminatedPhase === 'Fase de Grupos' ||
+          (wcEliminatedPhase === 'Octavos de Final' && slot.slotIdx >= 4) ||
+          (wcEliminatedPhase === 'Cuartos de Final' && slot.slotIdx >= 5)
+        ) {
+          isEliminated = true;
+        }
+      }
+
+      let logEntry: any = null;
+      let bracketTie: WcBracketTieView | null = null;
+
+      if (slot.slotIdx === 6) {
+        const finalLog = findKnockoutLog('Final');
+        const tpLog = findKnockoutLog('TercerPuesto');
+        const finalTie = bracketData?.final?.involvesUser ? bracketData.final : null;
+        const tpTie = bracketData?.tercerPuesto?.involvesUser ? bracketData.tercerPuesto : null;
+        if (finalLog || finalTie) {
+          wcPhase = 'Final';
+          shortLabel = 'Gran Final';
+          phaseLabel = 'Gran Final';
+          logEntry = finalLog;
+          bracketTie = finalTie;
+        } else if (tpLog || tpTie) {
+          wcPhase = 'TercerPuesto';
+          shortLabel = '3º Puesto';
+          phaseLabel = 'Partido por el 3º Puesto';
+          logEntry = tpLog;
+          bracketTie = tpTie;
+        }
+      } else if (slot.wcPhase === 'Octavos') {
+        logEntry = findKnockoutLog('Octavos');
+        bracketTie = bracketData?.octavos.find((t) => t.involvesUser) || null;
+      } else if (slot.wcPhase === 'Cuartos') {
+        logEntry = findKnockoutLog('Cuartos');
+        bracketTie = bracketData?.cuartos.find((t) => t.involvesUser) || null;
+      } else if (slot.wcPhase === 'Semis') {
+        logEntry = findKnockoutLog('Semis');
+        bracketTie = bracketData?.semis.find((t) => t.involvesUser) || null;
+      }
+
+      if (!isEliminated) {
+        if (logEntry) {
+          isPlayed = true;
+          isHome = logEntry.isHome !== undefined ? Boolean(logEntry.isHome) : isHome;
+          rival = resolveLoggedRival(logEntry);
+          result = logEntry.result || null;
+          gf = logEntry.gf;
+          ga = logEntry.ga;
+          scoreText = `${logEntry.gf} - ${logEntry.ga}`;
+          repEarned = logEntry.rep ?? null;
+          peEarned = logEntry.pe ?? null;
+        } else if (bracketTie && !bracketTie.isProjected && (bracketTie.homeTeam || bracketTie.awayTeam)) {
+          isHome = bracketTie.homeTeam?.id === userTeamId;
+          rival = (isHome ? bracketTie.awayTeam : bracketTie.homeTeam) || fallbackRival('Selección Rival');
+        } else {
+          isProbable = true;
+          rival = fallbackRival('Por Determinar (según cuadro)');
+        }
+      }
+    }
+
+    const weekMeta = getSemanaCalendario(slot.weekNum);
+    const monthName = (weekMeta?.mes || WC_DEFAULT_MONTH_BY_WEEK[slot.weekNum] || 'MUNDIAL').toUpperCase();
+    if (!monthsMap.has(monthName)) {
+      monthsMap.set(monthName, []);
+    }
+
+    monthsMap.get(monthName)!.push({
+      weekNum: slot.weekNum,
+      type: 'match',
+      isSpecial: false,
+      isWorldCup: true,
+      isChampions: false,
+      isEuropaLeague: false,
+      wcCategory: slot.wcCategory,
+      wcPhase,
+      clPhaseLabel: phaseLabel,
+      shortLabel,
+      matchday: `WC-${slot.slotIdx + 1}`,
+      isHome,
+      rival: rival || fallbackRival('Selección Rival'),
+      played: isPlayed,
+      isEliminated,
+      isProbable,
+      eliminatedPhase: isEliminated ? wcEliminatedPhase : null,
+      result,
+      gf,
+      ga,
+      scoreText,
+      repEarned,
+      peEarned
+    });
+  });
+
+  return Array.from(monthsMap.entries()).map(([monthName, items]) => ({
+    monthName,
+    items
+  }));
 };
 
 export interface WorldCupPlayoffState {

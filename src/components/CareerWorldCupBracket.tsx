@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Swords, Trophy, ArrowRight } from 'lucide-react';
-import { WcBracketTieView, WcBracketViewData } from '../lib/worldCup';
+import { WcBracketTieView, WcBracketViewData, resolveWcActiveUserTie } from '../lib/worldCup';
 import { getTeamCode } from '../lib/teamCodes';
 
 interface CareerWorldCupBracketProps {
@@ -167,7 +167,8 @@ export const ProjectedOctavosCard: React.FC<{
   onOpenFullBracket?: () => void;
 }> = ({ bracketData, team, ui, onOpenFullBracket }) => {
   const { Shield } = ui;
-  const tie = bracketData.userProjectedOctavosTie;
+  const activeResolution = resolveWcActiveUserTie(bracketData);
+  const tie = activeResolution.tie;
   const userTeamId = bracketData.userTeamId;
   const isUserHome = Boolean(tie && userTeamId != null && tie.homeTeam?.id === userTeamId);
   const isUserAway = Boolean(tie && userTeamId != null && tie.awayTeam?.id === userTeamId);
@@ -239,27 +240,40 @@ export const ProjectedOctavosCard: React.FC<{
   const mySeedLabel = isUserHome ? tie.homeSeedLabel : tie.awaySeedLabel;
   const rivalSeedLabel = isUserHome ? tie.awaySeedLabel : tie.homeSeedLabel;
   const hasPlayed = tie.sh !== null && tie.sh !== undefined && tie.sa !== null && tie.sa !== undefined;
+  const hasPen = tie.penH !== null && tie.penH !== undefined && tie.penA !== null && tie.penA !== undefined;
+
+  const badgeClass =
+    activeResolution.badgeTone === 'emerald'
+      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+      : activeResolution.badgeTone === 'rose'
+        ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+        : activeResolution.badgeTone === 'amber'
+          ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+          : 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40';
+
+  const cardBorderClass =
+    activeResolution.isChampion
+      ? 'border-amber-400/55 bg-gradient-to-br from-amber-950/55 via-[#061c12] to-emerald-950/45'
+      : activeResolution.userLostMatch && (activeResolution.round === 'Octavos' || activeResolution.round === 'Cuartos')
+        ? 'border-rose-400/40 bg-gradient-to-br from-rose-950/40 via-[#061c12] to-slate-950/50'
+        : 'border-cyan-400/40 bg-gradient-to-br from-cyan-950/55 via-[#061c12] to-emerald-950/45';
 
   return (
-    <div className='rounded-md border border-cyan-400/40 bg-gradient-to-br from-cyan-950/55 via-[#061c12] to-emerald-950/45 p-2.5 space-y-2 shadow-sm'>
+    <div className={`rounded-md border p-2.5 space-y-2 shadow-sm ${cardBorderClass}`}>
       <div className='flex items-center justify-between gap-2 flex-wrap'>
         <div className='flex items-center gap-1.5 min-w-0'>
-          <Swords size={12} className='text-cyan-300 shrink-0' />
-          <span className='text-[8.5px] font-black uppercase tracking-widest text-cyan-300 truncate'>
-            {bracketData.isProjected
-              ? 'Tu Posible Cruce en Octavos (Proyección)'
-              : 'Tu Cruce en Octavos de Final'}
+          {activeResolution.isChampion ? (
+            <Trophy size={12} className='text-amber-300 shrink-0' />
+          ) : (
+            <Swords size={12} className='text-cyan-300 shrink-0' />
+          )}
+          <span className={`text-[8.5px] font-black uppercase tracking-widest truncate ${activeResolution.isChampion ? 'text-amber-300' : 'text-cyan-300'}`}>
+            {activeResolution.headerTitle}
           </span>
         </div>
         <div className='flex items-center gap-1.5 shrink-0'>
-          <span
-            className={`px-1.5 py-0.5 rounded-xs text-[7.5px] font-black uppercase border ${
-              bracketData.userQualifying || !bracketData.isProjected
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
-                : 'bg-amber-500/20 text-amber-300 border-amber-400/40'
-            }`}
-          >
-            {bracketData.userQualifyingNote}
+          <span className={`px-1.5 py-0.5 rounded-xs text-[7.5px] font-black uppercase border ${badgeClass}`}>
+            {activeResolution.badgeText}
           </span>
           {onOpenFullBracket && (
             <button
@@ -299,8 +313,13 @@ export const ProjectedOctavosCard: React.FC<{
 
         <div className='shrink-0 flex flex-col items-center px-1.5'>
           <span className='text-[10px] font-black italic text-cyan-200 px-1.5 py-0.5 rounded-xs bg-cyan-950/80 border border-cyan-400/35 tabular-nums'>
-            {hasPlayed ? `${tie.sh}-${tie.sa}` : 'VS'}
+            {hasPlayed ? `${isUserHome ? tie.sh : tie.sa}-${isUserHome ? tie.sa : tie.sh}` : 'VS'}
           </span>
+          {hasPlayed && hasPen && (
+            <span className='text-[6.5px] font-black text-amber-300 tabular-nums mt-0.5'>
+              ({isUserHome ? tie.penH : tie.penA}-{isUserHome ? tie.penA : tie.penH} p)
+            </span>
+          )}
           <span className='text-[7px] font-black uppercase text-slate-400 mt-0.5'>{tie.id}</span>
         </div>
 

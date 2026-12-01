@@ -9,7 +9,11 @@ import {
 import {
   ALL_WORLD_CUP_TEAMS,
   buildDynamicWCPool,
-  replaceTeamInWorldCupDraw
+  buildWorldCupCalendarMonths,
+  computeWcBracketViewData,
+  computeWcPendingMatchesCount,
+  replaceTeamInWorldCupDraw,
+  resolveWcActiveUserTie
 } from './worldCup.ts';
 
 test('Paso 2.1: ALL_WORLD_CUP_TEAMS unifica tier con career.ts (tierOf) y preserva wcPot para el bombo', () => {
@@ -274,3 +278,218 @@ test('Paso 2.3: resolveCareerApplicationAndOffers evalúa Mundial C2 (no expecte
   assert.equal(championApp.activeApplication, null);
   assert.equal(championApp.appResolutionModal?.accepted, true);
 });
+
+test('Paso 3.1: buildWorldCupCalendarMonths genera las 7 fechas FIFA [5,13,21,29,35,41,42] y marca eliminadas las rondas futuras', () => {
+  const colCatalog = ALL_WORLD_CUP_TEAMS.find((t) => t.name === 'Colombia')!;
+  const pool = buildDynamicWCPool({ customTeams: [colCatalog] }).map((t, idx) => ({
+    ...t,
+    id: idx + 1,
+    p: 3,
+    w: idx === 0 ? 2 : 1,
+    d: 0,
+    l: idx === 0 ? 1 : 2,
+    gf: idx === 0 ? 5 : 2,
+    ga: 3,
+    pts: idx === 0 ? 6 : 3
+  }));
+  const col = pool.find((t) => t.name === 'Colombia')!;
+  const groups = Array.from({ length: 8 }, (_, gIdx) => ({
+    name: `Grupo ${String.fromCharCode(65 + gIdx)}`,
+    teamIds: pool.slice(gIdx * 4, gIdx * 4 + 4).map((t) => t.id)
+  }));
+  const colGroup = groups.find((g) => g.teamIds.includes(col.id))!;
+  const colGroupRivals = colGroup.teamIds
+    .filter((id) => id !== col.id)
+    .map((id) => pool.find((t) => t.id === id)!);
+
+  // Caso A: Fase de Grupos en curso con 1 partido jugado en seasonLog (newest-first)
+  const wcActive = {
+    id: 'C2',
+    phase: 'groups',
+    teams: pool,
+    groups,
+    bracket: {}
+  };
+  const monthsActive = buildWorldCupCalendarMonths({
+    wcComp: wcActive,
+    team: col,
+    career: {
+      teamId: col.id,
+      seasonLog: [
+        { isWorldCup: true, phase: 'groups', rival: colGroupRivals[0].name, gf: 2, ga: 1, result: 'W', isHome: true }
+      ]
+    }
+  });
+  const allItemsActive = monthsActive.flatMap((m) => m.items);
+  assert.deepEqual(
+    allItemsActive.map((i) => i.weekNum),
+    [5, 13, 21, 29, 35, 41, 42]
+  );
+  assert.equal(monthsActive.length, 6);
+  assert.equal(allItemsActive[0].played, true);
+  assert.equal(allItemsActive[0].rival.name, colGroupRivals[0].name);
+  assert.equal(allItemsActive[1].played, false);
+  assert.ok(colGroupRivals.some((r) => r.name === allItemsActive[1].rival.name));
+  assert.equal(allItemsActive[3].isProbable, true);
+
+  // Caso B: Eliminado en Octavos -> Cuartos (W35), Semis (W41) y Final (W42) quedan isEliminated = true
+  const otherId = pool.find((t) => t.id !== col.id)!.id;
+  const wcElimOct = {
+    id: 'C2',
+    phase: 'Cuartos',
+    teams: pool,
+    groups,
+    bracket: {
+      Octavos: [{ id: 'O1', hId: otherId, aId: col.id, sh: 2, sa: 1 }],
+      Cuartos: [{ id: 'Q1', hId: otherId, aId: pool[2].id }]
+    }
+  };
+  const monthsElimOct = buildWorldCupCalendarMonths({
+    wcComp: wcElimOct,
+    team: col,
+    career: {
+      teamId: col.id,
+      seasonLog: [
+        { isWorldCup: true, phase: 'Octavos', rival: pool.find((t) => t.id === otherId)!.name, gf: 1, ga: 2, result: 'L' },
+        { isWorldCup: true, phase: 'groups', rival: colGroupRivals[2].name, gf: 1, ga: 0, result: 'W' },
+        { isWorldCup: true, phase: 'groups', rival: colGroupRivals[1].name, gf: 2, ga: 2, result: 'D' },
+        { isWorldCup: true, phase: 'groups', rival: colGroupRivals[0].name, gf: 2, ga: 1, result: 'W' }
+      ]
+    }
+  });
+  const itemsElimOct = monthsElimOct.flatMap((m) => m.items);
+  assert.equal(itemsElimOct[3].played, true);
+  assert.equal(itemsElimOct[3].isEliminated, false);
+  assert.equal(itemsElimOct[4].isEliminated, true);
+  assert.equal(itemsElimOct[5].isEliminated, true);
+  assert.equal(itemsElimOct[6].isEliminated, true);
+});
+
+test('Paso 3.4: resolveWcActiveUserTie avanza la tarjeta a Cuartos, Semis, 3º Puesto y Final (Campeón)', () => {
+  const reqTeams = ['Argentina', 'Brasil', 'Francia', 'España'].map(
+    (name) => ALL_WORLD_CUP_TEAMS.find((t) => t.name === name)!
+  );
+  const pool = buildDynamicWCPool({ customTeams: reqTeams }).map((t, idx) => ({ ...t, id: idx + 1 }));
+  const arg = pool.find((t) => t.name === 'Argentina')!;
+  const bra = pool.find((t) => t.name === 'Brasil')!;
+  const fra = pool.find((t) => t.name === 'Francia')!;
+  const esp = pool.find((t) => t.name === 'España')!;
+  const groups = Array.from({ length: 8 }, (_, gIdx) => ({
+    name: `Grupo ${String.fromCharCode(65 + gIdx)}`,
+    teamIds: pool.slice(gIdx * 4, gIdx * 4 + 4).map((t) => t.id)
+  }));
+
+  // En Cuartos por jugar
+  const wcCuartos = {
+    id: 'C2',
+    phase: 'Cuartos',
+    teams: pool,
+    groups,
+    bracket: {
+      Octavos: [{ id: 'O1', hId: arg.id, aId: esp.id, sh: 2, sa: 0 }],
+      Cuartos: [{ id: 'Q1', hId: arg.id, aId: bra.id }]
+    }
+  };
+  const resCuartos = resolveWcActiveUserTie(computeWcBracketViewData(wcCuartos, arg));
+  assert.equal(resCuartos.round, 'Cuartos');
+  assert.equal(resCuartos.headerTitle, 'Tu Cruce en Cuartos de Final');
+  assert.equal(resCuartos.rivalTeam?.id, bra.id);
+
+  // En Gran Final ganada -> Campeón del Mundo
+  const wcFinal = {
+    id: 'C2',
+    phase: 'Terminado',
+    teams: pool,
+    groups,
+    bracket: {
+      Octavos: [{ id: 'O1', hId: arg.id, aId: esp.id, sh: 2, sa: 0 }],
+      Cuartos: [{ id: 'Q1', hId: arg.id, aId: bra.id, sh: 1, sa: 0 }],
+      Semis: [{ id: 'S1', hId: arg.id, aId: esp.id, sh: 3, sa: 1 }],
+      Final: [{ id: 'F1', hId: arg.id, aId: fra.id, sh: 3, sa: 3, penH: 4, penA: 2 }]
+    }
+  };
+  const resFinal = resolveWcActiveUserTie(computeWcBracketViewData(wcFinal, arg));
+  assert.equal(resFinal.round, 'Final');
+  assert.equal(resFinal.isChampion, true);
+  assert.equal(resFinal.badgeText, '¡Campeón del Mundo!');
+  assert.equal(resFinal.rivalTeam?.id, fra.id);
+
+  // En 3º Puesto
+  const wcTercer = {
+    id: 'C2',
+    phase: 'TercerPuesto',
+    teams: pool,
+    groups,
+    bracket: {
+      Octavos: [{ id: 'O1', hId: arg.id, aId: esp.id, sh: 2, sa: 0 }],
+      Cuartos: [{ id: 'Q1', hId: arg.id, aId: bra.id, sh: 1, sa: 0 }],
+      Semis: [{ id: 'S1', hId: fra.id, aId: arg.id, sh: 2, sa: 1 }],
+      TercerPuesto: [{ id: 'TP1', hId: arg.id, aId: esp.id }]
+    }
+  };
+  const resTp = resolveWcActiveUserTie(computeWcBracketViewData(wcTercer, arg));
+  assert.equal(resTp.round, 'TercerPuesto');
+  assert.equal(resTp.compactLabel, '3º Puesto:');
+  assert.equal(resTp.rivalTeam?.id, esp.id);
+});
+
+test('Paso 3.5: computeWcPendingMatchesCount retorna 0 al quedar eliminado en Grupos, Octavos o Cuartos y 1 si sigue en Semis/Final', () => {
+  assert.equal(
+    computeWcPendingMatchesCount({
+      wcMatchesPlayed: 3,
+      wcComp: { phase: 'Octavos' },
+      wcInfo: { eliminated: true, alive: false },
+      wcFinished: false
+    }),
+    0
+  );
+  assert.equal(
+    computeWcPendingMatchesCount({
+      wcMatchesPlayed: 4,
+      wcComp: { phase: 'Cuartos' },
+      wcInfo: { eliminated: true, alive: false },
+      wcFinished: false
+    }),
+    0
+  );
+  assert.equal(
+    computeWcPendingMatchesCount({
+      wcMatchesPlayed: 5,
+      wcComp: { phase: 'Semis' },
+      wcInfo: { eliminated: true, alive: false },
+      wcFinished: false
+    }),
+    0
+  );
+  // Perdedor de Semis que aún juega 3º Puesto (alive: true) -> 1 partido pendiente (7 - 6)
+  assert.equal(
+    computeWcPendingMatchesCount({
+      wcMatchesPlayed: 6,
+      wcComp: { phase: 'TercerPuesto' },
+      wcInfo: { eliminated: false, alive: true },
+      wcFinished: false
+    }),
+    1
+  );
+  // Ganador de Semis esperando Final mientras se juega 3º Puesto -> 1 partido pendiente
+  assert.equal(
+    computeWcPendingMatchesCount({
+      wcMatchesPlayed: 6,
+      wcComp: { phase: 'TercerPuesto' },
+      wcInfo: { eliminated: false, alive: false, awaitingFinal: true },
+      wcFinished: false
+    }),
+    1
+  );
+  // Torneo concluido -> 0
+  assert.equal(
+    computeWcPendingMatchesCount({
+      wcMatchesPlayed: 7,
+      wcComp: { phase: 'Terminado' },
+      wcInfo: { eliminated: false, alive: false, champion: true },
+      wcFinished: true
+    }),
+    0
+  );
+});
+

@@ -13,6 +13,9 @@ export function getCareerCalendarItemKey(item: any, fallbackIdx?: number): strin
   if (item.isChampions || item.isEuropaLeague) {
     return `${item.isEuropaLeague ? 'uel' : 'ucl'}-${item.weekNum ?? 0}-${item.matchday || item.clPhaseLabel || fallbackIdx || 0}`;
   }
+  if (item.isWorldCup) {
+    return `wc-${item.weekNum ?? 0}-${item.matchday || item.shortLabel || fallbackIdx || 0}`;
+  }
   return `match-${item.matchday ?? item.weekNum ?? fallbackIdx ?? 0}`;
 }
 

@@ -58,7 +58,7 @@ import { buildStarterDrawPool, drawLuckyStarterClub, getTeamStrength, type Lucky
 import { findCareerCalendarAnchor, getCareerCalendarItemKey } from '../lib/calendarNavigation';
 import { getMoraleStatus, getMoraleArrow, resolveCareerMoraleMatchModifiers, MORALE_TALK_BOOST, MORALE_TALK_PE_COST } from '../lib/careerMorale';
 import { MusicTriggerButton } from './MusicPlayer';
-import { computeWcBracketViewData } from '../lib/worldCup';
+import { computeWcBracketViewData, buildWorldCupCalendarMonths, computeWcPendingMatchesCount, resolveWcActiveUserTie } from '../lib/worldCup';
 import { CareerWorldCupBracket, ProjectedOctavosCard } from './CareerWorldCupBracket';
 
 const Panel = ({ children, className = '' }) => (
@@ -870,6 +870,11 @@ export const CareerView = ({
     [isNationalCareer, wcComp, team, career.teamId]
   );
 
+  const wcActiveTie = useMemo(
+    () => (wcBracketData ? resolveWcActiveUserTie(wcBracketData) : null),
+    [wcBracketData]
+  );
+
   const wcFinished = isCupTournamentFinished(wcComp) || Boolean(wcInfo?.champion);
   const isWcAlive = isNationalCareer && !wcFinished && Boolean(wcInfo?.alive) && !wcInfo?.eliminated;
   const isWcEliminated = isNationalCareer && !isWcAlive && !wcInfo?.awaitingFinal;
@@ -927,9 +932,11 @@ export const CareerView = ({
     const uelMatches = l.filter((x: any) => x.isEuropaLeague || x.isUel).length;
     const wcMatches = l.filter((x: any) => x.isWorldCup).length;
     const leagueMatches = l.filter((x: any) => !x.isChampions && !x.isEuropaLeague && !x.isUel && !x.isWorldCup).length;
-    const pending = isNationalCareer ? Math.max(0, 7 - wcMatches) : Math.max(0, totalRoundsCount - leagueMatches);
+    const pending = isNationalCareer
+      ? computeWcPendingMatchesCount({ wcMatchesPlayed: wcMatches, wcComp, wcInfo, wcFinished })
+      : Math.max(0, totalRoundsCount - leagueMatches);
     return { wins: w, draws: d, losses: loss, pending, clMatches, uelMatches, wcMatches, leagueMatches };
-  }, [career.seasonLog, totalRoundsCount, isNationalCareer]);
+  }, [career.seasonLog, totalRoundsCount, isNationalCareer, wcComp, wcInfo, wcFinished]);
 
   // Últimos partidos disputados por el mánager (de Liga, Mundial, Champions o Europa League)
   const lastPlayedMatchesOverall = useMemo(() => {
@@ -1134,6 +1141,15 @@ export const CareerView = ({
 
   // Calendario Global de la Temporada (Liga Nacional + Champions League + Oficinas / FIFA)
   const calendarMonths = useMemo(() => {
+    if (isNationalCareer) {
+      return buildWorldCupCalendarMonths({
+        wcComp,
+        career,
+        team,
+        wcBracketData
+      });
+    }
+
     const allTeams = (career.div === 2 ? comp?.teams2 : comp?.teams) || [];
     const clTeams = clComp?.teams || [];
     const uelTeams = uelComp?.teams || [];
@@ -1145,7 +1161,7 @@ export const CareerView = ({
         clLogList.push(l);
       } else if (l.isEuropaLeague || l.isUel) {
         uelLogList.push(l);
-      } else {
+      } else if (!l.isWorldCup) {
         logMap.set(l.matchday, l);
       }
     });
@@ -1517,7 +1533,15 @@ export const CareerView = ({
     }
 
     return monthsResult;
-  }, [schedule, comp, clComp, uelComp, career.div, career.teamId, career.seasonLog, totalRoundsCount, isClQualified, isUelQualified, uelInfo, team]);
+  }, [isNationalCareer, wcComp, wcBracketData, schedule, comp, clComp, uelComp, career, career.div, career.teamId, career.seasonLog, totalRoundsCount, isClQualified, isUelQualified, uelInfo, team]);
+
+  useEffect(() => {
+    if (isNationalCareer && ['LIGA', 'CHAMPIONS', 'EUROPA'].includes(calendarFilter)) {
+      setCalendarFilter('TODOS');
+    } else if (!isNationalCareer && ['GRUPOS', 'ELIMINATORIAS'].includes(calendarFilter)) {
+      setCalendarFilter('TODOS');
+    }
+  }, [isNationalCareer, calendarFilter]);
 
   const filteredCalendarMonths = useMemo(() => {
     return calendarMonths
@@ -1526,13 +1550,15 @@ export const CareerView = ({
         filteredItems: month.items.filter((item: any) => {
           if (calendarFilter === 'TODOS') return true;
           if (item.isSpecial) return false;
-          if (calendarFilter === 'LIGA') return !item.isChampions && !item.isEuropaLeague;
+          if (calendarFilter === 'GRUPOS') return item.isWorldCup && item.wcCategory === 'GRUPOS';
+          if (calendarFilter === 'ELIMINATORIAS') return item.isWorldCup && item.wcCategory === 'ELIMINATORIAS';
+          if (calendarFilter === 'LIGA') return !item.isChampions && !item.isEuropaLeague && !item.isWorldCup;
           if (calendarFilter === 'CHAMPIONS') return item.isChampions;
           if (calendarFilter === 'EUROPA') return item.isEuropaLeague;
           if (calendarFilter === 'VICTORIA') return item.result === 'W';
           if (calendarFilter === 'EMPATE') return item.result === 'D';
           if (calendarFilter === 'DERROTA') return item.result === 'L';
-          if (calendarFilter === 'PENDIENTE') return !item.played;
+          if (calendarFilter === 'PENDIENTE') return !item.played && !item.isEliminated;
           return true;
         })
       }))
@@ -1642,6 +1668,10 @@ export const CareerView = ({
   const coreMet = boardState.objectivesMet;
   const matchesManaged = boardState.matchesManaged;
   const boardConfidence = boardState.boardConfidence;
+  const wcPhaseObjective = isNationalCareer ? objectives.find((o: any) => o.key === 'wc_phase') : null;
+  const wcHeaderObjectiveNote = wcPhaseObjective
+    ? `${wcPhaseObjective.label}${wcPhaseObjective.targetValue ? ` · Meta: ${wcPhaseObjective.targetValue}` : ''}`
+    : (tier >= 4 ? 'Meta: Campeón del Mundo' : tier === 3 ? 'Meta: Semifinales' : tier === 2 ? 'Meta: Octavos de Final' : 'Meta: Competir en Grupos');
 
   const news: CareerNewsItem[] = useMemo(
     () => buildCareerNews({
@@ -1663,9 +1693,12 @@ export const CareerView = ({
       isPreseasonWeek,
       leaguePlayed,
       activeInjury,
-      allComps
+      allComps,
+      wcInfo,
+      wcComp,
+      isWorldCup: isNationalCareer
     }),
-    [career, team, comp, standings, position, expected, rival, isHome, seasonState, clInfo, clComp, uelInfo, uelComp, divisionFinished, isPreseasonWeek, leaguePlayed, activeInjury, allComps]
+    [career, team, comp, standings, position, expected, rival, isHome, seasonState, clInfo, clComp, uelInfo, uelComp, divisionFinished, isPreseasonWeek, leaguePlayed, activeInjury, allComps, wcInfo, wcComp, isNationalCareer]
   );
 
   const inlineNews: CareerNewsItem[] = useMemo(() => {
@@ -1885,7 +1918,7 @@ export const CareerView = ({
             <p className='text-[8.5px] font-bold text-slate-200 truncate min-w-0'>
               <span className='text-slate-400 font-black uppercase mr-1'>Contrato: {seasonsLeft === 0 ? 'último año' : `${seasonsLeft} temp.`} ·</span>
               {isNationalCareer
-                ? (hasLeagueStarted ? `${wcInfo?.phaseLabel || 'Copa del Mundo'} — ${objective?.note || 'Competir por la gloria'}` : `Previa Mundialista — ${objective?.note || 'Preparar Copa del Mundo'}`)
+                ? (hasLeagueStarted ? `${wcInfo?.phaseLabel || 'Copa del Mundo'} — ${wcHeaderObjectiveNote}` : `Previa Mundialista — ${wcHeaderObjectiveNote}`)
                 : (hasLeagueStarted ? `${perf.label} — ${objective?.note}` : `Pretemporada — ${objective?.note || 'Preparar debut liguero'}`)}
             </p>
             {divisionFinished && (
@@ -2496,21 +2529,29 @@ export const CareerView = ({
                   <div className='flex items-center justify-between gap-2'>
                     <div className='min-w-0'>
                       <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300 block'>
-                        Semana {displayCareerWeek} de 42 · Pretemporada
+                        Semana {displayCareerWeek} de 42 · {isNationalCareer ? 'Concentración Mundialista' : 'Pretemporada'}
                       </span>
                       <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
-                        {careerCurrentWeek === 2
-                          ? 'Sorteo UEFA · Mercado'
-                          : 'Mercado de Verano'}
+                        {isNationalCareer
+                          ? (careerCurrentWeek === 2 ? 'Recta Final Pre-Mundial' : 'Concentración FIFA')
+                          : (careerCurrentWeek === 2 ? 'Sorteo UEFA · Mercado' : 'Mercado de Verano')}
                       </h3>
                       <p className='text-[8.5px] font-bold text-slate-300 mt-0.5 line-clamp-2 shortland:hidden'>
-                        {careerCurrentWeek === 2
-                          ? 'Última semana de la ventana estival antes del debut en la Jornada 1 (Semana 3).'
-                          : 'Primera ventana anual de traspasos abierta. Puedes explorar ofertas o saltar directo al debut liguero.'}
+                        {isNationalCareer
+                          ? (careerCurrentWeek === 2
+                              ? 'Últimos ajustes tácticos con tu selección antes del debut en la Copa del Mundo (Semana 5).'
+                              : 'Concentración previa de selecciones rumbo al estreno mundialista en la Semana 5.')
+                          : (careerCurrentWeek === 2
+                              ? 'Última semana de la ventana estival antes del debut en la Jornada 1 (Semana 3).'
+                              : 'Primera ventana anual de traspasos abierta. Puedes explorar ofertas o saltar directo al debut liguero.')}
                       </p>
                     </div>
                     <div className='w-8 h-8 rounded-md bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0 border border-cyan-400/35'>
-                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                      {isNationalCareer ? (
+                        <Globe size={16} className='text-cyan-300 shrink-0' />
+                      ) : (
+                        <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                      )}
                     </div>
                   </div>
 
@@ -2538,13 +2579,13 @@ export const CareerView = ({
                     >
                       <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 mx-auto mb-0.5 object-contain shrink-0 select-none' />
                       <p className='text-[8px] font-black uppercase text-white'>Mercado</p>
-                      <p className='text-[7px] font-black text-sky-300'>Verano Abierto</p>
+                      <p className='text-[7px] font-black text-sky-300'>{isNationalCareer ? 'Selecciones' : 'Verano Abierto'}</p>
                     </button>
                   </div>
 
                   {/* Botón ágil para avanzar (sin manipulación del sorteo UCL) */}
                   <div className='space-y-1'>
-                    {isClDrawWeek && isClQualified && !championsFinished && (
+                    {!isNationalCareer && isClDrawWeek && isClQualified && !championsFinished && (
                       <div className='w-full bg-blue-950/60 text-blue-100 px-2.5 py-1 rounded-sm text-[8px] font-black uppercase italic tracking-wider flex items-center justify-between gap-2 border border-blue-400/35'>
                         <span className='flex items-center gap-1.5 truncate'>
                           <Calendar size={11} className='text-amber-300 shrink-0' />
@@ -3655,7 +3696,7 @@ export const CareerView = ({
                                 });
                               })()}
                             </div>
-                            {isNationalCareer && wcBracketData?.userProjectedOctavosRival && (
+                            {isNationalCareer && wcActiveTie?.rivalTeam && (
                               <button
                                 type='button'
                                 onClick={() => setTab('wcBracket')}
@@ -3663,17 +3704,17 @@ export const CareerView = ({
                               >
                                 <div className='flex items-center gap-1.5 min-w-0'>
                                   <span className='text-[8px] font-black uppercase text-cyan-300 shrink-0'>
-                                    {wcBracketData.isProjected ? 'Octavos (proy.):' : 'Octavos:'}
+                                    {wcActiveTie.compactLabel}
                                   </span>
                                   <Shield
-                                    color1={wcBracketData.userProjectedOctavosRival.color1}
-                                    color2={wcBracketData.userProjectedOctavosRival.color2}
-                                    initial={wcBracketData.userProjectedOctavosRival.name}
+                                    color1={wcActiveTie.rivalTeam.color1}
+                                    color2={wcActiveTie.rivalTeam.color2}
+                                    initial={wcActiveTie.rivalTeam.name}
                                     size='xs'
-                                    isFlag={wcBracketData.userProjectedOctavosRival.isFlag ?? true}
+                                    isFlag={wcActiveTie.rivalTeam.isFlag ?? true}
                                   />
                                   <span className='text-[9px] font-black uppercase italic text-white truncate'>
-                                    vs {getTeamCode(wcBracketData.userProjectedOctavosRival)}
+                                    vs {getTeamCode(wcActiveTie.rivalTeam)}
                                   </span>
                                 </div>
                                 <span className='text-[8px] font-black uppercase text-amber-300 flex items-center gap-0.5 shrink-0'>
@@ -4508,30 +4549,43 @@ export const CareerView = ({
                 <Panel className='p-2.5 sm:p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
               <div className='flex items-center justify-between gap-2'>
                 <div className='min-w-0'>
-                  <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 truncate'>
-                    {comp?.name} · {career.div === 2 ? '2ª División' : '1ª División'}
+                  <p className={`text-[8.5px] font-black uppercase tracking-widest truncate ${isNationalCareer ? 'text-cyan-300' : 'text-amber-400'}`}>
+                    {isNationalCareer
+                      ? `${wcComp?.name || 'Copa del Mundo'} · Fechas Oficiales FIFA`
+                      : `${comp?.name} · ${career.div === 2 ? '2ª División' : '1ª División'}`}
                   </p>
                   <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>
-                    Calendario de la Temporada
+                    {isNationalCareer ? 'Calendario Mundialista' : 'Calendario de la Temporada'}
                   </h3>
                 </div>
-                <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30'>
-                  <Calendar size={15} />
+                <div className={`w-8 h-8 rounded-sm flex items-center justify-center shrink-0 border ${isNationalCareer ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/35' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'}`}>
+                  {isNationalCareer ? <Globe size={15} /> : <Calendar size={15} />}
                 </div>
               </div>
 
               {/* FILTROS RÁPIDOS CON CONTADORES */}
               <div className='flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5'>
-                {[
-                  { key: 'TODOS', label: 'Todos', count: log.length + matchCounts.pending, color: 'bg-slate-800 text-slate-200 border-white/10' },
-                  { key: 'LIGA', label: 'Liga', count: matchCounts.leagueMatches || totalRoundsCount, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' },
-                  { key: 'CHAMPIONS', label: 'Champions', count: matchCounts.clMatches || 0, color: 'bg-blue-950/60 text-blue-300 border-blue-500/30' },
-                  ...((isUelQualified || (matchCounts.uelMatches || 0) > 0) ? [{ key: 'EUROPA', label: 'Europa League', count: matchCounts.uelMatches || 0, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' }] : []),
-                  { key: 'VICTORIA', label: 'Victorias', count: matchCounts.wins, color: 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30' },
-                  { key: 'EMPATE', label: 'Empates', count: matchCounts.draws, color: 'bg-slate-900/80 text-slate-300 border-slate-700/50' },
-                  { key: 'DERROTA', label: 'Derrotas', count: matchCounts.losses, color: 'bg-red-950/60 text-red-300 border-red-500/30' },
-                  { key: 'PENDIENTE', label: 'Pendientes', count: matchCounts.pending, color: 'bg-sky-950/60 text-sky-300 border-sky-500/30' }
-                ].map(f => (
+                {(isNationalCareer
+                  ? [
+                      { key: 'TODOS', label: 'Todos', count: calendarMonths.reduce((acc, m) => acc + m.items.length, 0), color: 'bg-slate-800 text-slate-200 border-white/10' },
+                      { key: 'GRUPOS', label: 'Grupos', count: 3, color: 'bg-cyan-950/60 text-cyan-300 border-cyan-500/30' },
+                      { key: 'ELIMINATORIAS', label: 'Eliminatorias', count: 4, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' },
+                      { key: 'VICTORIA', label: 'Victorias', count: matchCounts.wins, color: 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30' },
+                      { key: 'EMPATE', label: 'Empates', count: matchCounts.draws, color: 'bg-slate-900/80 text-slate-300 border-slate-700/50' },
+                      { key: 'DERROTA', label: 'Derrotas', count: matchCounts.losses, color: 'bg-red-950/60 text-red-300 border-red-500/30' },
+                      { key: 'PENDIENTE', label: 'Pendientes', count: matchCounts.pending, color: 'bg-sky-950/60 text-sky-300 border-sky-500/30' }
+                    ]
+                  : [
+                      { key: 'TODOS', label: 'Todos', count: log.length + matchCounts.pending, color: 'bg-slate-800 text-slate-200 border-white/10' },
+                      { key: 'LIGA', label: 'Liga', count: matchCounts.leagueMatches || totalRoundsCount, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' },
+                      { key: 'CHAMPIONS', label: 'Champions', count: matchCounts.clMatches || 0, color: 'bg-blue-950/60 text-blue-300 border-blue-500/30' },
+                      ...((isUelQualified || (matchCounts.uelMatches || 0) > 0) ? [{ key: 'EUROPA', label: 'Europa League', count: matchCounts.uelMatches || 0, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' }] : []),
+                      { key: 'VICTORIA', label: 'Victorias', count: matchCounts.wins, color: 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30' },
+                      { key: 'EMPATE', label: 'Empates', count: matchCounts.draws, color: 'bg-slate-900/80 text-slate-300 border-slate-700/50' },
+                      { key: 'DERROTA', label: 'Derrotas', count: matchCounts.losses, color: 'bg-red-950/60 text-red-300 border-red-500/30' },
+                      { key: 'PENDIENTE', label: 'Pendientes', count: matchCounts.pending, color: 'bg-sky-950/60 text-sky-300 border-sky-500/30' }
+                    ]
+                ).map(f => (
                   <button
                     key={f.key}
                     onClick={() => setCalendarFilter(f.key)}
@@ -4571,7 +4625,7 @@ export const CareerView = ({
                           className={`px-1.5 py-0.5 rounded-xs border text-[8px] font-black uppercase tabular-nums shrink-0 flex items-center gap-1 cursor-pointer hover:brightness-110 transition-all ${rColor}`}
                           title={`${rp.rival?.name || 'Rival'} (${rp.scoreText || ''})`}
                         >
-                          <span>{rp.isChampions ? 'UCL' : rp.isEuropaLeague ? 'UEL' : `J${rp.matchday}`}</span>
+                          <span>{rp.isWorldCup ? (rp.shortLabel || 'WC') : rp.isChampions ? 'UCL' : rp.isEuropaLeague ? 'UEL' : `J${rp.matchday}`}</span>
                           <span className='text-white'>{rp.scoreText}</span>
                         </button>
                       );
@@ -4666,9 +4720,11 @@ export const CareerView = ({
                           const isL = item.result === 'L';
                           const isUCL = !!item.isChampions;
                           const isUEL = !!item.isEuropaLeague;
+                          const isWC = !!item.isWorldCup;
                           const isContinental = isUCL || isUEL;
-                          const isEliminated = isContinental && item.isEliminated;
-                          const isProbable = isContinental && item.isProbable && !item.played;
+                          const isSpecialTournament = isContinental || isWC;
+                          const isEliminated = isSpecialTournament && item.isEliminated;
+                          const isProbable = isSpecialTournament && item.isProbable && !item.played;
 
                           if (isEliminated) {
                             return (
@@ -4680,8 +4736,8 @@ export const CareerView = ({
                               >
                                 <div className='flex items-center justify-between'>
                                   <span className='text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 text-slate-400'>
-                                    {isUEL ? <Flame size={10} className='text-slate-500' /> : <Trophy size={10} className='text-slate-500' />}
-                                    {item.shortLabel || (isUEL ? 'Europa League' : 'Champions League')}
+                                    {isWC ? <Globe size={10} className='text-slate-500' /> : isUEL ? <Flame size={10} className='text-slate-500' /> : <Trophy size={10} className='text-slate-500' />}
+                                    {isWC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUEL ? 'Europa League' : 'Champions League'))}
                                   </span>
                                   <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-red-500/15 text-red-400 border border-red-500/25'>
                                     Eliminado
@@ -4689,7 +4745,9 @@ export const CareerView = ({
                                 </div>
                                 <div className='flex items-center justify-between gap-2'>
                                   <div>
-                                    <p className='text-[7.5px] font-bold text-slate-500 uppercase'>Semana Continental</p>
+                                    <p className='text-[7.5px] font-bold text-slate-500 uppercase'>
+                                      {isWC ? 'Fase Mundialista' : 'Semana Continental'}
+                                    </p>
                                     <h5 className='text-[10.5px] font-bold italic text-slate-400'>
                                       {item.eliminatedPhase ? `Eliminado en ${item.eliminatedPhase}` : 'Sin participación'}
                                     </h5>
@@ -4709,31 +4767,43 @@ export const CareerView = ({
                                 ref={(el) => { calendarItemRefs.current[itemKey] = el; }}
                                 data-calendar-item-key={itemKey}
                                 className={`rounded-sm p-2 border space-y-1 ${
-                                  isUEL
-                                    ? 'border-amber-500/25 bg-gradient-to-br from-amber-950/20 to-[#041109]'
-                                    : 'border-blue-500/25 bg-gradient-to-br from-blue-950/20 to-[#041109]'
+                                  isWC
+                                    ? 'border-cyan-500/25 bg-gradient-to-br from-cyan-950/20 to-[#041109]'
+                                    : isUEL
+                                      ? 'border-amber-500/25 bg-gradient-to-br from-amber-950/20 to-[#041109]'
+                                      : 'border-blue-500/25 bg-gradient-to-br from-blue-950/20 to-[#041109]'
                                 }`}
                               >
                                 <div className='flex items-center justify-between'>
-                                  <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 ${isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
-                                    {isUEL ? <Flame size={10} className='text-amber-400' /> : <Trophy size={10} className='text-yellow-400' />}
-                                    {item.shortLabel || (isUEL ? 'Europa League' : 'Champions League')}
+                                  <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 ${isWC ? 'text-cyan-300' : isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
+                                    {isWC ? <Globe size={10} className='text-cyan-400' /> : isUEL ? <Flame size={10} className='text-amber-400' /> : <Trophy size={10} className='text-yellow-400' />}
+                                    {isWC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUEL ? 'Europa League' : 'Champions League'))}
                                   </span>
                                   <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${
-                                    isUEL ? 'bg-amber-500/10 text-amber-300 border-amber-500/25' : 'bg-blue-500/10 text-blue-300 border-blue-500/25'
+                                    isWC
+                                      ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25'
+                                      : isUEL
+                                        ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
+                                        : 'bg-blue-500/10 text-blue-300 border-blue-500/25'
                                   }`}>
                                     Fecha Probable
                                   </span>
                                 </div>
                                 <div className='flex items-center justify-between gap-2'>
                                   <div>
-                                    <p className='text-[7.5px] font-bold text-slate-400 uppercase'>Ronda Continental</p>
+                                    <p className='text-[7.5px] font-bold text-slate-400 uppercase'>
+                                      {isWC ? 'Ronda Mundialista' : 'Ronda Continental'}
+                                    </p>
                                     <h5 className='text-[10.5px] font-bold italic text-slate-300'>
                                       Sujeto a Clasificación
                                     </h5>
                                   </div>
                                   <span className={`text-[7.5px] font-bold uppercase px-1.5 py-0.5 rounded-xs border ${
-                                    isUEL ? 'text-amber-400 bg-amber-500/10 border-amber-500/25' : 'text-blue-400 bg-blue-500/10 border-blue-500/25'
+                                    isWC
+                                      ? 'text-cyan-300 bg-cyan-500/10 border-cyan-500/25'
+                                      : isUEL
+                                        ? 'text-amber-400 bg-amber-500/10 border-amber-500/25'
+                                        : 'text-blue-400 bg-blue-500/10 border-blue-500/25'
                                   }`}>
                                     Pendiente
                                   </span>
@@ -4754,34 +4824,47 @@ export const CareerView = ({
                                     ? 'ring-1 ring-sky-400/65 shadow-md shadow-sky-500/10 '
                                     : ''
                               }${
-                                isUCL
+                                isWC
                                   ? item.played
                                     ? isW
-                                      ? 'bg-gradient-to-br from-blue-950/40 via-emerald-950/30 to-[#041109] border-emerald-500/40'
+                                      ? 'bg-gradient-to-br from-cyan-950/40 via-emerald-950/30 to-[#041109] border-emerald-500/40'
                                       : isD
-                                      ? 'bg-gradient-to-br from-blue-950/40 to-[#041109] border-slate-700/50'
-                                      : 'bg-gradient-to-br from-blue-950/40 via-red-950/30 to-[#041109] border-red-500/40'
-                                    : 'bg-gradient-to-br from-blue-950/40 to-[#041109] border-blue-500/30'
-                                  : isUEL
+                                      ? 'bg-gradient-to-br from-cyan-950/40 to-[#041109] border-slate-700/50'
+                                      : 'bg-gradient-to-br from-cyan-950/40 via-red-950/30 to-[#041109] border-red-500/40'
+                                    : 'bg-gradient-to-br from-cyan-950/40 to-[#041109] border-cyan-500/30'
+                                  : isUCL
                                     ? item.played
                                       ? isW
-                                        ? 'bg-gradient-to-br from-amber-950/40 via-emerald-950/30 to-[#041109] border-emerald-500/40'
+                                        ? 'bg-gradient-to-br from-blue-950/40 via-emerald-950/30 to-[#041109] border-emerald-500/40'
                                         : isD
-                                        ? 'bg-gradient-to-br from-amber-950/40 to-[#041109] border-slate-700/50'
-                                        : 'bg-gradient-to-br from-amber-950/40 via-red-950/30 to-[#041109] border-red-500/40'
-                                      : 'bg-gradient-to-br from-amber-950/40 to-[#041109] border-amber-500/30'
-                                    : item.played
-                                      ? isW
-                                        ? 'bg-emerald-950/30 border-emerald-500/35'
-                                        : isD
-                                        ? 'bg-slate-900/60 border-slate-700/45'
-                                        : 'bg-red-950/30 border-red-500/35'
-                                      : 'bg-[#041109]/70 border-white/10'
+                                        ? 'bg-gradient-to-br from-blue-950/40 to-[#041109] border-slate-700/50'
+                                        : 'bg-gradient-to-br from-blue-950/40 via-red-950/30 to-[#041109] border-red-500/40'
+                                      : 'bg-gradient-to-br from-blue-950/40 to-[#041109] border-blue-500/30'
+                                    : isUEL
+                                      ? item.played
+                                        ? isW
+                                          ? 'bg-gradient-to-br from-amber-950/40 via-emerald-950/30 to-[#041109] border-emerald-500/40'
+                                          : isD
+                                          ? 'bg-gradient-to-br from-amber-950/40 to-[#041109] border-slate-700/50'
+                                          : 'bg-gradient-to-br from-amber-950/40 via-red-950/30 to-[#041109] border-red-500/40'
+                                        : 'bg-gradient-to-br from-amber-950/40 to-[#041109] border-amber-500/30'
+                                      : item.played
+                                        ? isW
+                                          ? 'bg-emerald-950/30 border-emerald-500/35'
+                                          : isD
+                                          ? 'bg-slate-900/60 border-slate-700/45'
+                                          : 'bg-red-950/30 border-red-500/35'
+                                        : 'bg-[#041109]/70 border-white/10'
                               }`}
                             >
                               <div className='flex items-center justify-between gap-1'>
-                                <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 truncate ${isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
-                                  {isUCL ? (
+                                <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 truncate ${isWC ? 'text-cyan-300' : isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
+                                  {isWC ? (
+                                    <>
+                                      <Globe size={10} className='text-cyan-400 shrink-0' />
+                                      <span className='truncate'>Sem. {item.weekNum} · {item.shortLabel || 'Mundial'}</span>
+                                    </>
+                                  ) : isUCL ? (
                                     <>
                                       <Trophy size={10} className='text-yellow-400 shrink-0' />
                                       <span className='truncate'>{item.shortLabel || 'Champions League'}</span>
@@ -4807,15 +4890,17 @@ export const CareerView = ({
                                     </span>
                                   )}
                                   <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
-                                    isUCL
-                                      ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
-                                      : isUEL
-                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                        : item.isHome
-                                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                          : 'bg-slate-800 text-slate-300 border border-white/10'
+                                    isWC
+                                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                                      : isUCL
+                                        ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                                        : isUEL
+                                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                          : item.isHome
+                                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                            : 'bg-slate-800 text-slate-300 border border-white/10'
                                   }`}>
-                                    {isContinental ? 'Continental' : item.isHome ? 'Casa' : 'Fuera'}
+                                    {isWC ? 'Mundial' : isContinental ? 'Continental' : item.isHome ? 'Casa' : 'Fuera'}
                                   </span>
                                 </div>
                               </div>
@@ -4831,7 +4916,7 @@ export const CareerView = ({
                                   />
                                   <div className='min-w-0'>
                                     <p className='text-[7.5px] font-bold text-slate-400 uppercase'>
-                                      {isUCL ? 'Rival Champions' : isUEL ? 'Rival Europa League' : 'vs Rival'}
+                                      {isWC ? 'Selección Rival' : isUCL ? 'Rival Champions' : isUEL ? 'Rival Europa League' : 'vs Rival'}
                                     </p>
                                     <h5 className='text-[10.5px] font-black uppercase italic text-white truncate'>
                                       {item.rival?.name}
@@ -4859,9 +4944,11 @@ export const CareerView = ({
                                     </div>
                                   ) : (
                                     <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
-                                      isUCL
-                                        ? 'bg-blue-900/60 text-blue-300 border border-blue-500/30'
-                                        : 'bg-slate-800/80 text-sky-300 border border-sky-500/25'
+                                      isWC
+                                        ? 'bg-cyan-900/60 text-cyan-300 border border-cyan-500/30'
+                                        : isUCL
+                                          ? 'bg-blue-900/60 text-blue-300 border border-blue-500/30'
+                                          : 'bg-slate-800/80 text-sky-300 border border-sky-500/25'
                                     }`}>
                                       Por disputar
                                     </span>
@@ -5716,7 +5803,9 @@ export const CareerView = ({
                           Prensa y Primicias · {team?.name}
                         </h2>
                         <p className='text-[8.5px] font-bold text-slate-400 uppercase tracking-widest truncate'>
-                          T{season} Sem. {displayCareerWeek}/42 · {comp?.name} · J{leaguePlayed}
+                          {isNationalCareer
+                            ? `T${season} Sem. ${displayCareerWeek}/42 · ${wcComp?.name || 'Copa del Mundo'} · ${wcInfo?.phaseLabel || 'Fase de Grupos'}`
+                            : `T${season} Sem. ${displayCareerWeek}/42 · ${comp?.name} · J${leaguePlayed}`}
                         </p>
                       </div>
                     </div>
@@ -5737,8 +5826,8 @@ export const CareerView = ({
                       { id: 'PRIMICIA', label: '🔥 Primicias' },
                       { id: 'PREVIA', label: '⚡ La Previa' },
                       { id: 'LO QUE PASÓ', label: '🎙️ Lo Que Pasó' },
-                      { id: 'EUROPA', label: `🌍 Europa y Ligas (${news.filter(n => n.section === 'EUROPA').length})` },
-                      { id: 'RESTO', label: '🏟️ Vestuario y Mercado' }
+                      { id: 'EUROPA', label: `🌍 ${isNationalCareer ? 'Panorama Mundial' : 'Europa y Ligas'} (${news.filter(n => n.section === 'EUROPA').length})` },
+                      { id: 'RESTO', label: isNationalCareer ? '🏟️ Concentración' : '🏟️ Vestuario y Mercado' }
                     ].map((f) => (
                       <button
                         key={f.id}

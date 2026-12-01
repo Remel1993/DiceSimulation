@@ -371,5 +371,136 @@ test('1st division team near relegation generates próximo al descenso drama', (
   assert.ok(nearReleg.title.includes('PRÓXIMO AL DESCENSO'), 'Title should highlight proximity to relegation');
 });
 
+test('Paso 3.2: World Cup C2 career news uses totalRounds=7, real WC rival in PREVIA, and excludes league/relegation/Champions/contract noise', () => {
+  const col = mkTeam(1, 'Colombia', 3, 2, 0, 4, 4, 4);
+  const jap = mkTeam(2, 'Japón', 3, 3, 1, 4, 4, 3);
+  const sen = mkTeam(3, 'Senegal', 0, 1, 3, 3, 3, 3);
+  const pol = mkTeam(4, 'Polonia', 0, 0, 2, 3, 3, 3);
+  const arg = mkTeam(5, 'Argentina', 3, 4, 0, 5, 5, 4);
+  const ale = mkTeam(6, 'Alemania', 0, 0, 4, 5, 4, 4);
+
+  const wcComp = {
+    id: 'C2',
+    name: 'Copa del Mundo',
+    isWorldCup: true,
+    phase: 'groups',
+    matchday: 1,
+    teams: [col, jap, sen, pol, arg, ale],
+    groups: [
+      { name: 'Grupo A', teamIds: [1, 2, 3, 4] },
+      { name: 'Grupo B', teamIds: [5, 6] }
+    ],
+    history: [
+      {
+        day: 'J1 Grupos',
+        results: [
+          { hId: 1, aId: 4, sh: 2, sa: 0 },
+          { hId: 5, aId: 6, sh: 4, sa: 0 }
+        ]
+      }
+    ]
+  };
+
+  const news = buildCareerNews({
+    managerName: 'Néstor',
+    team: col,
+    comp: wcComp,
+    wcComp,
+    isWorldCup: true,
+    wcInfo: {
+      phase: 'groups',
+      phaseLabel: 'Fase de Grupos',
+      alive: true,
+      champion: false,
+      eliminated: false,
+      rivalTeam: jap,
+      isHome: true
+    },
+    standings: [col, jap, sen, pol],
+    position: 1,
+    expected: 2,
+    rival: jap,
+    isHome: true,
+    career: {
+      manager: 'Néstor',
+      compId: 'C2',
+      teamId: 1,
+      tier: 3,
+      reputation: 58,
+      contract: { yearsLeft: 1, totalYears: 2, expectedPos: 2 },
+      seasonLog: [{ isWorldCup: true, phase: 'groups', rival: 'Polonia', gf: 2, ga: 0, result: 'W' }]
+    },
+    seasonState: { season: 1, currentWeek: 6 },
+    isPreseasonWeek: false,
+    leaguePlayed: 1,
+    allComps: {
+      L1: { id: 'L1', name: 'LaLiga', type: 'league', teams: [mkTeam(99, 'Real Madrid', 12, 10, 2)], matchday: 4, history: [] }
+    }
+  });
+
+  const combinedText = news.map(n => `${n.title} ${n.desc} ${n.tag}`).join(' | ');
+  assert.ok(!combinedText.includes('62'), 'Must not leak totalRounds=62 in WC mode');
+  assert.ok(!/DESCENSO|ASCENSO|ÚLTIMO AÑO|LaLiga|CHAMPIONS/i.test(combinedText), 'Must not include club league, relegation, Champions or club contract headlines');
+  const previa = news.find(n => n.section === 'PREVIA');
+  assert.ok(previa, 'Expected WC PREVIA item');
+  assert.ok(previa.title.includes('Japón') || previa.desc.includes('Japón'), 'Expected real WC group rival Japón in PREVIA');
+  const worldNews = news.filter(n => n.section === 'EUROPA');
+  assert.ok(worldNews.length >= 1, 'Expected Mundial panorama items in EUROPA bucket');
+  assert.ok(worldNews.every(n => !n.leagueName || n.leagueName.includes('Copa del Mundo') || n.leagueName.includes('Grupo')), 'Panorama items must belong to Copa del Mundo');
+});
+
+test('Paso 3.2b: World Cup eliminated manager omits PREVIA and shows concentration scoop in preseason', () => {
+  const col = mkTeam(1, 'Colombia', 3, 2, 4, 4, 4, 4);
+  const jap = mkTeam(2, 'Japón', 7, 5, 2, 4, 4, 3);
+  const wcComp = {
+    id: 'C2',
+    name: 'Copa del Mundo',
+    isWorldCup: true,
+    phase: 'Octavos',
+    matchday: 3,
+    teams: [col, jap],
+    groups: [{ name: 'Grupo A', teamIds: [1, 2] }],
+    history: []
+  };
+
+  const elimNews = buildCareerNews({
+    managerName: 'Néstor',
+    team: col,
+    comp: wcComp,
+    wcComp,
+    isWorldCup: true,
+    wcInfo: { phase: 'groups', phaseLabel: 'Fase de Grupos', alive: false, champion: false, eliminated: true },
+    standings: [jap, col],
+    position: 2,
+    expected: 2,
+    rival: jap,
+    career: { manager: 'Néstor', compId: 'C2', teamId: 1, tier: 3, reputation: 50, seasonLog: [] },
+    seasonState: { season: 1, currentWeek: 24 },
+    leaguePlayed: 3
+  });
+  assert.equal(elimNews.some(n => n.section === 'PREVIA'), false, 'Eliminated WC team must not receive PREVIA');
+
+  const preNews = buildCareerNews({
+    managerName: 'Néstor',
+    team: col,
+    comp: wcComp,
+    wcComp,
+    isWorldCup: true,
+    wcInfo: { phase: 'groups', phaseLabel: 'Fase de Grupos', alive: true, champion: false, eliminated: false, rivalTeam: jap },
+    standings: [col, jap],
+    position: 1,
+    expected: 2,
+    rival: jap,
+    career: { manager: 'Néstor', compId: 'C2', teamId: 1, tier: 3, reputation: 50, seasonLog: [] },
+    seasonState: { season: 1, currentWeek: 2 },
+    isPreseasonWeek: true,
+    leaguePlayed: 0
+  });
+  const preText = preNews.map(n => `${n.title} ${n.desc}`).join(' ');
+  assert.ok(preText.includes('Semana 5') || preText.includes('Mundial'), 'Preseason WC scoop should reference Semana 5 / Mundial');
+  assert.ok(!preText.includes('ESTRENAMOS LIGA'), 'Preseason WC scoop must not mention ESTRENAMOS LIGA');
+});
+
+
 
 
