@@ -38,6 +38,7 @@ export interface SaveSlotSummary {
   careerTeamName: string | null;
   careerTeamColor1: string | null;
   careerTeamColor2: string | null;
+  careerIsFlag: boolean;
   careerMorale: number | null;
   updatedAt: number | null;
 }
@@ -273,25 +274,32 @@ function resolveCareerTeamSummary(slot: SaveSlotSnapshot): {
   name: string | null;
   color1: string | null;
   color2: string | null;
+  isFlag: boolean;
 } {
   const c = slot.career;
-  if (!c?.active || !c?.compId || !c?.teamId) {
-    return { name: null, color1: null, color2: null };
+  if (!c?.active || !c?.compId || (!c?.teamId && !c?.teamName)) {
+    return { name: null, color1: null, color2: null, isFlag: false };
   }
   const comp = slot.comps?.[c.compId];
   const pool = c.div === 2 ? comp?.teams2 : comp?.teams;
-  const team = Array.isArray(pool) ? pool.find((t: any) => t?.id === c.teamId) : null;
+  const team = Array.isArray(pool)
+    ? (c.teamId != null ? pool.find((t: any) => t?.id === c.teamId) : null) ||
+      (c.teamName ? pool.find((t: any) => t?.name === c.teamName) : null)
+    : null;
+  const isFlag = c.compId === 'C2' || Boolean(comp?.isWorldCup) || Boolean(team?.isFlag);
   if (!team) {
     return {
       name: c.teamName || null,
       color1: null,
-      color2: null
+      color2: null,
+      isFlag
     };
   }
   return {
-    name: team.name || null,
+    name: team.name || c.teamName || null,
     color1: team.color1 || null,
-    color2: team.color2 || null
+    color2: team.color2 || null,
+    isFlag
   };
 }
 
@@ -311,6 +319,7 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
         careerTeamName: null,
         careerTeamColor1: null,
         careerTeamColor2: null,
+        careerIsFlag: false,
         careerMorale: null,
         updatedAt: null
       };
@@ -329,6 +338,7 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
       careerTeamName: teamInfo.name,
       careerTeamColor1: teamInfo.color1,
       careerTeamColor2: teamInfo.color2,
+      careerIsFlag: teamInfo.isFlag,
       careerMorale: slot.career?.active ? clampMorale(slot.career.morale) : null,
       updatedAt: slot.updatedAt || null
     };

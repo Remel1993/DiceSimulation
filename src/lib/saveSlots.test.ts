@@ -97,11 +97,34 @@ test('saveSlotInRegistry and deleteSlotInRegistry manage up to 3 independent slo
   assert.equal(summaries[1].careerActive, true);
   assert.equal(summaries[1].careerManager, 'Carlos');
   assert.equal(summaries[1].careerTeamName, 'Real Madrid');
+  assert.equal(summaries[1].careerIsFlag, false);
   assert.equal(summaries[1].careerMorale, 86);
+
+  reg = saveSlotInRegistry(
+    reg,
+    makeSnapshot(3, {
+      comps: {
+        C2: {
+          id: 'C2',
+          name: 'Copa del Mundo',
+          type: 'cup',
+          isWorldCup: true,
+          teams: [{ id: 101, name: 'Argentina', att: 5, opp: 5, def: 4, color1: '#75aadb', color2: '#ffffff', isFlag: true }],
+          teams2: []
+        }
+      },
+      career: { active: true, manager: 'Lionel', compId: 'C2', teamId: 101, div: 1, morale: 92 }
+    })
+  );
+  const wcSummaries = buildSlotSummaries(reg);
+  assert.equal(wcSummaries[2].careerActive, true);
+  assert.equal(wcSummaries[2].careerTeamName, 'Argentina');
+  assert.equal(wcSummaries[2].careerIsFlag, true);
 
   reg = deleteSlotInRegistry(reg, 2);
   assert.equal(findFirstFreeSlotId(reg), 2);
   assert.equal(buildSlotSummaries(reg)[1].isEmpty, true);
+  assert.equal(buildSlotSummaries(reg)[1].careerIsFlag, false);
   assert.equal(buildSlotSummaries(reg)[1].careerMorale, null);
 });
 
