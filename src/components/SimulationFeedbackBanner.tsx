@@ -50,6 +50,11 @@ export interface SimulationFeedback {
   bonusRep?: number;
   injuryOccurred?: boolean;
   immunityWeeks?: number;
+  moraleDelta?: number;
+  moraleAfter?: number;
+  moraleReason?: string;
+  moraleRerollUsed?: boolean;
+  moraleRerollSavedGoal?: boolean;
   leagueMatch?: {
     rivalName?: string;
     homeName?: string;
@@ -471,12 +476,40 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
         </div>
       )}
 
-      {/* 2. Diagnóstico Breve del Mánager */}
-      {feedback.summary && (
-        <div className="bg-black/35 rounded-sm p-2 border border-white/10">
-          <p className="text-[10px] font-medium text-slate-200 leading-snug whitespace-pre-line">
-            💬 {feedback.summary}
-          </p>
+      {/* 2. Diagnóstico Breve del Mánager y Moral / Rescate */}
+      {(feedback.summary || feedback.moraleRerollUsed || feedback.moraleDelta !== undefined) && (
+        <div className="bg-black/35 rounded-sm p-2 border border-white/10 space-y-1.5">
+          {feedback.summary && (
+            <p className="text-[10px] font-medium text-slate-200 leading-snug whitespace-pre-line">
+              💬 {feedback.summary}
+            </p>
+          )}
+          {(feedback.moraleRerollUsed || feedback.moraleDelta !== undefined) && (
+            <div className="flex flex-wrap items-center gap-1.5 text-[8.5px] font-black uppercase">
+              {feedback.moraleRerollSavedGoal ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-amber-500/25 text-amber-200 border border-amber-400/50">
+                  <Flame className="w-2.5 h-2.5 shrink-0" />
+                  Último Aliento: ¡Gol de rescate!
+                </span>
+              ) : feedback.moraleRerollUsed ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-amber-500/15 text-amber-300 border border-amber-400/35">
+                  <Flame className="w-2.5 h-2.5 shrink-0" />
+                  Dado Último Aliento lanzado (sin gol)
+                </span>
+              ) : null}
+              {feedback.moraleDelta !== undefined && feedback.moraleAfter !== undefined && (
+                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border ${
+                  feedback.moraleDelta > 0
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
+                    : feedback.moraleDelta < 0
+                    ? 'bg-rose-500/20 text-rose-300 border-rose-400/35'
+                    : 'bg-slate-800/90 text-slate-300 border-white/15'
+                }`}>
+                  Moral {feedback.moraleAfter}% ({feedback.moraleDelta > 0 ? `+${feedback.moraleDelta}` : feedback.moraleDelta})
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )}
     </motion.div>

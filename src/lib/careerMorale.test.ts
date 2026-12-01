@@ -97,7 +97,6 @@ test('resetMoraleForNewSeason pulls extremes back toward neutral', () => {
 });
 
 test('simMatchGoalsWithMorale executes cleanly and triggers at most 1 reroll when available', () => {
-  // With guaranteed miss initially if att=0 (clamped to 1), let's run multiple iterations and ensure bounds remain valid
   for (let i = 0; i < 20; i++) {
     const res = simMatchGoalsWithMorale({
       oppH: 4,
@@ -112,4 +111,71 @@ test('simMatchGoalsWithMorale executes cleanly and triggers at most 1 reroll whe
     assert.ok(res.sh >= 0 && res.sh <= 4);
     assert.ok(res.sa >= 0 && res.sa <= 4);
   }
+});
+
+test('simMatchGoalsWithMorale rescues failed attack die and failed GK die in simulation', () => {
+  // Case 1: Attack fails (roll 6 > att 3), rescue rerolls attack (2 <= 3), GK roll (5 > def 3) scores!
+  const seqAttackRescue = [6, 2, 5];
+  let idx1 = 0;
+  const res1 = simMatchGoalsWithMorale({
+    oppH: 1,
+    attH: 3,
+    defA: 3,
+    oppA: 0,
+    attA: 3,
+    defH: 3,
+    userSide: 'H',
+    rerollAvailable: true,
+    rollFn: () => seqAttackRescue[idx1++] ?? 6
+  });
+  assert.equal(res1.moraleRerollUsed, true);
+  assert.equal(res1.moraleRerollSavedGoal, true);
+  assert.equal(res1.sh, 1);
+
+  // Case 2: Attack succeeds (2 <= att 3), GK saves (2 <= def 3), rescue rerolls ONLY GK die (6 > def 3) -> Goal!
+  const seqGkRescue = [2, 2, 6];
+  let idx2 = 0;
+  const res2 = simMatchGoalsWithMorale({
+    oppH: 1,
+    attH: 3,
+    defA: 3,
+    oppA: 0,
+    attA: 3,
+    defH: 3,
+    userSide: 'A',
+    rerollAvailable: false,
+    rollFn: () => 1
+  });
+  assert.equal(res2.moraleRerollUsed, false);
+
+  const res2Active = simMatchGoalsWithMorale({
+    oppH: 0,
+    attH: 3,
+    defA: 3,
+    oppA: 1,
+    attA: 3,
+    defH: 3,
+    userSide: 'A',
+    rerollAvailable: true,
+    rollFn: () => seqGkRescue[idx2++] ?? 1
+  });
+  assert.equal(res2Active.moraleRerollUsed, true);
+  assert.equal(res2Active.moraleRerollSavedGoal, true);
+  assert.equal(res2Active.sa, 1);
+
+  // Case 3: When rerollAvailable is false, never rolls rescue die
+  const resNoReroll = simMatchGoalsWithMorale({
+    oppH: 2,
+    attH: 3,
+    defA: 3,
+    oppA: 0,
+    attA: 3,
+    defH: 3,
+    userSide: 'H',
+    rerollAvailable: false,
+    rollFn: () => 6
+  });
+  assert.equal(resNoReroll.moraleRerollUsed, false);
+  assert.equal(resNoReroll.moraleRerollSavedGoal, false);
+  assert.equal(resNoReroll.sh, 0);
 });

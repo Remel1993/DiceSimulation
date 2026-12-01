@@ -1508,7 +1508,17 @@ function DiceFootballApp() {
           if (die > defender.def) {
             newLogs.unshift('⚽ ¡GOL de ' + attacker.name + '! (Dado: ' + die + ')');
             isHome ? scoreH++ : scoreA++;
-            return advanceTurn({ ...prev, lastDie: die, logs: newLogs, scoreH, scoreA, phase: 'att' });
+            const rescuedViaAttack = Boolean(prev.careerMoraleRerollPendingGkCheck && prev.userSide === prev.turn);
+            return advanceTurn({
+              ...prev,
+              lastDie: die,
+              logs: newLogs,
+              scoreH,
+              scoreA,
+              phase: 'att',
+              careerMoraleRerollPendingGkCheck: false,
+              careerMoraleRerollSavedGoal: Boolean(prev.careerMoraleRerollSavedGoal || rescuedViaAttack)
+            });
           } else if (canOfferUltimoAliento) {
             newLogs.unshift('🧤 ¡PARADÓN! Evitó el gol (Dado: ' + die + '). 🔥 ¡Último Aliento disponible!');
             return {
@@ -1516,11 +1526,12 @@ function DiceFootballApp() {
               lastDie: die,
               logs: newLogs,
               phase: 'gk',
+              careerMoraleRerollPendingGkCheck: false,
               pendingMoraleReroll: { phase: 'gk', die, attackerName: attacker.name }
             };
           } else {
             newLogs.unshift('🧤 ¡PARADÓN! Evitó el gol (Dado: ' + die + ').');
-            return advanceTurn({ ...prev, lastDie: die, logs: newLogs, scoreH, scoreA, phase: 'att' });
+            return advanceTurn({ ...prev, lastDie: die, logs: newLogs, phase: 'att', careerMoraleRerollPendingGkCheck: false });
           }
         }
         return { ...prev, lastDie: die, logs: newLogs, phase: newPhase };
@@ -1560,6 +1571,7 @@ function DiceFootballApp() {
               logs: newLogs,
               phase: 'gk',
               careerMoraleRerollUsed: true,
+              careerMoraleRerollPendingGkCheck: true,
               pendingMoraleReroll: null
             };
           }
@@ -1570,13 +1582,16 @@ function DiceFootballApp() {
             logs: newLogs,
             phase: 'att',
             careerMoraleRerollUsed: true,
+            careerMoraleRerollPendingGkCheck: false,
             pendingMoraleReroll: null
           });
         }
 
+        let rescuedGoal = Boolean(prev.careerMoraleRerollSavedGoal);
         if (die > defender.def) {
           newLogs.unshift('🔥 ¡GOL DE ÚLTIMO ALIENTO! ' + attacker.name + ' rompe al portero (Dado: ' + die + ')');
           isHome ? scoreH++ : scoreA++;
+          rescuedGoal = true;
         } else {
           newLogs.unshift('🔥 Último Aliento gastado (' + die + '): el portero vuelve a evitarlo.');
         }
@@ -1588,6 +1603,8 @@ function DiceFootballApp() {
           scoreA,
           phase: 'att',
           careerMoraleRerollUsed: true,
+          careerMoraleRerollSavedGoal: rescuedGoal,
+          careerMoraleRerollPendingGkCheck: false,
           pendingMoraleReroll: null
         });
       });
@@ -1603,6 +1620,7 @@ function DiceFootballApp() {
       return advanceTurn({
         ...prev,
         phase: 'att',
+        careerMoraleRerollPendingGkCheck: false,
         pendingMoraleReroll: null
       });
     });
@@ -2944,7 +2962,9 @@ function DiceFootballApp() {
       result,
       rep,
       pe: totalPeGained,
-      bonus: bonusPE > 0
+      bonus: bonusPE > 0,
+      moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed),
+      moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal)
     };
     const nextSeasonLogSnapshot = [newMatchdayLogEntry, ...(career.seasonLog || [])].slice(0, 60);
     const playedAfterMatch = sortedAfter.find(t => t.id === career.teamId)?.p ?? (careerMd + 1);
@@ -3107,23 +3127,25 @@ function DiceFootballApp() {
   // Resuelve la jornada tras jugar el partido con dados
   const finishCareerMatchday = () => {
     if (!matchState) return;
+    const manualMoraleInfo = {
+      moraleRerollUsed: Boolean(matchState.careerMoraleRerollUsed),
+      moraleRerollSavedGoal: Boolean(matchState.careerMoraleRerollSavedGoal),
+      crisisDefPenalty: matchState.careerMoraleCrisisDefPenalty || 0
+    };
     if (matchState.careerChampionsMatch) {
-      finishCareerChampionsMatch(matchState.scoreH, matchState.scoreA, matchState.penalties);
+      finishCareerChampionsMatch(matchState.scoreH, matchState.scoreA, matchState.penalties, null, null, 0, null, false, manualMoraleInfo);
       return;
     }
     if (matchState.careerUelMatch) {
-      finishCareerUelMatch(matchState.scoreH, matchState.scoreA, matchState.penalties);
+      finishCareerUelMatch(matchState.scoreH, matchState.scoreA, matchState.penalties, null, null, 0, null, false, manualMoraleInfo);
       return;
     }
     if (matchState.careerWcMatch) {
-      finishCareerWcMatch(matchState.scoreH, matchState.scoreA, matchState.penalties);
+      finishCareerWcMatch(matchState.scoreH, matchState.scoreA, matchState.penalties, null, null, 0, null, false, manualMoraleInfo);
       return;
     }
     if (!careerFixture) return;
-    applyCareerMatchday(matchState.scoreH, matchState.scoreA, null, 0, null, false, true, {
-      moraleRerollUsed: Boolean(matchState.careerMoraleRerollUsed),
-      crisisDefPenalty: matchState.careerMoraleCrisisDefPenalty || 0
-    });
+    applyCareerMatchday(matchState.scoreH, matchState.scoreA, null, 0, null, false, true, manualMoraleInfo);
   };
 
   // Ejecuta el partido simulado con dados y aplica la jornada
@@ -3566,7 +3588,9 @@ function DiceFootballApp() {
         result: res,
         rep,
         pe: leaguePe,
-        bonus: bonusPE > 0
+        bonus: bonusPE > 0,
+        moraleRerollUsed: Boolean(moraleRerollUsed),
+        moraleRerollSavedGoal: Boolean(moraleRerollSavedGoal)
       });
 
       // Posición previa y posterior calculada de forma consistente y sincrónica
@@ -3731,7 +3755,9 @@ function DiceFootballApp() {
         result: clRes,
         rep: clRep,
         pe: clPe,
-        isChampions: true
+        isChampions: true,
+        moraleRerollUsed: Boolean(clRerollUsed),
+        moraleRerollSavedGoal: Boolean(clRerollSaved)
       });
 
       clMatchFeedback = {
@@ -3850,7 +3876,9 @@ function DiceFootballApp() {
         rep: uelRep,
         pe: uelPe,
         isUel: true,
-        isEuropaLeague: true
+        isEuropaLeague: true,
+        moraleRerollUsed: Boolean(uelRerollUsed),
+        moraleRerollSavedGoal: Boolean(uelRerollSaved)
       });
 
       uelMatchFeedback = {
@@ -3963,7 +3991,9 @@ function DiceFootballApp() {
         rep: wcRep,
         pe: wcPe,
         phase: wcPhaseNow,
-        isWorldCup: true
+        isWorldCup: true,
+        moraleRerollUsed: Boolean(wcRerollUsed),
+        moraleRerollSavedGoal: Boolean(wcRerollSaved)
       });
 
       wcMatchFeedback = {
@@ -4391,7 +4421,7 @@ function DiceFootballApp() {
         });
 
         const freshWeekMorale = computeWeekMorale(c.morale ?? MORALE_DEFAULT, c.tier || 1);
-        const isSimultaneous = Boolean(leagueMatchFeedback && (clMatchFeedback || uelMatchFeedback));
+        const isSimultaneous = Boolean(leagueMatchFeedback && (clMatchFeedback || uelMatchFeedback || wcMatchFeedback));
         const simFeedback = {
           isSimultaneous,
           matchday: currentWk,
@@ -4399,9 +4429,11 @@ function DiceFootballApp() {
           leagueMatch: leagueMatchFeedback || undefined,
           clMatch: clMatchFeedback || undefined,
           uelMatch: uelMatchFeedback || undefined,
+          wcMatch: wcMatchFeedback || undefined,
           isChampions: !leagueMatchFeedback && Boolean(clMatchFeedback),
           isEuropaLeague: !leagueMatchFeedback && Boolean(uelMatchFeedback),
-          phaseLabel: clMatchFeedback?.phase || uelMatchFeedback?.phase,
+          isWorldCup: !leagueMatchFeedback && !clMatchFeedback && !uelMatchFeedback && Boolean(wcMatchFeedback),
+          phaseLabel: clMatchFeedback?.phase || uelMatchFeedback?.phase || wcMatchFeedback?.phase,
           posBefore: leagueMatchFeedback ? leagueMatchFeedback.posBefore : undefined,
           posAfter: leagueMatchFeedback ? leagueMatchFeedback.posAfter : undefined,
           expectedPos: expPos,
@@ -4413,10 +4445,10 @@ function DiceFootballApp() {
           moraleReason: freshWeekMorale.reason,
           moraleRerollUsed: weekMoraleRerollUsed,
           moraleRerollSavedGoal: weekMoraleRerollSavedGoal,
-          rivalName: leagueMatchFeedback ? leagueMatchFeedback.rivalName : (clMatchFeedback ? clMatchFeedback.rivalName : uelMatchFeedback?.rivalName),
-          myGf: leagueMatchFeedback ? leagueMatchFeedback.myGf : (clMatchFeedback ? clMatchFeedback.myGf : uelMatchFeedback?.myGf),
-          myGa: leagueMatchFeedback ? leagueMatchFeedback.myGa : (clMatchFeedback ? clMatchFeedback.myGa : uelMatchFeedback?.myGa),
-          result: leagueMatchFeedback ? leagueMatchFeedback.result : (clMatchFeedback ? clMatchFeedback.result : uelMatchFeedback?.result),
+          rivalName: leagueMatchFeedback ? leagueMatchFeedback.rivalName : (clMatchFeedback ? clMatchFeedback.rivalName : (uelMatchFeedback ? uelMatchFeedback.rivalName : wcMatchFeedback?.rivalName)),
+          myGf: leagueMatchFeedback ? leagueMatchFeedback.myGf : (clMatchFeedback ? clMatchFeedback.myGf : (uelMatchFeedback ? uelMatchFeedback.myGf : wcMatchFeedback?.myGf)),
+          myGa: leagueMatchFeedback ? leagueMatchFeedback.myGa : (clMatchFeedback ? clMatchFeedback.myGa : (uelMatchFeedback ? uelMatchFeedback.myGa : wcMatchFeedback?.myGa)),
+          result: leagueMatchFeedback ? leagueMatchFeedback.result : (clMatchFeedback ? clMatchFeedback.result : (uelMatchFeedback ? uelMatchFeedback.result : wcMatchFeedback?.result)),
           summary: isSimultaneous
             ? `Semana ${currentWk} resuelta simultáneamente: ${leagueMatchFeedback ? 'Liga Regular (' + (leagueMatchFeedback.result === 'W' ? 'Victoria' : leagueMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${clMatchFeedback ? '+ Champions League (' + (clMatchFeedback.result === 'W' ? 'Victoria' : clMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${uelMatchFeedback ? '+ Europa League (' + (uelMatchFeedback.result === 'W' ? 'Victoria' : leagueMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''}.`
             : leagueMatchFeedback
@@ -4425,6 +4457,8 @@ function DiceFootballApp() {
             ? `Champions League (${clMatchFeedback.phase}): ${clMatchFeedback.result === 'W' ? 'Victoria' : clMatchFeedback.result === 'D' ? 'Empate' : 'Derrota'} ${clMatchFeedback.myGf}-${clMatchFeedback.myGa} ante ${clMatchFeedback.rivalName}.`
             : uelMatchFeedback
             ? `Europa League (${uelMatchFeedback.phase}): ${uelMatchFeedback.result === 'W' ? 'Victoria' : uelMatchFeedback.result === 'D' ? 'Empate' : 'Derrota'} ${uelMatchFeedback.myGf}-${uelMatchFeedback.myGa} ante ${uelMatchFeedback.rivalName}.`
+            : wcMatchFeedback
+            ? `Copa del Mundo (${wcMatchFeedback.phase}): ${wcMatchFeedback.result === 'W' ? 'Victoria' : wcMatchFeedback.result === 'D' ? 'Empate' : 'Derrota'} ${wcMatchFeedback.myGf}-${wcMatchFeedback.myGa} ante ${wcMatchFeedback.rivalName}.`
             : `Semana ${currentWk} simulada con éxito.`
         };
 
@@ -5813,7 +5847,9 @@ function DiceFootballApp() {
             ga: myGa,
             result,
             rep: repGained,
-            pe: totalPeGained
+            pe: totalPeGained,
+            moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
+            moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal ?? matchState?.careerMoraleRerollSavedGoal)
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)
@@ -6484,7 +6520,9 @@ function DiceFootballApp() {
             ga: myGa,
             result,
             rep: repGained,
-            pe: totalPeGained
+            pe: totalPeGained,
+            moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
+            moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal ?? matchState?.careerMoraleRerollSavedGoal)
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)
@@ -7047,7 +7085,9 @@ function DiceFootballApp() {
             ga: myGa,
             result,
             rep: repGained,
-            pe: totalPeGained
+            pe: totalPeGained,
+            moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
+            moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal ?? matchState?.careerMoraleRerollSavedGoal)
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)

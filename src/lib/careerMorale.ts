@@ -1,4 +1,4 @@
-import { roll1D6, simOpportunity } from './career';
+import { roll1D6 } from './career';
 
 export const MORALE_DEFAULT = 60;
 export const MORALE_TALK_COOLDOWN_MATCHES = 5;
@@ -302,6 +302,7 @@ export function simMatchGoalsWithMorale(params: {
   defH?: number;
   userSide?: 'H' | 'A' | null;
   rerollAvailable?: boolean;
+  rollFn?: () => number;
 }): {
   sh: number;
   sa: number;
@@ -314,6 +315,7 @@ export function simMatchGoalsWithMorale(params: {
   let moraleRerollUsed = false;
   let moraleRerollSavedGoal = false;
 
+  const rollDie = params.rollFn || roll1D6;
   const oppH = params.oppH || 0;
   const attH = params.attH || 1;
   const defA = params.defA || 1;
@@ -321,26 +323,44 @@ export function simMatchGoalsWithMorale(params: {
   const attA = params.attA || 1;
   const defH = params.defH || 1;
 
-  for (let i = 0; i < oppH; i++) {
-    let scored = simOpportunity(attH, defA);
-    if (!scored && params.userSide === 'H' && rerollRemaining) {
-      rerollRemaining = false;
-      moraleRerollUsed = true;
-      scored = roll1D6() <= attH && roll1D6() > defA;
-      if (scored) moraleRerollSavedGoal = true;
+  const resolveOpportunity = (att: number, def: number, canRescue: boolean): boolean => {
+    let usedRescueHere = false;
+    let attDie = rollDie();
+    if (attDie > att) {
+      if (canRescue && rerollRemaining) {
+        rerollRemaining = false;
+        moraleRerollUsed = true;
+        usedRescueHere = true;
+        attDie = rollDie();
+        if (attDie > att) return false;
+      } else {
+        return false;
+      }
     }
-    if (scored) sh++;
+
+    let defDie = rollDie();
+    if (defDie <= def) {
+      if (canRescue && rerollRemaining) {
+        rerollRemaining = false;
+        moraleRerollUsed = true;
+        usedRescueHere = true;
+        defDie = rollDie();
+      }
+    }
+
+    const scored = defDie > def;
+    if (scored && usedRescueHere) {
+      moraleRerollSavedGoal = true;
+    }
+    return scored;
+  };
+
+  for (let i = 0; i < oppH; i++) {
+    if (resolveOpportunity(attH, defA, params.userSide === 'H')) sh++;
   }
 
   for (let i = 0; i < oppA; i++) {
-    let scored = simOpportunity(attA, defH);
-    if (!scored && params.userSide === 'A' && rerollRemaining) {
-      rerollRemaining = false;
-      moraleRerollUsed = true;
-      scored = roll1D6() <= attA && roll1D6() > defH;
-      if (scored) moraleRerollSavedGoal = true;
-    }
-    if (scored) sa++;
+    if (resolveOpportunity(attA, defH, params.userSide === 'A')) sa++;
   }
 
   return { sh, sa, moraleRerollUsed, moraleRerollSavedGoal };

@@ -37,6 +37,8 @@ import {
 import { TrainingModal } from './TrainingModal';
 import { TrainingDrillModal } from './TrainingDrillModal';
 import { RumorsTicker } from './RumorsTicker';
+import { CareerLiveTicker } from './CareerLiveTicker';
+import { buildCareerLiveTickerItems } from '../lib/careerTicker';
 import { useBackHandler } from '@/lib/backNavigation';
 import { CareerLegendProfile } from './CareerLegendProfile';
 import { EndSeasonModal } from './EndSeasonModal';
@@ -874,8 +876,29 @@ export const CareerView = ({
 
   const totalPendingMatchesThisWeek = (isClPending ? 1 : 0) + (isUelPending ? 1 : 0) + (isLeaguePending ? 1 : 0) + (isWcPending ? 1 : 0);
 
-  // Generador de rumores dinámicos de mercado
+  // Generador de rumores dinámicos de mercado (usado dentro de Mercado -> Empleo)
   const dynamicRumors = useMemo(() => generateRumors(allComps || {}, career), [allComps, career]);
+
+  // Ticker en vivo de mi partido, líderes nacionales y derbys/clásicos
+  const careerTickerItems = useMemo(
+    () =>
+      buildCareerLiveTickerItems({
+        allComps: allComps || {},
+        career,
+        team,
+        seasonState,
+        nextFixture,
+        rival,
+        isHome
+      }),
+    [allComps, career, team, seasonState, nextFixture, rival, isHome]
+  );
+
+  const careerMatchSignature = useMemo(() => {
+    const first = Array.isArray(career.seasonLog) && career.seasonLog.length > 0 ? career.seasonLog[0] : null;
+    if (!first) return `pre-${career.teamId || 'none'}-${seasonState?.currentWeek || 1}`;
+    return `${career.seasonLog.length}-${first.matchday}-${first.homeName || first.rival}-${first.scoreH}-${first.scoreA}-${first.moraleRerollUsed ? 1 : 0}`;
+  }, [career.seasonLog, career.teamId, seasonState?.currentWeek]);
 
   // Lista de vacantes disponibles para postulación activa (hasta 10 clubes afines a tu jerarquía)
   const marketVacancies = useMemo(() => getMarketVacancies(allComps || {}, career, position || expected), [allComps, career, position, expected]);
@@ -907,7 +930,7 @@ export const CareerView = ({
     const uelTeams = uelComp?.teams || [];
     const wcTeams = wcComp?.teams || allComps?.['C2']?.teams || [];
 
-    return entries.map(entry => {
+    return entries.map((entry, idx) => {
       const isChampions = Boolean(entry.isChampions);
       const isEuropaLeague = Boolean(entry.isEuropaLeague || entry.isUel);
       const isWorldCup = Boolean(entry.isWorldCup);
@@ -1065,6 +1088,14 @@ export const CareerView = ({
         ? `Copa del Mundo · ${wcPhaseLabel(entry.phase || 'groups')}`
         : `${comp?.name || 'Liga'} · Jornada ${entry.matchday}`;
 
+      const feedbackFallback = idx === 0 ? career.lastSimulationFeedback : null;
+      const moraleRerollUsed = entry.moraleRerollUsed !== undefined
+        ? Boolean(entry.moraleRerollUsed)
+        : Boolean(feedbackFallback?.moraleRerollUsed);
+      const moraleRerollSavedGoal = entry.moraleRerollSavedGoal !== undefined
+        ? Boolean(entry.moraleRerollSavedGoal)
+        : Boolean(feedbackFallback?.moraleRerollSavedGoal);
+
       return {
         ...entry,
         competitionLabel,
@@ -1077,7 +1108,9 @@ export const CareerView = ({
         scoreA,
         homeTeam,
         awayTeam,
-        aggregateInfo
+        aggregateInfo,
+        moraleRerollUsed,
+        moraleRerollSavedGoal
       };
     });
   }, [career.seasonLog, comp, clComp, uelComp, wcComp, allComps, team, career.div, career.lastSimulationFeedback]);
@@ -1752,9 +1785,13 @@ export const CareerView = ({
         </div>
       </header>
 
-      {/* TICKER DINÁMICO DE RUMORES DE MERCADO (OCULTO EN ALTURA ULTRA CORTA PARA PRIORIZAR EL COCKPIT) */}
-      <div className='shrink-0 shortland:hidden'>
-        <RumorsTicker rumors={dynamicRumors} />
+      {/* BANDA HORIZONTAL DE RESULTADOS EN VIVO (SOLO EN VISTA VERTICAL; EN HORIZONTAL VIVE EN EL PANEL IZQUIERDO) */}
+      <div className='shrink-0 land:hidden'>
+        <CareerLiveTicker
+          items={careerTickerItems}
+          careerMatchSignature={careerMatchSignature}
+          variant='top-bar'
+        />
       </div>
 
       {/* HUD SUPERIOR HORIZONTAL COMPACTO: CLUB + PROGRESO DE LEYENDA (EN SHORTLAND VIVE DENTRO DEL SCROLL PARA NO COMER ALTURA FIJA) */}
@@ -1986,6 +2023,15 @@ export const CareerView = ({
               badge={`${coreMet}/${coreObjectives.length}`}
             />
           </Panel>
+
+          {/* CUADRO COMPACTO DE MARCADORES EN VIVO (SOLO EN VISTA HORIZONTAL DEBAJO DE LAS OPCIONES DE CARRERA) */}
+          <div className='hidden land:block mt-1.5'>
+            <CareerLiveTicker
+              items={careerTickerItems}
+              careerMatchSignature={careerMatchSignature}
+              variant='sidebar-square'
+            />
+          </div>
         </aside>
 
         <div className='flex-1 min-h-0 min-w-0 flex flex-col gap-1.5 overflow-hidden'>
@@ -3281,6 +3327,23 @@ export const CareerView = ({
                             {(match.rep || 0) > 0 ? `+${match.rep}` : (match.rep || 0)} Rep.
                           </span>
                         </div>
+                        {match.moraleRerollUsed && (
+                          <div
+                            data-testid='career-last-match-rescue-badge'
+                            className={`flex items-center gap-1 text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm border ${
+                              match.moraleRerollSavedGoal
+                                ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
+                                : 'bg-amber-500/10 text-amber-300 border-amber-400/30'
+                            }`}
+                          >
+                            <Flame size={10} className='shrink-0 text-amber-400' />
+                            <span className='truncate'>
+                              {match.moraleRerollSavedGoal
+                                ? 'Último Aliento: ¡Gol de rescate!'
+                                : 'Dado Último Aliento lanzado (sin gol)'}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
