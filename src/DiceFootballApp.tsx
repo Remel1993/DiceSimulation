@@ -66,6 +66,12 @@ import {
   isGlobalSeasonComplete,
   isWorldCupActive
 } from '@/lib/seasonSync';
+import {
+  hasValidDistinctPenalties,
+  resolveKnockoutMatchWinnerId,
+  resolveCupFinalWinnerTeam,
+  resolvePostSemisCupTransition
+} from '@/lib/cupResolution';
 import { sanitizeChampionsBracket, syncChampionsRepescadosToUEL, sanitizeEuropaLeagueTeams } from '@/lib/championsSanitizer';
 import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool, buildWorldCupPlayoffState, replaceTeamInWorldCupDraw, resolveWorldCupMatchForTeam } from '@/lib/worldCup';
 import { getCountryCode, getCountryFlagUrl, inferCountryRegion } from '@/lib/countries';
@@ -439,6 +445,8 @@ function DiceFootballApp() {
   }, []);
 
   const activeComp = comps[activeCompId];
+  const compsRef = useRef(comps);
+  compsRef.current = comps;
   const updateActiveComp = (newData) => setComps(prev => ({ ...prev, [activeCompId]: { ...prev[activeCompId], ...newData } }));
   const updateCompById = (cId: string, newData: any) => setComps(prev => ({ ...prev, [cId]: { ...prev[cId], ...newData } }));
 
@@ -656,30 +664,23 @@ function DiceFootballApp() {
       cl = simulateEntireCupToFinish(cl, 'C1');
     }
     if (cl) {
-      const final = cl.bracket?.Final?.[0] || cl.bracket?.Final;
-      if (final && final.sh !== null && final.sh !== undefined) {
-        let clWinnerId = null;
-        if (final.sh > final.sa) clWinnerId = final.hId;
-        else if (final.sa > final.sh) clWinnerId = final.aId;
-        else clWinnerId = ((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId;
-        const clWinner = (cl.teams || []).find((t: any) => t.id === clWinnerId);
-        if (clWinner) {
-          seasonTitles.push({ compId: 'C1', compName: 'Champions League', type: 'cup', div: 1, winner: clWinner, season: seasonNow });
-          newArchiveEntries.push({
-            id: `arch_C1_1_s${seasonNow}_${Date.now()}`,
-            compId: 'C1',
-            name: cl.name || 'Champions League',
-            date: new Date().toLocaleDateString(),
-            div: 1,
-            winner: clWinner,
-            teams: cl.teams,
-            history: (cl.history || []).slice(0, 30),
-            bracket: cl.bracket,
-            groups: cl.groups,
-            type: 'cup',
-            season: seasonNow
-          });
-        }
+      const clWinner = resolveCupFinalWinnerTeam(cl);
+      if (clWinner) {
+        seasonTitles.push({ compId: 'C1', compName: 'Champions League', type: 'cup', div: 1, winner: clWinner, season: seasonNow });
+        newArchiveEntries.push({
+          id: `arch_C1_1_s${seasonNow}_${Date.now()}`,
+          compId: 'C1',
+          name: cl.name || 'Champions League',
+          date: new Date().toLocaleDateString(),
+          div: 1,
+          winner: clWinner,
+          teams: cl.teams,
+          history: (cl.history || []).slice(0, 30),
+          bracket: cl.bracket,
+          groups: cl.groups,
+          type: 'cup',
+          season: seasonNow
+        });
       }
     }
 
@@ -692,30 +693,23 @@ function DiceFootballApp() {
       uel = simulateEntireCupToFinish(uel, 'C3', cl);
     }
     if (uel) {
-      const final = uel.bracket?.Final?.[0] || uel.bracket?.Final;
-      if (final && final.sh !== null && final.sh !== undefined) {
-        let uelWinnerId = null;
-        if (final.sh > final.sa) uelWinnerId = final.hId;
-        else if (final.sa > final.sh) uelWinnerId = final.aId;
-        else uelWinnerId = ((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId;
-        const uelWinner = (uel.teams || []).find((t: any) => t.id === uelWinnerId);
-        if (uelWinner) {
-          seasonTitles.push({ compId: 'C3', compName: 'UEFA Europa League', type: 'cup', div: 1, winner: uelWinner, season: seasonNow });
-          newArchiveEntries.push({
-            id: `arch_C3_1_s${seasonNow}_${Date.now()}`,
-            compId: 'C3',
-            name: uel.name || 'UEFA Europa League',
-            date: new Date().toLocaleDateString(),
-            div: 1,
-            winner: uelWinner,
-            teams: uel.teams,
-            history: (uel.history || []).slice(0, 30),
-            bracket: uel.bracket,
-            groups: uel.groups,
-            type: 'cup',
-            season: seasonNow
-          });
-        }
+      const uelWinner = resolveCupFinalWinnerTeam(uel);
+      if (uelWinner) {
+        seasonTitles.push({ compId: 'C3', compName: 'UEFA Europa League', type: 'cup', div: 1, winner: uelWinner, season: seasonNow });
+        newArchiveEntries.push({
+          id: `arch_C3_1_s${seasonNow}_${Date.now()}`,
+          compId: 'C3',
+          name: uel.name || 'UEFA Europa League',
+          date: new Date().toLocaleDateString(),
+          div: 1,
+          winner: uelWinner,
+          teams: uel.teams,
+          history: (uel.history || []).slice(0, 30),
+          bracket: uel.bracket,
+          groups: uel.groups,
+          type: 'cup',
+          season: seasonNow
+        });
       }
     }
 
@@ -725,30 +719,23 @@ function DiceFootballApp() {
       c2 = simulateEntireCupToFinish(c2, 'C2');
     }
     if (c2 && c2.teams?.length > 0) {
-      const final = c2.bracket?.Final?.[0] || c2.bracket?.Final;
-      if (final && final.sh !== null && final.sh !== undefined) {
-        let wcWinnerId = null;
-        if (final.sh > final.sa) wcWinnerId = final.hId;
-        else if (final.sa > final.sh) wcWinnerId = final.aId;
-        else wcWinnerId = ((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId;
-        const wcWinner = (c2.teams || []).find((t: any) => t.id === wcWinnerId);
-        if (wcWinner) {
-          seasonTitles.push({ compId: 'C2', compName: c2.name || 'Copa del Mundo', type: 'cup', div: 1, winner: wcWinner, season: seasonNow });
-          newArchiveEntries.push({
-            id: `arch_C2_1_s${seasonNow}_${Date.now()}`,
-            compId: 'C2',
-            name: c2.name || 'Copa del Mundo',
-            date: new Date().toLocaleDateString(),
-            div: 1,
-            winner: wcWinner,
-            teams: c2.teams,
-            history: (c2.history || []).slice(0, 30),
-            bracket: c2.bracket,
-            groups: c2.groups,
-            type: 'cup',
-            season: seasonNow
-          });
-        }
+      const wcWinner = resolveCupFinalWinnerTeam(c2);
+      if (wcWinner) {
+        seasonTitles.push({ compId: 'C2', compName: c2.name || 'Copa del Mundo', type: 'cup', div: 1, winner: wcWinner, season: seasonNow });
+        newArchiveEntries.push({
+          id: `arch_C2_1_s${seasonNow}_${Date.now()}`,
+          compId: 'C2',
+          name: c2.name || 'Copa del Mundo',
+          date: new Date().toLocaleDateString(),
+          div: 1,
+          winner: wcWinner,
+          teams: c2.teams,
+          history: (c2.history || []).slice(0, 30),
+          bracket: c2.bracket,
+          groups: c2.groups,
+          type: 'cup',
+          season: seasonNow
+        });
       }
     }
 
@@ -1329,12 +1316,7 @@ function DiceFootballApp() {
       if (comp.type === 'league') {
         winner = sortStandings(t)[0];
       } else {
-        const final = comp.bracket?.Final?.[0] || comp.bracket?.Final;
-        if (final && final.sh !== null && final.sh !== undefined) {
-          if (final.sh > final.sa) winner = t.find(x => x.id === final.hId);
-          else if (final.sa > final.sh) winner = t.find(x => x.id === final.aId);
-          else winner = t.find(x => x.id === (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId));
-        }
+        winner = resolveCupFinalWinnerTeam({ teams: t, bracket: comp.bracket });
       }
     }
 
@@ -4217,10 +4199,9 @@ function DiceFootballApp() {
             if (c1.matchday === prevMd) break;
           }
           if (isCupTournamentFinished(c1)) {
-            const final = c1.bracket?.Final?.[0] || c1.bracket?.Final;
-            if (final && final.sh !== null && final.sh !== undefined) {
-              const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-              clWinnerToArchive = c1.teams?.find((t: any) => t.id === winId);
+            const resolvedClWinner = resolveCupFinalWinnerTeam(c1);
+            if (resolvedClWinner) {
+              clWinnerToArchive = resolvedClWinner;
               finishedClComp = c1;
             }
           }
@@ -4257,10 +4238,9 @@ function DiceFootballApp() {
             if (c3.matchday === prevMd) break;
           }
           if (isCupTournamentFinished(c3)) {
-            const final = c3.bracket?.Final?.[0] || c3.bracket?.Final;
-            if (final && final.sh !== null && final.sh !== undefined) {
-              const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-              uelWinnerToArchive = c3.teams?.find((t: any) => t.id === winId);
+            const resolvedUelWinner = resolveCupFinalWinnerTeam(c3);
+            if (resolvedUelWinner) {
+              uelWinnerToArchive = resolvedUelWinner;
               finishedUelComp = c3;
             }
           }
@@ -4292,10 +4272,9 @@ function DiceFootballApp() {
             if (c2.matchday === prevMd) break;
           }
           if (isCupTournamentFinished(c2)) {
-            const final = c2.bracket?.Final?.[0] || c2.bracket?.Final;
-            if (final && final.sh !== null && final.sh !== undefined) {
-              const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-              wcWinnerToArchive = c2.teams?.find((t: any) => t.id === winId);
+            const resolvedWcWinner = resolveCupFinalWinnerTeam(c2);
+            if (resolvedWcWinner) {
+              wcWinnerToArchive = resolvedWcWinner;
               finishedWcComp = c2;
             }
           }
@@ -4387,10 +4366,9 @@ function DiceFootballApp() {
         if (c1 && c1.teams && c1.teams.length > 0 && !c1.showWinner && c1.phase !== 'Terminado') {
           const finishedC1 = simulateEntireCupToFinish(c1, 'C1');
           if (finishedC1.showWinner || finishedC1.phase === 'Terminado') {
-            const final = finishedC1.bracket?.Final?.[0] || finishedC1.bracket?.Final;
-            if (final && final.sh !== null && final.sh !== undefined) {
-              const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-              clWinnerToArchive = finishedC1.teams?.find((t: any) => t.id === winId);
+            const resolvedClWinner = resolveCupFinalWinnerTeam(finishedC1);
+            if (resolvedClWinner) {
+              clWinnerToArchive = resolvedClWinner;
               finishedClComp = finishedC1;
             }
           }
@@ -4409,10 +4387,9 @@ function DiceFootballApp() {
         if (c3 && c3.teams && c3.teams.length > 0 && !c3.showWinner && c3.phase !== 'Terminado') {
           const finishedC3 = simulateEntireCupToFinish(c3, 'C3', next['C1']);
           if (finishedC3.showWinner || finishedC3.phase === 'Terminado') {
-            const final = finishedC3.bracket?.Final?.[0] || finishedC3.bracket?.Final;
-            if (final && final.sh !== null && final.sh !== undefined) {
-              const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-              uelWinnerToArchive = finishedC3.teams?.find((t: any) => t.id === winId);
+            const resolvedUelWinner = resolveCupFinalWinnerTeam(finishedC3);
+            if (resolvedUelWinner) {
+              uelWinnerToArchive = resolvedUelWinner;
               finishedUelComp = finishedC3;
             }
           }
@@ -4432,10 +4409,9 @@ function DiceFootballApp() {
         if (c2 && c2.teams && c2.teams.length > 0 && !isCupTournamentFinished(c2) && !isUserWaitingWcFinal) {
           const finishedC2 = simulateEntireCupToFinish(c2, 'C2');
           if (isCupTournamentFinished(finishedC2)) {
-            const final = finishedC2.bracket?.Final?.[0] || finishedC2.bracket?.Final;
-            if (final && final.sh !== null && final.sh !== undefined) {
-              const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-              wcWinnerToArchive = finishedC2.teams?.find((t: any) => t.id === winId);
+            const resolvedWcWinner = resolveCupFinalWinnerTeam(finishedC2);
+            if (resolvedWcWinner) {
+              wcWinnerToArchive = resolvedWcWinner;
               finishedWcComp = finishedC2;
             }
           }
@@ -4818,10 +4794,9 @@ function DiceFootballApp() {
         }
         if (c1 && c1.teams && c1.teams.length > 0 && !c1.showWinner && c1.phase !== 'Terminado') {
           const finishedC1 = simulateEntireCupToFinish(c1, 'C1');
-          const final = finishedC1.bracket?.Final?.[0] || finishedC1.bracket?.Final;
-          if (final && final.sh !== null && final.sh !== undefined) {
-            const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-            clWinnerToArchive = finishedC1.teams?.find((t: any) => t.id === winId);
+          const resolvedClWinner = resolveCupFinalWinnerTeam(finishedC1);
+          if (resolvedClWinner) {
+            clWinnerToArchive = resolvedClWinner;
             finishedClComp = finishedC1;
           }
           next['C1'] = finishedC1;
@@ -4837,10 +4812,9 @@ function DiceFootballApp() {
         }
         if (c3 && c3.teams && c3.teams.length > 0 && !c3.showWinner && c3.phase !== 'Terminado') {
           const finishedC3 = simulateEntireCupToFinish(c3, 'C3', next['C1']);
-          const final = finishedC3.bracket?.Final?.[0] || finishedC3.bracket?.Final;
-          if (final && final.sh !== null && final.sh !== undefined) {
-            const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-            uelWinnerToArchive = finishedC3.teams?.find((t: any) => t.id === winId);
+          const resolvedUelWinner = resolveCupFinalWinnerTeam(finishedC3);
+          if (resolvedUelWinner) {
+            uelWinnerToArchive = resolvedUelWinner;
             finishedUelComp = finishedC3;
           }
           next['C3'] = finishedC3;
@@ -4849,10 +4823,9 @@ function DiceFootballApp() {
         const c2 = next['C2'];
         if (c2 && c2.teams && c2.teams.length > 0 && !isCupTournamentFinished(c2)) {
           const finishedC2 = simulateEntireCupToFinish(c2, 'C2');
-          const final = finishedC2.bracket?.Final?.[0] || finishedC2.bracket?.Final;
-          if (final && final.sh !== null && final.sh !== undefined) {
-            const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-            wcWinnerToArchive = finishedC2.teams?.find((t: any) => t.id === winId);
+          const resolvedWcWinner = resolveCupFinalWinnerTeam(finishedC2);
+          if (resolvedWcWinner) {
+            wcWinnerToArchive = resolvedWcWinner;
             finishedWcComp = finishedC2;
           }
           next['C2'] = finishedC2;
@@ -4969,10 +4942,9 @@ function DiceFootballApp() {
           changed = true;
         }
         if (isCupTournamentFinished(c1)) {
-          const final = c1.bracket?.Final?.[0] || c1.bracket?.Final;
-          if (final && final.sh !== null && final.sh !== undefined) {
-            const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-            clWinnerToArchive = c1.teams?.find((t: any) => t.id === winId);
+          const resolvedClWinner = resolveCupFinalWinnerTeam(c1);
+          if (resolvedClWinner) {
+            clWinnerToArchive = resolvedClWinner;
             finishedClComp = c1;
           }
         }
@@ -5004,10 +4976,9 @@ function DiceFootballApp() {
           changed = true;
         }
         if (isCupTournamentFinished(c3)) {
-          const final = c3.bracket?.Final?.[0] || c3.bracket?.Final;
-          if (final && final.sh !== null && final.sh !== undefined) {
-            const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-            uelWinnerToArchive = c3.teams?.find((t: any) => t.id === winId);
+          const resolvedUelWinner = resolveCupFinalWinnerTeam(c3);
+          if (resolvedUelWinner) {
+            uelWinnerToArchive = resolvedUelWinner;
             finishedUelComp = c3;
           }
         }
@@ -5032,10 +5003,9 @@ function DiceFootballApp() {
           changed = true;
         }
         if (isCupTournamentFinished(c2)) {
-          const final = c2.bracket?.Final?.[0] || c2.bracket?.Final;
-          if (final && final.sh !== null && final.sh !== undefined) {
-            const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-            wcWinnerToArchive = c2.teams?.find((t: any) => t.id === winId);
+          const resolvedWcWinner = resolveCupFinalWinnerTeam(c2);
+          if (resolvedWcWinner) {
+            wcWinnerToArchive = resolvedWcWinner;
             finishedWcComp = c2;
           }
         }
@@ -5096,11 +5066,7 @@ function DiceFootballApp() {
 
   const careerClWinnerId = useMemo(() => {
     const final = clComp?.bracket?.Final?.[0] || clComp?.bracket?.Final;
-    if (!final || final.sh === null || final.sh === undefined) return null;
-    const tH = final.sh, tA = final.sa;
-    if (tH > tA) return final.hId;
-    if (tA > tH) return final.aId;
-    return (final.penH || 0) > (final.penA || 0) ? final.hId : final.aId;
+    return resolveKnockoutMatchWinnerId(final, false);
   }, [clComp]);
 
   const careerClAlive = useMemo(() => {
@@ -5177,10 +5143,7 @@ function DiceFootballApp() {
   const careerUelWinnerId = useMemo(() => {
     if (!uelComp) return null;
     const final = uelComp.bracket?.Final?.[0] || uelComp.bracket?.Final;
-    if (!final || final.sh === null || final.sh === undefined) return null;
-    if (final.sh > final.sa) return final.hId;
-    if (final.sa > final.sh) return final.aId;
-    return ((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId;
+    return resolveKnockoutMatchWinnerId(final, false);
   }, [uelComp]);
 
   const careerUelAlive = useMemo(() => {
@@ -5269,10 +5232,7 @@ function DiceFootballApp() {
 
   const careerWcWinnerId = useMemo(() => {
     const final = wcComp?.bracket?.Final?.[0] || wcComp?.bracket?.Final;
-    if (!final || final.sh === null || final.sh === undefined) return null;
-    if (final.sh > final.sa) return final.hId;
-    if (final.sa > final.sh) return final.aId;
-    return (final.penH || 0) > (final.penA || 0) ? final.hId : final.aId;
+    return resolveKnockoutMatchWinnerId(final, false);
   }, [wcComp?.bracket]);
 
   const careerWcMatchResolution = useMemo(() => {
@@ -5612,24 +5572,25 @@ function DiceFootballApp() {
 
   // Inicia un partido de UEFA Champions League para el equipo del modo carrera con dados en directo
   const startCareerChampionsMatch = () => {
-    let clComp = comps['C1'];
+    const latestComps = compsRef.current;
+    let clComp = latestComps['C1'];
     if (!clComp?.teams?.length) {
       const careerQualifiedName = (() => {
         if (!career.active || !career.teamId || career.div !== 1) return null;
         if (career.clQualified) return careerTeam?.name || null;
-        const comp = comps[career.compId];
+        const comp = latestComps[career.compId];
         const table = sortStandings(comp?.teams || []);
         const pos = table.findIndex(t => t.id === career.teamId) + 1;
         return (pos > 0 && pos <= getClSpots(career.compId)) ? (careerTeam?.name || null) : null;
       })();
-      const cl = getAutoFillData('C1', comps, careerQualifiedName ? [careerQualifiedName] : []);
+      const cl = getAutoFillData('C1', latestComps, careerQualifiedName ? [careerQualifiedName] : []);
       if (cl) {
         const mine = careerQualifiedName ? (cl.teams || []).find((t: any) => t.name === careerQualifiedName) : null;
         clComp = {
-          ...comps['C1'],
+          ...latestComps['C1'],
           ...cl,
           id: 'C1',
-          name: comps['C1']?.name || 'Champions League',
+          name: latestComps['C1']?.name || 'Champions League',
           type: 'cup',
           phase: 'groups',
           matchday: 0,
@@ -5638,6 +5599,7 @@ function DiceFootballApp() {
           careerTeamId: mine?.id || null,
           userTeamId: mine?.id || cl.userTeamId
         };
+        compsRef.current = { ...latestComps, C1: clComp };
         setComps(prev => ({ ...prev, C1: clComp }));
       }
     }
@@ -5800,9 +5762,10 @@ function DiceFootballApp() {
     extraTrainingPe: number = 0,
     nextImmunityWeeks: number | null = null,
     injuryOccurredInSim: boolean = false,
-    moraleSimInfo: { moraleRerollUsed?: boolean; moraleRerollSavedGoal?: boolean } | null = null
+    moraleSimInfo: { moraleRerollUsed?: boolean; moraleRerollSavedGoal?: boolean } | null = null,
+    clCompOverride: any = null
   ) => {
-    const clComp = comps['C1'];
+    const clComp = clCompOverride || compsRef.current['C1'] || comps['C1'];
     if (!clComp || !careerTeam) {
       setMatchState(null);
       setView('career');
@@ -5829,7 +5792,9 @@ function DiceFootballApp() {
         scoreA,
         penalties
       },
-      'C1'
+      'C1',
+      false,
+      clComp
     );
 
     // 2. Recompensas por partido europeo
@@ -6075,9 +6040,10 @@ function DiceFootballApp() {
     trainingFeedback: any,
     extraTrainingPe: number,
     nextImmunityWeeks: number | null,
-    injuryOccurredInSim: boolean
+    injuryOccurredInSim: boolean,
+    clCompOverride: any = null
   ) => {
-    let clComp = comps['C1'];
+    const clComp = clCompOverride || compsRef.current['C1'] || comps['C1'];
     if (!clComp?.teams?.length || !careerTeam) return;
 
     const careerClTeam = clComp.teams.find(t => t.name === careerTeam.name);
@@ -6192,29 +6158,30 @@ function DiceFootballApp() {
     finishCareerChampionsMatch(simH, simA, penalties, { home, away }, trainingFeedback, extraTrainingPe, nextImmunityWeeks, injuryOccurredInSim, {
       moraleRerollUsed,
       moraleRerollSavedGoal
-    });
+    }, clComp);
   };
 
   // Simulación rápida de un partido de Champions League
   const simulateCareerChampionsMatch = () => {
-    let clComp = comps['C1'];
+    const latestComps = compsRef.current;
+    let clComp = latestComps['C1'];
     if (!clComp?.teams?.length) {
       const careerQualifiedName = (() => {
         if (!career.active || !career.teamId || career.div !== 1) return null;
         if (career.clQualified) return careerTeam?.name || null;
-        const comp = comps[career.compId];
+        const comp = latestComps[career.compId];
         const table = sortStandings(comp?.teams || []);
         const pos = table.findIndex(t => t.id === career.teamId) + 1;
         return (pos > 0 && pos <= getClSpots(career.compId)) ? (careerTeam?.name || null) : null;
       })();
-      const cl = getAutoFillData('C1', comps, careerQualifiedName ? [careerQualifiedName] : []);
+      const cl = getAutoFillData('C1', latestComps, careerQualifiedName ? [careerQualifiedName] : []);
       if (cl) {
         const mine = careerQualifiedName ? (cl.teams || []).find((t: any) => t.name === careerQualifiedName) : null;
         clComp = {
-          ...comps['C1'],
+          ...latestComps['C1'],
           ...cl,
           id: 'C1',
-          name: comps['C1']?.name || 'Champions League',
+          name: latestComps['C1']?.name || 'Champions League',
           type: 'cup',
           phase: 'groups',
           matchday: 0,
@@ -6223,6 +6190,7 @@ function DiceFootballApp() {
           careerTeamId: mine?.id || null,
           userTeamId: mine?.id || cl.userTeamId
         };
+        compsRef.current = { ...latestComps, C1: clComp };
         setComps(prev => ({ ...prev, C1: clComp }));
       }
     }
@@ -6327,26 +6295,32 @@ function DiceFootballApp() {
       }
     }
 
-    executeCareerChampionsSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim);
+    executeCareerChampionsSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim, clComp);
   };
 
   // Inicia un partido de Copa del Mundo para la selección nacional del modo carrera con dados en directo
   const startCareerWcMatch = () => {
-    let c2Comp = comps['C2'];
+    const latestComps = compsRef.current;
+    let c2Comp = latestComps['C2'];
     if (!c2Comp?.teams?.length || !c2Comp?.groups?.length) {
-      const autoWc = getAutoFillData('C2', comps, careerTeam?.name ? [careerTeam.name] : []);
+      const autoWc = getAutoFillData('C2', latestComps, careerTeam?.name ? [careerTeam.name] : []);
       if (autoWc) {
+        const mine = careerTeam?.name ? (autoWc.teams || []).find((t: any) => t.id === career.teamId || t.name === careerTeam.name) : null;
         c2Comp = {
-          ...comps['C2'],
+          ...latestComps['C2'],
           ...autoWc,
           id: 'C2',
-          name: comps['C2']?.name || 'Copa del Mundo',
+          name: latestComps['C2']?.name || 'Copa del Mundo',
           type: 'cup',
           isWorldCup: true,
           phase: 'groups',
           matchday: 0,
-          showWinner: false
+          showWinner: false,
+          careerTeamName: careerTeam?.name || null,
+          careerTeamId: mine?.id || career.teamId || null,
+          userTeamId: mine?.id || autoWc.userTeamId
         };
+        compsRef.current = { ...latestComps, C2: c2Comp };
         setComps(prev => ({ ...prev, C2: c2Comp }));
       }
     }
@@ -6495,9 +6469,10 @@ function DiceFootballApp() {
     extraTrainingPe: number = 0,
     nextImmunityWeeks: number | null = null,
     injuryOccurredInSim: boolean = false,
-    moraleSimInfo: { moraleRerollUsed?: boolean; moraleRerollSavedGoal?: boolean } | null = null
+    moraleSimInfo: { moraleRerollUsed?: boolean; moraleRerollSavedGoal?: boolean } | null = null,
+    c2CompOverride: any = null
   ) => {
-    const c2Comp = comps['C2'];
+    const c2Comp = c2CompOverride || compsRef.current['C2'] || comps['C2'];
     if (!c2Comp || !careerTeam) {
       setMatchState(null);
       setView('career');
@@ -6522,7 +6497,9 @@ function DiceFootballApp() {
         scoreA,
         penalties
       },
-      'C2'
+      'C2',
+      false,
+      c2Comp
     );
 
     const matchPeGained = result === 'W' ? (currentPhase === 'Final' ? 6 : 3) : result === 'D' ? 2 : 0;
@@ -6727,9 +6704,10 @@ function DiceFootballApp() {
     trainingFeedback: any,
     extraTrainingPe: number,
     nextImmunityWeeks: number | null,
-    injuryOccurredInSim: boolean
+    injuryOccurredInSim: boolean,
+    c2CompOverride: any = null
   ) => {
-    const c2Comp = comps['C2'];
+    const c2Comp = c2CompOverride || compsRef.current['C2'] || comps['C2'];
     if (!c2Comp?.teams?.length || !careerTeam) return;
 
     const myWcTeam = c2Comp.teams.find((t: any) => t.id === career.teamId || t.name === careerTeam.name);
@@ -6824,26 +6802,32 @@ function DiceFootballApp() {
     finishCareerWcMatch(simH, simA, penalties, { home, away }, trainingFeedback, extraTrainingPe, nextImmunityWeeks, injuryOccurredInSim, {
       moraleRerollUsed,
       moraleRerollSavedGoal
-    });
+    }, c2Comp);
   };
 
   // Simulación rápida de partido de Copa del Mundo en modo carrera
   const simulateCareerWcMatch = () => {
-    let c2Comp = comps['C2'];
+    const latestComps = compsRef.current;
+    let c2Comp = latestComps['C2'];
     if (!c2Comp?.teams?.length || !c2Comp?.groups?.length) {
-      const autoWc = getAutoFillData('C2', comps, careerTeam?.name ? [careerTeam.name] : []);
+      const autoWc = getAutoFillData('C2', latestComps, careerTeam?.name ? [careerTeam.name] : []);
       if (autoWc) {
+        const mine = careerTeam?.name ? (autoWc.teams || []).find((t: any) => t.id === career.teamId || t.name === careerTeam.name) : null;
         c2Comp = {
-          ...comps['C2'],
+          ...latestComps['C2'],
           ...autoWc,
           id: 'C2',
-          name: comps['C2']?.name || 'Copa del Mundo',
+          name: latestComps['C2']?.name || 'Copa del Mundo',
           type: 'cup',
           isWorldCup: true,
           phase: 'groups',
           matchday: 0,
-          showWinner: false
+          showWinner: false,
+          careerTeamName: careerTeam?.name || null,
+          careerTeamId: mine?.id || career.teamId || null,
+          userTeamId: mine?.id || autoWc.userTeamId
         };
+        compsRef.current = { ...latestComps, C2: c2Comp };
         setComps(prev => ({ ...prev, C2: c2Comp }));
       }
     }
@@ -6904,16 +6888,18 @@ function DiceFootballApp() {
       }
     }
 
-    executeCareerWcSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim);
+    executeCareerWcSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim, c2Comp);
   };
 
   // Inicia un partido de UEFA Europa League para el equipo del modo carrera con dados en directo
   const startCareerUelMatch = () => {
-    let uelComp = comps['C3'];
+    const latestComps = compsRef.current;
+    let uelComp = latestComps['C3'];
     if (!uelComp?.teams?.length) {
-      const autoData = getAutoFillData('C3', comps);
+      const autoData = getAutoFillData('C3', latestComps);
       if (autoData) {
-        uelComp = { ...comps['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
+        uelComp = { ...latestComps['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
+        compsRef.current = { ...latestComps, C3: uelComp };
         setComps(prev => ({ ...prev, C3: uelComp }));
       }
     }
@@ -7037,9 +7023,10 @@ function DiceFootballApp() {
     extraTrainingPe: number = 0,
     nextImmunityWeeks: number | null = null,
     injuryOccurredInSim: boolean = false,
-    moraleSimInfo: { moraleRerollUsed?: boolean; moraleRerollSavedGoal?: boolean } | null = null
+    moraleSimInfo: { moraleRerollUsed?: boolean; moraleRerollSavedGoal?: boolean } | null = null,
+    uelCompOverride: any = null
   ) => {
-    const uelComp = comps['C3'];
+    const uelComp = uelCompOverride || compsRef.current['C3'] || comps['C3'];
     if (!uelComp || !careerTeam) {
       setMatchState(null);
       setView('career');
@@ -7066,7 +7053,9 @@ function DiceFootballApp() {
         scoreA,
         penalties
       },
-      'C3'
+      'C3',
+      false,
+      uelComp
     );
 
     // 2. Recompensas por partido en UEFA Europa League
@@ -7305,13 +7294,16 @@ function DiceFootballApp() {
     trainingFeedback: any,
     extraTrainingPe: number,
     nextImmunityWeeks: number | null,
-    injuryOccurredInSim: boolean
+    injuryOccurredInSim: boolean,
+    uelCompOverride: any = null
   ) => {
-    let uelComp = comps['C3'];
+    const latestComps = compsRef.current;
+    let uelComp = uelCompOverride || latestComps['C3'] || comps['C3'];
     if (!uelComp?.teams?.length) {
-      const autoData = getAutoFillData('C3', comps);
+      const autoData = getAutoFillData('C3', latestComps);
       if (autoData) {
-        uelComp = { ...comps['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
+        uelComp = { ...latestComps['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
+        compsRef.current = { ...latestComps, C3: uelComp };
       }
     }
     if (!uelComp?.teams?.length || !careerTeam) return;
@@ -7406,15 +7398,17 @@ function DiceFootballApp() {
     finishCareerUelMatch(simH, simA, penalties, { home, away }, trainingFeedback, extraTrainingPe, nextImmunityWeeks, injuryOccurredInSim, {
       moraleRerollUsed,
       moraleRerollSavedGoal
-    });
+    }, uelComp);
   };
 
   const simulateCareerUelMatch = () => {
-    let uelComp = comps['C3'];
+    const latestComps = compsRef.current;
+    let uelComp = latestComps['C3'];
     if (!uelComp?.teams?.length) {
-      const autoData = getAutoFillData('C3', comps);
+      const autoData = getAutoFillData('C3', latestComps);
       if (autoData) {
-        uelComp = { ...comps['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
+        uelComp = { ...latestComps['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
+        compsRef.current = { ...latestComps, C3: uelComp };
         setComps(prev => ({ ...prev, C3: uelComp }));
       }
     }
@@ -7514,7 +7508,7 @@ function DiceFootballApp() {
       }
     }
 
-    executeCareerUelSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim);
+    executeCareerUelSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim, uelComp);
   };
 
   // Simulación de una sola etapa / jornada de una copa (Champions, Europa League o Mundial)
@@ -7647,7 +7641,8 @@ function DiceFootballApp() {
           ? ((m.sh || 0) + matchSh === (m.sa || 0) + matchSa)
           : (matchSh === matchSa);
 
-        if (!isUserMatch && isDraw && (!isChampions || isVuelta || phase === 'Final' || phase === 'TercerPuesto')) {
+        const isDecisive = !isChampions || isVuelta || phase === 'Final' || phase === 'TercerPuesto';
+        if (isDecisive && isDraw && !hasValidDistinctPenalties({ penH, penA })) {
           const penShootout = simPenaltyShootout(h?.att || 1, a?.def || 1, a?.att || 1, h?.def || 1);
           penH = isVuelta ? penShootout.scoreA : penShootout.scoreH;
           penA = isVuelta ? penShootout.scoreH : penShootout.scoreA;
@@ -7660,7 +7655,7 @@ function DiceFootballApp() {
           m.sh = matchSh;
           m.sa = matchSa;
         }
-        if (penH !== null && penH !== undefined) {
+        if (hasValidDistinctPenalties({ penH, penA })) {
           m.penH = penH;
           m.penA = penA;
         }
@@ -7673,16 +7668,8 @@ function DiceFootballApp() {
       let nextPhase = phase;
       let showWinner = false;
       if (!isChampions || isVuelta || phase === 'Final') {
-        const winners = matchesToProcess.map((m: any) => {
-          const tH = isChampions && phase !== 'Final' ? ((m.sh || 0) + (m.sh2 || 0)) : (m.sh || 0);
-          const tA = isChampions && phase !== 'Final' ? ((m.sa || 0) + (m.sa2 || 0)) : (m.sa || 0);
-          if (tH > tA) return m.hId;
-          if (tA > tH) return m.aId;
-          if (m.penH !== null && m.penH !== undefined && m.penA !== null && m.penA !== undefined && m.penH !== m.penA) {
-            return m.penH > m.penA ? m.hId : m.aId;
-          }
-          return null;
-        });
+        const isTwoLeggedRound = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
+        const winners = matchesToProcess.map((m: any) => resolveKnockoutMatchWinnerId(m, isTwoLeggedRound));
 
         if (phase === 'Dieciseisavos') {
           nextPhase = 'Octavos';
@@ -7823,10 +7810,9 @@ function DiceFootballApp() {
       if (!c1 || c1.phase === 'Terminado' || c1.showWinner) return next;
       const finishedC1 = simulateEntireCupToFinish(c1, 'C1');
       if (finishedC1.showWinner || finishedC1.phase === 'Terminado') {
-        const final = finishedC1.bracket?.Final?.[0] || finishedC1.bracket?.Final;
-        if (final && final.sh !== null && final.sh !== undefined) {
-          const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-          clWinnerToArchive = finishedC1.teams?.find((t: any) => t.id === winId);
+        const resolvedClWinner = resolveCupFinalWinnerTeam(finishedC1);
+        if (resolvedClWinner) {
+          clWinnerToArchive = resolvedClWinner;
           finishedClComp = finishedC1;
         }
       }
@@ -8601,16 +8587,17 @@ function DiceFootballApp() {
 
   // Resuelve la ronda/jornada actual de una copa o mundial.
   // `ms` = resultado jugado manualmente por el usuario, o null para simular TODO.
-  const processCupRound = (ms?: any, targetCompId?: string, isAutoSimManual?: boolean) => {
+  const processCupRound = (ms?: any, targetCompId?: string, isAutoSimManual?: boolean, compOverride?: any) => {
     const cId = targetCompId || activeCompId;
-    const currentComp = comps[cId];
+    const latestComps = compsRef.current;
+    const currentComp = compOverride || latestComps[cId] || comps[cId];
     if (!currentComp || currentComp.type === 'league') return;
     const isAutoSim = isAutoSimManual ?? (!ms && cupAutoSim);
 
     // Verificación estricta de calendario para copas europeas (C1 y C3) cuando es simulación automática
     if (!ms && (cId === 'C1' || cId === 'C3')) {
       const currentWk = seasonState.currentWeek || 1;
-      const status = getCompetitionWeekStatus(comps[cId] || currentComp, currentWk, false, comps);
+      const status = getCompetitionWeekStatus(latestComps[cId] || currentComp, currentWk, false, latestComps);
       if (!status.canPlayOrSimulate) {
         return;
       }
@@ -8618,13 +8605,14 @@ function DiceFootballApp() {
 
     // Control cronológico estricto: UEL Octavos no puede disputarse si Champions League aún está en fase de grupos
     if (cId === 'C3' && currentComp.phase !== 'Dieciseisavos' && currentComp.phase !== 'Terminado') {
-      const c1 = comps['C1'];
+      const c1 = latestComps['C1'];
       const isC1Done = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
       if (!isC1Done) {
         return;
       }
     }
     // Copas y Mundiales mantienen la lógica original sin divisiones múltiples
+    let effectiveMatchdayAfterRound = (currentComp.matchday || 0) + 1;
     const results: any[] = ms
       ? [{ hId: ms.home.id, aId: ms.away.id, sh: ms.scoreH, sa: ms.scoreA, penH: ms.penalties?.scoreH, penA: ms.penalties?.scoreA }]
       : [];
@@ -8659,17 +8647,19 @@ function DiceFootballApp() {
           return { ...t, p: t.p + 1, w: t.w + w, d: t.d + d, l: t.l + l, gf: t.gf + gf, ga: t.ga + ga, pts: t.pts + (w * 3 + d) };
        });
        const nextMatchday = currentComp.matchday + 1;
+       effectiveMatchdayAfterRound = nextMatchday;
        const isEndOfGroups = nextMatchday >= maxMatchdays;
        let newBracket = null;
        if (isEndOfGroups) newBracket = generateKnockoutBrackets({ ...currentComp, teams: updatedTeams });
         const updatedComp = { 
           ...currentComp, 
           teams: updatedTeams, 
-          history: [{ day: 'Jornada ' + nextMatchday, results }, ...currentComp.history], 
+          history: [{ day: 'Jornada ' + nextMatchday, results }, ...(currentComp.history || [])], 
           matchday: nextMatchday, 
           phase: isEndOfGroups ? (newBracket.Octavos ? 'Octavos' : 'Cuartos') : 'groups', 
           bracket: newBracket 
         };
+        compsRef.current = { ...compsRef.current, [cId]: updatedComp };
         updateCompById(cId, updatedComp);
 
         // Al culminar la fase de grupos de Champions League, inyectar los 8 terceros puestos en Europa League
@@ -8753,7 +8743,11 @@ function DiceFootballApp() {
                   const gt = sortStandings(updatedTeams.filter(t => g.teamIds.includes(t.id)));
                   return gt.slice(0, 2).map(t => t.id);
                 }).filter(id => id !== userTeamId);
-                if (qualified.length) updateCompById(cId, { userTeamId: qualified[Math.floor(Math.random() * qualified.length)] });
+                if (qualified.length) {
+                  const pickedId = qualified[Math.floor(Math.random() * qualified.length)];
+                  compsRef.current = { ...compsRef.current, [cId]: { ...compsRef.current[cId], userTeamId: pickedId } };
+                  updateCompById(cId, { userTeamId: pickedId });
+                }
               } else {
                 setTimeout(() => setEliminatedModal({
                   compId: activeCompId,
@@ -8769,47 +8763,57 @@ function DiceFootballApp() {
     } else {
        // Eliminatorias
        const isChampions = (cId === 'C1' || cId === 'C3' || currentComp.id === 'C1' || currentComp.id === 'C3' || currentComp.name?.includes('Champions') || currentComp.name?.includes('Europa')) && cId !== 'C2' && currentComp.id !== 'C2' && !currentComp.name?.includes('Mundial') && !currentComp.name?.includes('World');
+       const isWC = cId === 'C2' || currentComp.id === 'C2' || !!currentComp.isWorldCup || currentComp.name?.includes('Mundial') || currentComp.name?.includes('World');
        const phase = currentComp.phase;
        const isVuelta = isChampions && currentComp.matchday % 2 !== 0 && phase !== 'Final';
+       const isTwoLeggedRound = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
+       const isDecisive = !isChampions || isVuelta || phase === 'Final' || phase === 'TercerPuesto';
        const newBracket = { ...currentComp.bracket };
-       const matchesToProcess = Array.isArray(newBracket[phase]) ? newBracket[phase] : [newBracket[phase]];
-       const allResults = [];
+       const matchesToProcess = (Array.isArray(newBracket[phase]) ? newBracket[phase] : [newBracket[phase]]).filter(Boolean).map((m: any) => ({ ...m }));
+       newBracket[phase] = Array.isArray(currentComp.bracket?.[phase]) ? matchesToProcess : matchesToProcess[0];
+       const allResults: any[] = [];
 
-       matchesToProcess.forEach(m => {
-          let sh, sa, penH, penA;
+       matchesToProcess.forEach((m: any) => {
+          let sh: number, sa: number, penH: any = null, penA: any = null;
+          const h = currentComp.teams.find(t => t.id === (isVuelta ? m.aId : m.hId));
+          const a = currentComp.teams.find(t => t.id === (isVuelta ? m.hId : m.aId));
           if (ms && m.hId === ms.home.id && m.aId === ms.away.id) {
-             sh = ms.scoreH; sa = ms.scoreA; penH = ms.penalties?.scoreH; penA = ms.penalties?.scoreA;
+             sh = ms.scoreH; sa = ms.scoreA; penH = ms.penalties?.scoreH ?? null; penA = ms.penalties?.scoreA ?? null;
           } else if (ms && isVuelta && m.hId === ms.away.id && m.aId === ms.home.id) {
-             sh = ms.scoreA; sa = ms.scoreH; penH = ms.penalties?.scoreA; penA = ms.penalties?.scoreH;
+             sh = ms.scoreA; sa = ms.scoreH; penH = ms.penalties?.scoreA ?? null; penA = ms.penalties?.scoreH ?? null;
           } else {
-             const h = currentComp.teams.find(t => t.id === (isVuelta ? m.aId : m.hId));
-             const a = currentComp.teams.find(t => t.id === (isVuelta ? m.hId : m.aId));
              const { sh: simH, sa: simA } = simMatchGoals(h?.opp, h?.att, a?.def, a?.opp, a?.att, h?.def);
              if (isVuelta) { sh = simA; sa = simH; } else { sh = simH; sa = simA; }
-             const isDraw = (isChampions && isVuelta && phase !== 'Final' && phase !== 'TercerPuesto') ? (m.sh + sh === m.sa + sa) : (sh === sa);
-             if (isDraw && (!isChampions || isVuelta || phase === 'Final' || phase === 'TercerPuesto')) {
-                const penShootout = simPenaltyShootout(h?.att || 1, a?.def || 1, a?.att || 1, h?.def || 1);
-                penH = isVuelta ? penShootout.scoreA : penShootout.scoreH;
-                penA = isVuelta ? penShootout.scoreH : penShootout.scoreA;
-             }
           }
+
+          const isDraw = (isChampions && isVuelta && phase !== 'Final' && phase !== 'TercerPuesto')
+            ? ((m.sh || 0) + sh === (m.sa || 0) + sa)
+            : (sh === sa);
+          if (isDecisive && isDraw && !hasValidDistinctPenalties({ penH, penA })) {
+             const penShootout = simPenaltyShootout(h?.att || 1, a?.def || 1, a?.att || 1, h?.def || 1);
+             penH = isVuelta ? penShootout.scoreA : penShootout.scoreH;
+             penA = isVuelta ? penShootout.scoreH : penShootout.scoreA;
+          }
+
           if (isVuelta) { m.sh2 = sh; m.sa2 = sa; } else { m.sh = sh; m.sa = sa; }
-          if (penH !== undefined) { m.penH = penH; m.penA = penA; }
+          if (hasValidDistinctPenalties({ penH, penA })) { m.penH = penH; m.penA = penA; }
           allResults.push(isVuelta ? { hId: m.aId, aId: m.hId, sh: sa, sa: sh, penH: penA, penA: penH } : { hId: m.hId, aId: m.aId, sh, sa, penH, penA });
        });
 
        let nextPhase = phase, showWinner = false;
+       let matchdayIncrement = 1;
+       const extraHistoryEntries: any[] = [];
+       let transitionInfo: ReturnType<typeof resolvePostSemisCupTransition> | null = null;
+       let resolvedWinners: Array<number | string | null> = [];
+
        if (!isChampions || isVuelta || phase === 'Final') {
-          const winners = matchesToProcess.map(m => {
-             const tH = isChampions && phase!=='Final' ? m.sh+m.sh2 : m.sh; const tA = isChampions && phase!=='Final' ? m.sa+m.sa2 : m.sa;
-             if(tH>tA) return m.hId; if(tA>tH) return m.aId; return m.penH>m.penA ? m.hId : m.aId;
-          });
+          resolvedWinners = matchesToProcess.map((m: any) => resolveKnockoutMatchWinnerId(m, isTwoLeggedRound));
           if (phase === 'Dieciseisavos') {
             nextPhase = 'Octavos';
             const repescadoTeams = (currentComp.teams || []).filter((t: any) => t.isRepesca || (t.clOrigin && t.clOrigin.includes('Repesca')));
             newBracket.Octavos = Array(8).fill(0).map((_, i) => ({
               id: 'O' + (i + 1),
-              hId: winners[i] ?? (currentComp.teams?.[i]?.id ?? (i + 1)),
+              hId: resolvedWinners[i] ?? (currentComp.teams?.[i]?.id ?? (i + 1)),
               aId: repescadoTeams[i]?.id ?? (17 + i),
               sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
             }));
@@ -8817,42 +8821,81 @@ function DiceFootballApp() {
             nextPhase = 'Cuartos';
             newBracket.Cuartos = Array(4).fill(0).map((_, i) => ({
               id: 'C' + (i + 1),
-              hId: winners[i * 2] ?? null,
-              aId: winners[i * 2 + 1] ?? null,
+              hId: resolvedWinners[i * 2] ?? null,
+              aId: resolvedWinners[i * 2 + 1] ?? null,
               sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
             }));
           } else if (phase === 'Cuartos') {
             nextPhase = 'Semis';
             newBracket.Semis = Array(2).fill(0).map((_, i) => ({
               id: 'S' + (i + 1),
-              hId: winners[i * 2] ?? null,
-              aId: winners[i * 2 + 1] ?? null,
+              hId: resolvedWinners[i * 2] ?? null,
+              aId: resolvedWinners[i * 2 + 1] ?? null,
               sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
             }));
           } else if (phase === 'Semis') {
-            const isWC = cId === 'C2' || currentComp.id === 'C2' || !!currentComp.isWorldCup || currentComp.name?.includes('Mundial') || currentComp.name?.includes('World');
-            const losers = matchesToProcess.map((m, i) => {
-              return m.hId === winners[i] ? m.aId : m.hId;
+            const losers = matchesToProcess.map((m: any, i: number) => {
+              return m.hId === resolvedWinners[i] ? m.aId : m.hId;
             });
             newBracket.Final = [{
               id: 'F1',
-              hId: winners[0] ?? null,
-              aId: winners[1] ?? null,
+              hId: resolvedWinners[0] ?? null,
+              aId: resolvedWinners[1] ?? null,
               sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
             }];
             if (isWC) {
-              newBracket.TercerPuesto = [{
+              const tpMatch: any = {
                 id: 'TP1',
                 hId: losers[0] ?? null,
                 aId: losers[1] ?? null,
                 sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-              }];
-              nextPhase = 'TercerPuesto';
+              };
+              newBracket.TercerPuesto = [tpMatch];
+              transitionInfo = resolvePostSemisCupTransition({
+                phase,
+                isWorldCup: true,
+                isStandaloneView: !targetCompId && view === 'competition',
+                userTeamId: currentComp.userTeamId,
+                winners: resolvedWinners,
+                losers
+              });
+              if (transitionInfo.shouldAutoResolveThirdPlace) {
+                const tpHome = currentComp.teams.find((t: any) => t.id === tpMatch.hId);
+                const tpAway = currentComp.teams.find((t: any) => t.id === tpMatch.aId);
+                const { sh: tpSh, sa: tpSa } = simMatchGoals(tpHome?.opp, tpHome?.att, tpAway?.def, tpAway?.opp, tpAway?.att, tpHome?.def);
+                let tpPenH: number | null = null;
+                let tpPenA: number | null = null;
+                if (tpSh === tpSa) {
+                  const tpPen = simPenaltyShootout(tpHome?.att || 1, tpAway?.def || 1, tpAway?.att || 1, tpHome?.def || 1);
+                  tpPenH = tpPen.scoreH;
+                  tpPenA = tpPen.scoreA;
+                }
+                tpMatch.sh = tpSh;
+                tpMatch.sa = tpSa;
+                if (tpPenH !== null && tpPenA !== null) {
+                  tpMatch.penH = tpPenH;
+                  tpMatch.penA = tpPenA;
+                }
+                extraHistoryEntries.push({
+                  day: 'Tercer Puesto',
+                  results: [{ hId: tpMatch.hId, aId: tpMatch.aId, sh: tpSh, sa: tpSa, penH: tpPenH, penA: tpPenA }]
+                });
+                matchdayIncrement = 2;
+              }
+              nextPhase = transitionInfo.nextPhase;
             } else {
               nextPhase = 'Final';
             }
           } else if (phase === 'TercerPuesto') {
-            nextPhase = 'Final';
+            transitionInfo = resolvePostSemisCupTransition({
+              phase,
+              isWorldCup: isWC,
+              isStandaloneView: !targetCompId && view === 'competition',
+              userTeamId: currentComp.userTeamId,
+              winners: resolvedWinners,
+              losers: matchesToProcess.map((m: any, i: number) => (m.hId === resolvedWinners[i] ? m.aId : m.hId))
+            });
+            nextPhase = transitionInfo.nextPhase;
           } else {
             nextPhase = 'Terminado';
             showWinner = true;
@@ -8867,32 +8910,56 @@ function DiceFootballApp() {
           : phase === 'TercerPuesto'
           ? 'Tercer Puesto'
           : (phase + (isChampions ? (isVuelta ? ' (Vuelta)' : ' (Ida)') : ''));
-        const updatedComp = { history: [{ day: dayLabel, results: allResults }, ...currentComp.history], matchday: currentComp.matchday + 1, phase: nextPhase, bracket: newBracket, showWinner };
-        updateCompById(cId, updatedComp);
-        if (showWinner) {
-          const final = newBracket?.Final?.[0] || newBracket?.Final;
-          let clWinner = null;
-          if (final && final.sh !== null && final.sh !== undefined) {
-            const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-            clWinner = currentComp.teams?.find((t: any) => t.id === winId);
+        effectiveMatchdayAfterRound = (currentComp.matchday || 0) + matchdayIncrement;
+        const updatedComp = {
+          history: [...extraHistoryEntries, { day: dayLabel, results: allResults }, ...(currentComp.history || [])],
+          matchday: effectiveMatchdayAfterRound,
+          phase: nextPhase,
+          bracket: newBracket,
+          showWinner
+        };
+        const mergedComp = { ...currentComp, ...updatedComp };
+        compsRef.current = { ...compsRef.current, [cId]: mergedComp };
+        setComps(prev => ({
+          ...prev,
+          [cId]: {
+            ...currentComp,
+            ...(prev[cId]?.teams?.length ? prev[cId] : {}),
+            ...updatedComp
           }
-          archiveCompetition(cId, 1, clWinner, { ...currentComp, ...updatedComp });
+        }));
+        if (showWinner) {
+          const clWinner = resolveCupFinalWinnerTeam(mergedComp);
+          archiveCompetition(cId, 1, clWinner, mergedComp);
         }
 
         // Check if user's team was eliminated in knockout (solo en vista standalone)
         if ((!isChampions || isVuelta || phase === 'Final') && cId === activeCompId) {
           const userTeamId = currentComp.userTeamId;
-          const winners = matchesToProcess.map(m => {
-            const tH = isChampions && phase!=='Final' ? m.sh+m.sh2 : m.sh; const tA = isChampions && phase!=='Final' ? m.sa+m.sa2 : m.sa;
-            if(tH>tA) return m.hId; if(tA>tH) return m.aId; return m.penH>m.penA ? m.hId : m.aId;
-          });
-          const wasInThisRound = matchesToProcess.some(m => m.hId === userTeamId || m.aId === userTeamId);
-          const userAdvanced = winners.includes(userTeamId);
-         if (wasInThisRound && !userAdvanced && !showWinner) {
+          const wasInThisRound = matchesToProcess.some((m: any) => m.hId === userTeamId || m.aId === userTeamId);
+          const userAdvanced = resolvedWinners.includes(userTeamId);
+          if (wasInThisRound && !userAdvanced && !showWinner) {
             if (isAutoSim) {
-              const alive = winners.filter(id => id !== userTeamId);
-              if (alive.length) updateCompById(cId, { userTeamId: alive[Math.floor(Math.random() * alive.length)] });
-            } else {
+              const poolType = transitionInfo?.autoSimNextUserTeamPool || 'winners';
+              if (poolType === 'finalists') {
+                const finalMatches = (Array.isArray(newBracket.Final) ? newBracket.Final : [newBracket.Final]).filter(Boolean);
+                const finalists = finalMatches
+                  .flatMap((fm: any) => [fm.hId, fm.aId])
+                  .filter((id: any) => id !== null && id !== undefined && id !== userTeamId);
+                if (finalists.length) {
+                  const pickedId = finalists[Math.floor(Math.random() * finalists.length)];
+                  compsRef.current = { ...compsRef.current, [cId]: { ...compsRef.current[cId], userTeamId: pickedId } };
+                  updateCompById(cId, { userTeamId: pickedId });
+                }
+              } else if (poolType === 'winners') {
+                const alive = resolvedWinners.filter(id => id !== null && id !== undefined && id !== userTeamId);
+                if (alive.length) {
+                  const pickedId = alive[Math.floor(Math.random() * alive.length)];
+                  compsRef.current = { ...compsRef.current, [cId]: { ...compsRef.current[cId], userTeamId: pickedId } };
+                  updateCompById(cId, { userTeamId: pickedId });
+                }
+              }
+            } else if (!transitionInfo?.suppressEliminatedModal) {
               setTimeout(() => setEliminatedModal({ compId: activeCompId, phase }), 500);
             }
           }
@@ -8977,7 +9044,7 @@ function DiceFootballApp() {
         const cupAdvance = computeNextWeekAfterCupRound({
           cupId: cId as 'C1' | 'C3' | 'C2',
           currentWeek: currentWk,
-          nextCupMatchday: (currentComp.matchday || 0) + 1
+          nextCupMatchday: effectiveMatchdayAfterRound
         });
         if (cupAdvance.shouldAdvanceWeek) {
           setSeasonState(s => ({
@@ -9106,10 +9173,9 @@ function DiceFootballApp() {
               if (c1.matchday === prevMd) break;
             }
             if (isCupTournamentFinished(c1)) {
-              const final = c1.bracket?.Final?.[0] || c1.bracket?.Final;
-              if (final && final.sh !== null && final.sh !== undefined) {
-                const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-                clWinnerToArchive = c1.teams?.find((t: any) => t.id === winId);
+              const resolvedClWinner = resolveCupFinalWinnerTeam(c1);
+              if (resolvedClWinner) {
+                clWinnerToArchive = resolvedClWinner;
                 finishedClComp = c1;
               }
             }
@@ -9136,10 +9202,9 @@ function DiceFootballApp() {
               if (c3.matchday === prevMd) break;
             }
             if (isCupTournamentFinished(c3)) {
-              const final = c3.bracket?.Final?.[0] || c3.bracket?.Final;
-              if (final && final.sh !== null && final.sh !== undefined) {
-                const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-                uelWinnerToArchive = c3.teams?.find((t: any) => t.id === winId);
+              const resolvedUelWinner = resolveCupFinalWinnerTeam(c3);
+              if (resolvedUelWinner) {
+                uelWinnerToArchive = resolvedUelWinner;
                 finishedUelComp = c3;
               }
             }
@@ -9720,14 +9785,7 @@ function DiceFootballApp() {
   const compWinner = useMemo(() => {
     if (!activeComp || !compCurrentTeams || compCurrentTeams.length === 0) return null;
     if (compIsLeague) return compSortedTeams[0];
-    const final = activeComp.bracket?.Final?.[0] || activeComp.bracket?.Final;
-    const teamsList = Array.isArray(activeComp.teams) ? activeComp.teams : [];
-    if (final && final.sh !== null && final.sh !== undefined) {
-      if (final.sh > final.sa) return teamsList.find(t => t.id === final.hId);
-      if (final.sa > final.sh) return teamsList.find(t => t.id === final.aId);
-      return teamsList.find(t => t.id === ((final.penH || 0) > (final.penA || 0) ? final.hId : final.aId));
-    }
-    return compCurrentTeams[0];
+    return resolveCupFinalWinnerTeam(activeComp) || compCurrentTeams[0];
   }, [activeComp, compCurrentTeams, compIsLeague, compSortedTeams]);
 
   useEffect(() => {
@@ -11408,18 +11466,8 @@ function DiceFootballApp() {
                             const totH = (m.sh || 0) + (m.sh2 || 0);
                             const totA = (m.sa || 0) + (m.sa2 || 0);
 
-                            let passWinner = null;
-                            if (isTwoLegged ? isPlayedVuelta : isPlayedIda) {
-                              if (isTwoLegged) {
-                                if (totH > totA) passWinner = home;
-                                else if (totA > totH) passWinner = away;
-                                else if (m.penH !== null && m.penH !== undefined) passWinner = m.penH > m.penA ? home : away;
-                              } else {
-                                if (m.sh > m.sa) passWinner = home;
-                                else if (m.sa > m.sh) passWinner = away;
-                                else if (m.penH !== null && m.penH !== undefined) passWinner = m.penH > m.penA ? home : away;
-                              }
-                            }
+                            const passWinnerId = resolveKnockoutMatchWinnerId(m, isTwoLegged);
+                            const passWinner = passWinnerId != null ? (activeComp.teams || []).find(t => t.id === passWinnerId) || null : null;
 
                             return (
                               <div key={mi} className='flex flex-col bg-[#041109]/85 p-2 rounded-sm gap-1.5 border border-white/10'>
@@ -11543,23 +11591,12 @@ function DiceFootballApp() {
                     {(Array.isArray(activeComp.bracket[phase]) ? activeComp.bracket[phase] : [activeComp.bracket[phase]]).filter(m => m !== null).map((m, mi) => {
                       const h = (activeComp.teams || []).find(t => t.id === m.hId);
                       const a = (activeComp.teams || []).find(t => t.id === m.aId);
-                      let winner = null;
                       const hasIda = m.sh !== null && m.sh !== undefined;
                       const hasVuelta = isTwoLegged && m.sh2 !== null && m.sh2 !== undefined;
                       const totH = (m.sh || 0) + (m.sh2 || 0);
                       const totA = (m.sa || 0) + (m.sa2 || 0);
-
-                      if (isTwoLegged ? hasVuelta : hasIda) {
-                        if (isTwoLegged) {
-                          if (totH > totA) winner = h;
-                          else if (totA > totH) winner = a;
-                          else if (m.penH !== null && m.penH !== undefined) winner = m.penH > m.penA ? h : a;
-                        } else {
-                          if (m.sh > m.sa) winner = h;
-                          else if (m.sa > m.sh) winner = a;
-                          else if (m.penH !== null && m.penH !== undefined) winner = m.penH > m.penA ? h : a;
-                        }
-                      }
+                      const winnerId = resolveKnockoutMatchWinnerId(m, isTwoLegged);
+                      const winner = winnerId != null ? (activeComp.teams || []).find(t => t.id === winnerId) || null : null;
 
                       return (
                         <div key={mi} className='bg-[#041109]/85 rounded-sm p-2 border border-white/10 flex flex-col gap-1 shadow-sm'>
@@ -12087,12 +12124,7 @@ function DiceFootballApp() {
                       if (c3 && c3.teams && c3.teams.length > 0 && !c3.showWinner && c3.phase !== 'Terminado') {
                         const finishedC3 = simulateEntireCupToFinish(c3, 'C3', c1);
                         if (finishedC3.showWinner || finishedC3.phase === 'Terminado') {
-                          const final = finishedC3.bracket?.Final?.[0] || finishedC3.bracket?.Final;
-                          let uelWinner = null;
-                          if (final && final.sh !== null && final.sh !== undefined) {
-                            const winId = (final.sh > final.sa) ? final.hId : (final.sa > final.sh) ? final.aId : (((final.penH || 0) > (final.penA || 0)) ? final.hId : final.aId);
-                            uelWinner = finishedC3.teams?.find((t: any) => t.id === winId);
-                          }
+                          const uelWinner = resolveCupFinalWinnerTeam(finishedC3);
                           archiveCompetition('C3', 1, uelWinner, finishedC3);
                         }
                         next['C3'] = finishedC3;

@@ -3315,10 +3315,12 @@ export const resolveCupSummaryForTeam = (
 
   const final = cupComp.bracket?.Final?.[0] || cupComp.bracket?.Final;
   let winnerId: any = null;
-  if (final && final.sh !== null && final.sh !== undefined) {
+  if (final && final.sh !== null && final.sh !== undefined && final.sa !== null && final.sa !== undefined) {
     if (final.sh > final.sa) winnerId = final.hId;
     else if (final.sa > final.sh) winnerId = final.aId;
-    else winnerId = (final.penH || 0) > (final.penA || 0) ? final.hId : final.aId;
+    else if (final.penH !== null && final.penH !== undefined && final.penA !== null && final.penA !== undefined && final.penH !== final.penA) {
+      winnerId = final.penH > final.penA ? final.hId : final.aId;
+    }
   }
   const champion = winnerId !== null && winnerId === member.id;
   const globalPhase = cupComp.phase || (compType === 'C3' ? 'Dieciseisavos' : 'groups');

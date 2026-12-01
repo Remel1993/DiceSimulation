@@ -20,7 +20,14 @@ export const isCupTournamentFinished = (comp: any): boolean => {
     finalMatch.sa !== null &&
     finalMatch.sa !== undefined;
   if (!hasScore) return false;
-  return finalMatch.sh !== finalMatch.sa || (finalMatch.penH !== null && finalMatch.penH !== undefined);
+  if (finalMatch.sh !== finalMatch.sa) return true;
+  return (
+    finalMatch.penH !== null &&
+    finalMatch.penH !== undefined &&
+    finalMatch.penA !== null &&
+    finalMatch.penA !== undefined &&
+    finalMatch.penH !== finalMatch.penA
+  );
 };
 
 export const isWorldCupActive = (c2Comp: any): boolean => {

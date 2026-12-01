@@ -341,7 +341,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
     let winnerId = null;
     if (sh > sa) winnerId = hId;
     else if (sa > sh) winnerId = aId;
-    else if (penH !== null && penA !== null) winnerId = penH > penA ? hId : aId;
+    else if (penH !== null && penH !== undefined && penA !== null && penA !== undefined && penH !== penA) winnerId = penH > penA ? hId : aId;
     return winnerId === careerClTeam.id;
   }, [isNotQualified, isFinished, safeBracket, careerClTeam]);
 

@@ -931,11 +931,11 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                 if (isTwoLegged) {
                                   if (totH > totA) bWinner = h;
                                   else if (totA > totH) bWinner = a;
-                                  else if (m.penH !== null && m.penH !== undefined) bWinner = m.penH > m.penA ? h : a;
+                                  else if (m.penH !== null && m.penH !== undefined && m.penA !== null && m.penA !== undefined && m.penH !== m.penA) bWinner = m.penH > m.penA ? h : a;
                                 } else {
                                   if (m.sh > m.sa) bWinner = h;
                                   else if (m.sa > m.sh) bWinner = a;
-                                  else if (m.penH !== null && m.penH !== undefined) bWinner = m.penH > m.penA ? h : a;
+                                  else if (m.penH !== null && m.penH !== undefined && m.penA !== null && m.penA !== undefined && m.penH !== m.penA) bWinner = m.penH > m.penA ? h : a;
                                 }
                               }
 

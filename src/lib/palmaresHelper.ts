@@ -2,6 +2,7 @@
 import { PRESETS, PRESETS_2 } from '@/lib/presets';
 import { ALL_WORLD_CUP_TEAMS } from '@/lib/worldCup';
 import { getCountryCode } from '@/lib/countries';
+import { hasValidDistinctPenalties, resolveKnockoutMatchWinnerId } from './cupResolution';
 
 export interface ChampionRecord {
   season: number;
@@ -248,24 +249,25 @@ export const buildCupSeasonRecord = (comp: any, currentSeason: number, customWin
   let finalMatchInfo: any = null;
 
   if (final && final.sh !== null && final.sh !== undefined && final.sa !== null && final.sa !== undefined) {
-    let winId = null;
-    if (final.sh > final.sa) {
-      winId = final.hId;
-    } else if (final.sa > final.sh) {
-      winId = final.aId;
-    } else if (final.penH !== null && final.penH !== undefined && final.penA !== null && final.penA !== undefined && final.penH !== final.penA) {
-      winId = final.penH > final.penA ? final.hId : final.aId;
-    }
+    const winId = resolveKnockoutMatchWinnerId(final, false);
+    const homeTeam = t.find((x: any) => x.id === final.hId);
+    const awayTeam = t.find((x: any) => x.id === final.aId);
 
-    if (winId) {
+    if (winId !== null && winId !== undefined) {
       const loseId = winId === final.hId ? final.aId : final.hId;
       if (!champ) {
         champ = t.find((x: any) => x.id === winId);
       }
       second = t.find((x: any) => x.id === loseId);
+    } else if (champ) {
+      const matchesHome = (champ.id != null && champ.id === final.hId) || (homeTeam?.name && champ.name === homeTeam.name);
+      const matchesAway = (champ.id != null && champ.id === final.aId) || (awayTeam?.name && champ.name === awayTeam.name);
+      if (matchesHome) {
+        second = awayTeam || null;
+      } else if (matchesAway) {
+        second = homeTeam || null;
+      }
     }
-    const homeTeam = t.find((x: any) => x.id === final.hId);
-    const awayTeam = t.find((x: any) => x.id === final.aId);
     finalMatchInfo = {
       homeName: homeTeam?.name || 'Local',
       awayName: awayTeam?.name || 'Visitante',
@@ -281,16 +283,9 @@ export const buildCupSeasonRecord = (comp: any, currentSeason: number, customWin
   let fourth = null;
   let tpMatchInfo: any = null;
   if (tp && tp.sh !== null && tp.sh !== undefined && tp.sa !== null && tp.sa !== undefined) {
-    let tpWinId = null;
-    if (tp.sh > tp.sa) {
-      tpWinId = tp.hId;
-    } else if (tp.sa > tp.sh) {
-      tpWinId = tp.aId;
-    } else if (tp.penH !== null && tp.penH !== undefined && tp.penA !== null && tp.penA !== undefined && tp.penH !== tp.penA) {
-      tpWinId = tp.penH > tp.penA ? tp.hId : tp.aId;
-    }
+    const tpWinId = resolveKnockoutMatchWinnerId(tp, false);
 
-    if (tpWinId) {
+    if (tpWinId !== null && tpWinId !== undefined) {
       const tpLoseId = tpWinId === tp.hId ? tp.aId : tp.hId;
       third = t.find((x: any) => x.id === tpWinId);
       fourth = t.find((x: any) => x.id === tpLoseId);
