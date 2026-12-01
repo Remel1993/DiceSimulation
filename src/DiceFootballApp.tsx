@@ -1716,11 +1716,19 @@ function DiceFootballApp() {
     if (nextTurn === 'A' && nextOppA <= 0) nextTurn = 'H';
 
     if (nextOppH <= 0 && nextOppA <= 0) {
-      const isChampions = activeCompId === 'C1' || !!state.isChampions;
-      const comp = (activeCompId ? comps[activeCompId] : null) || (isChampions ? comps['C1'] : null);
-      const phase = state.championsPhase || comp?.phase;
-      const isIda = isChampions && phase !== 'Final' && phase !== 'groups' && (state.isVuelta === false || (comp && (comp.matchday || 0) % 2 === 0));
-      const isVuelta = isChampions && phase !== 'Final' && phase !== 'groups' && (state.isVuelta === true || (comp && (comp.matchday || 0) % 2 !== 0));
+      const isWorldCupMatch = !!(state.isWorldCup || state.careerWcMatch || (!state.careerMatch && activeCompId === 'C2'));
+      const isTwoLeggedComp = !isWorldCupMatch && (
+        state.careerMatch
+          ? !!(state.isChampions || state.careerChampionsMatch || state.isEuropaLeague || state.careerUelMatch)
+          : (activeCompId === 'C1' || activeCompId === 'C3' || !!state.isChampions || !!state.isEuropaLeague)
+      );
+      const comp = state.careerMatch
+        ? ((state.isChampions || state.careerChampionsMatch) ? comps['C1'] : (state.isEuropaLeague || state.careerUelMatch) ? comps['C3'] : isWorldCupMatch ? comps['C2'] : null)
+        : ((activeCompId ? comps[activeCompId] : null) || (state.isChampions ? comps['C1'] : null));
+      const phase = state.wcPhase || state.championsPhase || state.uelPhase || comp?.phase;
+      const isSingleMatchPhase = phase === 'Final' || phase === 'TercerPuesto' || phase === 'groups';
+      const isIda = isTwoLeggedComp && !isSingleMatchPhase && (state.isVuelta === false || (state.isVuelta === undefined && comp && (comp.matchday || 0) % 2 === 0));
+      const isVuelta = isTwoLeggedComp && !isSingleMatchPhase && (state.isVuelta === true || (state.isVuelta === undefined && comp && (comp.matchday || 0) % 2 !== 0));
 
       let needsPenalties = false;
       if (state.isKnockout) {
@@ -8628,7 +8636,12 @@ function DiceFootballApp() {
           const currentRound = generateLeagueSchedule(groupTeams, !isWorldCup)[currentComp.matchday % maxMatchdays];
           if (currentRound) {
              currentRound.forEach(m => {
-                const isUserMatch = ms && (m.homeId === currentComp.userTeamId || m.awayId === currentComp.userTeamId || m.homeId === ms.home?.id || m.awayId === ms.home?.id);
+                const isUserMatch = Boolean(
+                  ms && (
+                    (m.homeId === ms.home?.id && m.awayId === ms.away?.id) ||
+                    (m.homeId === ms.away?.id && m.awayId === ms.home?.id)
+                  )
+                );
                 if (!isUserMatch) {
                    const h = currentComp.teams.find(t => t.id === m.homeId); const a = currentComp.teams.find(t => t.id === m.awayId);
                    const { sh, sa } = simMatchGoals(h?.opp, h?.att, a?.def, a?.opp, a?.att, h?.def);
