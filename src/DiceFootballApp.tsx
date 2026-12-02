@@ -33,7 +33,7 @@ import {
 } from '@/lib/knockoutEngine';
 import { 
   ChampionRecord, leaderBy, buildSeasonRecord, buildCupSeasonRecord, 
-  pushRecord, registerSeasonSummary, sanitizeArchive 
+  pushRecord, registerSeasonSummary, sanitizeArchive, extractRecoverableTitlesFromState 
 } from '@/lib/palmaresHelper';
 import { generateNews, WC_POPULAR_SUGGESTIONS } from '@/lib/newsGenerator';
 import { 
@@ -369,79 +369,7 @@ function DiceFootballApp() {
   // Recupera en el registro permanente cualquier edición que todavía exista
   // en el historial visual de una partida creada antes del palmarés acumulativo.
   useEffect(() => {
-    const recoverableTitles: any[] = [];
-    LEAGUE_IDS.forEach(id => {
-      const comp = comps[id];
-      if (!comp) return;
-      [
-        { div: 1, records: comp.championsHistory },
-        { div: 2, records: comp.championsHistory2 }
-      ].forEach(({ div, records }) => {
-        (records || []).forEach(record => {
-          if (!record?.champion) return;
-          recoverableTitles.push({
-            compId: id,
-            compName: comp.name,
-            type: 'league',
-            div,
-            winner: record.champion,
-            season: record.season
-          });
-        });
-      });
-    });
-
-    // Copas y torneos (Champions League C1, Europa League C3 y Copa del Mundo C2)
-    ['C1', 'C2', 'C3'].forEach(id => {
-      const cup = comps[id];
-      if (!cup) return;
-      (cup.championsHistory || []).forEach((record: any) => {
-        if (!record?.champion) return;
-        recoverableTitles.push({
-          compId: id,
-          compName: cup.name,
-          type: 'cup',
-          div: 1,
-          winner: record.champion,
-          season: record.season
-        });
-      });
-    });
-
-    // Historial del modo carrera
-    (career?.seasonHistory || []).forEach((sh: any) => {
-      if (sh.isLeagueChampion || sh.position === 1) {
-        recoverableTitles.push({
-          compId: sh.compId || career.compId || 'L1',
-          compName: sh.compName || 'Liga',
-          type: 'league',
-          div: sh.div || 1,
-          winner: { name: sh.teamName },
-          season: sh.season || 1
-        });
-      }
-      if (sh.isClChampion || (sh.clResult && sh.clResult.includes('Campeón'))) {
-        recoverableTitles.push({
-          compId: 'C1',
-          compName: 'Champions League',
-          type: 'cup',
-          div: 1,
-          winner: { name: sh.teamName },
-          season: sh.season || 1
-        });
-      }
-      if (sh.isUelChampion || (sh.uelResult && sh.uelResult.includes('Campeón'))) {
-        recoverableTitles.push({
-          compId: 'C3',
-          compName: 'UEFA Europa League',
-          type: 'cup',
-          div: 1,
-          winner: { name: sh.teamName },
-          season: sh.season || 1
-        });
-      }
-    });
-
+    const recoverableTitles = extractRecoverableTitlesFromState(comps, career, LEAGUE_IDS);
     registerTitles(recoverableTitles);
     // La recuperación solo se ejecuta al cargar la partida.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -669,7 +597,19 @@ function DiceFootballApp() {
     if (cl) {
       const clWinner = resolveCupFinalWinnerTeam(cl);
       if (clWinner) {
-        seasonTitles.push({ compId: 'C1', compName: 'Champions League', type: 'cup', div: 1, winner: clWinner, season: seasonNow });
+        const clRecord = buildCupSeasonRecord(cl, seasonNow, clWinner);
+        seasonTitles.push({
+          compId: 'C1',
+          compName: 'Champions League',
+          type: 'cup',
+          div: 1,
+          winner: clRecord?.champion || clWinner,
+          runnerUp: clRecord?.runnerUp || null,
+          thirdPlace: clRecord?.thirdPlace || null,
+          finalMatch: clRecord?.finalMatch || null,
+          records: clRecord?.records,
+          season: seasonNow
+        });
         newArchiveEntries.push({
           id: `arch_C1_1_s${seasonNow}_${Date.now()}`,
           compId: 'C1',
@@ -698,7 +638,19 @@ function DiceFootballApp() {
     if (uel) {
       const uelWinner = resolveCupFinalWinnerTeam(uel);
       if (uelWinner) {
-        seasonTitles.push({ compId: 'C3', compName: 'UEFA Europa League', type: 'cup', div: 1, winner: uelWinner, season: seasonNow });
+        const uelRecord = buildCupSeasonRecord(uel, seasonNow, uelWinner);
+        seasonTitles.push({
+          compId: 'C3',
+          compName: 'UEFA Europa League',
+          type: 'cup',
+          div: 1,
+          winner: uelRecord?.champion || uelWinner,
+          runnerUp: uelRecord?.runnerUp || null,
+          thirdPlace: uelRecord?.thirdPlace || null,
+          finalMatch: uelRecord?.finalMatch || null,
+          records: uelRecord?.records,
+          season: seasonNow
+        });
         newArchiveEntries.push({
           id: `arch_C3_1_s${seasonNow}_${Date.now()}`,
           compId: 'C3',
@@ -724,7 +676,19 @@ function DiceFootballApp() {
     if (c2 && c2.teams?.length > 0) {
       const wcWinner = resolveCupFinalWinnerTeam(c2);
       if (wcWinner) {
-        seasonTitles.push({ compId: 'C2', compName: c2.name || 'Copa del Mundo', type: 'cup', div: 1, winner: wcWinner, season: seasonNow });
+        const wcRecord = buildCupSeasonRecord(c2, seasonNow, wcWinner);
+        seasonTitles.push({
+          compId: 'C2',
+          compName: c2.name || 'Copa del Mundo',
+          type: 'cup',
+          div: 1,
+          winner: wcRecord?.champion || wcWinner,
+          runnerUp: wcRecord?.runnerUp || null,
+          thirdPlace: wcRecord?.thirdPlace || null,
+          finalMatch: wcRecord?.finalMatch || null,
+          records: wcRecord?.records,
+          season: seasonNow
+        });
         newArchiveEntries.push({
           id: `arch_C2_1_s${seasonNow}_${Date.now()}`,
           compId: 'C2',
@@ -1330,7 +1294,15 @@ function DiceFootballApp() {
       teams: t, history: isDiv2 ? comp.history2 : comp.history, bracket: comp.bracket, groups: comp.groups, type: comp.type,
       season: currentSeasonNum
     };
-    setArchive(prev => sanitizeArchive([entry, ...(prev || []).filter(e => !(e.compId === compId && (e.div || 1) === (div || 1)))]));
+    const isCupArchive = compId === 'C1' || compId === 'C2' || compId === 'C3' || comp.type !== 'league';
+    setArchive(prev => sanitizeArchive([
+      entry,
+      ...(prev || []).filter(e => !(
+        e.compId === compId &&
+        (e.div || 1) === (div || 1) &&
+        (!isCupArchive || (Number(e.season) || 1) === currentSeasonNum)
+      ))
+    ]));
     if (winner) {
       const activeRecord = comp.type === 'league' 
         ? buildSeasonRecord(t, currentSeasonNum) 
@@ -2108,6 +2080,9 @@ function DiceFootballApp() {
     if (isC3Alive && (isUelWk || seasonState.phase === 'europa') && uel?.teams?.length && uel.phase && uel.phase !== 'Terminado') {
       return getEuropaLeagueMatchKey(currentSeason, uel.phase || 'Dieciseisavos', uel.matchday || 0);
     }
+    if (career.compId === 'C2') {
+      return `wc-info-${currentSeason}-${wc?.phase || 'groups'}-${wc?.matchday || 0}`;
+    }
     return `league-${currentSeason}-${career.div || 1}-${careerMd}`;
   }, [seasonState.phase, seasonState.season, seasonState.currentWeek, comps, career.compId, career.div, career.clSeason, career.uelSeason, careerMd, careerTeam?.name]);
 
@@ -2571,6 +2546,9 @@ function DiceFootballApp() {
 
   const applyDrillResult = (result) => {
     if (!careerTeam) return;
+    if (career.trainedMatchKey && currentMatchKey && career.trainedMatchKey === currentMatchKey) {
+      return;
+    }
     const currentWk = seasonState.currentWeek || 1;
     const isClKey = currentMatchKey.startsWith('cl-');
     const isUelKey = currentMatchKey.startsWith('uel-');
@@ -8363,6 +8341,31 @@ function DiceFootballApp() {
     const summary = career.lastProcessedSeason !== seasonNow && careerTeam
       ? buildCareerReviewSummary(comps)
       : null;
+    const wcWinnerTeam = summary?.isWorldCupWinner
+      ? (summary.resolvedTeam || careerTeam)
+      : (careerWcInfo?.champion && careerTeam ? careerTeam : null);
+    if (wcWinnerTeam) {
+      const wcComp = comps['C2'];
+      const titleSeason = summary?.review?.season || seasonNow;
+      const wcRecord = wcComp ? buildCupSeasonRecord(wcComp, titleSeason, wcWinnerTeam) : null;
+      registerTitle({
+        compId: 'C2',
+        compName: wcComp?.name || 'Copa del Mundo',
+        type: 'cup',
+        div: 1,
+        winner: {
+          name: wcWinnerTeam.name,
+          color1: wcWinnerTeam.color1,
+          color2: wcWinnerTeam.color2,
+          isFlag: wcWinnerTeam.isFlag ?? true
+        },
+        runnerUp: wcRecord?.runnerUp || null,
+        thirdPlace: wcRecord?.thirdPlace || null,
+        finalMatch: wcRecord?.finalMatch || null,
+        records: wcRecord?.records,
+        season: titleSeason
+      });
+    }
     setCareer(c => {
       const rep = summary?.review ? summary.review.repAfter : c.reputation;
       const newTier = summary?.review ? summary.review.newTier : c.tier;
@@ -11997,6 +12000,7 @@ function DiceFootballApp() {
     setCareer(loadedCareer);
     setPastCareers(loadedPastCareers);
     replaceTitles(loadedPalmares);
+    registerTitles(extractRecoverableTitlesFromState(loadedComps, loadedCareer, LEAGUE_IDS));
     resetTransientModalsAndMatch(loadedSeason.currentWeek || 1);
 
     setActiveSlotId(slotId);

@@ -3787,6 +3787,7 @@ export const computeCareerSeasonEndSummary = ({
       isPromoted: false,
       seasonHistoryEntry: {
         season,
+        compId: 'C2',
         teamName: resolvedTeam.name,
         compName: wcComp?.name || 'Copa del Mundo',
         div: 1,
@@ -3996,6 +3997,7 @@ export const computeCareerSeasonEndSummary = ({
 
   const seasonHistoryEntry = {
     season,
+    compId: comp?.id || career.compId,
     teamName: resolvedTeam.name,
     compName: comp?.name,
     div: career.div,

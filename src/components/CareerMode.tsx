@@ -3507,9 +3507,10 @@ export const CareerView = ({
                     ) : (
                       <button
                         onClick={() => setShowDrillModal(true)}
-                        className='bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/40 cursor-pointer'
+                        disabled={hasTrainedThisMatchday}
+                        className='bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-35 disabled:pointer-events-none text-amber-300 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/40 cursor-pointer'
                       >
-                        <Dices size={12} /> Entreno 1D6
+                        <Dices size={12} /> {hasTrainedThisMatchday ? 'Entreno Hecho' : 'Entreno 1D6'}
                       </button>
                     )}
                     <button

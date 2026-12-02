@@ -477,13 +477,10 @@ export const registerSeasonSummary = (comp: any, currentSeason: number) => {
 };
 
 /**
- * Filtra y asegura que en el archivo/historial scroleable SÓLO exista 
- * la última edición registrada de cada campeonato y división:
- * - Cada liga con su 1ª y 2ª división (1 registro por división)
- * - Champions League (1 registro)
- * - UEFA Europa League (1 registro)
- * - Copa del Mundo (1 registro / solo un campeón)
- * Conforme avanza el tiempo, las nuevas ediciones actualizan y reemplazan a las antiguas.
+ * Filtra y asegura que en el archivo/historial scroleable:
+ * - Cada liga nacional conserve su última edición registrada por división (1ª y 2ª)
+ * - Los torneos de copa (Champions League C1, UEFA Europa League C3 y Copa del Mundo C2)
+ *   conserven un registro por edición/temporada sin sobrescribir campeonatos anteriores.
  */
 export const sanitizeArchive = (entries: any[]): any[] => {
   if (!Array.isArray(entries)) return [];
@@ -493,18 +490,23 @@ export const sanitizeArchive = (entries: any[]): any[] => {
     if (!entry || !entry.compId) return;
     const compId = String(entry.compId);
     const div = Number(entry.div) === 2 ? 2 : 1;
-    const key = `${compId}_div${div}`;
+    const isCup = compId === 'C1' || compId === 'C2' || compId === 'C3' || entry.type === 'cup';
+    const season = Number(entry.season) || 0;
+    const key = isCup ? `${compId}_div${div}_s${season}` : `${compId}_div${div}`;
 
     const existing = map.get(key);
     if (!existing) {
       map.set(key, entry);
     } else {
       const existingSeason = Number(existing.season) || 0;
-      const currentSeason = Number(entry.season) || 0;
+      const currentSeason = season;
       if (currentSeason > existingSeason) {
         map.set(key, entry);
       } else if (currentSeason === existingSeason) {
-        if (entry.winner && !existing.winner) {
+        if (
+          (entry.winner && !existing.winner) ||
+          (entry.winner && existing.winner && !existing.bracket?.Final && entry.bracket?.Final)
+        ) {
           map.set(key, entry);
         }
       }
@@ -530,5 +532,143 @@ export const sanitizeArchive = (entries: any[]): any[] => {
     if (sB !== sA) return sB - sA;
     return (a.name || '').localeCompare(b.name || '');
   });
+};
+
+/**
+ * Extrae títulos recuperables desde `comps` y `career.seasonHistory` para el registro
+ * permanente del palmarés, distinguiendo correctamente Mundial ('C2'), UCL ('C1'),
+ * UEL ('C3') y ligas nacionales.
+ */
+export const extractRecoverableTitlesFromState = (
+  comps: Record<string, any> | null | undefined,
+  career: any,
+  leagueIds: string[]
+): any[] => {
+  const recoverableTitles: any[] = [];
+  const safeComps = comps || {};
+
+  (leagueIds || []).forEach(id => {
+    const comp = safeComps[id];
+    if (!comp) return;
+    [
+      { div: 1, records: comp.championsHistory },
+      { div: 2, records: comp.championsHistory2 }
+    ].forEach(({ div, records }) => {
+      (records || []).forEach((record: any) => {
+        if (!record?.champion) return;
+        recoverableTitles.push({
+          compId: id,
+          compName: comp.name,
+          type: 'league',
+          div,
+          winner: record.champion,
+          runnerUp: record.runnerUp || null,
+          thirdPlace: record.thirdPlace || null,
+          records: record.records,
+          season: record.season
+        });
+      });
+    });
+  });
+
+  // Copas y torneos (Champions League C1, Europa League C3 y Copa del Mundo C2)
+  ['C1', 'C2', 'C3'].forEach(id => {
+    const cup = safeComps[id];
+    if (!cup) return;
+    (cup.championsHistory || []).forEach((record: any) => {
+      if (!record?.champion) return;
+      recoverableTitles.push({
+        compId: id,
+        compName: cup.name,
+        type: 'cup',
+        div: 1,
+        winner: record.champion,
+        runnerUp: record.runnerUp || null,
+        thirdPlace: record.thirdPlace || null,
+        finalMatch: record.finalMatch || null,
+        records: record.records,
+        season: record.season
+      });
+    });
+  });
+
+  // Historial del modo carrera
+  (career?.seasonHistory || []).forEach((sh: any) => {
+    if (!sh || !sh.teamName) return;
+    const compNameLower = typeof sh.compName === 'string' ? sh.compName.toLowerCase() : '';
+    const clResultText = typeof sh.clResult === 'string' ? sh.clResult : '';
+    const uelResultText = typeof sh.uelResult === 'string' ? sh.uelResult : '';
+    const isWcEntry = Boolean(
+      sh.isWcChampion ||
+      sh.compId === 'C2' ||
+      compNameLower.includes('copa del mundo') ||
+      compNameLower.includes('mundial') ||
+      clResultText.includes('Copa del Mundo') ||
+      clResultText.includes('Mundial')
+    );
+
+    if (
+      sh.isWcChampion ||
+      (isWcEntry && (sh.position === 1 || clResultText.includes('Campeón')))
+    ) {
+      recoverableTitles.push({
+        compId: 'C2',
+        compName: sh.compName || 'Copa del Mundo',
+        type: 'cup',
+        div: 1,
+        winner: { name: sh.teamName, isFlag: true },
+        season: sh.season || 1
+      });
+    } else if (!isWcEntry && (sh.isLeagueChampion || sh.position === 1)) {
+      const matchedLeagueId = (leagueIds || []).find(
+        id => safeComps[id]?.name && sh.compName && safeComps[id].name === sh.compName
+      );
+      const fallbackLeagueId = career?.compId && career.compId !== 'C2' ? career.compId : 'L1';
+      recoverableTitles.push({
+        compId: sh.compId || matchedLeagueId || fallbackLeagueId,
+        compName: sh.compName || 'Liga',
+        type: 'league',
+        div: sh.div || 1,
+        winner: { name: sh.teamName },
+        season: sh.season || 1
+      });
+    }
+
+    if (
+      !isWcEntry &&
+      (sh.isClChampion ||
+        (clResultText.includes('Campeón') &&
+          !clResultText.includes('Europa League') &&
+          !clResultText.includes('UEL')))
+    ) {
+      recoverableTitles.push({
+        compId: 'C1',
+        compName: 'Champions League',
+        type: 'cup',
+        div: 1,
+        winner: { name: sh.teamName },
+        season: sh.season || 1
+      });
+    }
+
+    if (
+      sh.isUelChampion ||
+      uelResultText.includes('Campeón') ||
+      (!isWcEntry &&
+        clResultText.includes('Campeón') &&
+        (clResultText.includes('Europa League') || clResultText.includes('UEL')))
+    ) {
+      recoverableTitles.push({
+        compId: 'C3',
+        compName: 'UEFA Europa League',
+        type: 'cup',
+        div: 1,
+        winner: { name: sh.teamName },
+        season: sh.season || 1
+      });
+    }
+  });
+
+  return recoverableTitles;
 };
 
