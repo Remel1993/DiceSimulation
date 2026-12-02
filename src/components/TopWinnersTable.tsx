@@ -100,7 +100,7 @@ export const TopWinnersTable = ({
   }
 
   return (
-    <div className="overflow-hidden rounded-md border border-amber-400/20 bg-[#06180d]/95">
+    <div className="overflow-hidden rounded-md border border-amber-400/20 bg-[#06180d]/54">
       <div className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-2.5 border-b border-white/10 bg-amber-500/10 px-2.5 py-1.5">
         <span className="text-[8px] font-black uppercase tracking-widest text-amber-300">
           #

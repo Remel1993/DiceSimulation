@@ -469,23 +469,23 @@ const MusicPlayerModal: React.FC = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          className='career-music-modal fixed inset-0 z-[150] flex items-center justify-center p-2.5 sm:p-4 bg-black/80 backdrop-blur-md'
+          transition={{ duration: 0.12 }}
+          className='career-music-modal fixed inset-0 z-[150] flex items-center justify-center p-2.5 sm:p-4 bg-[#030c06]/55'
           onClick={closeModal}
         >
           <motion.div
-            initial={{ scale: 0.94, y: 10, opacity: 0 }}
+            initial={{ scale: 0.96, y: 8, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
-            exit={{ scale: 0.94, y: 10, opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            exit={{ scale: 0.96, y: 8, opacity: 0 }}
+            transition={{ duration: 0.12 }}
             role='dialog'
             aria-modal='true'
             aria-labelledby='music-player-title'
             onClick={(e) => e.stopPropagation()}
-            className='w-full max-w-sm max-h-[92dvh] bg-[#06180d] rounded-lg border border-emerald-400/35 shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
+            className='w-full max-w-sm max-h-[92dvh] bg-[#06180d]/82 sim-modal-shell rounded-lg border border-emerald-400/35 shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
           >
             {/* Header */}
-            <div className='shrink-0 px-3.5 py-2.5 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
+            <div className='shrink-0 px-3.5 py-2.5 bg-[#092418]/72 border-b border-emerald-400/20 flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 min-w-0'>
                 <div className='w-7 h-7 rounded-md bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0'>
                   <Music size={15} />

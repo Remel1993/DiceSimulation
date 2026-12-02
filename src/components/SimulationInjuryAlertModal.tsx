@@ -78,18 +78,19 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
   const canAffordPhysio = currentPE >= physioCost;
 
   return (
-    <div className='fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-3 shortland:p-1.5'>
+    <div className='fixed inset-0 z-50 bg-[#030c06]/55 flex items-center justify-center p-2 sm:p-3 shortland:p-1.5'>
       <motion.div
-        initial={{ scale: 0.94, opacity: 0, y: 12 }}
+        initial={{ scale: 0.96, opacity: 0, y: 8 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
-        exit={{ scale: 0.94, opacity: 0, y: 12 }}
+        exit={{ scale: 0.96, opacity: 0, y: 8 }}
+        transition={{ duration: 0.12 }}
         role='dialog'
         aria-modal='true'
         aria-label='Alerta Médica Previa a Simular'
-        className='w-full max-w-lg land:max-w-2xl bg-[#06180d] rounded-md border border-red-500/45 shadow-2xl overflow-hidden max-h-[96dvh] flex flex-col'
+        className='w-full max-w-lg land:max-w-2xl bg-[#06180d]/82 sim-modal-shell rounded-md border border-red-500/45 shadow-2xl overflow-hidden max-h-[96dvh] flex flex-col'
       >
         {/* CABECERA COMPACTA DE ALERTA MÉDICA */}
-        <div className='shrink-0 px-3 py-2 shortland:py-1.5 bg-gradient-to-r from-red-950/85 via-red-900/50 to-[#041109] border-b border-red-500/35 flex items-center justify-between gap-2'>
+        <div className='shrink-0 px-3 py-2 shortland:py-1.5 bg-gradient-to-r from-red-950/75 via-red-900/45 to-[#041109]/72 border-b border-red-500/35 flex items-center justify-between gap-2'>
           <div className='flex items-center gap-2 min-w-0'>
             <div className='w-8 h-8 rounded-sm bg-red-500/20 text-red-400 border border-red-500/40 flex items-center justify-center shrink-0'>
               <DieIcon value={die} className='w-5 h-5' />

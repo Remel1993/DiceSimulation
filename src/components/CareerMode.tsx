@@ -94,13 +94,13 @@ import { computeWcBracketViewData, buildWorldCupCalendarMonths, computeWcPending
 import { CareerWorldCupBracket, ProjectedOctavosCard } from './CareerWorldCupBracket';
 
 const Panel = ({ children, className = '' }) => (
-  <div className={`cn-stadium-panel backdrop-blur-xl rounded-lg ${className}`}>
+  <div className={`cn-stadium-panel rounded-lg ${className}`}>
     {children}
   </div>
 );
 
 const Stat = ({ label, value, hint, accent = 'sky' }) => (
-  <div className='flex-1 bg-[#041109]/80 rounded-md px-2 py-1 border border-emerald-400/20 min-w-0'>
+  <div className='flex-1 bg-[#041109]/48 rounded-md px-2 py-1 border border-emerald-400/20 min-w-0'>
     <p className={`text-[8px] font-black uppercase tracking-wider text-${accent}-400 leading-tight break-words`}>{label}</p>
     <p className='text-xs sm:text-sm font-black italic text-white tabular-nums leading-tight'>{value}</p>
     {hint && <p className='text-[8px] font-bold uppercase text-slate-400 tracking-wide leading-tight break-words shortland:hidden'>{hint}</p>}
@@ -219,9 +219,9 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2.5 sm:px-4 py-1.5 gap-1.5 overflow-hidden'>
-      <div className='flex items-center justify-between px-2.5 py-1.5 cn-stadium-panel backdrop-blur-md rounded-lg shrink-0'>
+      <div className='flex items-center justify-between px-2.5 py-1.5 cn-stadium-panel rounded-lg shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
-          <button data-sfx='back' onClick={onBack} aria-label='Volver al menú principal' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
+          <button data-sfx='back' onClick={onBack} aria-label='Volver al menú principal' className='p-1.5 bg-[#082012]/60 hover:bg-[#0d311c]/80 rounded-md active:scale-95 transition-transform border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='w-7 h-7 rounded-md bg-amber-500/15 border border-amber-400/35 flex items-center justify-center shrink-0'>
             <FmManagerIcon size={16} className='text-amber-300' />
           </div>
@@ -532,9 +532,9 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
 
 /* ====================== CONFIRMACIÓN DE FIRMA (reutilizable) ====================== */
 const ConfirmSignModal = ({ title, teamName, detail, note, contractObjectives = [], onCancel, onConfirm }) => (
-  <div className='fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-hidden'>
-    <motion.div initial={{ scale: 0.92, y: 16, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ opacity: 0 }}
-      className='w-full max-w-md max-h-[92dvh] flex flex-col bg-gradient-to-b from-slate-900 to-slate-950 rounded-lg border border-amber-500/45 p-3 sm:p-4 text-center shadow-2xl overflow-hidden'>
+  <div className='fixed inset-0 z-[80] bg-[#030c06]/55 flex items-center justify-center p-2 sm:p-4 overflow-hidden'>
+    <motion.div initial={{ scale: 0.96, y: 8, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}
+      className='w-full max-w-md max-h-[92dvh] flex flex-col bg-[#06180d]/82 sim-modal-shell rounded-lg border border-amber-500/45 p-3 sm:p-4 text-center shadow-2xl overflow-hidden'>
       <div className='shrink-0 flex items-center justify-center gap-2.5 pb-2 border-b border-white/10'>
         <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 border border-amber-500/30'>
           <FmManagerIcon size={17} className='text-amber-300' />
@@ -1798,9 +1798,9 @@ export const CareerView = ({
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
-      <header className='flex items-center justify-between gap-2 px-2.5 py-1.5 shortland:py-1 cn-stadium-panel backdrop-blur-md rounded-lg shrink-0'>
+      <header className='flex items-center justify-between gap-2 px-2.5 py-1.5 shortland:py-1 cn-stadium-panel rounded-lg shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
-          <button data-sfx='back' onClick={onBack} aria-label='Volver al hub' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
+          <button data-sfx='back' onClick={onBack} aria-label='Volver al hub' className='p-1.5 bg-[#082012]/60 hover:bg-[#0d311c]/80 rounded-md active:scale-95 transition-transform border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0 flex items-center gap-2 flex-wrap'>
             <div className='flex items-center gap-1.5'>
               <FmManagerIcon size={16} className='text-amber-300 shrink-0' />
@@ -2068,8 +2068,8 @@ export const CareerView = ({
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className='fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] bg-[#06180d]/95 border border-sky-400/50 shadow-2xl rounded-md p-2.5 flex items-center gap-2.5 backdrop-blur-xl'
+            transition={{ duration: 0.12 }}
+            className='fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] bg-[#06180d]/82 sim-modal-shell border border-sky-400/50 shadow-2xl rounded-md p-2.5 flex items-center gap-2.5'
           >
             <div className='w-7 h-7 rounded-sm bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 border border-sky-500/35'>
               <FmBriefcaseIcon size={15} className='text-sky-300' />
@@ -5947,20 +5947,20 @@ export const CareerView = ({
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className='fixed inset-0 z-[72] flex items-end sm:items-center justify-center bg-black/90 backdrop-blur-md'
+              transition={{ duration: 0.12 }}
+              className='fixed inset-0 z-[72] flex items-end sm:items-center justify-center bg-[#030c06]/55'
               onClick={() => setShowCareerNewsModal(false)}
             >
               <motion.div
-                initial={{ y: 24, opacity: 0 }}
+                initial={{ y: 12, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 24, opacity: 0 }}
-                transition={{ duration: 0.16 }}
+                exit={{ y: 12, opacity: 0 }}
+                transition={{ duration: 0.12 }}
                 onClick={(e) => e.stopPropagation()}
                 role='dialog'
                 aria-modal='true'
                 aria-label='Prensa de Carrera'
-                className='bg-[#06180d] w-full max-w-3xl rounded-md border border-amber-500/35 shadow-2xl relative overflow-hidden max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col'
+                className='bg-[#06180d]/80 sim-modal-shell w-full max-w-3xl rounded-md border border-amber-500/35 shadow-2xl relative overflow-hidden max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col'
               >
                 <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 via-amber-400 to-sky-400' />
                 <div className='p-3 sm:p-4 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
@@ -6041,7 +6041,7 @@ export const CareerView = ({
                         return (
                           <div
                             key={item.id}
-                            className='bg-black/45 backdrop-blur-md rounded-sm p-2.5 border transition-all flex flex-col justify-between gap-1.5'
+                            className='bg-[#04140a]/48 rounded-sm p-2.5 border transition-colors flex flex-col justify-between gap-1.5'
                             style={{ borderColor: item.team?.color1 || '#f59e0b', borderWidth: '1px', borderLeftWidth: '4px' }}
                           >
                             <div>
@@ -6206,15 +6206,16 @@ export const CareerView = ({
       {/* MODAL DE CONFIRMACIÓN DE ENVÍO DE CANDIDATURA */}
       <AnimatePresence>
         {submissionModal && (
-          <div className='fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4'>
+          <div className='fixed inset-0 z-[80] bg-[#030c06]/55 flex items-center justify-center p-2.5 sm:p-4'>
             <motion.div
-              initial={{ scale: 0.94, y: 12, opacity: 0 }}
+              initial={{ scale: 0.96, y: 8, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              transition={{ duration: 0.12 }}
               role='dialog'
               aria-modal='true'
               aria-label='Candidatura Registrada'
-              className='w-full max-w-sm land:max-w-md max-h-[95dvh] bg-[#06180d] rounded-md border border-cyan-400/45 p-3.5 sm:p-4 shadow-2xl space-y-2.5 overflow-hidden'
+              className='w-full max-w-sm land:max-w-md max-h-[95dvh] bg-[#06180d]/82 sim-modal-shell rounded-md border border-cyan-400/45 p-3.5 sm:p-4 shadow-2xl space-y-2.5 overflow-hidden'
             >
               <div className='flex items-center gap-2.5 pb-2 border-b border-white/10'>
                 <div className='w-9 h-9 rounded-sm bg-sky-500/20 text-sky-300 border border-sky-500/35 flex items-center justify-center shrink-0'>
@@ -6389,24 +6390,25 @@ export const CareerSeasonReviewModal = ({
       : 'Mercado de entrenadores';
 
   return (
-    <div className='fixed inset-0 z-50 bg-[#030c06]/88 backdrop-blur-md flex items-center justify-center p-1.5 sm:p-3 shortland:p-1'>
+    <div className='fixed inset-0 z-50 bg-[#030c06]/55 flex items-center justify-center p-1.5 sm:p-3 shortland:p-1'>
       <motion.div
-        initial={{ scale: 0.94, y: 12 }}
+        initial={{ scale: 0.96, y: 8 }}
         animate={{ scale: 1, y: 0 }}
+        transition={{ duration: 0.12 }}
         role='dialog'
         aria-modal='true'
         aria-label={`Balance de temporada ${review.season}`}
-        className={`w-full ${reviewTab === 'table' ? 'max-w-3xl' : 'max-w-2xl'} ${
+        className={`w-full ${reviewTab === 'table' ? 'max-w-3xl' : 'max-w-2xl'} sim-modal-shell ${
           isWc
-            ? 'bg-gradient-to-b from-[#061c24]/98 via-[#051820]/98 to-[#041118]/98 border-cyan-400/45 shadow-[0_0_45px_rgba(34,211,238,0.16)]'
-            : 'bg-[#06180d]/98 border-amber-500/40 shadow-2xl'
+            ? 'bg-gradient-to-b from-[#061c24]/84 via-[#051820]/84 to-[#041118]/86 border-cyan-400/45 shadow-[0_0_45px_rgba(34,211,238,0.16)]'
+            : 'bg-[#06180d]/82 border-amber-500/40 shadow-2xl'
         } rounded-md border max-h-[95dvh] shortland:max-h-[97dvh] flex flex-col overflow-hidden transition-[max-width] duration-150`}
       >
         {/* CABECERA FIJA */}
         <div className={`shrink-0 px-3 py-2 shortland:py-1.5 flex items-center justify-between gap-2 ${
           isWc
-            ? 'bg-gradient-to-r from-[#072633] via-[#092b38] to-[#0b2630] border-b border-cyan-400/30'
-            : 'bg-[#0b2817] border-b border-emerald-400/20'
+            ? 'bg-[#072633]/72 border-b border-cyan-400/30'
+            : 'bg-[#0b2817]/72 border-b border-emerald-400/20'
         }`}>
           <div className='flex items-center gap-2 min-w-0'>
             {isWc && (
@@ -6890,7 +6892,7 @@ export const CareerMatchView = ({
             data-sfx='back'
             onClick={onBack}
             aria-label='Atrás'
-            className='min-h-[32px] px-2.5 py-1 bg-[#082012]/90 hover:bg-[#0e311d] backdrop-blur-md border border-emerald-400/25 rounded-md text-slate-100 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider cursor-pointer'
+            className='min-h-[32px] px-2.5 py-1 bg-[#082012]/60 hover:bg-[#0e311d]/80 border border-emerald-400/25 rounded-md text-slate-100 active:scale-95 transition-transform flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider cursor-pointer'
           >
             <ChevronLeft size={14} />
             <span>Atrás</span>
@@ -6899,7 +6901,7 @@ export const CareerMatchView = ({
           <div className='w-14' />
         )}
         <div className='flex items-center gap-2 min-w-0'>
-          <div className={`px-2 py-0.5 backdrop-blur-md rounded-sm text-[9px] font-black uppercase italic shadow-sm shrink-0 inline-flex items-center gap-1 ${
+          <div className={`px-2 py-0.5 rounded-sm text-[9px] font-black uppercase italic shadow-sm shrink-0 inline-flex items-center gap-1 ${
             isChampions
               ? 'bg-blue-900/70 text-white border border-blue-400/35'
               : isEuropaLeague
@@ -6958,13 +6960,13 @@ export const CareerMatchView = ({
       </div>
 
       {/* MARCADOR COMPACTO HORIZONTAL */}
-      <div className={`backdrop-blur-md rounded-lg px-3 sm:px-4 py-1.5 shortland:py-1 shortland:px-2 border relative shadow-xl shrink-0 ${
+      <div className={`rounded-lg px-3 sm:px-4 py-1.5 shortland:py-1 shortland:px-2 border relative shadow-xl shrink-0 ${
         isChampions
-          ? 'bg-gradient-to-br from-blue-950/70 via-slate-900/75 to-indigo-950/70 border-blue-500/40 shadow-blue-500/10'
+          ? 'bg-gradient-to-br from-blue-950/55 via-slate-900/58 to-indigo-950/55 border-blue-500/40 shadow-blue-500/10'
           : isEuropaLeague
-            ? 'bg-gradient-to-br from-amber-950/70 via-slate-900/75 to-orange-950/70 border-amber-500/40 shadow-amber-500/10'
+            ? 'bg-gradient-to-br from-amber-950/55 via-slate-900/58 to-orange-950/55 border-amber-500/40 shadow-amber-500/10'
             : isWorldCup
-              ? 'bg-gradient-to-br from-cyan-950/70 via-slate-900/75 to-emerald-950/70 border-cyan-500/40 shadow-cyan-500/10'
+              ? 'bg-gradient-to-br from-cyan-950/55 via-slate-900/58 to-emerald-950/55 border-cyan-500/40 shadow-cyan-500/10'
               : 'cn-stadium-panel border-sky-400/20'
       }`}>
         <div className='flex items-center'>
@@ -6991,7 +6993,7 @@ export const CareerMatchView = ({
               <span>{matchState.scoreA}</span>
             </div>
             {!matchState.finished && (
-              <div className='text-[8.5px] font-black text-sky-300 uppercase italic mt-0.5 bg-black/45 px-2 py-0.5 rounded-sm backdrop-blur-sm tabular-nums whitespace-nowrap'>
+              <div className='text-[8.5px] font-black text-sky-300 uppercase italic mt-0.5 bg-black/45 px-2 py-0.5 rounded-sm tabular-nums whitespace-nowrap'>
                 {matchState.oppH} vs {matchState.oppA} tiros
               </div>
             )}
@@ -7010,7 +7012,7 @@ export const CareerMatchView = ({
 
       {/* COCKPIT 2 COLUMNAS: TERRENO + DADO IZQUIERDA | CRÓNICA EN VIVO DERECHA */}
       <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
-        <div className='flex-1 min-h-[150px] land:h-full land:col-span-7 bg-[#2e7d32]/80 rounded-lg border-2 border-slate-900/70 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] land:min-h-0 p-2.5 shortland:p-1.5'>
+        <div className='flex-1 min-h-[150px] land:h-full land:col-span-7 bg-[#166534]/38 rounded-lg border border-emerald-400/30 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_24px_rgba(0,0,0,0.45)] land:min-h-0 p-2.5 shortland:p-1.5'>
           <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/20 -translate-y-1/2'></div>
           <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
           <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
@@ -7061,14 +7063,14 @@ export const CareerMatchView = ({
                   data-sfx='action'
                   onClick={onRoll}
                   disabled={rolling}
-                  className='bg-white/95 hover:bg-white backdrop-blur-sm text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 cursor-pointer border border-emerald-200'
+                  className='bg-white/95 hover:bg-white text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 cursor-pointer border border-emerald-200'
                 >
                   {rolling ? 'Lanzando...' : 'Lanzar Dado'}
                 </button>
               )}
             </div>
           ) : (
-            <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>
+            <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-[#04140a]/72 sim-modal-shell rounded-lg border border-emerald-400/30 max-w-xs w-full shadow-2xl'>
               <FmFinishFlagIcon size={28} className='text-emerald-300 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(16,185,129,0.45)]' />
               <h3 className='text-sm font-black uppercase italic mb-2 text-white drop-shadow-md'>¡Fin del Partido!</h3>
               <button

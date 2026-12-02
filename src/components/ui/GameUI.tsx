@@ -177,7 +177,7 @@ export const MenuButton = ({ icon, label, onClick, disabled = false, isDanger = 
       ${isWide ? 'flex-row gap-2' : 'flex-col'}
       ${disabled ? 'opacity-30 cursor-not-allowed bg-slate-900/20 border-white/5' : 
         isDanger ? 'bg-red-900/25 border-red-500/35 text-red-400 hover:bg-red-900/45 active:scale-95' : 
-        'bg-slate-800/65 border-emerald-400/20 text-white hover:bg-slate-700/75 active:scale-95 hover:border-amber-400/50 backdrop-blur-md'}
+        'bg-[#062011]/55 border-emerald-400/25 text-white hover:bg-[#0c351d]/75 active:scale-95 hover:border-amber-400/55'}
     `}
   >
     <div className={isWide ? 'mb-0' : 'mb-1'}>{icon}</div>
@@ -242,7 +242,7 @@ export const GameModal = ({
   maxWidth?: string;
 }) => (
   <div
-    className='fixed inset-0 z-[70] bg-[#030c06]/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'
+    className='fixed inset-0 z-[70] bg-[#030c06]/52 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'
     onClick={onClose}
   >
     <div
@@ -250,9 +250,9 @@ export const GameModal = ({
       aria-modal='true'
       aria-label={title}
       onClick={(e) => e.stopPropagation()}
-      className={`w-full ${maxWidth} max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col bg-[#06180d]/98 border border-emerald-400/30 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.9)] overflow-hidden`}
+      className={`w-full ${maxWidth} max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col bg-[#06180d]/78 sim-modal-shell border border-emerald-400/35 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden sim-view-enter`}
     >
-      <div className='shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#0b2817] border-b border-emerald-400/20'>
+      <div className='shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#092815]/68 border-b border-emerald-400/20'>
         <div className='flex items-center gap-2 min-w-0'>
           <button
             type='button'

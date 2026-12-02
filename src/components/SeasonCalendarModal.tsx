@@ -128,21 +128,21 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
       case 'MITAD':
         return <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-indigo-950/80 text-indigo-300 border border-indigo-500/30">Mitad de Semana</span>;
       case 'UNICO':
-        return <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40 animate-pulse">Partido Único</span>;
+        return <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">Partido Único</span>;
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5 bg-[#030c06]/85 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5 bg-[#030c06]/55">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Calendario de la Temporada"
-        className="bg-[#06180d] border border-emerald-400/30 rounded-md w-full max-w-4xl max-h-[94dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(4,17,9,0.75)] overflow-hidden"
+        className="bg-[#06180d]/82 sim-modal-shell sim-view-enter border border-emerald-400/30 rounded-md w-full max-w-4xl max-h-[94dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(4,17,9,0.75)] overflow-hidden"
       >
         
         {/* HEADER */}
-        <div className="p-3 sm:p-4 shortland:p-2 border-b border-emerald-400/20 flex items-center justify-between bg-[#0b2817] shrink-0">
+        <div className="p-3 sm:p-4 shortland:p-2 border-b border-emerald-400/20 flex items-center justify-between bg-[#0b2817]/72 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 shortland:w-7 shortland:h-7 rounded-sm bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
               <Calendar size={17} />

@@ -51,18 +51,19 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
     matchResult.penRival !== undefined;
 
   return (
-    <div className='fixed inset-0 z-[75] bg-[#030c06]/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'>
+    <div className='fixed inset-0 z-[75] bg-[#030c06]/55 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'>
       <motion.div
-        initial={{ scale: 0.94, y: 12, opacity: 0 }}
+        initial={{ scale: 0.96, y: 8, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
+        exit={{ scale: 0.96, opacity: 0 }}
+        transition={{ duration: 0.12 }}
         role='dialog'
         aria-modal='true'
         aria-label='Repechaje y Clasificación Mundialista'
-        className='w-full max-w-xl max-h-[94dvh] bg-[#06180d]/98 rounded-md border border-cyan-400/45 shadow-[0_0_40px_rgba(34,211,238,0.18)] flex flex-col overflow-hidden'
+        className='w-full max-w-xl max-h-[94dvh] bg-[#06180d]/82 sim-modal-shell rounded-md border border-cyan-400/45 shadow-[0_0_40px_rgba(34,211,238,0.18)] flex flex-col overflow-hidden'
       >
         {/* Header */}
-        <div className='shrink-0 px-3.5 py-2.5 bg-gradient-to-r from-[#0b2817] via-[#092420] to-[#06180d] border-b border-cyan-400/25 flex items-center justify-between gap-2'>
+        <div className='shrink-0 px-3.5 py-2.5 bg-[#0b2817]/72 border-b border-cyan-400/25 flex items-center justify-between gap-2'>
           <div className='flex items-center gap-2.5 min-w-0'>
             <div
               className={`w-8 h-8 rounded-sm border flex items-center justify-center shrink-0 ${

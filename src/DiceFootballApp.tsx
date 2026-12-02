@@ -10077,12 +10077,12 @@ function DiceFootballApp() {
     if (!activeComp) {
       return (
         <div className='flex-grow flex flex-col items-center justify-center text-center p-4'>
-          <div className='w-14 h-14 bg-[#06180d]/95 backdrop-blur-md rounded-md flex items-center justify-center mb-3 border border-white/10 shadow-lg'>
+          <div className='w-14 h-14 bg-[#06180d]/58 rounded-md flex items-center justify-center mb-3 border border-white/10 shadow-lg'>
             <Trophy size={28} className='text-slate-400' />
           </div>
           <h2 className='text-sm sm:text-base font-black italic uppercase mb-1 text-white'>Competición no disponible</h2>
           <p className='text-[9.5px] font-bold text-slate-300 uppercase tracking-wider mb-4'>Vuelve al menú principal para seleccionar una competición.</p>
-          <button data-sfx='back' onClick={() => (gameMode === 'worldcup' ? handleOpenWelcome() : setView('hub'))} className='w-full max-w-xs bg-[#06180d]/95 hover:bg-slate-800 border border-white/15 text-slate-100 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'>
+          <button data-sfx='back' onClick={() => (gameMode === 'worldcup' ? handleOpenWelcome() : setView('hub'))} className='w-full max-w-xs bg-[#06180d]/58 hover:bg-slate-800/80 border border-white/15 text-slate-100 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-transform cursor-pointer'>
             {gameMode === 'worldcup' ? 'Volver al Menú Inicial' : 'Volver al Inicio'}
           </button>
         </div>
@@ -10126,11 +10126,11 @@ function DiceFootballApp() {
           <div
             role='dialog'
             aria-label={activeComp?.name || 'Cargar competición'}
-            className='w-full max-w-md bg-[#06180d]/95 backdrop-blur-xl border border-emerald-400/35 rounded-md shadow-[0_24px_70px_rgba(0,0,0,0.9)] overflow-hidden relative'
+            className='w-full max-w-md bg-[#06180d]/76 sim-modal-shell border border-emerald-400/35 rounded-md shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden relative sim-view-enter'
           >
             <div className={`h-1 w-full bg-gradient-to-r from-transparent ${isWorldCupLoad ? 'via-cyan-400' : 'via-amber-400'} to-transparent`} />
 
-            <div className='flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#0b2817] border-b border-emerald-400/20'>
+            <div className='flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#092815]/68 border-b border-emerald-400/20'>
               <div className='flex items-center gap-2 min-w-0'>
                 <button
                   type='button'
@@ -10334,13 +10334,13 @@ function DiceFootballApp() {
               data-sfx='back'
               onClick={cancelActiveMatch}
               aria-label='Atrás'
-              className='min-h-[32px] px-2.5 py-1 bg-[#082012]/90 hover:bg-slate-800 backdrop-blur-md border border-amber-400/35 rounded-md text-amber-200 hover:text-white active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider'
+              className='min-h-[32px] px-2.5 py-1 bg-[#082012]/65 hover:bg-slate-800/80 border border-amber-400/35 rounded-md text-amber-200 hover:text-white active:scale-95 transition-colors duration-150 flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider'
             >
               <ChevronLeft size={14} />
               <span>Atrás</span>
             </button>
             <div className='flex items-center gap-2 min-w-0'>
-              <div className='px-2 py-0.5 bg-red-900/70 backdrop-blur-md rounded-sm text-[9px] font-black uppercase italic border border-red-500/35 text-red-200 shadow-sm shrink-0'>En Vivo</div>
+              <div className='px-2 py-0.5 bg-red-900/65 rounded-sm text-[9px] font-black uppercase italic border border-red-500/40 text-red-200 shadow-sm shrink-0'>En Vivo</div>
               <span className='text-[9.5px] font-black uppercase italic text-slate-200 tracking-wider leading-tight break-words'>
                 {activeComp.phase === 'Final' ? '🏆 Gran Final' : activeComp.phase === 'TercerPuesto' ? '🥉 3º Puesto' : isLeague || activeComp.phase === 'groups' ? `📅 Jornada ${currentMatchday + 1}` : `⚔️ ${activeComp.phase}${activeCompId === 'C1' ? (activeComp.matchday % 2 === 0 ? ' — Ida' : ' — Vuelta') : ''}`}
               </span>
@@ -10404,10 +10404,10 @@ function DiceFootballApp() {
 
           {/* CAMPO + DADO (IZQ) Y CRÓNICA EN VIVO (DER) */}
           <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
-            <div className='flex-1 min-h-[150px] land:h-full land:col-span-7 bg-[#2e7d32]/80 rounded-lg border-2 border-slate-900/70 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] land:min-h-0 p-2.5 shortland:p-1.5'>
-              <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/20 -translate-y-1/2'></div>
-              <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
-              <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
+            <div className='flex-1 min-h-[150px] land:h-full land:col-span-7 bg-[#166534]/38 rounded-lg border border-emerald-300/30 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_28px_rgba(0,0,0,0.65)] land:min-h-0 p-2.5 shortland:p-1.5'>
+              <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/25 -translate-y-1/2'></div>
+              <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/25 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
+              <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/25 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
 
               {!matchState.finished ? (
                 <div className='z-10 flex flex-col items-center gap-2 shortland:gap-1.5'>
@@ -10417,13 +10417,13 @@ function DiceFootballApp() {
                     rollSeq={matchState.rollSeq || 0}
                     latestLog={matchState.logs?.[0]}
                   />
-                  <button data-sfx='action' onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 border border-emerald-200 cursor-pointer'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
+                  <button data-sfx='action' onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.45)] active:scale-90 transition-transform duration-150 disabled:opacity-50 border border-emerald-200 cursor-pointer'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
                 </div>
               ) : (
-                <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>
+                <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-[#04140a]/72 rounded-lg border border-emerald-400/35 max-w-xs w-full shadow-2xl'>
                   <FmFinishFlagIcon size={28} className='text-emerald-300 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(16,185,129,0.5)]' />
                   <h3 className='text-sm font-black uppercase italic mb-2 text-white'>¡Fin del Partido!</h3>
-                  <button onClick={processMatchday} className='w-full cn-primary-cta py-2 rounded-md text-xs font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md'>Finalizar</button>
+                  <button onClick={processMatchday} className='w-full cn-primary-cta py-2 rounded-md text-xs font-black uppercase italic tracking-widest active:scale-95 transition-transform duration-150 shadow-md'>Finalizar</button>
                 </div>
               )}
             </div>
@@ -10451,8 +10451,8 @@ function DiceFootballApp() {
         {/* SAVE MODAL */}
         <AnimatePresence>
           {showSaveModal && (
-            <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} className='fixed top-3 right-3 z-[80]'>
-              <div className='bg-[#06180d]/95 backdrop-blur-xl px-3 py-2 rounded-md border border-emerald-400/50 shadow-[0_8px_24px_rgba(0,0,0,0.65)] flex items-center gap-2'>
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.12 }} className='fixed top-3 right-3 z-[80]'>
+              <div className='bg-[#06180d]/85 px-3 py-2 rounded-md border border-emerald-400/50 shadow-[0_8px_24px_rgba(0,0,0,0.65)] flex items-center gap-2'>
                 <div className='w-6 h-6 bg-emerald-500/25 border border-emerald-400/40 rounded-sm flex items-center justify-center'>
                   <Check size={13} className='text-emerald-300' />
                 </div>
@@ -10468,8 +10468,8 @@ function DiceFootballApp() {
         {/* ELIMINATED & REPESCA MODAL - Switch team or jump to Europa League */}
         <AnimatePresence>
           {eliminatedModal && activeComp && activeComp.type !== 'league' && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-black/90 backdrop-blur-md'>
-              <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} className={`bg-[#06180d] w-full max-w-sm land:max-w-md rounded-md border shadow-2xl relative overflow-hidden max-h-[94dvh] flex flex-col ${eliminatedModal.isRepesca ? 'border-amber-500/45 shadow-amber-500/20' : 'border-red-500/40'}`}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-black/55'>
+              <motion.div initial={{ scale: 0.97, y: 8 }} animate={{ scale: 1, y: 0 }} transition={{ duration: 0.12 }} className={`bg-[#06180d]/84 sim-modal-shell w-full max-w-sm land:max-w-md rounded-md border shadow-2xl relative overflow-hidden max-h-[94dvh] flex flex-col ${eliminatedModal.isRepesca ? 'border-amber-500/45 shadow-amber-500/20' : 'border-red-500/40'}`}>
                 <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent ${eliminatedModal.isRepesca ? 'via-amber-500' : 'via-red-500'} to-transparent`} />
                 <div className='p-3.5 text-center shrink-0 border-b border-white/10'>
                   {eliminatedModal.isRepesca ? (
@@ -10594,8 +10594,8 @@ function DiceFootballApp() {
         {/* RESET CONFIRM MODAL */}
         <AnimatePresence>
           {resetConfirmModal && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-black/90 backdrop-blur-md'>
-              <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} className='bg-[#06180d] w-full max-w-sm rounded-md border border-red-500/40 shadow-2xl relative overflow-hidden p-4 text-center space-y-3'>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-black/55'>
+              <motion.div initial={{ scale: 0.97, y: 8 }} animate={{ scale: 1, y: 0 }} transition={{ duration: 0.12 }} className='bg-[#06180d]/84 sim-modal-shell w-full max-w-sm rounded-md border border-red-500/40 shadow-2xl relative overflow-hidden p-4 text-center space-y-3'>
                 <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-red-500 to-transparent' />
                 <div className='flex items-center justify-center gap-2.5'>
                   <div className='w-9 h-9 bg-red-500/20 border border-red-500/35 rounded-sm flex items-center justify-center shrink-0'>
@@ -10667,8 +10667,8 @@ function DiceFootballApp() {
               activeComp.phase
             );
             return (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-black/90 backdrop-blur-md' onClick={() => setShowNewsModal(false)}>
-                <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.16 }} onClick={e => e.stopPropagation()} className='bg-[#06180d] w-full max-w-2xl rounded-md border border-amber-500/30 shadow-2xl relative overflow-hidden max-h-[90dvh] shortland:max-h-[96dvh] flex flex-col'>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-black/55' onClick={() => setShowNewsModal(false)}>
+                <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 12, opacity: 0 }} transition={{ duration: 0.12 }} onClick={e => e.stopPropagation()} className='bg-[#06180d]/84 sim-modal-shell w-full max-w-2xl rounded-md border border-amber-500/30 shadow-2xl relative overflow-hidden max-h-[90dvh] shortland:max-h-[96dvh] flex flex-col'>
                   <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent' />
                   <div className='p-3 sm:p-4 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
                     <div className='flex items-center justify-between mb-2.5 shortland:mb-1.5 shrink-0'>
@@ -10771,7 +10771,7 @@ function DiceFootballApp() {
         </AnimatePresence>
 
         {/* HEADER COMPACTO HORIZONTAL */}
-        <header className='flex items-center justify-between gap-2 cn-stadium-panel backdrop-blur-xl px-2.5 py-1.5 shortland:px-2 shortland:py-1 rounded-lg shrink-0'>
+        <header className='flex items-center justify-between gap-2 cn-stadium-panel px-2.5 py-1.5 shortland:px-2 shortland:py-1 rounded-lg shrink-0'>
           <div className='flex items-center gap-2 min-w-0'>
             <button
               data-sfx='back'
@@ -10839,33 +10839,33 @@ function DiceFootballApp() {
           {/* RAIL DE NAVEGACIÓN LATERAL FTS */}
           <nav className='order-last land:order-first land:w-[132px] shortland:w-[108px] lg:w-[152px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar cn-stadium-panel p-1 sm:p-1.5 shortland:p-1 rounded-lg'>
             <div className={`grid ${activeComp.type !== 'league' ? 'grid-cols-7' : 'grid-cols-6'} land:grid-cols-1 gap-1`}>
-              <button onClick={() => setCompView('stats')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-amber-500/20 border border-emerald-400/20 hover:border-amber-400/45 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('stats')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-amber-500/20 border border-emerald-400/20 hover:border-amber-400/45 text-white transition-colors duration-150 active:scale-95'>
                 <BarChart3 size={13} className='text-amber-400 shrink-0' />
                 <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Tabla</span>
               </button>
-              <button onClick={() => setCompView('calendar')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-blue-500/20 border border-emerald-400/20 hover:border-blue-400/45 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('calendar')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-blue-500/20 border border-emerald-400/20 hover:border-blue-400/45 text-white transition-colors duration-150 active:scale-95'>
                 <Calendar size={13} className='text-blue-400 shrink-0' />
                 <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Fechas</span>
               </button>
-              <button onClick={() => setCompView('results')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-yellow-500/20 border border-emerald-400/20 hover:border-yellow-400/45 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('results')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-yellow-500/20 border border-emerald-400/20 hover:border-yellow-400/45 text-white transition-colors duration-150 active:scale-95'>
                 <History size={13} className='text-yellow-400 shrink-0' />
                 <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Result.</span>
               </button>
               {activeComp.type !== 'league' && (
-                <button onClick={() => setCompView('bracket')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-purple-500/20 border border-emerald-400/20 hover:border-purple-400/45 text-white transition-all active:scale-95'>
+                <button onClick={() => setCompView('bracket')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-purple-500/20 border border-emerald-400/20 hover:border-purple-400/45 text-white transition-colors duration-150 active:scale-95'>
                   <Swords size={13} className='text-purple-400 shrink-0' />
                   <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Llaves</span>
                 </button>
               )}
-              <button onClick={() => setCompView('teamSelect')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-cyan-500/20 border border-emerald-400/20 hover:border-cyan-400/45 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('teamSelect')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-cyan-500/20 border border-emerald-400/20 hover:border-cyan-400/45 text-white transition-colors duration-150 active:scale-95'>
                 <Users size={13} className='text-cyan-400 shrink-0' />
                 <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Club</span>
               </button>
-              <button onClick={() => setShowNewsModal(true)} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-orange-500/20 border border-emerald-400/20 hover:border-orange-400/45 text-white transition-all active:scale-95'>
+              <button onClick={() => setShowNewsModal(true)} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-orange-500/20 border border-emerald-400/20 hover:border-orange-400/45 text-white transition-colors duration-150 active:scale-95'>
                 <FmPressIcon size={14} className='text-orange-300' />
                 <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Prensa</span>
               </button>
-              <button onClick={() => setCompView('config')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-indigo-500/20 border border-emerald-400/20 hover:border-indigo-400/45 text-white transition-all active:scale-95'>
+              <button onClick={() => setCompView('config')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-indigo-500/20 border border-emerald-400/20 hover:border-indigo-400/45 text-white transition-colors duration-150 active:scale-95'>
                 <Settings size={13} className='text-indigo-300 shrink-0' />
                 <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Ajustes</span>
               </button>
@@ -10877,7 +10877,7 @@ function DiceFootballApp() {
           {/* COLUMNA CENTRAL: PROGRESO Y PRÓXIMO PARTIDO / FIN DE TORNEO */}
           <div className='shrink-0 max-h-[54dvh] overflow-y-auto overscroll-y-contain touch-pan-y land:max-h-none land:h-full land:min-h-0 custom-scrollbar land:col-span-6 space-y-1.5 pr-0.5'>
             {isLeague && (
-              <section className='cn-stadium-panel rounded-lg p-2 border-l-2 border-l-amber-400 shadow-lg'>
+              <section className='cn-stadium-panel rounded-lg p-2 shadow-lg'>
                 <div className='flex items-center justify-between gap-2'>
                   <div className='min-w-0'>
                     <div className='flex items-center gap-1.5 flex-wrap'>
@@ -10913,7 +10913,7 @@ function DiceFootballApp() {
 
             {/* BANNER INFORMATIVO UEFA EUROPA LEAGUE */}
             {activeCompId === 'C3' && !cupTournamentEnded && (
-              <div className='bg-gradient-to-r from-amber-950/60 via-slate-900/80 to-orange-950/60 backdrop-blur-md rounded-lg p-2.5 border border-amber-500/30 shadow-lg flex items-center gap-2.5'>
+              <div className='bg-gradient-to-r from-amber-950/48 via-[#061d10]/52 to-orange-950/48 rounded-lg p-2.5 border border-amber-500/35 shadow-lg flex items-center gap-2.5'>
                 <div className='w-7 h-7 rounded-md bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-300 shrink-0'>
                   <CompetitionLogo compId='C3' size={16} showBackground={false} />
                 </div>
@@ -10934,7 +10934,7 @@ function DiceFootballApp() {
             {activeCompId === 'C2' && !cupTournamentEnded && (activeComp.matchday || 0) === 0 && (
               <div
                 data-testid='wc-autodraw-notice'
-                className='bg-gradient-to-r from-cyan-950/70 via-slate-900/85 to-emerald-950/60 backdrop-blur-md rounded-lg p-2.5 border border-cyan-400/35 shadow-lg flex flex-col gap-2'
+                className='bg-gradient-to-r from-cyan-950/50 via-[#061d10]/52 to-emerald-950/48 rounded-lg p-2.5 border border-cyan-400/40 shadow-lg flex flex-col gap-2'
               >
                 <div className='flex items-start gap-2.5 min-w-0'>
                   <div className='w-7 h-7 rounded-md bg-white/95 flex items-center justify-center border border-cyan-300/60 shadow-sm shrink-0 mt-0.5 p-0.5'>
@@ -10997,7 +10997,7 @@ function DiceFootballApp() {
             {isLeague && leagueDivDone && !currentShowWinner && (() => {
               const divChampion = sortedTeams[0];
               return (
-                <section className='bg-gradient-to-br from-amber-950/70 via-slate-900/90 to-emerald-950/70 backdrop-blur-md rounded-lg p-3 shadow-xl relative overflow-hidden border border-yellow-500/35 space-y-2 text-center'>
+                <section className='bg-gradient-to-br from-amber-950/48 via-[#061c10]/58 to-emerald-950/48 rounded-lg p-3 shadow-xl relative overflow-hidden border border-yellow-500/40 space-y-2 text-center'>
                   <div className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[9px] font-black uppercase tracking-wider'>
                     <Trophy size={11} className='text-yellow-400' /> Liga Finalizada · {isDiv2 ? '2ª Div' : '1ª Div'}
                   </div>
@@ -11123,7 +11123,7 @@ function DiceFootballApp() {
 
             {/* TARJETA DE TORNEO CONCLUIDO */}
             {!isLeague && cupTournamentEnded && !currentShowWinner && (
-              <section className='bg-gradient-to-br from-amber-950/70 via-slate-900/90 to-yellow-950/70 backdrop-blur-md rounded-lg p-3 shadow-xl relative overflow-hidden border border-yellow-500/35 space-y-2 text-center'>
+              <section className='bg-gradient-to-br from-amber-950/48 via-[#061c10]/58 to-yellow-950/48 rounded-lg p-3 shadow-xl relative overflow-hidden border border-yellow-500/40 space-y-2 text-center'>
                 <div className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[9px] font-black uppercase tracking-wider'>
                   <Trophy size={11} className='text-yellow-400' /> Torneo Concluido
                 </div>
@@ -11167,7 +11167,7 @@ function DiceFootballApp() {
 
             {/* PRÓXIMO PARTIDO ACTIVO */}
             {!currentShowWinner && !cupTournamentEnded && !leagueDivDone && currentMatch && (
-              <section className='bg-gradient-to-br from-[#0b2817]/95 via-[#071c10]/95 to-[#041109]/96 backdrop-blur-xl rounded-lg p-2 sm:p-2.5 shadow-[0_14px_35px_rgba(4,20,10,0.55)] relative overflow-hidden border border-amber-400/30'>
+              <section className='cn-stadium-panel rounded-lg p-2 sm:p-2.5 shadow-[0_12px_28px_rgba(4,20,10,0.45)] relative overflow-hidden border-amber-400/35'>
                 {/* VS HORIZONTAL COMPACTO EN LANDSCAPE PARA GARANTIZAR 100% BOTONES VISIBLES */}
                 <div className='flex items-center justify-between gap-2 bg-black/30 rounded-md px-2.5 py-1.5 border border-white/10 mb-1.5'>
                   <div className='flex items-center gap-2 min-w-0 flex-1'>
@@ -11328,7 +11328,7 @@ function DiceFootballApp() {
                 </div>
 
                 <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
-                  <div className='grid grid-cols-[20px_1fr_28px_32px_36px] gap-1.5 px-2 pb-1 text-[8.5px] font-black uppercase text-slate-400 border-b border-white/5 sticky top-0 bg-slate-900/95 z-10'>
+                  <div className='grid grid-cols-[20px_1fr_28px_32px_36px] gap-1.5 px-2 pb-1 text-[8.5px] font-black uppercase text-slate-300 border-b border-white/10 sticky top-0 bg-[#062212]/90 z-10'>
                     <span>#</span>
                     <span>Club</span>
                     <span className='text-center'>PJ</span>
@@ -11479,12 +11479,12 @@ function DiceFootballApp() {
             >
 
         {isLeague && standingsView === 'previous' && !((isDiv2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length && (
-          <div className='bg-[#06180d]/95 border border-white/10 rounded-md p-4 text-center text-[10px] font-bold uppercase italic text-slate-400'>No hay una competición anterior disponible.</div>
+          <div className='bg-[#06180d]/54 border border-white/10 rounded-md p-4 text-center text-[10px] font-bold uppercase italic text-slate-400'>No hay una competición anterior disponible.</div>
         )}
 
         {isLeague ? (
           (standingsView === 'previous' && !((isDiv2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length) ? null :
-          <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md border border-white/10 overflow-x-auto custom-scrollbar relative shadow-lg'>
+          <div className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 overflow-x-auto custom-scrollbar relative shadow-lg'>
 
             <table className='w-full text-left border-collapse min-w-[680px]'>
               <thead className='bg-[#092214] sticky top-0 z-50 shadow-md'>
@@ -11523,7 +11523,7 @@ function DiceFootballApp() {
           /* VISTA EXCLUSIVA DE PARTICIPANTES UEFA EUROPA LEAGUE */
           <div className='space-y-3'>
             {/* Banner de formato */}
-            <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/35 shadow-md flex items-center justify-between gap-2'>
+            <div className='bg-[#06180d]/56 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/35 shadow-md flex items-center justify-between gap-2'>
               <div className='min-w-0'>
                 <span className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
                   <CompetitionLogo compId='C3' size={12} showBackground={false} /> UEFA Europa League
@@ -11532,7 +11532,7 @@ function DiceFootballApp() {
               </div>
               <button
                 onClick={() => setCompView('bracket')}
-                className='px-2.5 py-1.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[8.5px] font-black uppercase tracking-wider border border-amber-400/35 transition-all flex items-center gap-1 shrink-0 cursor-pointer'
+                className='px-2.5 py-1.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[8.5px] font-black uppercase tracking-wider border border-amber-400/35 transition-colors duration-150 flex items-center gap-1 shrink-0 cursor-pointer'
               >
                 <span>Ver Llaves</span>
                 <ArrowRight size={11} />
@@ -11540,7 +11540,7 @@ function DiceFootballApp() {
             </div>
 
             {/* 16 CLUBES DE LIGA (DISPUTAN DIECISEISAVOS) */}
-            <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md border border-white/10 p-2.5 sm:p-3 shortland:p-2 shadow-md'>
+            <div className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 p-2.5 sm:p-3 shortland:p-2 shadow-md'>
               <div className='flex items-center justify-between mb-2 pb-1.5 border-b border-white/10'>
                 <h3 className='text-[10.5px] font-black uppercase text-amber-300 flex items-center gap-1.5'>
                   <ShieldIcon size={13} /> 16 Clubes de Liga (Dieciseisavos de Final)
@@ -11574,7 +11574,7 @@ function DiceFootballApp() {
             </div>
 
             {/* 8 CLUBES REPESCADOS DE CHAMPIONS (ENTRAN EN OCTAVOS) */}
-            <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md border border-white/10 p-2.5 sm:p-3 shortland:p-2 shadow-md'>
+            <div className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 p-2.5 sm:p-3 shortland:p-2 shadow-md'>
               <div className='flex items-center justify-between mb-2 pb-1.5 border-b border-white/10'>
                 <h3 className='text-[10.5px] font-black uppercase text-blue-300 flex items-center gap-1.5'>
                   <Trophy size={13} className='text-blue-400' /> 8 Repescados de Champions League (Octavos)
@@ -11611,7 +11611,7 @@ function DiceFootballApp() {
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-2.5'>
             {/* Lógica original de Copas y Eliminatorias */}
             {(activeComp.groups || []).map((group, gi) => (
-              <div key={gi} className='bg-[#06180d]/95 backdrop-blur-md rounded-md border border-white/10 overflow-x-auto custom-scrollbar relative shadow-lg'>
+              <div key={gi} className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 overflow-x-auto custom-scrollbar relative shadow-lg'>
                 <div className='bg-[#092214] px-2.5 py-1.5 border-b border-white/10 sticky left-0 z-50'><h3 className='text-[10px] font-black uppercase text-blue-400 flex items-center gap-1.5'><ShieldIcon size={11} /> {group.name}</h3></div>
                 <table className='w-full text-left border-collapse min-w-[680px]'>
                   <thead className='bg-[#092214] sticky top-0 z-50'>
@@ -11665,11 +11665,11 @@ function DiceFootballApp() {
           {compView === 'results' && (
             <GameModal title={`Resultados ${isDiv2 ? '(2ª Div)' : ''}`} subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-3xl'>
         {(!Array.isArray(currentHistory) || currentHistory.length === 0) ? (
-          <div className='text-center py-10 text-slate-300 bg-slate-900/35 backdrop-blur-md rounded-lg border border-white/5 italic font-bold uppercase text-[11px] shadow-lg'>No hay partidos jugados aún.</div>
+          <div className='text-center py-10 text-slate-300 bg-[#06180d]/45 rounded-lg border border-emerald-400/15 italic font-bold uppercase text-[11px] shadow-lg'>No hay partidos jugados aún.</div>
         ) : (
           <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
             {currentHistory.map((h, i) => (
-              <div key={i} className='bg-slate-900/40 backdrop-blur-md rounded-lg p-2.5 border border-white/10 shadow-lg'>
+              <div key={i} className='bg-[#06180d]/50 rounded-lg p-2.5 border border-emerald-400/20 shadow-lg'>
                 <h3 className='text-[10px] font-black uppercase text-blue-300 mb-2 drop-shadow-md'>
                   {typeof h.day === 'number' || /^\d+$/.test(String(h.day)) ? `Jornada ${h.day}` : h.day}
                 </h3>
@@ -11704,7 +11704,7 @@ function DiceFootballApp() {
               const rounds = generateLeagueSchedule(currentTeams).map((round, ri) => ({ round, ri }));
               return [...rounds.filter(r => r.ri === currentMatchday), ...rounds.filter(r => r.ri > currentMatchday), ...rounds.filter(r => r.ri < currentMatchday).reverse()];
             })().map(({ round, ri }) => (
-              <div key={ri} className={'bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 border border-white/10 shadow-md ' + (ri === currentMatchday ? 'ring-1 ring-blue-500/60' : 'opacity-85')}>
+              <div key={ri} className={'bg-[#06180d]/55 rounded-md p-2.5 border border-emerald-400/20 shadow-md ' + (ri === currentMatchday ? 'ring-1 ring-blue-500/60' : 'opacity-90')}>
                 <div className='flex justify-between items-center mb-2'>
                   <h3 className='text-[9px] font-black uppercase text-slate-300'>Jornada {ri + 1} {ri === currentMatchday && '(Actual)'}</h3>
                   <span className={'text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs ' + (ri < currentMatchday ? 'bg-emerald-500/25 text-emerald-300' : ri === currentMatchday ? 'bg-blue-500/35 text-blue-200' : 'bg-[#041109] text-slate-300')}>{ri < currentMatchday ? 'Finalizado' : ri === currentMatchday ? 'En Curso' : 'Próximo'}</span>
@@ -11738,7 +11738,7 @@ function DiceFootballApp() {
                     const groupSchedule = generateLeagueSchedule(groupTeams, !isWorldCup);
                     const maxMatchdays = isWorldCup ? 3 : 6;
                     return (
-                      <div key={gi} className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 border border-white/10 shadow-md'>
+                      <div key={gi} className='bg-[#06180d]/55 rounded-md p-2.5 border border-emerald-400/20 shadow-md'>
                         <h3 className='text-[9.5px] font-black uppercase text-blue-400 mb-2 flex items-center gap-1.5'><ShieldIcon size={11} /> {group.name}</h3>
                         <div className='grid grid-cols-1 land:grid-cols-2 gap-1.5'>
                           {(() => {
@@ -11806,7 +11806,7 @@ function DiceFootballApp() {
                     const status = isCupDone ? 'Finalizado' : phaseIdx < currentPhaseIdx ? 'Finalizado' : phaseIdx === currentPhaseIdx ? 'En Curso' : 'Próximo';
 
                     return (
-                      <div key={phase} className={'bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 border border-white/10 shadow-md ' + (status === 'En Curso' ? 'ring-1 ring-blue-500/60' : 'opacity-85')}>
+                      <div key={phase} className={'bg-[#06180d]/55 rounded-md p-2.5 border border-emerald-400/20 shadow-md ' + (status === 'En Curso' ? 'ring-1 ring-blue-500/60' : 'opacity-90')}>
                         <div className='flex justify-between items-center mb-2'>
                           <h3 className='text-[9.5px] font-black uppercase text-slate-200'>{phase === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' : phase === 'TercerPuesto' ? '3º Puesto' : phase}</h3>
                           <span className={'text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs ' + (status === 'Finalizado' ? 'bg-emerald-500/25 text-emerald-300' : status === 'En Curso' ? 'bg-blue-500/35 text-blue-200' : 'bg-[#041109] text-slate-300')}>{status}</span>
@@ -11889,7 +11889,7 @@ function DiceFootballApp() {
           {compView === 'bracket' && (
             <GameModal title='Eliminatorias' subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-4xl'>
         {!activeComp.bracket ? (
-          <div className='text-center py-8 text-slate-300 font-black bg-[#06180d]/95 backdrop-blur-md rounded-md border border-white/10 uppercase italic text-[10px] shadow-md'>Las eliminatorias se generarán al finalizar la fase de grupos.</div>
+          <div className='text-center py-8 text-slate-300 font-black bg-[#06180d]/55 rounded-md border border-emerald-400/20 uppercase italic text-[10px] shadow-md'>Las eliminatorias se generarán al finalizar la fase de grupos.</div>
         ) : (
           <div className='space-y-2.5'>
             {/* SELECTOR DE RONDA EN CHIPS */}
@@ -11931,7 +11931,7 @@ function DiceFootballApp() {
               const isTwoLegged = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
               return (
                 <div key={phase} className={`${bracketRoundFilter === 'ALL' ? 'min-w-[240px] sm:min-w-[265px] flex-shrink-0' : 'w-full'} space-y-1.5`}>
-                  <div className='flex items-center justify-between bg-[#06180d]/95 px-2.5 py-1.5 rounded-sm border border-white/10'>
+                  <div className='flex items-center justify-between bg-[#06180d]/56 px-2.5 py-1.5 rounded-sm border border-white/10'>
                     <h3 className='text-[9.5px] font-black uppercase text-blue-300'>{phase === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' : phase === 'TercerPuesto' ? '3º Puesto' : phase}</h3>
                     {isTwoLegged ? (
                       <div className='flex items-center gap-1.5 text-[7px] font-black uppercase tracking-wider text-slate-400'>
@@ -12048,7 +12048,7 @@ function DiceFootballApp() {
             >
               <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-3 gap-1.5'>
                 {Array.isArray(currentTeams) && currentTeams.map(t => (
-                  <button key={t.id} onClick={() => { updateActiveComp(isDiv2 ? { userTeamId2: t.id } : { userTeamId: t.id }); setCompView('main'); }} className={'flex items-center gap-2 p-2 rounded-sm border transition-all active:scale-95 backdrop-blur-md cursor-pointer ' + (t.id === currentUserTeamId ? 'bg-[#082012]/95 border-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.35)]' : 'bg-[#041109]/85 border-white/10 hover:border-white/30')}>
+                  <button key={t.id} onClick={() => { updateActiveComp(isDiv2 ? { userTeamId2: t.id } : { userTeamId: t.id }); setCompView('main'); }} className={'flex items-center gap-2 p-2 rounded-sm border transition-colors duration-150 active:scale-95 cursor-pointer ' + (t.id === currentUserTeamId ? 'bg-[#082c18]/80 border-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.35)]' : 'bg-[#041109]/55 border-white/15 hover:border-white/35')}>
                     <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
                     <div className='text-left min-w-0'>
                       <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>{t?.name}</p>
@@ -12481,19 +12481,30 @@ function DiceFootballApp() {
         />
       ) : (
         <>
-          {/* Global Hub/Competition Background */}
-          <div
-            className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-500 pointer-events-none ${
-              isCareerActive ? 'opacity-0 scale-105' : 'opacity-85 scale-105'
-            }`}
-            style={{
-              backgroundImage: `url(${appBackgroundBg}), url('/backgrounds/career-pitch.svg')`
-            }}
-          />
+          {/* Global Hub/Competition Background (context-aware per tournament so each stage feels alive) */}
+          {(() => {
+            const activeBgUrl = view === 'competition' && activeCompId === 'C1'
+              ? `/backgrounds/champions-stadium.svg`
+              : view === 'competition' && activeCompId === 'C2'
+                ? `/backgrounds/worldcup-stadium.svg`
+                : view === 'competition' && activeCompId === 'C3'
+                  ? `/backgrounds/welcome-stadium.jpg`
+                  : appBackgroundBg;
+            return (
+              <div
+                className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-200 pointer-events-none ${
+                  isCareerActive ? 'opacity-0' : 'opacity-100'
+                }`}
+                style={{
+                  backgroundImage: `url(${activeBgUrl}), url('/backgrounds/career-pitch.svg')`
+                }}
+              />
+            );
+          })()}
 
-          {/* Career Mode Dedicated Stadium Background (no Champions League fallback or transition flash) */}
+          {/* Career Mode Dedicated Stadium Background */}
           <div
-            className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-500 pointer-events-none scale-100 ${
+            className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-200 pointer-events-none ${
               isCareerActive ? 'opacity-100' : 'opacity-0'
             }`}
             style={{
@@ -12501,25 +12512,18 @@ function DiceFootballApp() {
             }}
           />
 
-          {/* Stadium Readability Scrim (light & transparent in Career so full stadium stays intact) */}
+          {/* Ultra-light Stadium Edge Scrim (keeps full pitch/stadium crisp and clearly visible without GPU blur) */}
           <div
-            className={`fixed inset-0 z-0 pointer-events-none transition-all duration-500 ${
+            className={`fixed inset-0 z-0 pointer-events-none ${
               isCareerActive
-                ? 'bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/40'
-                : 'bg-gradient-to-b from-[#030e07]/72 via-[#06180d]/48 to-[#030c06]/82 backdrop-blur-[0.5px]'
+                ? 'bg-gradient-to-b from-[#030d07]/22 via-transparent to-[#030d07]/36'
+                : 'bg-gradient-to-b from-[#030d07]/30 via-[#041109]/10 to-[#030d07]/40'
             }`}
           />
-          {!isCareerActive && (
-            <>
-              <div className='fixed -top-24 left-1/2 -translate-x-1/2 w-[520px] h-80 bg-emerald-400/14 blur-[110px] z-0 pointer-events-none rounded-full' />
-              <div className='fixed bottom-0 inset-x-0 h-56 bg-green-950/30 blur-3xl z-0 pointer-events-none' />
-            </>
-          )}
 
           <div className={`relative z-10 w-full h-full cn-safe-screen flex flex-col overflow-hidden ${isCareerActive ? 'career-glass-ui' : ''}`}>
-            <AnimatePresence mode='wait'>
               {(view === 'hub' || view === 'rules' || view === 'archive') && (
-                <motion.div key='hub' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <div key='hub' className='flex-1 min-h-0 flex flex-col overflow-hidden sim-view-enter'>
                   <HubView
                     career={career}
                     onOpenCareer={openCareer}
@@ -12547,11 +12551,11 @@ function DiceFootballApp() {
                     careerPlaysWc={isCareerAliveInC2}
                     onOpenWelcome={handleOpenWelcome}
                   />
-                </motion.div>
+                </div>
               )}
-          {view === 'competition' && <motion.div key='comp' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }}>{renderCompetitionView()}</motion.div>}
+          {view === 'competition' && <div key='comp' className='flex-1 min-h-0 flex flex-col overflow-hidden sim-view-enter'>{renderCompetitionView()}</div>}
           {view === 'careerSelect' && (
-            <motion.div key='careerSelect' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <div key='careerSelect' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden sim-view-enter'>
               <CareerSelectView
                 comps={comps}
                 candidates={careerCandidates}
@@ -12563,11 +12567,11 @@ function DiceFootballApp() {
                 onDeletePastCareer={handleDeletePastCareer}
                 ui={careerUi}
               />
-            </motion.div>
+            </div>
           )}
           {view === 'career' && (
             careerTeam ? (
-              <motion.div key='career' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <div key='career' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden sim-view-enter'>
                 <CareerView
                   career={career}
                   team={careerTeam}
@@ -12691,9 +12695,9 @@ function DiceFootballApp() {
                   allComps={comps}
                   ui={careerUi}
                 />
-              </motion.div>
+              </div>
             ) : (
-              <motion.div key='career-select-fallback' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+              <div key='career-select-fallback' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden sim-view-enter'>
                 <CareerSelectView
                   comps={comps}
                   candidates={careerCandidates}
@@ -12705,11 +12709,11 @@ function DiceFootballApp() {
                   onDeletePastCareer={handleDeletePastCareer}
                   ui={careerUi}
                 />
-              </motion.div>
+              </div>
             )
           )}
           {view === 'careerMatch' && (
-            <motion.div key='careerMatch' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }}>
+            <div key='careerMatch' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden sim-view-enter'>
               {matchState ? (
                 <CareerMatchView
                   matchState={matchState}
@@ -12727,16 +12731,16 @@ function DiceFootballApp() {
                   <button
                     data-sfx='back'
                     onClick={() => setView('career')}
-                    className='px-4 py-2 rounded-sm bg-[#06180d] hover:bg-slate-800 border border-white/15 text-white text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+                    className='px-4 py-2 rounded-sm bg-[#06180d]/80 hover:bg-slate-800 border border-white/15 text-white text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-colors duration-150 cursor-pointer'
                   >
                     Volver a Mi Carrera
                   </button>
                 </div>
               )}
-            </motion.div>
+            </div>
           )}
           {view !== 'welcome' && view !== 'hub' && view !== 'rules' && view !== 'archive' && view !== 'competition' && view !== 'careerSelect' && view !== 'career' && view !== 'careerMatch' && (
-            <motion.div key='hub-fallback' className='flex-1 min-h-0 flex flex-col overflow-hidden' initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <div key='hub-fallback' className='flex-1 min-h-0 flex flex-col overflow-hidden sim-view-enter'>
               <HubView
                 career={career}
                 onOpenCareer={openCareer}
@@ -12764,9 +12768,8 @@ function DiceFootballApp() {
                 careerPlaysWc={isCareerAliveInC2}
                 onOpenWelcome={handleOpenWelcome}
               />
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
         <AnimatePresence>
           {view === 'rules' && (
             <GameModal title='Reglamento Oficial' subtitle='Mecánica del juego' onClose={() => setView('hub')} maxWidth='max-w-3xl'>
@@ -12885,20 +12888,20 @@ function DiceFootballApp() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            transition={{ duration: 0.12 }}
             role='dialog'
             aria-modal='true'
             aria-labelledby='exit-confirm-title'
-            className='fixed inset-0 z-[160] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md'
+            className='fixed inset-0 z-[160] flex items-center justify-center p-4 bg-black/55'
             onClick={() => setShowExitConfirmModal(false)}
           >
             <motion.div
-              initial={{ scale: 0.94, y: 12, opacity: 0 }}
+              initial={{ scale: 0.97, y: 8, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.94, y: 12, opacity: 0 }}
-              transition={{ duration: 0.15 }}
+              exit={{ scale: 0.97, y: 8, opacity: 0 }}
+              transition={{ duration: 0.12 }}
               onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-sm bg-[#06180d] rounded-md border border-sky-400/35 shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden relative'
+              className='w-full max-w-sm bg-[#06180d]/84 sim-modal-shell rounded-md border border-sky-400/35 shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden relative'
             >
               <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-sky-400 to-transparent' />
               <div className='p-4 text-center space-y-3'>
@@ -12941,7 +12944,7 @@ function DiceFootballApp() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            className='fixed bottom-4 left-1/2 -translate-x-1/2 z-[155] px-3 py-1.5 rounded-md bg-[#06180d]/95 border border-sky-400/40 text-slate-100 text-[10px] font-bold shadow-2xl pointer-events-none whitespace-nowrap'
+            className='fixed bottom-4 left-1/2 -translate-x-1/2 z-[155] px-3 py-1.5 rounded-md bg-[#06180d]/82 sim-modal-shell border border-sky-400/40 text-slate-100 text-[10px] font-bold shadow-2xl pointer-events-none whitespace-nowrap'
           >
             Pulsa atrás de nuevo o cierra la pestaña para salir
           </motion.div>

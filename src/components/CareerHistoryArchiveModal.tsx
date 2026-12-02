@@ -98,15 +98,16 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
   const globalWinRate = totalMatches > 0 ? ((totalWins / totalMatches) * 100).toFixed(1) : '0.0';
 
   return (
-    <div className='fixed inset-0 z-[85] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5'>
+    <div className='fixed inset-0 z-[85] bg-[#030c06]/55 flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5'>
       <motion.div
-        initial={{ scale: 0.94, y: 12, opacity: 0 }}
+        initial={{ scale: 0.96, y: 8, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
+        exit={{ scale: 0.96, opacity: 0 }}
+        transition={{ duration: 0.12 }}
         role='dialog'
         aria-modal='true'
         aria-label='Salón de la Fama e Historial'
-        className='w-full max-w-2xl land:max-w-3xl bg-[#06180d] rounded-md border border-amber-500/45 p-2.5 sm:p-3 shortland:p-2 shadow-2xl space-y-2 shortland:space-y-1.5 max-h-[95dvh] flex flex-col overflow-hidden'
+        className='w-full max-w-2xl land:max-w-3xl bg-[#06180d]/82 sim-modal-shell rounded-md border border-amber-500/45 p-2.5 sm:p-3 shortland:p-2 shadow-2xl space-y-2 shortland:space-y-1.5 max-h-[95dvh] flex flex-col overflow-hidden'
       >
         {/* CABECERA */}
         <div className='flex items-center justify-between gap-2 pb-1.5 border-b border-white/10 shrink-0'>

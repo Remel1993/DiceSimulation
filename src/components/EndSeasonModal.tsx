@@ -120,20 +120,21 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, isDiv2) : [];
 
   return (
-    <div className="fixed inset-0 z-[70] bg-[#030c06]/88 backdrop-blur-md flex items-center justify-center p-1.5 sm:p-3 shortland:p-1">
+    <div className="fixed inset-0 z-[70] bg-[#030c06]/55 flex items-center justify-center p-1.5 sm:p-3 shortland:p-1">
       <motion.div
-        initial={{ scale: 0.94, y: 12, opacity: 0 }}
+        initial={{ scale: 0.96, y: 8, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
+        exit={{ scale: 0.96, opacity: 0 }}
+        transition={{ duration: 0.12 }}
         role="dialog"
         aria-modal="true"
         aria-label={isWorldCup ? (isEliminatedEarly ? 'Participación Mundialista Concluida' : 'Mundial Terminado') : 'Liga Terminada'}
         className={`w-full ${
           activeTab === 'table' ? 'max-w-3xl' : 'max-w-lg land:max-w-2xl'
-        } max-h-[95dvh] shortland:max-h-[97dvh] ${isWorldCup ? 'bg-[#051820]/98 border-cyan-400/45 shadow-[0_0_40px_rgba(34,211,238,0.16)]' : 'bg-[#06180d]/98 border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)]'} rounded-md border flex flex-col overflow-hidden transition-[max-width] duration-150`}
+        } max-h-[95dvh] shortland:max-h-[97dvh] sim-modal-shell ${isWorldCup ? 'bg-[#051820]/84 border-cyan-400/45 shadow-[0_0_40px_rgba(34,211,238,0.16)]' : 'bg-[#06180d]/82 border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)]'} rounded-md border flex flex-col overflow-hidden transition-[max-width] duration-150`}
       >
         {/* Header compacto */}
-        <div className={`shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:py-1.5 ${isWorldCup ? 'bg-[#072633] border-b border-cyan-400/25' : 'bg-[#0b2817] border-b border-amber-500/25'}`}>
+        <div className={`shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:py-1.5 ${isWorldCup ? 'bg-[#072633]/72 border-b border-cyan-400/25' : 'bg-[#0b2817]/72 border-b border-amber-500/25'}`}>
           <div className="flex items-center gap-2 min-w-0">
             <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-sm flex items-center justify-center shrink-0 ${isWorldCup ? 'bg-cyan-500/20 border border-cyan-400/40' : 'bg-amber-500/20 border border-amber-400/40'}`}>
               {isChampion ? (

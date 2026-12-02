@@ -159,7 +159,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
     return (
       <div
         data-testid='career-live-ticker-top'
-        className={`w-full bg-[#06180d]/95 backdrop-blur-md border ${style.accentBorder} rounded-md px-2 py-1 shadow-lg mb-1.5 select-none transition-all`}
+        className={`w-full bg-[#06180d]/52 border ${style.accentBorder} rounded-md px-2 py-1 shadow-lg mb-1.5 select-none transition-colors`}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={() => setIsPaused(true)}
@@ -501,7 +501,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
       ? createPortal(
           <div
             onClick={() => setShowAllModal(false)}
-            className='fixed inset-0 z-[120] bg-black/80 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5'
+            className='fixed inset-0 z-[120] bg-[#030c06]/55 flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5'
           >
             <div
               onClick={e => e.stopPropagation()}
@@ -509,7 +509,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
               aria-modal='true'
               aria-label='Marcador en Vivo: Carrera, Líderes y Clásicos'
               data-testid='career-live-ticker-modal'
-              className='w-full max-w-md land:max-w-lg bg-[#082012] text-slate-100 rounded-md border border-emerald-400/55 p-3 sm:p-4 shadow-2xl max-h-[94dvh] flex flex-col overflow-hidden'
+              className='w-full max-w-md land:max-w-lg bg-[#082012]/82 sim-modal-shell sim-view-enter text-slate-100 rounded-md border border-emerald-400/55 p-3 sm:p-4 shadow-2xl max-h-[94dvh] flex flex-col overflow-hidden'
             >
               <div className='flex items-center justify-between pb-2.5 border-b border-white/10 mb-2.5 shrink-0'>
                 <div className='flex items-center gap-2 min-w-0'>

@@ -66,7 +66,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
       {!selectedArchiveEntry ? (
         <div className='grid grid-cols-1 land:grid-cols-12 md:grid-cols-12 gap-2.5 items-start'>
           {/* COLUMNA IZQUIERDA: PALMARES Y ESTRELLAS POR COMPETICIÓN */}
-          <div className='land:col-span-6 md:col-span-6 fm-panel backdrop-blur-xl rounded-md p-2.5 shortland:p-2'>
+          <div className='land:col-span-6 md:col-span-6 fm-panel rounded-md p-2.5 shortland:p-2'>
             <div className='flex items-center justify-between mb-2'>
               <div className='flex items-center gap-1.5'>
                 <Trophy size={13} className='text-amber-300' />
@@ -118,7 +118,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                 <button
                   key={l.id}
                   onClick={() => setPalmaresModal({ title: `Palmarés ${l.fullName} (${archiveLeagueDiv}ª Div)`, compId: l.id, div: archiveLeagueDiv })}
-                  className='flex items-center gap-1.5 rounded-sm border border-white/10 bg-[#041109]/80 hover:bg-amber-500/10 hover:border-amber-400/35 px-2 py-1.5 text-left active:scale-95 transition-all cursor-pointer'
+                  className='flex items-center gap-1.5 rounded-sm border border-white/10 bg-[#041109]/48 hover:bg-amber-500/15 hover:border-amber-400/35 px-2 py-1.5 text-left active:scale-95 transition-colors cursor-pointer'
                 >
                   <div className='w-5 h-5 rounded-xs bg-white border border-slate-200/90 shadow-sm flex items-center justify-center p-0.5 shrink-0'>
                     <CompetitionLogo compId={l.id} size={15} showBackground={false} />
@@ -149,7 +149,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                     <button
                       key={entry.id ? `arch-entry-${entry.id}-${idx}` : `arch-entry-${entry.compId || 'c'}-${entry.div || 1}-${idx}`}
                       onClick={() => setSelectedArchiveEntry(entry)}
-                      className='w-full p-2 bg-[#041109]/80 rounded-sm border border-white/10 flex items-center gap-2 hover:bg-[#0b2817] active:scale-95 transition-all text-left group cursor-pointer'
+                      className='w-full p-2 bg-[#041109]/48 rounded-sm border border-white/10 flex items-center gap-2 hover:bg-[#0b2817]/65 active:scale-95 transition-colors text-left group cursor-pointer'
                     >
                       <div className='w-8 h-8 rounded-xs bg-white border border-slate-200/90 shadow-sm flex items-center justify-center p-1 shrink-0'>
                         <CompetitionLogo compId={entry.compId || 'C1'} size={20} showBackground={false} />
@@ -177,9 +177,9 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
           </div>
         </div>
       ) : (
-        <div className='fm-panel backdrop-blur-md rounded-md border border-yellow-500/40 p-2.5 sm:p-3 shortland:p-2 relative overflow-hidden shadow-xl'>
+        <div className='fm-panel rounded-md border border-yellow-500/40 p-2.5 sm:p-3 shortland:p-2 relative overflow-hidden shadow-xl'>
           <div className='grid grid-cols-1 land:grid-cols-12 md:grid-cols-12 gap-3 items-center relative z-10'>
-            <div className='land:col-span-5 md:col-span-5 text-center bg-[#041109]/85 rounded-sm p-2.5 sm:p-3 border border-white/10'>
+            <div className='land:col-span-5 md:col-span-5 text-center bg-[#041109]/52 rounded-sm p-2.5 sm:p-3 border border-white/10'>
               <div className='w-10 h-10 rounded-sm bg-white border border-slate-200/90 shadow-md mx-auto mb-1.5 flex items-center justify-center p-1'>
                 <CompetitionLogo compId={selectedArchiveEntry.compId || 'C1'} size={28} showBackground={false} />
               </div>

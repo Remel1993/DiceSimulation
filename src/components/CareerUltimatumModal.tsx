@@ -51,16 +51,16 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
   const isPassed = ultimatum.kind === 'passed';
 
   return (
-    <div className='fixed inset-0 z-[84] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-3 shortland:p-1.5'>
+    <div className='fixed inset-0 z-[84] bg-[#030c06]/55 flex items-center justify-center p-2 sm:p-3 shortland:p-1.5'>
       <motion.div
-        initial={{ scale: 0.94, y: 12, opacity: 0 }}
+        initial={{ scale: 0.96, y: 8, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.94, y: 12, opacity: 0 }}
-        transition={{ duration: 0.16 }}
+        exit={{ scale: 0.96, y: 8, opacity: 0 }}
+        transition={{ duration: 0.12 }}
         role='dialog'
         aria-modal='true'
         aria-label={isPassed ? 'Ultimátum Superado' : 'Ultimátum de la Directiva'}
-        className={`w-full max-w-md land:max-w-lg max-h-[94dvh] rounded-md bg-[#06180d] border flex flex-col overflow-hidden ${
+        className={`w-full max-w-md land:max-w-lg max-h-[94dvh] rounded-md bg-[#06180d]/82 sim-modal-shell border flex flex-col overflow-hidden ${
           isPassed
             ? 'border-emerald-500/55 shadow-[0_0_40px_rgba(16,185,129,0.24)]'
             : 'border-amber-500/60 shadow-[0_0_40px_rgba(245,158,11,0.28)]'

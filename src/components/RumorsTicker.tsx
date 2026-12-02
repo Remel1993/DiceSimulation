@@ -76,7 +76,7 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
   return (
     <>
       <div
-        className="w-full bg-[#06180d]/95 backdrop-blur-md border border-amber-500/25 rounded-md px-2.5 py-1.5 shadow-lg mb-2 select-none transition-all hover:border-amber-500/40"
+        className="w-full bg-[#06180d]/52 border border-amber-500/25 rounded-md px-2.5 py-1.5 shadow-lg mb-2 select-none transition-colors hover:border-amber-500/40"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={() => setIsPaused(true)}
@@ -178,15 +178,16 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
       {/* MODAL DE LECTURA COMPLETA DE RUMORES */}
       <AnimatePresence>
         {showAllModal && (
-          <div className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5">
+          <div className="fixed inset-0 z-[80] bg-[#030c06]/55 flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5">
             <motion.div
-              initial={{ scale: 0.94, y: 12, opacity: 0 }}
+              initial={{ scale: 0.96, y: 8, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              transition={{ duration: 0.12 }}
               role="dialog"
               aria-modal="true"
               aria-label="Mercado y Rumores de Prensa"
-              className="w-full max-w-md land:max-w-lg bg-[#06180d] rounded-md border border-amber-500/40 p-3 sm:p-4 shadow-2xl max-h-[94dvh] flex flex-col overflow-hidden"
+              className="w-full max-w-md land:max-w-lg bg-[#06180d]/82 sim-modal-shell rounded-md border border-amber-500/40 p-3 sm:p-4 shadow-2xl max-h-[94dvh] flex flex-col overflow-hidden"
             >
               <div className="flex items-center justify-between pb-2.5 border-b border-white/10 mb-2.5 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">

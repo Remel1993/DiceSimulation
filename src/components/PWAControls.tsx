@@ -38,8 +38,8 @@ export const PWAInstallButton: React.FC = () => {
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3">
-            <div className="w-full max-w-sm rounded-md bg-[#06180d] border border-emerald-400/30 p-3.5 shadow-2xl text-left space-y-2.5">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030c06]/55 p-3">
+            <div className="w-full max-w-sm rounded-md bg-[#06180d]/82 sim-modal-shell sim-view-enter border border-emerald-400/30 p-3.5 shadow-2xl text-left space-y-2.5">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
                 <h3 className="text-xs sm:text-sm font-black uppercase italic text-white">
                   Instalar en iPhone / iPad
@@ -89,7 +89,7 @@ export const OfflineIndicator: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl bg-amber-500/95 backdrop-blur-md border border-amber-300/50 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-950 shadow-xl">
+    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl bg-amber-500/95 border border-amber-300/50 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-950 shadow-xl">
       <WifiOff size={12} className="shrink-0" />
       <span>Modo Offline · Sin Conexión</span>
     </div>

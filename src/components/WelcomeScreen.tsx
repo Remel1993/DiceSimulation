@@ -207,8 +207,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         }}
       />
 
-      {/* Contrast Scrim for crisp legibility while letting stadium floodlights & corner pitch shine */}
-      <div className='fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-black/55 via-black/30 to-black/70' />
+      {/* Light Contrast Scrim so stadium floodlights & turf shine vividly */}
+      <div className='fixed inset-0 z-0 pointer-events-none bg-gradient-to-b from-black/22 via-transparent to-black/44' />
 
       {/* Foreground Safe Container */}
       <div className='relative z-10 flex-1 min-h-0 flex flex-col cn-safe-screen p-3 sm:p-5 shortland:px-4 shortland:py-2'>
@@ -270,9 +270,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         {/* Center Hero Lockup & 2 Main Actions */}
         <main className='flex-1 min-h-0 flex flex-col items-center justify-center px-3 pb-8 sm:pb-12 shortland:px-4 shortland:pb-10'>
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             className='w-full max-w-md shortland:max-w-2xl flex flex-col shortland:flex-row items-center justify-center text-center shortland:gap-7'
           >
             {/* Brand Lockup */}
@@ -354,7 +354,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               bottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.65rem)',
               right: 'calc(env(safe-area-inset-right, 0px) + 0.75rem)'
             }}
-            className='fixed z-20 inline-flex items-stretch rounded-full bg-[#05180d]/85 backdrop-blur-md border border-emerald-400/45 shadow-[0_10px_24px_rgba(0,0,0,0.75)] overflow-hidden shortland:scale-90 shortland:origin-bottom-right'
+            className='fixed z-20 inline-flex items-stretch rounded-full bg-[#05180d]/72 border border-emerald-400/45 shadow-[0_10px_24px_rgba(0,0,0,0.65)] overflow-hidden shortland:scale-90 shortland:origin-bottom-right'
           >
             <button
               type='button'
@@ -362,7 +362,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               onClick={directTogglePlay}
               aria-label={showPauseIcon ? 'Pausar música' : 'Reproducir música'}
               title={showPauseIcon ? 'Pausar música' : 'Reproducir música'}
-              className={`px-3 py-2 flex items-center justify-center transition-colors active:scale-95 cursor-pointer border-r ${
+              className={`px-3 py-2 flex items-center justify-center transition-colors duration-150 active:scale-95 cursor-pointer border-r ${
                 activeSound
                   ? 'border-emerald-400/30 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/35 hover:text-white'
                   : 'border-white/15 bg-black/25 text-slate-300 hover:bg-white/10 hover:text-white'
@@ -377,15 +377,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               aria-label='Abrir reproductor de música'
               title={currentTrack ? `${currentTrack.title} · Abrir reproductor` : 'Música'}
               data-music-playing={isPlaying && !prefs.muted ? 'true' : 'false'}
-              className='px-2.5 py-2 flex items-center gap-1.5 hover:bg-emerald-500/20 text-left transition-colors active:scale-95 cursor-pointer border-r border-emerald-400/25'
+              className='px-2.5 py-2 flex items-center gap-1.5 hover:bg-emerald-500/20 text-left transition-colors duration-150 active:scale-95 cursor-pointer border-r border-emerald-400/25'
             >
               <Music size={14} className={`shrink-0 ${activeSound ? 'text-emerald-300' : 'text-slate-400'}`} />
               <span className='text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wide text-white whitespace-nowrap'>
                 {currentTrack?.title || 'Música'}
               </span>
-              {isPlaying && !prefs.muted && (
-                <span className='w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 animate-pulse' />
-              )}
             </button>
 
             <button
@@ -408,23 +405,23 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            className='fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md'
+            transition={{ duration: 0.12 }}
+            className='fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-4 bg-black/55'
             onClick={() => {
               setConfirmDeleteSlotId(null);
               setShowLoadModal(false);
             }}
           >
             <motion.div
-              initial={{ scale: 0.95, y: 12, opacity: 0 }}
+              initial={{ scale: 0.97, y: 8, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.95, y: 12, opacity: 0 }}
-              transition={{ duration: 0.16 }}
+              exit={{ scale: 0.97, y: 8, opacity: 0 }}
+              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
               role='dialog'
               aria-modal='true'
               aria-labelledby='load-slots-title'
               onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-[340px] sm:max-w-[390px] shortland:max-w-[440px] max-h-[88dvh] shortland:max-h-[92dvh] bg-[#06180d] border border-emerald-400/35 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
+              className='w-full max-w-[340px] sm:max-w-[390px] shortland:max-w-[440px] max-h-[88dvh] shortland:max-h-[92dvh] bg-[#06180d]/82 sim-modal-shell border border-emerald-400/35 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden'
             >
               {/* Modal Header */}
               <div className='shrink-0 px-3.5 py-2.5 shortland:py-2 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
@@ -672,21 +669,21 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            className='fixed inset-0 z-[132] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md'
+            transition={{ duration: 0.12 }}
+            className='fixed inset-0 z-[132] flex items-center justify-center p-3 sm:p-4 bg-black/55'
             onClick={() => setShowNewGameModeModal(false)}
           >
             <motion.div
-              initial={{ scale: 0.95, y: 12, opacity: 0 }}
+              initial={{ scale: 0.97, y: 8, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.95, y: 12, opacity: 0 }}
-              transition={{ duration: 0.16 }}
+              exit={{ scale: 0.97, y: 8, opacity: 0 }}
+              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
               role='dialog'
               aria-modal='true'
               aria-labelledby='new-game-mode-title'
               data-testid='new-game-mode-modal'
               onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-[320px] sm:max-w-[355px] shortland:max-w-[545px] max-h-[90dvh] bg-[#06180d] border border-emerald-400/40 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
+              className='w-full max-w-[320px] sm:max-w-[355px] shortland:max-w-[545px] max-h-[90dvh] bg-[#06180d]/82 sim-modal-shell border border-emerald-400/40 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden'
             >
               <div className='shrink-0 px-3.5 py-2.5 shortland:py-2 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
                 <div className='flex items-center gap-2 min-w-0'>
@@ -789,23 +786,23 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            className='fixed inset-0 z-[135] flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md'
+            transition={{ duration: 0.12 }}
+            className='fixed inset-0 z-[135] flex items-center justify-center p-3 sm:p-4 bg-black/60'
             onClick={() => {
               setShowOverwriteModal(false);
               setPendingNewGameMode(null);
             }}
           >
             <motion.div
-              initial={{ scale: 0.95, y: 12, opacity: 0 }}
+              initial={{ scale: 0.97, y: 8, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.95, y: 12, opacity: 0 }}
-              transition={{ duration: 0.16 }}
+              exit={{ scale: 0.97, y: 8, opacity: 0 }}
+              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
               role='dialog'
               aria-modal='true'
               aria-labelledby='overwrite-slot-title'
               onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-[330px] sm:max-w-[370px] shortland:max-w-[440px] max-h-[90dvh] bg-[#06180d] border border-amber-400/45 rounded-xl shadow-2xl flex flex-col overflow-hidden'
+              className='w-full max-w-[330px] sm:max-w-[370px] shortland:max-w-[440px] max-h-[90dvh] bg-[#06180d]/84 sim-modal-shell border border-amber-400/45 rounded-xl shadow-2xl flex flex-col overflow-hidden'
             >
               <div className='shrink-0 px-3.5 py-2.5 shortland:py-2 bg-amber-950/45 border-b border-amber-400/25 flex items-center justify-between gap-2'>
                 <div className='flex items-center gap-2 min-w-0'>

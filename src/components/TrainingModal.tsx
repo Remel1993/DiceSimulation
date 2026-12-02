@@ -156,15 +156,15 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-3 shortland:p-1.5 bg-slate-950/85 backdrop-blur-md">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-3 shortland:p-1.5 bg-[#030c06]/55">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Centro de Entrenamiento"
-        className="relative w-full max-w-md land:max-w-2xl bg-[#06180d] border border-emerald-400/30 rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[96dvh]"
+        className="relative w-full max-w-md land:max-w-2xl bg-[#06180d]/82 sim-modal-shell sim-view-enter border border-emerald-400/30 rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[96dvh]"
       >
         {/* Cabecera compacta */}
-        <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-emerald-400/20 flex items-center justify-between gap-2 shrink-0 bg-[#0b2817]">
+        <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-emerald-400/20 flex items-center justify-between gap-2 shrink-0 bg-[#0b2817]/72">
           <div className="flex items-center gap-2 min-w-0">
             <Shield
               color1={team?.color1}

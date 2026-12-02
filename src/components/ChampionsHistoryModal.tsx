@@ -122,15 +122,15 @@ export const ChampionsHistoryModal = ({
   }, [championsHistory, archive, comps, compId, div, version, isCupTournament]);
 
   return (
-    <div className='fixed inset-0 z-[120] bg-black/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-3 shortland:p-1.5' onClick={onClose}>
+    <div className='fixed inset-0 z-[120] bg-[#030c06]/55 flex items-center justify-center p-2.5 sm:p-3 shortland:p-1.5' onClick={onClose}>
       <div
         role='dialog'
         aria-modal='true'
         aria-label={title}
         onClick={e => e.stopPropagation()}
-        className='w-full max-w-lg bg-[#06180d] border border-amber-400/35 rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[94dvh]'
+        className='w-full max-w-lg bg-[#06180d]/82 sim-modal-shell sim-view-enter border border-amber-400/35 rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[94dvh]'
       >
-        <div className='flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-emerald-400/20 bg-[#0b2817] shrink-0'>
+        <div className='flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-emerald-400/20 bg-[#0b2817]/72 shrink-0'>
           <div className='flex min-w-0 items-center gap-2'>
             <Trophy size={17} className='shrink-0 text-amber-400' />
             <h3 className='leading-tight break-words text-sm font-black uppercase italic text-amber-300'>{title}</h3>

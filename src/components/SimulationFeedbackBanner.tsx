@@ -349,10 +349,11 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: -6 }}
+      initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      className="relative overflow-hidden rounded-md p-2.5 shortland:p-2 border border-emerald-400/25 bg-[#06180d]/95 shadow-xl backdrop-blur-md space-y-2 shortland:space-y-1.5"
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.12 }}
+      className="relative overflow-hidden rounded-md p-2.5 shortland:p-2 border border-emerald-400/25 bg-[#06180d]/56 shadow-xl space-y-2 shortland:space-y-1.5"
     >
       {/* 1. Barra Superior Compacta */}
       <div className="flex items-center justify-between gap-2">

@@ -514,7 +514,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
       </div>
 
       {/* NAVEGACIÓN DE SUB-PESTAÑAS */}
-      <div className='grid grid-cols-3 sm:grid-cols-6 gap-1 bg-[#041109]/90 p-1 rounded-md border border-emerald-400/20 text-[8.5px] font-black uppercase tracking-wider'>
+      <div className='grid grid-cols-3 sm:grid-cols-6 gap-1 bg-[#041109]/56 p-1 rounded-md border border-emerald-400/20 text-[8.5px] font-black uppercase tracking-wider'>
         <button
           onClick={() => setSubTab('match')}
           className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
@@ -589,14 +589,15 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
         {subTab === 'match' && (
           <motion.div
             key='match'
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.11 }}
             className='space-y-2.5'
           >
             {/* SECCIÓN 1: ÚLTIMO PARTIDO JUGADO EN CHAMPIONS (CON RESULTADO) */}
             {lastPlayedChampionsMatch && (
-              <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 shadow-lg space-y-2'>
+              <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 shadow-lg space-y-2'>
                 <div className='flex items-center justify-between gap-2'>
                   <div className='flex items-center gap-1.5'>
                     <span className='text-[8px] font-black uppercase tracking-wider text-blue-300 bg-blue-500/15 px-1.5 py-0.5 rounded-xs border border-blue-500/25'>
@@ -699,14 +700,14 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
             )}
 
             {isChampion ? (
-              <div className='bg-gradient-to-br from-amber-500/20 via-[#06180d]/95 to-slate-900 border border-yellow-500/45 rounded-md p-3 sm:p-4 text-center space-y-2.5 shadow-xl'>
+              <div className='bg-gradient-to-br from-amber-500/20 via-[#06180d]/54 to-slate-900/58 border border-yellow-500/45 rounded-md p-3 sm:p-4 text-center space-y-2.5 shadow-xl'>
                 <Trophy size={32} className='text-yellow-400 mx-auto drop-shadow-[0_0_16px_rgba(250,204,21,0.45)]' />
                 <h3 className='text-sm sm:text-base font-black uppercase italic text-white'>¡CAMPEÓN DE CHAMPIONS!</h3>
                 <p className='text-[10px] font-bold text-yellow-200/90 max-w-md mx-auto leading-snug'>
                   Gloria continental máxima. Título grabado en el historial europeo.
                 </p>
                 <div className='flex justify-center gap-2'>
-                  <div className='bg-[#041109]/85 px-3 py-1.5 rounded-sm border border-yellow-500/30 text-center'>
+                  <div className='bg-[#041109]/56 px-3 py-1.5 rounded-sm border border-yellow-500/30 text-center'>
                     <p className='text-[8px] font-black uppercase text-yellow-400'>Recompensa Mánager</p>
                     <p className='text-xs font-black text-white'>+10 PE · +8.0 Rep</p>
                   </div>
@@ -714,7 +715,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 {onOpenNewSeason ? (
                   <button
                     onClick={onOpenNewSeason}
-                    className='w-full bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                    className='w-full bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-1.5 cursor-pointer'
                   >
                     <RotateCcw size={13} /> Iniciar Nueva Temporada Global
                   </button>
@@ -722,14 +723,14 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   <button
                     data-sfx='back'
                     onClick={onBackToCareer}
-                    className='w-full bg-slate-800 hover:bg-slate-700 text-slate-100 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all cursor-pointer'
+                    className='w-full bg-slate-800/80 hover:bg-slate-700 text-slate-100 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-transform cursor-pointer'
                   >
                     Volver a Mi Carrera (Cerrar Temporada)
                   </button>
                 ) : null}
               </div>
             ) : currentMatchData ? (
-              <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 space-y-2.5 shadow-xl'>
+              <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 space-y-2.5 shadow-xl'>
                 <div className='flex items-center justify-between gap-2'>
                   <div className='flex items-center gap-1.5'>
                     <span className='w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping' />
@@ -991,7 +992,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 )}
               </div>
             ) : isNotQualified ? (
-              <div className='bg-[#06180d]/95 rounded-md p-3.5 sm:p-4 text-center space-y-2.5 border border-white/15 shadow-xl'>
+              <div className='bg-[#06180d]/54 rounded-md p-3.5 sm:p-4 text-center space-y-2.5 border border-white/15 shadow-xl'>
                 <div className='w-10 h-10 rounded-sm bg-slate-800/80 border border-white/10 flex items-center justify-center mx-auto'>
                   <XCircle size={22} className='text-slate-400' />
                 </div>
@@ -1072,7 +1073,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 </div>
               </div>
             ) : (
-              <div className='bg-[#06180d]/95 rounded-md p-3.5 sm:p-4 text-center space-y-2.5 border border-red-500/35 shadow-xl'>
+              <div className='bg-[#06180d]/54 rounded-md p-3.5 sm:p-4 text-center space-y-2.5 border border-red-500/35 shadow-xl'>
                 <XCircle size={26} className='text-red-400 mx-auto' />
                 <div>
                   <span className='text-[8px] font-black uppercase tracking-wider text-red-400 bg-red-500/10 px-2 py-0.5 rounded-xs border border-red-500/30'>
@@ -1116,12 +1117,13 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
         {subTab === 'tactic' && (
           <motion.div
             key='tactic'
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.11 }}
             className='space-y-2.5'
           >
-            <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 space-y-2.5 shadow-xl'>
+            <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 space-y-2.5 shadow-xl'>
               <div className='flex items-center justify-between gap-2'>
                 <div>
                   <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400'>
@@ -1199,9 +1201,10 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
         {subTab === 'groups' && (
           <motion.div
             key='groups'
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.11 }}
             className='space-y-2.5'
           >
             {/* Selector de Grupo */}
@@ -1212,12 +1215,12 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   <button
                     key={g.name}
                     onClick={() => setSelectedGroupIdx(i)}
-                    className={`px-2.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase whitespace-nowrap transition-all flex items-center gap-1 cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${
                       activeGroupIdx === i
                         ? 'bg-blue-600 text-white shadow-sm border border-blue-400/50'
                         : isMyGroup
                           ? 'bg-blue-950/60 text-blue-300 border border-blue-500/40'
-                          : 'bg-[#041109]/85 text-slate-400 hover:text-white border border-white/10'
+                          : 'bg-[#041109]/56 text-slate-400 hover:text-white border border-white/10'
                     }`}
                   >
                     <span>{g.name}</span>
@@ -1229,7 +1232,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
             {/* Tabla del Grupo Activo */}
             {clComp.groups?.[activeGroupIdx] && (
-              <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/25 space-y-1.5 shadow-md'>
+              <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/25 space-y-1.5 shadow-md'>
                 <div className='flex items-center justify-between px-1 pb-1 border-b border-white/10'>
                   <h3 className='text-[10.5px] font-black uppercase italic text-blue-300'>
                     {clComp.groups[activeGroupIdx].name}
@@ -1292,9 +1295,10 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
         {subTab === 'bracket' && (
           <motion.div
             key='bracket'
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.11 }}
             className='space-y-2.5 pb-4'
           >
             {safeBracket ? (
@@ -1306,10 +1310,10 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                       key={rk}
                       type='button'
                       onClick={() => setBracketRoundFilter(rk)}
-                      className={`px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider transition-colors whitespace-nowrap cursor-pointer ${
                         bracketRoundFilter === rk
                           ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm border border-blue-400/50'
-                          : 'bg-[#041109]/85 text-slate-400 hover:text-white border border-white/10'
+                          : 'bg-[#041109]/56 text-slate-400 hover:text-white border border-white/10'
                       }`}
                     >
                       {rk === 'ALL' ? 'Todas las Rondas' : clPhaseLabel(rk)}
@@ -1321,7 +1325,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   <span className='flex items-center gap-1 text-blue-400'>
                     <Trophy size={10} className='text-amber-400' /> Cuadro de Eliminatorias UEFA Champions League
                   </span>
-                  <span className='flex items-center gap-1 text-slate-300 bg-[#041109]/85 px-1.5 py-0.5 rounded-xs border border-white/10'>
+                  <span className='flex items-center gap-1 text-slate-300 bg-[#041109]/56 px-1.5 py-0.5 rounded-xs border border-white/10'>
                     <span>{bracketRoundFilter === 'ALL' ? 'Todas las Rondas' : 'Filtro Activo'}</span>
                   </span>
                 </div>
@@ -1331,7 +1335,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   .filter(p => safeBracket[p] && (bracketRoundFilter === 'ALL' || bracketRoundFilter === p))
                   .map(p => (
                   <div key={p} className='space-y-1.5'>
-                    <div className='flex items-center justify-between bg-[#06180d]/95 px-2.5 py-1.5 rounded-sm border border-blue-500/30 shadow-sm'>
+                    <div className='flex items-center justify-between bg-[#06180d]/54 px-2.5 py-1.5 rounded-sm border border-blue-500/30 shadow-sm'>
                       <div className='flex items-center gap-2 min-w-0 flex-wrap'>
                         <h4 className='text-[10px] font-black uppercase italic text-blue-300'>{clPhaseLabel(p)}</h4>
                         <span className='text-[7.5px] font-bold text-slate-400 leading-tight'>{p === 'Final' ? 'Partido Único' : 'Ida y Vuelta'}</span>
@@ -1384,10 +1388,10 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                         return (
                           <div
                             key={mi}
-                            className={`rounded-sm p-2 border transition-all space-y-1 shadow-sm ${
+                            className={`rounded-sm p-2 border transition-colors space-y-1 shadow-sm ${
                               isMyMatch
-                                ? 'bg-[#082012]/95 border-blue-400/70 ring-1 ring-blue-500/30'
-                                : 'bg-[#06180d]/95 border-white/10'
+                                ? 'bg-[#082012]/62 border-blue-400/70 ring-1 ring-blue-500/30'
+                                : 'bg-[#06180d]/52 border-white/10'
                             }`}
                           >
                             {/* Cabecera del Cruce */}
@@ -1570,7 +1574,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
               </div>
             </div>
           ) : (
-              <div className='bg-[#06180d]/95 rounded-md p-4 text-center space-y-1.5 border border-white/10'>
+              <div className='bg-[#06180d]/54 rounded-md p-4 text-center space-y-1.5 border border-white/10'>
                 <Trophy size={24} className='text-slate-500 mx-auto' />
                 <h4 className='text-xs font-black uppercase italic text-slate-300'>Cuadro por definir</h4>
                 <p className='text-[9.5px] font-bold text-slate-400'>
@@ -1585,9 +1589,10 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
         {subTab === 'schedule' && (
           <motion.div
             key='schedule'
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.11 }}
             className='space-y-2.5'
           >
             {clComp.history?.length > 0 ? (
@@ -1595,7 +1600,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 const dayStr = String(h.day ?? '');
                 const isKnockoutDay = ['Octavos', 'Cuartos', 'Semis', 'Final'].some(k => dayStr.includes(k));
                 return (
-                  <div key={i} className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-2 shadow-md'>
+                  <div key={i} className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-2 shadow-md'>
                     <div className='flex items-center justify-between pb-1.5 border-b border-white/10'>
                       <div className='flex items-center gap-1.5'>
                         <span className={`text-[8.5px] font-black uppercase tracking-wider px-2 py-0.5 rounded-xs border ${
@@ -1674,7 +1679,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 );
               })
             ) : (
-              <div className='bg-[#06180d]/95 rounded-md p-4 text-center text-slate-400 text-xs font-bold border border-white/10 space-y-1'>
+              <div className='bg-[#06180d]/54 rounded-md p-4 text-center text-slate-400 text-xs font-bold border border-white/10 space-y-1'>
                 <p className='text-xs text-slate-200 font-black uppercase'>Sin partidos registrados</p>
                 <p className='text-[9.5px]'>Aún no hay jornadas disputadas en Champions League.</p>
               </div>
@@ -1686,12 +1691,13 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
         {subTab === 'objective' && (
           <motion.div
             key='objective'
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.11 }}
             className='space-y-2.5'
           >
-            <div className='bg-[#06180d]/95 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/30 space-y-2.5 shadow-lg'>
+            <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/30 space-y-2.5 shadow-lg'>
               <div className='flex items-center justify-between gap-2 pb-1.5 border-b border-white/10'>
                 <div className='flex items-center gap-1.5 min-w-0'>
                   <Trophy size={15} className='text-yellow-400 shrink-0' />

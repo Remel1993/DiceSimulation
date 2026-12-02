@@ -80,19 +80,19 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
   const offersCount = dismissal.offersCount ?? 0;
 
   return (
-    <div className='fixed inset-0 z-[85] bg-black/88 backdrop-blur-md flex items-center justify-center p-2 sm:p-3 shortland:p-1.5'>
+    <div className='fixed inset-0 z-[85] bg-[#030c06]/55 flex items-center justify-center p-2 sm:p-3 shortland:p-1.5'>
       <motion.div
-        initial={{ scale: 0.94, y: 12, opacity: 0 }}
+        initial={{ scale: 0.96, y: 8, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.94, y: 12, opacity: 0 }}
-        transition={{ duration: 0.16 }}
+        exit={{ scale: 0.96, y: 8, opacity: 0 }}
+        transition={{ duration: 0.12 }}
         role='dialog'
         aria-modal='true'
         aria-label='Alerta de Despido de la Directiva'
-        className='w-full max-w-md land:max-w-lg max-h-[95dvh] rounded-md bg-[#06180d] border border-rose-500/55 shadow-[0_0_45px_rgba(244,63,94,0.28)] flex flex-col overflow-hidden'
+        className='w-full max-w-md land:max-w-lg max-h-[95dvh] rounded-md bg-[#06180d]/82 sim-modal-shell border border-rose-500/55 shadow-[0_0_45px_rgba(244,63,94,0.28)] flex flex-col overflow-hidden'
       >
         {/* Cabecera */}
-        <div className='shrink-0 px-3 py-2.5 bg-gradient-to-r from-rose-950/90 via-red-950/75 to-[#06180d] border-b border-rose-500/35 flex items-center justify-between gap-2'>
+        <div className='shrink-0 px-3 py-2.5 bg-gradient-to-r from-rose-950/75 via-red-950/65 to-[#06180d]/72 border-b border-rose-500/35 flex items-center justify-between gap-2'>
           <div className='flex items-center gap-2.5 min-w-0'>
             {Shield ? (
               <Shield

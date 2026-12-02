@@ -64,15 +64,16 @@ export const DeleteCareerModal: React.FC<DeleteCareerModalProps> = ({
   };
 
   return (
-    <div className='fixed inset-0 z-[90] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4'>
+    <div className='fixed inset-0 z-[90] bg-[#030c06]/55 flex items-center justify-center p-2.5 sm:p-4'>
       <motion.div
-        initial={{ scale: 0.94, y: 12, opacity: 0 }}
+        initial={{ scale: 0.96, y: 8, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ opacity: 0, scale: 0.94 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ duration: 0.12 }}
         role='dialog'
         aria-modal='true'
         aria-label='Finalizar o eliminar proyecto de carrera'
-        className='w-full max-w-md land:max-w-lg max-h-[96dvh] bg-[#06180d] rounded-md border border-red-500/45 p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden'
+        className='w-full max-w-md land:max-w-lg max-h-[96dvh] bg-[#06180d]/82 sim-modal-shell rounded-md border border-red-500/45 p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden'
       >
         <div className='flex items-center justify-between gap-2.5 pb-2 border-b border-white/10 shrink-0'>
           <div className='flex items-center gap-2.5 min-w-0'>

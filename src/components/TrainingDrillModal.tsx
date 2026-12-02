@@ -246,21 +246,22 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[75] flex items-center justify-center p-2 sm:p-3 shortland:p-1.5 bg-slate-950/85 backdrop-blur-md">
+      <div className="fixed inset-0 z-[75] flex items-center justify-center p-2 sm:p-3 shortland:p-1.5 bg-[#030c06]/55">
         <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 12 }}
+          initial={{ opacity: 0, scale: 0.96, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94, y: 12 }}
+          exit={{ opacity: 0, scale: 0.96, y: 8 }}
+          transition={{ duration: 0.12 }}
           role="dialog"
           aria-modal="true"
           aria-label="Entrenamiento Voluntario"
-          className="relative w-full max-w-md land:max-w-2xl bg-[#06180d] border border-emerald-400/30 rounded-md shadow-2xl flex flex-col max-h-[96dvh] overflow-hidden"
+          className="relative w-full max-w-md land:max-w-2xl bg-[#06180d]/82 sim-modal-shell border border-emerald-400/30 rounded-md shadow-2xl flex flex-col max-h-[96dvh] overflow-hidden"
         >
           {/* Barra superior de acento */}
           <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-cyan-400 to-amber-500 shrink-0" />
 
           {/* Cabecera compacta */}
-          <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-emerald-400/20 flex items-center justify-between gap-2 shrink-0 bg-[#0b2817]">
+          <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-emerald-400/20 flex items-center justify-between gap-2 shrink-0 bg-[#0b2817]/72">
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-7 h-7 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35 shrink-0">
                 <Dumbbell size={15} />

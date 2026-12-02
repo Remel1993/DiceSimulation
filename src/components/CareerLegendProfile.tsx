@@ -332,15 +332,16 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
 
   if (isModal) {
     return (
-      <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-3 shortland:p-1.5">
+      <div className="fixed inset-0 z-[70] bg-[#030c06]/55 flex items-center justify-center p-2 sm:p-3 shortland:p-1.5">
         <motion.div
-          initial={{ scale: 0.94, y: 12, opacity: 0 }}
+          initial={{ scale: 0.96, y: 8, opacity: 0 }}
           animate={{ scale: 1, y: 0, opacity: 1 }}
-          exit={{ scale: 0.94, opacity: 0 }}
+          exit={{ scale: 0.96, opacity: 0 }}
+          transition={{ duration: 0.12 }}
           role="dialog"
           aria-modal="true"
           aria-label="Perfil y Rango de Leyenda"
-          className="w-full max-w-md land:max-w-3xl max-h-[94dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar bg-[#06180d] border border-emerald-400/30 rounded-md p-2.5 sm:p-3.5 shortland:p-2 shadow-2xl"
+          className="w-full max-w-md land:max-w-3xl max-h-[94dvh] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar bg-[#06180d]/82 sim-modal-shell border border-emerald-400/30 rounded-md p-2.5 sm:p-3.5 shortland:p-2 shadow-2xl"
         >
           {content}
         </motion.div>

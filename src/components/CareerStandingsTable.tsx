@@ -100,7 +100,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
     : {};
 
   return (
-    <div className='cn-stadium-panel backdrop-blur-xl rounded-md border border-white/10 p-2.5 sm:p-3 shortland:p-2 space-y-2 sm:space-y-2.5 shortland:space-y-1.5 shadow-xl'>
+    <div className='cn-stadium-panel rounded-md border border-white/10 p-2.5 sm:p-3 shortland:p-2 space-y-2 sm:space-y-2.5 shortland:space-y-1.5 shadow-xl'>
       {/* Encabezado limpio de competición y selector Actual / Anterior */}
       <div className='flex flex-wrap items-center justify-between gap-2 pb-2 shortland:pb-1.5 border-b border-white/10'>
         <div className='flex items-center gap-2 min-w-0'>

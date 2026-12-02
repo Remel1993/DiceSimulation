@@ -103,18 +103,19 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
     : 0;
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-3 shortland:p-1.5">
+    <div className="fixed inset-0 z-[80] bg-[#030c06]/55 flex items-center justify-center p-2 sm:p-3 shortland:p-1.5">
       <motion.div
-        initial={{ scale: 0.94, y: 12, opacity: 0 }}
+        initial={{ scale: 0.96, y: 8, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
+        exit={{ scale: 0.96, opacity: 0 }}
+        transition={{ duration: 0.12 }}
         role="dialog"
         aria-modal="true"
         aria-label={isAccepted ? 'Propuesta de Contrato Formal' : 'Resolución de Candidatura'}
-        className={`w-full ${isAccepted ? 'max-w-md land:max-w-xl' : 'max-w-sm land:max-w-md'} max-h-[96dvh] rounded-md border flex flex-col overflow-hidden shadow-2xl ${
+        className={`w-full ${isAccepted ? 'max-w-md land:max-w-xl' : 'max-w-sm land:max-w-md'} max-h-[96dvh] sim-modal-shell rounded-md border flex flex-col overflow-hidden shadow-2xl ${
           isAccepted
-            ? 'bg-[#06180d] border-amber-400/45 shadow-[0_0_40px_rgba(245,158,11,0.18)]'
-            : 'bg-[#06180d] border-red-500/45 shadow-[0_0_40px_rgba(239,68,68,0.18)]'
+            ? 'bg-[#06180d]/82 border-amber-400/45 shadow-[0_0_40px_rgba(245,158,11,0.18)]'
+            : 'bg-[#06180d]/82 border-red-500/45 shadow-[0_0_40px_rgba(239,68,68,0.18)]'
         }`}
       >
         {/* Cabecera del Modal */}
@@ -276,12 +277,13 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
       {/* Modal de confirmación para aceptar y firmar */}
       <AnimatePresence>
         {confirmAccept && (
-          <div className="fixed inset-0 z-[90] bg-black/90 backdrop-blur-md flex items-center justify-center p-3">
+          <div className="fixed inset-0 z-[90] bg-[#030c06]/60 flex items-center justify-center p-3">
             <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
-              className="w-full max-w-xs bg-[#06180d] rounded-md border border-amber-400/45 p-4 text-center space-y-3 shadow-2xl"
+              exit={{ scale: 0.96, opacity: 0 }}
+              transition={{ duration: 0.11 }}
+              className="w-full max-w-xs bg-[#06180d]/84 sim-modal-shell rounded-md border border-amber-400/45 p-4 text-center space-y-3 shadow-2xl"
             >
               <FmManagerIcon size={26} className="text-amber-300 mx-auto" />
               <div>
@@ -320,12 +322,13 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
       {/* Modal de confirmación para rechazar */}
       <AnimatePresence>
         {confirmReject && (
-          <div className="fixed inset-0 z-[90] bg-black/90 backdrop-blur-md flex items-center justify-center p-3">
+          <div className="fixed inset-0 z-[90] bg-[#030c06]/60 flex items-center justify-center p-3">
             <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
+              initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
-              className="w-full max-w-xs bg-[#06180d] rounded-md border border-red-500/45 p-4 text-center space-y-3 shadow-2xl"
+              exit={{ scale: 0.96, opacity: 0 }}
+              transition={{ duration: 0.11 }}
+              className="w-full max-w-xs bg-[#06180d]/84 sim-modal-shell rounded-md border border-red-500/45 p-4 text-center space-y-3 shadow-2xl"
             >
               <AlertTriangle size={26} className="text-red-400 mx-auto" />
               <div>

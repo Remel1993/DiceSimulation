@@ -378,8 +378,8 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
   return (
     <div className={embedded ? 'flex flex-col gap-3 relative' : 'flex-grow px-3 sm:px-5 pb-24 relative'}>
       {drawModal && (
-          <div className='fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4'>
-              <div className='max-w-4xl w-full max-h-[95dvh] bg-[#06180d] border border-emerald-400/30 rounded-md flex flex-col overflow-hidden p-3 sm:p-4'>
+          <div className='fixed inset-0 z-[100] bg-[#030c06]/60 flex items-center justify-center p-2.5 sm:p-4'>
+              <div className='max-w-4xl w-full max-h-[95dvh] bg-[#06180d]/82 sim-modal-shell sim-view-enter border border-emerald-400/30 rounded-md flex flex-col overflow-hidden p-3 sm:p-4'>
                 <h2 className='text-base sm:text-xl font-black uppercase italic text-yellow-400 text-center mb-2 shrink-0'>
                     {drawModal.step === 'pots' ? 'Bombos Generados' : 'Sorteo de Grupos (A - H)'}
                 </h2>
@@ -472,7 +472,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
       {/* HEADER DE AJUSTES CON ACCESO DIRECTO A GUARDAR */}
       {!embedded && (
-        <div className='flex items-center justify-between gap-2 mb-3 bg-[#06180d]/90 backdrop-blur-md p-2.5 shortland:p-2 rounded-md border border-emerald-400/25'>
+        <div className='flex items-center justify-between gap-2 mb-3 bg-[#06180d]/54 p-2.5 shortland:p-2 rounded-md border border-emerald-400/25'>
           <div className='flex items-center gap-2 min-w-0'>
             <button data-sfx='back' onClick={onCancel} className='p-1.5 bg-[#041109]/90 hover:bg-slate-800 rounded-sm active:scale-95 transition-all border border-emerald-400/25 shrink-0 text-slate-300 hover:text-white cursor-pointer'><ChevronLeft size={16} /></button>
             <div className='min-w-0'>
@@ -517,7 +517,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       {/* SECCIÓN ESPECIAL: GESTIÓN DE CHAMPIONS LEAGUE (SOLO SORTEO POR BOMBOS) */}
       {isCL && (
         <div className='space-y-2.5 mb-3.5'>
-          <div className='bg-[#06180d]/90 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 shadow-xl space-y-2.5'>
+          <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/35 shadow-xl space-y-2.5'>
             <div className='flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 min-w-0'>
                 <div className='w-8 h-8 rounded-sm bg-blue-500/20 flex items-center justify-center border border-blue-500/40 text-blue-300 shrink-0'>
@@ -558,7 +558,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       {/* SECCIÓN ESPECIAL: GESTIÓN DE UEFA EUROPA LEAGUE (ELIMINATORIA PURA DESDE DIECISEISAVOS) */}
       {isUEL && (
         <div className='space-y-2.5 mb-3.5'>
-          <div className='bg-[#06180d]/90 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/35 shadow-xl space-y-2'>
+          <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/35 shadow-xl space-y-2'>
             <div className='flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 min-w-0'>
                 <div className='w-8 h-8 rounded-sm bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-300 shrink-0'>
@@ -618,7 +618,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       {isWC && (
         <div className='grid grid-cols-1 land:grid-cols-12 gap-2.5 mb-3.5 items-start'>
           {/* PANEL 1: ESTADO DEL MUNDIAL Y SORTEO POR BOMBOS */}
-          <div className='land:col-span-5 bg-[#06180d]/90 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-indigo-500/35 shadow-xl space-y-2.5'>
+          <div className='land:col-span-5 bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-indigo-500/35 shadow-xl space-y-2.5'>
             <div className='flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 min-w-0'>
                 <div className='w-8 h-8 rounded-sm bg-indigo-500/20 flex items-center justify-center border border-indigo-500/40 text-indigo-300 shrink-0'>
@@ -672,7 +672,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
           </div>
 
           {/* PANEL 2: ANEXAR / PERSONALIZAR PAÍSES DE FORMA INTUITIVA */}
-          <div className='land:col-span-7 bg-[#06180d]/90 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-emerald-400/25 shadow-xl space-y-2'>
+          <div className='land:col-span-7 bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-emerald-400/25 shadow-xl space-y-2'>
             <div className='flex items-center gap-2'>
               <div className='w-7 h-7 rounded-sm bg-blue-500/20 flex items-center justify-center border border-blue-500/35 text-blue-300 shrink-0'>
                 <Plus size={14} />
@@ -831,7 +831,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
       <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2'>
         {(!Array.isArray(currentTeams) || currentTeams.length === 0) && (
-          <div className='sm:col-span-2 lg:col-span-3 text-center py-5 bg-[#06180d]/85 backdrop-blur-md rounded-md border border-dashed border-emerald-400/25 space-y-2'>
+          <div className='sm:col-span-2 lg:col-span-3 text-center py-5 bg-[#06180d]/50 rounded-md border border-dashed border-emerald-400/25 space-y-2'>
             <Globe size={22} className='mx-auto text-slate-500 opacity-70' />
             <p className='text-[10px] font-bold text-slate-300 uppercase italic'>No hay selecciones en la lista.</p>
             {isWC && (
@@ -845,7 +845,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
           </div>
         )}
         {Array.isArray(currentTeams) && currentTeams.map((t, idx) => (
-          <div key={t.id} className='bg-[#06180d]/90 backdrop-blur-md p-2.5 shortland:p-2 rounded-md border border-emerald-400/20 shadow-md space-y-2 relative group'>
+          <div key={t.id} className='bg-[#06180d]/52 p-2.5 shortland:p-2 rounded-md border border-emerald-400/20 shadow-md space-y-2 relative group'>
             <div className='flex items-center gap-2'>
               <div className='flex items-center justify-center shrink-0'>
                 <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='sm' isFlag={t?.isFlag} />
@@ -905,20 +905,20 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       </div>
 
       {/* ZONA DE PELIGRO UBICADA AL FINAL */}
-      <div className='mt-4 bg-[#06180d]/90 backdrop-blur-md rounded-md p-2.5 sm:p-3 border border-red-500/30 shadow-lg flex flex-col land:flex-row land:items-center land:justify-between gap-2.5'>
+      <div className='mt-4 bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 border border-red-500/30 shadow-lg flex flex-col land:flex-row land:items-center land:justify-between gap-2.5'>
         <div>
           <h3 className='text-xs font-black text-red-400 uppercase italic flex items-center gap-1.5'><AlertTriangle size={13}/> Zona de Peligro</h3>
           <p className='text-[9px] text-slate-400 font-bold mt-0.5'>Restaura los valores iniciales y equipos originales de la competición.</p>
         </div>
-        <button onClick={() => setShowResetConfirm(true)} className='w-full land:w-auto px-4 py-2 bg-gradient-to-r from-red-700/70 via-red-600/60 to-red-700/70 text-red-100 font-black uppercase tracking-wider text-[10px] rounded-sm border border-red-500/45 active:scale-95 transition-all flex items-center justify-center gap-1.5 italic shrink-0 cursor-pointer'>
+        <button onClick={() => setShowResetConfirm(true)} className='w-full land:w-auto px-4 py-2 bg-gradient-to-r from-red-700/70 via-red-600/60 to-red-700/70 text-red-100 font-black uppercase tracking-wider text-[10px] rounded-sm border border-red-500/45 active:scale-95 transition-transform flex items-center justify-center gap-1.5 italic shrink-0 cursor-pointer'>
            <RotateCcw size={13} className='text-red-200'/> Reiniciar Competición
         </button>
       </div>
 
       <AnimatePresence>
         {showResetConfirm && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[80] flex items-center justify-center p-2.5 sm:p-4 bg-black/90 backdrop-blur-md'>
-            <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, y: 12 }} className='bg-[#06180d] w-full max-w-sm rounded-md border border-red-500/40 shadow-2xl overflow-hidden'>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[80] flex items-center justify-center p-2.5 sm:p-4 bg-[#030c06]/55'>
+            <motion.div initial={{ scale: 0.96, y: 8 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, y: 8 }} transition={{ duration: 0.12 }} className='bg-[#06180d]/82 sim-modal-shell w-full max-w-sm rounded-md border border-red-500/40 shadow-2xl overflow-hidden'>
               <div className='bg-red-950/60 px-4 py-2.5 border-b border-red-500/25 flex items-center gap-2.5'>
                 <div className='w-8 h-8 bg-red-500/20 rounded-sm flex items-center justify-center border border-red-500/35 shrink-0'>
                   <AlertTriangle size={17} className='text-red-400' />
@@ -947,8 +947,8 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       {/* MODAL DE ADVERTENCIA DE VALIDACIÓN DE CUPO (MUNDIAL 32 SELECCIONES) */}
       <AnimatePresence>
         {validationWarningModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className='fixed inset-0 z-[110] bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4'>
-            <motion.div initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, y: 12 }} className='bg-[#06180d] border border-amber-500/50 rounded-md p-3.5 sm:p-4 max-w-md w-full shadow-2xl space-y-2.5 max-h-[94dvh] flex flex-col overflow-hidden'>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[110] bg-[#030c06]/55 flex items-center justify-center p-2.5 sm:p-4'>
+            <motion.div initial={{ scale: 0.96, y: 8 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, y: 8 }} transition={{ duration: 0.12 }} className='bg-[#06180d]/82 sim-modal-shell border border-amber-500/50 rounded-md p-3.5 sm:p-4 max-w-md w-full shadow-2xl space-y-2.5 max-h-[94dvh] flex flex-col overflow-hidden'>
               <div className='flex items-start gap-2.5 border-b border-white/10 pb-2.5 shrink-0'>
                 <div className='w-8 h-8 rounded-sm bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-400 shrink-0'>
                   <AlertTriangle size={17} />
