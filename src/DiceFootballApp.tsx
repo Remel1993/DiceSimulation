@@ -68,6 +68,7 @@ import {
   isGlobalSeasonComplete,
   isWorldCupActive,
   resolvePostCareerWcMatchWeekAdvance,
+  resolveStandaloneWorldCupResetPlan,
   shouldContinueCupAutoSim
 } from '@/lib/seasonSync';
 import {
@@ -1492,9 +1493,12 @@ function DiceFootballApp() {
     rollingRef.current = false;
     setRolling(false);
 
-    // Verificación estricta de calendario: los partidos solo pueden disputarse en su semana oficial
+    // Verificación estricta de calendario: los partidos solo pueden disputarse en su semana oficial (salvo Mundial directo)
     const currentWk = seasonState.currentWeek || 1;
-    const weekStatus = getCompetitionWeekStatus(activeComp, currentWk, isDiv2Context, comps);
+    const weekStatus = getCompetitionWeekStatus(activeComp, currentWk, isDiv2Context, comps, {
+      seasonNumber: seasonState?.season || 1,
+      ignoreCalendarSchedule: gameMode === 'worldcup' && activeCompId === 'C2'
+    });
     if (!weekStatus.canPlayOrSimulate && activeComp.type !== 'knockout') {
       return;
     }
@@ -9488,11 +9492,17 @@ function DiceFootballApp() {
         updateCompById('C2', createDormantWorldCupComp(comps['C2'], seasonNow));
       } else {
         const protectedWcTeam = career?.active && career.compId === 'C2' && careerTeam?.name ? careerTeam : null;
+        const { nextEdition } = gameMode === 'worldcup'
+          ? resolveStandaloneWorldCupResetPlan({ c2Comp: comps['C2'], currentSeason: seasonNow })
+          : { nextEdition: seasonNow };
         const resetWcData = buildProtectedWorldCupResetData({
           protectedTeam: protectedWcTeam,
           prevHistory
         });
-        updateCompById('C2', { ...resetWcData, inactiveForSeason: false });
+        updateCompById('C2', { ...resetWcData, season: nextEdition, inactiveForSeason: false });
+        if (gameMode === 'worldcup' && nextEdition !== seasonNow) {
+          setSeasonState(s => ({ ...s, season: nextEdition }));
+        }
         if (protectedWcTeam && resetWcData.careerTeamId) {
           setCareer(c => (c.active && c.compId === 'C2'
             ? { ...c, teamId: resetWcData.careerTeamId, teamName: resetWcData.careerTeamName || c.teamName }
@@ -10670,6 +10680,7 @@ function DiceFootballApp() {
               career={career}
               careerTeam={careerTeam}
               isWorldCupActive={isWorldCupActive}
+              isStandaloneWorldCup={gameMode === 'worldcup' && activeCompId === 'C2'}
               sortStandings={sortStandings}
               getAuthenticTeamStats={getAuthenticTeamStats}
               ui={{ Shield, FormBadges, getLast5 }}
@@ -10708,7 +10719,9 @@ function DiceFootballApp() {
               <span className='text-[8.5px] font-black text-emerald-300 uppercase tracking-widest block truncate'>
                 {isLeague
                   ? `Temp. ${seasonState.season} · J.Global ${globalMatchday} · ${isDiv2 ? '2ª Div' : '1ª Div'}`
-                  : (cupTournamentEnded ? '🏆 Torneo Finalizado' : `Fase: ${formatCupPhaseLabel(activeComp.phase)}`)}
+                  : gameMode === 'worldcup' && activeCompId === 'C2'
+                    ? `Edición ${Math.max(1, seasonState.season || 1, activeComp?.season || 1)} · ${cupTournamentEnded ? '🏆 Torneo Finalizado' : `Fase: ${formatCupPhaseLabel(activeComp.phase)}`}`
+                    : (cupTournamentEnded ? '🏆 Torneo Finalizado' : `Fase: ${formatCupPhaseLabel(activeComp.phase)}`)}
               </span>
             </div>
           </div>
@@ -11057,7 +11070,7 @@ function DiceFootballApp() {
 
                 <button
                   onClick={() => {
-                    if ((activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason) {
+                    if (gameMode !== 'worldcup' && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason) {
                       startNewGlobalSeason();
                     } else {
                       handleTotalReset(activeCompId);
@@ -11065,7 +11078,7 @@ function DiceFootballApp() {
                   }}
                   className='w-full py-2 rounded-md bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500 text-slate-950 font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
                 >
-                  <RotateCcw size={13} /> {(activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason ? 'Iniciar Nueva Temporada Global' : activeCompId === 'C2' ? 'Iniciar Nueva Copa del Mundo' : 'Iniciar Nueva Edición'}
+                  <RotateCcw size={13} /> {gameMode !== 'worldcup' && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason ? 'Iniciar Nueva Temporada Global' : activeCompId === 'C2' ? 'Iniciar Nueva Copa del Mundo' : 'Iniciar Nueva Edición'}
                 </button>
               </section>
             )}
@@ -12203,7 +12216,7 @@ function DiceFootballApp() {
     if (selectedMode === 'technical') {
       freshComps['C2'] = createDormantWorldCupComp(freshComps['C2'], 1);
     } else if (freshComps['C2']) {
-      freshComps['C2'] = { ...freshComps['C2'], inactiveForSeason: false };
+      freshComps['C2'] = { ...freshComps['C2'], season: 1, inactiveForSeason: false };
     }
     const freshSeason = { ...DEFAULT_SEASON_STATE, gameMode: selectedMode };
     const freshCareer = { ...DEFAULT_CAREER };

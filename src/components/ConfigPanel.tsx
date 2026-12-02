@@ -302,16 +302,31 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       pool.slice(16, 24), pool.slice(24, 32)
     ];
     const drawData = drawKnockoutGroups(pool, true, true);
-    setDraft(prev => ({
-      ...prev,
-      teams: drawData.teams,
-      groups: drawData.groups,
-      phase: 'groups',
-      matchday: 0,
-      history: [],
-      bracket: null,
-      showWinner: false
-    }));
+    setDraft(prev => {
+      const prevUserName = prev?.userTeamId != null
+        ? (prev?.teams || []).find((t: any) => t?.id === prev.userTeamId)?.name
+        : null;
+      const remappedUser = prevUserName && Array.isArray(drawData.teams)
+        ? drawData.teams.find((t: any) => String(t?.name || '').toLowerCase() === String(prevUserName).toLowerCase())
+        : null;
+      const careerName = prev?.careerTeamName || (prev?.careerTeamId != null ? (prev?.teams || []).find((t: any) => t?.id === prev.careerTeamId)?.name : null);
+      const remappedCareer = careerName && Array.isArray(drawData.teams)
+        ? drawData.teams.find((t: any) => String(t?.name || '').toLowerCase() === String(careerName).toLowerCase())
+        : null;
+      return {
+        ...prev,
+        teams: drawData.teams,
+        groups: drawData.groups,
+        userTeamId: remappedUser ? remappedUser.id : (drawData.teams?.[0]?.id || 1),
+        careerTeamId: remappedCareer ? remappedCareer.id : prev?.careerTeamId,
+        careerTeamName: remappedCareer ? remappedCareer.name : prev?.careerTeamName,
+        phase: 'groups',
+        matchday: 0,
+        history: [],
+        bracket: null,
+        showWinner: false
+      };
+    });
     setDrawModal({ step: 'groups', pots, groups: drawData.groups, drawData });
     if (drawData.drawWarning) {
       setAnnexToast(`⚠️ ${drawData.drawWarning}`);

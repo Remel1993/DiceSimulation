@@ -55,6 +55,7 @@ interface CompetitionFinalizationModalProps {
   career: any;
   careerTeam: any;
   isWorldCupActive: (c2: any) => boolean;
+  isStandaloneWorldCup?: boolean;
   sortStandings: (teams: any[]) => any[];
   getAuthenticTeamStats: (team: any) => any;
   ui: {
@@ -95,6 +96,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
   career,
   careerTeam,
   isWorldCupActive,
+  isStandaloneWorldCup = false,
   sortStandings,
   getAuthenticTeamStats,
   ui,
@@ -1196,7 +1198,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 onClick={() => {
                   setChampionModalTab('stats');
                   setChampionModalDiv(1);
-                  if ((activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason) {
+                  if (!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason) {
                     startNewGlobalSeason();
                   } else {
                     handleTotalReset(activeCompId);
@@ -1206,11 +1208,13 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 className='flex-[2] cn-primary-cta py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
               >
                 <RotateCcw size={13} />
-                {(activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason
+                {!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason
                   ? 'Nueva Temporada Global'
-                  : activeCompId === 'C2'
-                    ? 'Nueva Edición Mundial'
-                    : 'Nueva Edición'}
+                  : isStandaloneWorldCup
+                    ? 'Nueva Copa del Mundo'
+                    : activeCompId === 'C2'
+                      ? 'Nueva Edición Mundial'
+                      : 'Nueva Edición'}
               </button>
             </div>
           ) : (

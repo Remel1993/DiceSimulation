@@ -439,4 +439,22 @@ export const resolvePostCareerWcMatchWeekAdvance = ({
   };
 };
 
-
+export const resolveStandaloneWorldCupResetPlan = ({
+  c2Comp,
+  currentSeason
+}: {
+  c2Comp: any;
+  currentSeason?: number;
+}): { nextEdition: number; isCompleted: boolean } => {
+  const baseSeason = Math.max(1, Number(currentSeason) || 1, Number(c2Comp?.season) || 1);
+  const isCompleted = Boolean(
+    c2Comp && (
+      isCupTournamentFinished(c2Comp) ||
+      (Array.isArray(c2Comp.championsHistory) && c2Comp.championsHistory.some((r: any) => Number(r?.season) === baseSeason))
+    )
+  );
+  return {
+    nextEdition: isCompleted ? baseSeason + 1 : baseSeason,
+    isCompleted
+  };
+};

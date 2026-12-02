@@ -15,6 +15,7 @@ import {
   getHubCupBadgeMeta,
   isCupDateActiveForWeek,
   isWorldCupActive,
+  resolveStandaloneWorldCupResetPlan,
   shouldContinueCupAutoSim
 } from './seasonSync';
 import { buildOffers } from './career';
@@ -285,3 +286,52 @@ test('saveSlots persists gameMode for standalone World Cup and Technical Simulat
     'goWelcome'
   );
 });
+
+test('standalone World Cup allows manual/sim play in all phases and increments edition only after completion', () => {
+  const baseWc = {
+    id: 'C2',
+    type: 'cup',
+    isWorldCup: true,
+    inactiveForSeason: false,
+    season: 1,
+    teams: Array.from({ length: 32 }, (_, i) => ({ id: i + 1, name: `Sel ${i + 1}` })),
+    showWinner: false
+  };
+
+  for (const [phase, matchday] of [
+    ['groups', 0],
+    ['Octavos', 3],
+    ['Cuartos', 4],
+    ['Semis', 5],
+    ['TercerPuesto', 6],
+    ['Final', 7]
+  ] as const) {
+    const st = getCompetitionWeekStatus({ ...baseWc, phase, matchday }, 1, false, { C2: baseWc }, {
+      seasonNumber: 1,
+      ignoreCalendarSchedule: true
+    });
+    assert.equal(st.canPlayOrSimulate, true, `Expected standalone WC phase ${phase} to allow play`);
+  }
+
+  const midReset = resolveStandaloneWorldCupResetPlan({
+    c2Comp: { ...baseWc, phase: 'Cuartos', matchday: 4, championsHistory: [] },
+    currentSeason: 1
+  });
+  assert.equal(midReset.isCompleted, false);
+  assert.equal(midReset.nextEdition, 1);
+
+  const postReset = resolveStandaloneWorldCupResetPlan({
+    c2Comp: {
+      ...baseWc,
+      phase: 'Terminado',
+      matchday: 8,
+      showWinner: true,
+      bracket: { Final: [{ id: 'F1', hId: 1, aId: 2, sh: 2, sa: 1 }] },
+      championsHistory: [{ season: 1, champion: { name: 'Sel 1' } }]
+    },
+    currentSeason: 1
+  });
+  assert.equal(postReset.isCompleted, true);
+  assert.equal(postReset.nextEdition, 2);
+});
+
