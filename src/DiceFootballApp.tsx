@@ -10722,8 +10722,8 @@ function DiceFootballApp() {
                 {isLeague
                   ? `Temp. ${seasonState.season} · J.Global ${globalMatchday} · ${isDiv2 ? '2ª Div' : '1ª Div'}`
                   : gameMode === 'worldcup' && activeCompId === 'C2'
-                    ? `Edición ${Math.max(1, seasonState.season || 1, activeComp?.season || 1)} · ${cupTournamentEnded ? '🏆 Torneo Finalizado' : `Fase: ${formatCupPhaseLabel(activeComp.phase)}`}`
-                    : (cupTournamentEnded ? '🏆 Torneo Finalizado' : `Fase: ${formatCupPhaseLabel(activeComp.phase)}`)}
+                    ? `Edición ${Math.max(1, seasonState.season || 1, activeComp?.season || 1)} · ${cupTournamentEnded ? '🏆 Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase)}`
+                    : (cupTournamentEnded ? '🏆 Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase))}
               </span>
             </div>
           </div>
@@ -10854,27 +10854,27 @@ function DiceFootballApp() {
             {activeCompId === 'C2' && !cupTournamentEnded && (activeComp.matchday || 0) === 0 && (
               <div
                 data-testid='wc-autodraw-notice'
-                className='bg-gradient-to-r from-cyan-950/70 via-slate-900/85 to-emerald-950/60 backdrop-blur-md rounded-lg p-2.5 border border-cyan-400/35 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2'
+                className='bg-gradient-to-r from-cyan-950/70 via-slate-900/85 to-emerald-950/60 backdrop-blur-md rounded-lg p-2.5 border border-cyan-400/35 shadow-lg flex flex-col gap-2'
               >
-                <div className='flex items-center gap-2.5 min-w-0'>
-                  <div className='w-7 h-7 rounded-md bg-cyan-500/20 flex items-center justify-center border border-cyan-400/40 text-cyan-300 shrink-0'>
-                    <CompetitionLogo compId='C2' size={16} showBackground={false} />
+                <div className='flex items-start gap-2.5 min-w-0'>
+                  <div className='w-7 h-7 rounded-md bg-white/95 flex items-center justify-center border border-cyan-300/60 shadow-sm shrink-0 mt-0.5 p-0.5'>
+                    <CompetitionLogo compId='C2' size={18} showBackground={false} />
                   </div>
-                  <div className='min-w-0 text-[9.5px] text-slate-300 leading-snug'>
-                    <p className='text-cyan-300 font-black uppercase text-[9.5px]'>Sorteo Completado</p>
-                    <p className='leading-snug break-words'>
+                  <div className='min-w-0 flex-1 text-[9.5px] text-slate-300 leading-snug'>
+                    <p className='text-cyan-300 font-black uppercase text-[9.5px] leading-tight'>Sorteo Completado</p>
+                    <p className='leading-snug break-words mt-0.5'>
                       32 selecciones en 8 grupos (A–H). Edita o anexa países antes del debut.
                     </p>
                   </div>
                 </div>
-                <div className='flex items-center gap-1.5 shrink-0'>
+                <div className='grid grid-cols-2 gap-1.5 w-full'>
                   <button
                     type='button'
                     data-testid='wc-open-config-btn'
                     onClick={() => setCompView('config')}
-                    className='px-2.5 py-1.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-[#041109] text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 cursor-pointer'
+                    className='w-full px-2 py-1.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-[#041109] text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                   >
-                    <Shuffle size={11} /> Sorteo / Anexar País
+                    <Shuffle size={11} className='shrink-0' /> <span className='leading-tight'>Sorteo / Anexar</span>
                   </button>
                   <button
                     type='button'
@@ -10905,9 +10905,9 @@ function DiceFootballApp() {
                         }
                       }
                     }}
-                    className='px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-400/30 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 cursor-pointer'
+                    className='w-full px-2 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-400/30 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                   >
-                    <Dices size={11} /> Resortear Grupos
+                    <Dices size={11} className='shrink-0' /> <span className='leading-tight'>Resortear</span>
                   </button>
                 </div>
               </div>
