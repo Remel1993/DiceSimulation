@@ -40,6 +40,7 @@ import {
   Shield, getTeamLogoSlug, getLast5, FormBadges, DieIcon, 
   PenaltyDots, Confetti, AttrStepper, MenuButton, NewsIcon, GameModal 
 } from '@/components/ui/GameUI';
+import { LiveDice3D } from '@/components/ui/LiveDice3D';
 import { ChampionsHistoryModal } from '@/components/ChampionsHistoryModal';
 import { ArchiveView } from '@/components/ArchiveView';
 import { RulesView } from '@/components/RulesView';
@@ -1562,12 +1563,11 @@ function DiceFootballApp() {
     setRolling(true);
     if (rollIntervalRef.current) { clearInterval(rollIntervalRef.current); rollIntervalRef.current = null; }
     if (rollTimeoutRef.current) { clearTimeout(rollTimeoutRef.current); rollTimeoutRef.current = null; }
-    rollIntervalRef.current = setInterval(() => setMatchState(prev => prev ? { ...prev, lastDie: roll1D6() } : prev), 100);
+    const die = roll1D6();
+    setMatchState(prev => prev ? { ...prev, lastDie: die, rollSeq: (prev.rollSeq || 0) + 1 } : prev);
 
     rollTimeoutRef.current = setTimeout(() => {
-      if (rollIntervalRef.current) { clearInterval(rollIntervalRef.current); rollIntervalRef.current = null; }
       rollTimeoutRef.current = null;
-      const die = roll1D6();
       setMatchState(prev => {
         if (!prev) return prev;
         if (prev.phase === 'penalties') {
@@ -1677,12 +1677,11 @@ function DiceFootballApp() {
     setRolling(true);
     if (rollIntervalRef.current) { clearInterval(rollIntervalRef.current); rollIntervalRef.current = null; }
     if (rollTimeoutRef.current) { clearTimeout(rollTimeoutRef.current); rollTimeoutRef.current = null; }
-    rollIntervalRef.current = setInterval(() => setMatchState(prev => prev ? { ...prev, lastDie: roll1D6() } : prev), 90);
+    const die = roll1D6();
+    setMatchState(prev => prev ? { ...prev, lastDie: die, rollSeq: (prev.rollSeq || 0) + 1 } : prev);
 
     rollTimeoutRef.current = setTimeout(() => {
-      if (rollIntervalRef.current) { clearInterval(rollIntervalRef.current); rollIntervalRef.current = null; }
       rollTimeoutRef.current = null;
-      const die = roll1D6();
       setMatchState(prev => {
         if (!prev || !prev.pendingMoraleReroll) return prev;
         const isHome = prev.turn === 'H';
@@ -10335,10 +10334,13 @@ function DiceFootballApp() {
 
               {!matchState.finished ? (
                 <div className='z-10 flex flex-col items-center gap-2 shortland:gap-1.5'>
-                  <div className={'transition-all duration-300 transform ' + (rolling ? 'scale-125 rotate-45' : 'scale-100')}>
-                    <DieIcon value={matchState.lastDie} className='w-14 h-14 shortland:w-10 shortland:h-10 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
-                  </div>
-                  <button data-sfx='action' onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 border border-emerald-200'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
+                  <LiveDice3D
+                    value={matchState.lastDie}
+                    rolling={rolling}
+                    rollSeq={matchState.rollSeq || 0}
+                    latestLog={matchState.logs?.[0]}
+                  />
+                  <button data-sfx='action' onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 border border-emerald-200 cursor-pointer'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
                 </div>
               ) : (
                 <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>

@@ -28,6 +28,7 @@ import {
   isTransferMarketOpen, getTransferMarketWindow, getTransferMarketNotice, TRANSFER_WINDOWS
 } from '../lib/seasonCalendar';
 import { sortStandings } from '../lib/leagueEngine';
+import { LiveDice3D } from './ui/LiveDice3D';
 import {
   canAutoOpenCareerEndSeasonModals,
   isCupDateActiveForWeek,
@@ -6906,9 +6907,12 @@ export const CareerMatchView = ({
 
           {!matchState.finished ? (
             <div className='z-10 flex flex-col items-center gap-2 shortland:gap-1.5'>
-              <div className={'transition-all duration-300 transform ' + (rolling ? 'scale-125 rotate-45' : 'scale-100')}>
-                <DieIcon value={matchState.lastDie} className='w-14 h-14 shortland:w-10 shortland:h-10 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.8)]' />
-              </div>
+              <LiveDice3D
+                value={matchState.lastDie}
+                rolling={rolling}
+                rollSeq={matchState.rollSeq || 0}
+                latestLog={matchState.logs?.[0]}
+              />
               {pendingMoraleReroll ? (
                 <div
                   data-testid='morale-reroll-prompt'
