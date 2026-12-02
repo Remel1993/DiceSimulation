@@ -8,10 +8,10 @@ import {
   Check,
   Dices,
   ArrowRight,
-  RotateCcw,
-  Shield as ShieldIcon
+  RotateCcw
 } from 'lucide-react';
 import type { WorldCupPlayoffState } from '@/lib/worldCup';
+import { FmBriefcaseIcon, FmManagerIcon } from './ui/FmIcons';
 
 interface WorldCupPlayoffModalProps {
   isOpen: boolean;
@@ -219,8 +219,8 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
                       />
                     )}
                     <div className='min-w-0'>
-                      <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-300'>
-                        Confirmar Nuevo Proyecto
+                      <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-300 flex items-center gap-1'>
+                        <FmManagerIcon size={12} className='text-amber-300' /> Confirmar Nuevo Proyecto
                       </p>
                       <h3 className='text-xs font-black uppercase italic text-white leading-tight break-words'>
                         {selectedOffer.teamName}
@@ -298,7 +298,7 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
                   {clubOffers.length > 0 && (
                     <div className='space-y-1.5'>
                       <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-300 flex items-center gap-1.5'>
-                        <ShieldIcon size={11} /> Clubes Interesados ({clubOffers.length})
+                        <FmBriefcaseIcon size={12} className='text-amber-300' /> Clubes Interesados ({clubOffers.length})
                       </p>
                       <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                         {clubOffers.map((o, idx) => (

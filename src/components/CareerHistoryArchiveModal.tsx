@@ -4,6 +4,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Trophy, Award, TrendingUp, Calendar, Trash2, X, Star, ChevronDown, ChevronUp, CheckCircle, Shield as ShieldIcon, Briefcase, Sparkles, Filter } from 'lucide-react';
 import { repBand } from '../lib/career';
 import { useBackHandler } from '@/lib/backNavigation';
+import {
+  FmLeagueTrophyIcon,
+  FmPromotionArrowIcon,
+  FmTrophyLaurelIcon
+} from './ui/FmIcons';
 
 export interface ArchivedCareer {
   id: string;
@@ -144,7 +149,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
             </div>
             <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
               <p className='text-[7.5px] font-black uppercase text-yellow-400 flex items-center justify-center gap-0.5'>
-                <Trophy size={10} /> Ligas
+                <FmLeagueTrophyIcon size={11} className='text-yellow-400' /> Ligas
               </p>
               <p className='text-sm font-black italic text-yellow-300 tabular-nums'>{totalLeagues}</p>
             </div>
@@ -162,7 +167,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
             </div>
             <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
               <p className='text-[7.5px] font-black uppercase text-emerald-400 flex items-center justify-center gap-0.5'>
-                <TrendingUp size={10} /> Ascensos
+                <FmPromotionArrowIcon size={11} className='text-emerald-400' /> Ascensos
               </p>
               <p className='text-sm font-black italic text-emerald-300 tabular-nums'>{totalPromotions}</p>
             </div>
@@ -257,11 +262,21 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                     <div className='grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center text-[9px]'>
                       <div className='bg-black/35 rounded-sm p-1.5 border border-white/10'>
                         <p className='text-[7.5px] font-black uppercase text-slate-400'>Títulos Ganados</p>
-                        <p className='text-[11px] font-black text-amber-300 tabular-nums flex items-center justify-center gap-1 mt-0.5 flex-wrap'>
-                          <span>🏆 {c.trophies?.leagues || 0}L</span>
-                          <span>⭐ {c.trophies?.champions || 0}UCL</span>
-                          {(c.trophies?.uel || 0) > 0 && <span>🛡️ {c.trophies?.uel || 0}UEL</span>}
-                          <span>🚀 {c.trophies?.promotions || 0}A</span>
+                        <p className='text-[11px] font-black text-amber-300 tabular-nums flex items-center justify-center gap-1.5 mt-0.5 flex-wrap'>
+                          <span className='inline-flex items-center gap-0.5'>
+                            <FmLeagueTrophyIcon size={11} className='text-amber-300' /> {c.trophies?.leagues || 0}L
+                          </span>
+                          <span className='inline-flex items-center gap-0.5 text-blue-300'>
+                            <Star size={10} className='fill-blue-300 text-blue-300' /> {c.trophies?.champions || 0}UCL
+                          </span>
+                          {(c.trophies?.uel || 0) > 0 && (
+                            <span className='inline-flex items-center gap-0.5 text-orange-300'>
+                              <ShieldIcon size={10} className='text-orange-300' /> {c.trophies?.uel || 0}UEL
+                            </span>
+                          )}
+                          <span className='inline-flex items-center gap-0.5 text-emerald-300'>
+                            <FmPromotionArrowIcon size={11} className='text-emerald-400' /> {c.trophies?.promotions || 0}A
+                          </span>
                         </p>
                       </div>
 
@@ -393,13 +408,13 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
 
                                   <div className='flex items-center gap-1.5 mt-1 flex-wrap'>
                                     {isChamp && (
-                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/30'>
-                                        🏆 Campeón
+                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 inline-flex items-center gap-1'>
+                                        <FmTrophyLaurelIcon size={10} className='text-yellow-300' /> Campeón
                                       </span>
                                     )}
                                     {isPromo && !isChamp && (
-                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'>
-                                        🚀 Ascenso
+                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 inline-flex items-center gap-1'>
+                                        <FmPromotionArrowIcon size={10} className='text-emerald-300' /> Ascenso
                                       </span>
                                     )}
                                     {s.clResult && (

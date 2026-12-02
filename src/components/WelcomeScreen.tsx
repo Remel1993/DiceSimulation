@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
+import { FmManagerIcon } from '@/components/ui/FmIcons';
 import { PWAInstallButton } from '@/components/PWAControls';
 import { useMusicPlayer } from '@/components/MusicPlayer';
 import { WelcomeSettingsModal } from '@/components/WelcomeSettingsModal';
@@ -567,12 +568,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                                   <span aria-hidden='true' className='text-slate-500'>·</span>
                                   {slot.careerActive ? (
                                     <span className='inline-flex items-center gap-1 text-cyan-300 leading-tight break-words'>
-                                      <img
-                                        src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg'
-                                        alt=''
-                                        aria-hidden='true'
-                                        className='w-3.5 h-3.5 object-contain shrink-0 select-none'
-                                      />
+                                      <FmManagerIcon size={13} className='text-cyan-300 shrink-0' />
                                       {slot.careerTeamName || 'Carrera DT'} ({slot.careerManager})
                                     </span>
                                   ) : (

@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   X, Calendar, Trophy, Shield as ShieldIcon, Sparkles, 
-  CheckCircle, Clock, ChevronRight, AlertCircle, Briefcase, Flame, Layers, Globe, Navigation
+  CheckCircle, Clock, ChevronRight, AlertCircle, Flame, Layers, Globe, Navigation
 } from 'lucide-react';
 import {
   getCalendarForSeason,
@@ -16,6 +16,7 @@ import {
 } from '../lib/seasonCalendar';
 import { findSeasonModalAnchorWeek } from '../lib/calendarNavigation';
 import { CompetitionLogo } from './CompetitionLogo';
+import { FmLeagueTrophyIcon, FmTransferArrowsIcon } from './ui/FmIcons';
 
 interface SeasonCalendarModalProps {
   currentWeek: number;
@@ -115,7 +116,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
         return {
           label: 'Liga Regular',
           bg: 'bg-emerald-950/70 border-emerald-500/40 text-emerald-300',
-          icon: <ShieldIcon size={11} className="text-emerald-400" />
+          icon: <FmLeagueTrophyIcon size={11} className="text-amber-300" />
         };
     }
   };
@@ -231,10 +232,10 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
 
           <div className="flex items-center gap-1.5 flex-wrap text-[7.5px] font-bold uppercase text-slate-300">
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-sky-500/15 border border-sky-500/30 text-sky-300">
-              <Briefcase size={10} /> Mercado 1: {TRANSFER_WINDOWS.SUMMER.label} (Sem. {TRANSFER_WINDOWS.SUMMER.startWeek}-{TRANSFER_WINDOWS.SUMMER.endWeek})
+              <FmTransferArrowsIcon size={11} className="text-sky-300" /> Mercado 1: {TRANSFER_WINDOWS.SUMMER.label} (Sem. {TRANSFER_WINDOWS.SUMMER.startWeek}-{TRANSFER_WINDOWS.SUMMER.endWeek})
             </span>
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
-              <Briefcase size={10} /> Mercado 2: {TRANSFER_WINDOWS.WINTER.label} (Sem. {TRANSFER_WINDOWS.WINTER.startWeek}-{TRANSFER_WINDOWS.WINTER.endWeek})
+              <FmTransferArrowsIcon size={11} className="text-indigo-300" /> Mercado 2: {TRANSFER_WINDOWS.WINTER.label} (Sem. {TRANSFER_WINDOWS.WINTER.startWeek}-{TRANSFER_WINDOWS.WINTER.endWeek})
             </span>
             <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border ${
               isWcSeason

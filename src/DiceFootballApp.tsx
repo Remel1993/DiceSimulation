@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 
-import { playClick, playBackClick, playActionClick, playSigningSound, initAudioLifecycle, resolveButtonSfxKind, resumeAudioEngine } from '@/lib/audio';
+import { playClick, playBackClick, playActionClick, playSigningSound, playGoalCheer, stopGoalCheer, initAudioLifecycle, resolveButtonSfxKind, resumeAudioEngine } from '@/lib/audio';
 import { initFullscreenLifecycle } from '@/lib/fullscreen';
 import { initScreenWakeLockLifecycle } from '@/lib/screenWakeLock';
 import { 
@@ -41,6 +41,16 @@ import {
   PenaltyDots, Confetti, AttrStepper, MenuButton, NewsIcon, GameModal 
 } from '@/components/ui/GameUI';
 import { LiveDice3D } from '@/components/ui/LiveDice3D';
+import {
+  FmFinishFlagIcon,
+  FmGoalkeeperSaveIcon,
+  FmMatchBallIcon,
+  FmMatchLogIcon,
+  FmPenaltyTargetIcon,
+  FmPressIcon,
+  FmTrophyLaurelIcon,
+  stripLeadingLogEmoji
+} from '@/components/ui/FmIcons';
 import { ChampionsHistoryModal } from '@/components/ChampionsHistoryModal';
 import { ArchiveView } from '@/components/ArchiveView';
 import { RulesView } from '@/components/RulesView';
@@ -1466,8 +1476,60 @@ function DiceFootballApp() {
     return () => {
       if (rollIntervalRef.current) clearInterval(rollIntervalRef.current);
       if (rollTimeoutRef.current) clearTimeout(rollTimeoutRef.current);
+      stopGoalCheer();
     };
   }, []);
+
+  const prevLiveMatchSnapshotRef = useRef<{
+    matchRef: any;
+    scoreH: number;
+    scoreA: number;
+    penH: number;
+    penA: number;
+    logsLen: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const isPlayingView =
+      (view === 'careerMatch' || (view === 'competition' && compView === 'playing')) &&
+      Boolean(matchState);
+
+    if (!isPlayingView || !matchState) {
+      prevLiveMatchSnapshotRef.current = null;
+      stopGoalCheer();
+      return;
+    }
+
+    const scoreH = matchState.scoreH || 0;
+    const scoreA = matchState.scoreA || 0;
+    const penH = matchState.penalties?.scoreH || 0;
+    const penA = matchState.penalties?.scoreA || 0;
+    const logsLen = Array.isArray(matchState.logs) ? matchState.logs.length : 0;
+
+    const prev = prevLiveMatchSnapshotRef.current;
+    if (
+      prev &&
+      prev.matchRef &&
+      prev.matchRef.home === matchState.home &&
+      prev.matchRef.away === matchState.away &&
+      logsLen > prev.logsLen
+    ) {
+      const scoredRegularGoal = scoreH > prev.scoreH || scoreA > prev.scoreA;
+      const scoredPenaltyGoal = penH > prev.penH || penA > prev.penA;
+      if (scoredRegularGoal || scoredPenaltyGoal) {
+        playGoalCheer();
+      }
+    }
+
+    prevLiveMatchSnapshotRef.current = {
+      matchRef: matchState,
+      scoreH,
+      scoreA,
+      penH,
+      penA,
+      logsLen
+    };
+  }, [view, compView, matchState]);
 
   const cancelActiveMatch = () => {
     if (rollIntervalRef.current) {
@@ -10308,8 +10370,23 @@ function DiceFootballApp() {
                 {!matchState.finished && matchState.phase !== 'penalties' && <div className='text-[8.5px] font-black text-amber-300 uppercase italic mt-0.5 bg-black/45 px-2 py-0.5 rounded-sm'>{matchState.oppH} vs {matchState.oppA} tiros</div>}
                 {matchState.phase === 'penalties' && (
                   <div className='mt-0.5 flex flex-col items-center'>
-                    <span className='text-[8.5px] font-black text-red-400 uppercase italic'>Penaltis ({matchState.penalties.scoreH}-{matchState.penalties.scoreA})</span>
-                    <div className='text-[8px] font-bold text-slate-200 uppercase bg-black/50 px-1.5 rounded-sm'>{matchState.penalties.phase === 'att' ? '⚽ Disparo' : '🧤 Portero'}</div>
+                    <span className='text-[8.5px] font-black text-rose-400 uppercase italic inline-flex items-center gap-1'>
+                      <FmPenaltyTargetIcon size={10} className='text-rose-400' />
+                      Penaltis ({matchState.penalties.scoreH}-{matchState.penalties.scoreA})
+                    </span>
+                    <div className='text-[8px] font-bold text-slate-200 uppercase bg-black/50 px-1.5 rounded-sm inline-flex items-center gap-1'>
+                      {matchState.penalties.phase === 'att' ? (
+                        <>
+                          <FmMatchBallIcon size={10} className='text-emerald-400' />
+                          <span>Disparo</span>
+                        </>
+                      ) : (
+                        <>
+                          <FmGoalkeeperSaveIcon size={10} className='text-amber-300' />
+                          <span>Portero</span>
+                        </>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -10344,7 +10421,7 @@ function DiceFootballApp() {
                 </div>
               ) : (
                 <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>
-                  <Trophy size={26} className='text-yellow-400 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]' />
+                  <FmFinishFlagIcon size={28} className='text-emerald-300 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(16,185,129,0.5)]' />
                   <h3 className='text-sm font-black uppercase italic mb-2 text-white'>¡Fin del Partido!</h3>
                   <button onClick={processMatchday} className='w-full cn-primary-cta py-2 rounded-md text-xs font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md'>Finalizar</button>
                 </div>
@@ -10355,7 +10432,10 @@ function DiceFootballApp() {
               <p className='text-[9px] font-black uppercase tracking-widest text-amber-300 mb-1 pb-1 border-b border-white/10 shrink-0'>Crónica del Partido</p>
               <div className='space-y-1.5 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-1 flex-1 min-h-0'>
                 {matchState.logs.map((log, i) => (
-                  <div key={i} className={'text-[10px] font-semibold italic flex gap-2 leading-snug ' + (i === 0 ? 'text-white font-bold' : 'text-slate-300')}><span className='opacity-60 shrink-0'>⚽</span><p>{log}</p></div>
+                  <div key={i} className={'text-[10px] font-semibold italic flex gap-2 leading-snug ' + (i === 0 ? 'text-white font-bold' : 'text-slate-300')}>
+                    <FmMatchLogIcon log={log} size={12} className='mt-0.5 shrink-0' />
+                    <p>{stripLeadingLogEmoji(log)}</p>
+                  </div>
                 ))}
               </div>
             </div>
@@ -10594,7 +10674,7 @@ function DiceFootballApp() {
                     <div className='flex items-center justify-between mb-2.5 shortland:mb-1.5 shrink-0'>
                       <div className='flex items-center gap-2'>
                         <div className='w-8 h-8 bg-amber-500/20 rounded-sm border border-amber-400/35 flex items-center justify-center'>
-                          <Megaphone size={15} className='text-amber-400' />
+                          <FmPressIcon size={17} className='text-amber-300' />
                         </div>
                         <div>
                           <h2 className='text-sm sm:text-base font-black italic uppercase text-white'>Noticias</h2>
@@ -10609,7 +10689,7 @@ function DiceFootballApp() {
                     <div className='grid grid-cols-1 md:grid-cols-2 gap-2 overflow-y-auto overscroll-y-contain touch-pan-y flex-1 min-h-0 pr-1 custom-scrollbar'>
                       {newsItems.length === 0 ? (
                         <div className='md:col-span-2 text-center py-8'>
-                          <Newspaper size={28} className='text-slate-600 mx-auto mb-2' />
+                          <FmPressIcon size={26} className='text-slate-500 mx-auto mb-2' />
                           <p className='text-[11px] font-bold text-slate-400 uppercase italic'>No hay noticias aún. ¡Juega algunas jornadas!</p>
                         </div>
                       ) : (
@@ -10741,7 +10821,7 @@ function DiceFootballApp() {
               className='flex items-center gap-1 px-2 py-1.5 bg-amber-400/15 text-amber-300 rounded-md border border-amber-300/35 text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all shadow shrink-0'
               title='Palmarés e Historial'
             >
-              <Trophy size={13} className='text-amber-300 shrink-0' /> <span className='hidden sm:inline'>Palmarés</span>
+              <FmTrophyLaurelIcon size={14} className='text-amber-300' /> <span className='hidden sm:inline'>Palmarés</span>
             </button>
             <button
               onClick={manualSave}
@@ -10782,7 +10862,7 @@ function DiceFootballApp() {
                 <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Club</span>
               </button>
               <button onClick={() => setShowNewsModal(true)} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-orange-500/20 border border-emerald-400/20 hover:border-orange-400/45 text-white transition-all active:scale-95'>
-                <Newspaper size={13} className='text-orange-400 shrink-0' />
+                <FmPressIcon size={14} className='text-orange-300' />
                 <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Prensa</span>
               </button>
               <button onClick={() => setCompView('config')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-indigo-500/20 border border-emerald-400/20 hover:border-indigo-400/45 text-white transition-all active:scale-95'>

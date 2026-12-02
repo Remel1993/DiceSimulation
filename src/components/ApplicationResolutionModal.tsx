@@ -3,11 +3,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   CheckCircle, XCircle, Sparkles, AlertTriangle, FileSignature,
-  Clock, Check, X, ChevronRight, Briefcase, Mail, Shield as ShieldIcon, Target
+  Clock, Check, X, ChevronRight, Mail, Shield as ShieldIcon, Target
 } from 'lucide-react';
 import { CONTRACT_SEASONS, signingRepBonus } from '../lib/career';
 import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
+import { FmBriefcaseIcon, FmManagerIcon } from './ui/FmIcons';
 
 interface ApplicationResolutionModalProps {
   isOpen: boolean;
@@ -142,7 +143,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                     : 'bg-red-500/20 text-red-300 border-red-500/35'
                 }`}
               >
-                {isAccepted ? <Sparkles size={10} /> : <Mail size={10} />}
+                <FmBriefcaseIcon size={11} />
                 {isAccepted ? 'Propuesta de Contrato' : 'Resolución'}
               </span>
               <h3 className="text-sm sm:text-base font-black uppercase italic text-white leading-tight break-words mt-0.5">
@@ -282,7 +283,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
               exit={{ scale: 0.92, opacity: 0 }}
               className="w-full max-w-xs bg-[#06180d] rounded-md border border-amber-400/45 p-4 text-center space-y-3 shadow-2xl"
             >
-              <FileSignature size={26} className="text-amber-400 mx-auto" />
+              <FmManagerIcon size={26} className="text-amber-300 mx-auto" />
               <div>
                 <h4 className="text-sm font-black uppercase italic text-white">
                   ¿Firmar con {resolution.teamName}?

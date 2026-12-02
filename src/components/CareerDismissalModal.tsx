@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { AlertOctagon, FileText, X, TrendingDown, ShieldAlert } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
+import { FmBriefcaseIcon } from './ui/FmIcons';
 
 export interface CareerDismissalData {
   id?: string;
@@ -189,12 +190,7 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
               onClick={onViewRescueOffers}
               className='w-full cn-primary-cta py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
             >
-              <img
-                src='/assets/aistudio/market-briefcase-clean.png'
-                alt=''
-                aria-hidden='true'
-                className='w-4 h-4 object-contain shrink-0 select-none'
-              />
+              <FmBriefcaseIcon size={15} className='text-[#041109]' />
               <span>Ver Ofertas de Rescate {offersCount > 0 ? `(${offersCount})` : ''}</span>
             </button>
 

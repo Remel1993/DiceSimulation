@@ -13,6 +13,9 @@ import {
   BUTTON_CLICK_GAIN,
   BUTTON_CLICK_SFX_SRC,
   BUTTON_CLICK_START_OFFSET_SEC,
+  GOAL_CHEERS_GAIN,
+  GOAL_CHEERS_SFX_SRC,
+  GOAL_CHEERS_START_OFFSET_SEC,
   INJURY_ALERT_GAIN,
   INJURY_ALERT_SFX_SRC,
   INJURY_ALERT_START_OFFSET_SEC,
@@ -51,6 +54,10 @@ test('audio constants assign tap, back, action, board decision, injury alert, an
   assert.equal(SIGNING_SFX_SRC, '/sfx/signing-contract.mp3');
   assert.ok(SIGNING_SFX_GAIN > 0.5 && SIGNING_SFX_GAIN <= 1.2);
   assert.ok(SIGNING_SFX_START_OFFSET_SEC >= 0 && SIGNING_SFX_START_OFFSET_SEC <= 0.03);
+
+  assert.equal(GOAL_CHEERS_SFX_SRC, '/assets/aistudio/goal_cheers_f8f409f5.mp3');
+  assert.ok(GOAL_CHEERS_GAIN > 0.15 && GOAL_CHEERS_GAIN <= 0.45, 'goal cheers SFX should remain subtle/low');
+  assert.equal(GOAL_CHEERS_START_OFFSET_SEC, 0);
 });
 
 test('shouldThrottleClick prevents duplicate triggers within 35ms while allowing fast taps', () => {

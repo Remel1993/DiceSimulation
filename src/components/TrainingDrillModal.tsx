@@ -9,6 +9,7 @@ import {
   UserX, Stethoscope, Coins
 } from 'lucide-react';
 import { playInjuryAlert } from '@/lib/audio';
+import { FmImmunityShieldIcon, FmInjuryKitIcon } from './ui/FmIcons';
 
 export interface TrainingDrillModalProps {
   isOpen: boolean;
@@ -159,7 +160,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
         setDrillOutcome({
           die,
           type: 'immunity',
-          title: '🛡️ Inmunidad Médica',
+          title: 'Inmunidad Médica',
           desc: `El cuerpo médico evitó la baja en ${attrNames[affected]} gracias al escudo activo.`,
           peGained: 0,
           immunityPrevented: true,
@@ -306,7 +307,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                       </p>
                     </div>
                   </div>
-                  <AlertTriangle size={16} className="text-red-400 shrink-0" />
+                  <FmInjuryKitIcon size={18} className="text-red-400 shrink-0" />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 gap-2">
@@ -331,7 +332,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                       </p>
                     </div>
                     <div className="pt-1 border-t border-white/10 flex items-center gap-1 text-[8px] font-black uppercase text-emerald-300">
-                      <ShieldCheck size={11} className="text-emerald-400" /> +3 sem. Inmunidad
+                      <FmImmunityShieldIcon size={12} className="text-emerald-400" /> +3 sem. Inmunidad
                     </div>
                   </button>
 
@@ -364,7 +365,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                     </div>
                     <div className="pt-1 border-t border-white/10 flex items-center justify-between text-[8px] font-black uppercase">
                       <span className="flex items-center gap-1 text-cyan-200">
-                        <ShieldCheck size={11} className="text-cyan-400" /> +3 sem. Inmunidad
+                        <FmImmunityShieldIcon size={12} className="text-cyan-300" /> +3 sem. Inmunidad
                       </span>
                       {!pendingDecision.canAffordPhysio && (
                         <span className="text-red-400">Sin PE</span>
@@ -428,9 +429,9 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                       <div className="flex items-center justify-between gap-1.5 flex-wrap">
                         <h4 className="text-xs font-black uppercase italic text-white flex items-center gap-1.5">
                           {drillOutcome.peGained > 0 && <Zap size={13} className="text-amber-400" />}
-                          {drillOutcome.type === 'immunity' && <ShieldCheck size={13} className="text-emerald-400" />}
+                          {drillOutcome.type === 'immunity' && <FmImmunityShieldIcon size={15} className="text-emerald-400" />}
                           {drillOutcome.type === 'physio_treated' && <Sparkles size={13} className="text-emerald-400" />}
-                          {drillOutcome.type?.includes('injury') && <AlertTriangle size={13} className="text-red-400" />}
+                          {drillOutcome.type?.includes('injury') && <FmInjuryKitIcon size={14} className="text-red-400" />}
                           {drillOutcome.title}
                         </h4>
                         <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-black/40 text-amber-300 border border-white/10">

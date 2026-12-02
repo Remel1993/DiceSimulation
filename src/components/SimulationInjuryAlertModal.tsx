@@ -4,9 +4,10 @@ import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   AlertTriangle, HeartPulse, ShieldCheck, Stethoscope, Coins,
-  Zap, UserX, Check, ArrowRight, ShieldAlert, Sparkles, Dices
+  Zap, Check, ArrowRight, ShieldAlert, Sparkles, Dices
 } from 'lucide-react';
 import { playInjuryAlert } from '@/lib/audio';
+import { FmInjuryKitIcon, FmImmunityShieldIcon, FmManagerIcon } from './ui/FmIcons';
 
 export interface SimulationInjuryAlertModalProps {
   isOpen: boolean;
@@ -95,7 +96,7 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
             </div>
             <div className='min-w-0'>
               <span className='text-[8.5px] font-black uppercase tracking-wider text-red-400 flex items-center gap-1 leading-tight'>
-                <HeartPulse size={11} className='shrink-0' /> Dado {die} · Alerta Médica
+                <FmInjuryKitIcon size={12} className='text-red-400 shrink-0' /> Dado {die} · Alerta Médica
               </span>
               <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                 Baja en {attrLabel}
@@ -130,11 +131,11 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
                   <span className='text-[9.5px] font-black italic text-emerald-400'>0 PE</span>
                 </div>
                 <h4 className='text-xs font-black uppercase italic text-white flex items-center gap-1.5'>
-                  <UserX size={14} className='text-amber-400 shrink-0' /> Aceptar Baja Médica
+                  <FmManagerIcon size={14} className='text-amber-400 shrink-0' /> Aceptar Baja Médica
                 </h4>
                 <ul className='text-[9px] font-bold text-slate-300 space-y-1 border-t border-white/10 pt-1.5'>
                   <li className='text-red-300'>• Juegas con <strong className='text-white'>-1 {attrLabel}</strong> este partido.</li>
-                  <li className='text-emerald-300'>• Escudo médico <strong className='text-white'>3 semanas</strong> + alta automática.</li>
+                  <li className='text-emerald-300 flex items-center gap-1'><FmImmunityShieldIcon size={12} className='text-emerald-300 shrink-0' /><span>Escudo médico <strong className='text-white'>3 semanas</strong> + alta automática.</span></li>
                 </ul>
               </div>
               <span className='w-full py-1.5 rounded-xs bg-slate-800 border border-white/10 text-center text-[9px] font-black uppercase italic text-amber-300'>
@@ -175,7 +176,7 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
                 </h4>
                 <ul className='text-[9px] font-bold text-slate-300 space-y-1 border-t border-white/10 pt-1.5'>
                   <li className='text-cyan-200'>• <strong className='text-white'>Anula la lesión:</strong> 100% sin déficit.</li>
-                  <li className='text-cyan-200'>• Escudo médico <strong className='text-white'>3 semanas</strong>.</li>
+                  <li className='text-cyan-200 flex items-center gap-1'><FmImmunityShieldIcon size={12} className='text-cyan-300 shrink-0' /><span>Escudo médico <strong className='text-white'>3 semanas</strong>.</span></li>
                   {!canAffordPhysio && (
                     <li className='text-red-400 font-bold'>• Faltan {physioCost - currentPE} PE.</li>
                   )}

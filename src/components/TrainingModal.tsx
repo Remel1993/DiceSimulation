@@ -5,6 +5,7 @@ import {
   X, Dumbbell, Zap, Check, RotateCcw, Plus, Minus, HeartPulse
 } from 'lucide-react';
 import { peCostFor, MAX_SQUAD_CAPS } from '../lib/career';
+import { FmAttIcon, FmOportIcon, FmDefIcon, FmImmunityShieldIcon } from './ui/FmIcons';
 
 export interface TrainingModalProps {
   isOpen: boolean;
@@ -125,6 +126,8 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
       cap: caps.att,
       accentText: 'text-rose-300',
       barColor: 'bg-rose-400',
+      Icon: FmAttIcon,
+      iconClass: 'text-rose-400',
     },
     {
       key: 'opp' as const,
@@ -135,6 +138,8 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
       cap: caps.opp,
       accentText: 'text-sky-300',
       barColor: 'bg-sky-400',
+      Icon: FmOportIcon,
+      iconClass: 'text-sky-400',
     },
     {
       key: 'def' as const,
@@ -145,6 +150,8 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
       cap: caps.def,
       accentText: 'text-emerald-300',
       barColor: 'bg-emerald-400',
+      Icon: FmDefIcon,
+      iconClass: 'text-emerald-400',
     },
   ];
 
@@ -179,8 +186,8 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
                 {career?.medicalImmunityWeeks > 0 && (
                   <>
                     <span aria-hidden="true" className="text-slate-500">·</span>
-                    <span className="text-emerald-300 inline-flex items-center gap-0.5 shrink-0">
-                      <HeartPulse size={10} /> {career.medicalImmunityWeeks}s
+                    <span className="text-emerald-300 inline-flex items-center gap-1 shrink-0">
+                      <FmImmunityShieldIcon size={12} className="text-emerald-300" /> {career.medicalImmunityWeeks}s
                     </span>
                   </>
                 )}
@@ -285,8 +292,9 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
                   <div className="flex items-center justify-between gap-2 land:flex-col land:items-stretch land:gap-1">
                     <div className="min-w-0">
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className={`text-[10px] font-black uppercase italic leading-tight break-words ${stat.accentText}`}>
-                          {stat.label}
+                        <span className={`text-[10px] font-black uppercase italic leading-tight break-words inline-flex items-center gap-1.5 ${stat.accentText}`}>
+                          <stat.Icon size={14} className={stat.iconClass} />
+                          <span>{stat.label}</span>
                         </span>
                         {diff > 0 && (
                           <span className="text-[9px] font-black text-emerald-300 tabular-nums shrink-0">

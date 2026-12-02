@@ -13,6 +13,7 @@ import {
   Award,
 } from 'lucide-react';
 import { CompetitionLogo } from './CompetitionLogo';
+import { FmPromotionArrowIcon } from './ui/FmIcons';
 import {
   computeClubTableStats,
   getLeagueZoneMeta,
@@ -1078,7 +1079,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 onClick={() => setChampionModalTab('promotions')}
                 className='flex-[2] bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
               >
-                <ArrowUpCircle size={14} /> Ver Ascensos y Descensos
+                <FmPromotionArrowIcon size={14} className='text-white' /> Ver Ascensos y Descensos
               </button>
             </div>
           ) : isLeague && readyForPromotion && championModalTab === 'promotions' ? (

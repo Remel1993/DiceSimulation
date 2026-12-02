@@ -30,6 +30,36 @@ import {
 import { sortStandings } from '../lib/leagueEngine';
 import { LiveDice3D } from './ui/LiveDice3D';
 import {
+  FmMatchBallIcon,
+  FmTacticsIcon,
+  FmTrophyLaurelIcon,
+  FmTransferArrowsIcon,
+  FmPressIcon,
+  FmFlameIcon,
+  FmBoltIcon,
+  FmMicIcon,
+  FmGlobeIcon,
+  FmLockerIcon,
+  FmLockOpenIcon,
+  FmLockClosedIcon,
+  FmAttIcon,
+  FmDefIcon,
+  FmOportIcon,
+  FmInjuryKitIcon,
+  FmImmunityShieldIcon,
+  FmManagerIcon,
+  FmBriefcaseIcon,
+  FmLeagueTrophyIcon,
+  FmVictoryHandshakeIcon,
+  FmDrawEqualsIcon,
+  FmLossCrossIcon,
+  FmPromotionArrowIcon,
+  FmDismissalWarningIcon,
+  FmFinishFlagIcon,
+  FmMatchLogIcon,
+  stripLeadingLogEmoji
+} from './ui/FmIcons';
+import {
   canAutoOpenCareerEndSeasonModals,
   isCupDateActiveForWeek,
   isCupTournamentFinished,
@@ -192,6 +222,9 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
       <div className='flex items-center justify-between px-2.5 py-1.5 cn-stadium-panel backdrop-blur-md rounded-lg shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
           <button data-sfx='back' onClick={onBack} aria-label='Volver al menú principal' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
+          <div className='w-7 h-7 rounded-md bg-amber-500/15 border border-amber-400/35 flex items-center justify-center shrink-0'>
+            <FmManagerIcon size={16} className='text-amber-300' />
+          </div>
           <div className='min-w-0'>
             <h2 className='text-sm sm:text-base font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-tight break-words'>Modo Carrera</h2>
             <p className='text-[8.5px] font-bold uppercase tracking-widest text-cyan-300 leading-tight break-words'>
@@ -207,7 +240,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
               onClick={() => setShowArchiveModal(true)}
               className='bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 rounded-md px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-sky-200 flex items-center gap-1.5 active:scale-95 transition-all shadow-md'
             >
-              <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+              <FmTrophyLaurelIcon size={15} className='text-amber-300' />
               Historial ({pastCareers.length})
             </button>
           )}
@@ -383,7 +416,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
                 onClick={() => setConfirming(true)}
                 className='flex-1 bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer border border-amber-300/60'
               >
-                <img src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Firmar contrato
+                <FileSignature size={15} className='text-slate-950 shrink-0' /> Firmar contrato
               </button>
             </div>
           )}
@@ -503,8 +536,8 @@ const ConfirmSignModal = ({ title, teamName, detail, note, contractObjectives = 
     <motion.div initial={{ scale: 0.92, y: 16, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ opacity: 0 }}
       className='w-full max-w-md max-h-[92dvh] flex flex-col bg-gradient-to-b from-slate-900 to-slate-950 rounded-lg border border-amber-500/45 p-3 sm:p-4 text-center shadow-2xl overflow-hidden'>
       <div className='shrink-0 flex items-center justify-center gap-2.5 pb-2 border-b border-white/10'>
-        <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/30'>
-          <FileSignature size={16} />
+        <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 border border-amber-500/30'>
+          <FmManagerIcon size={17} className='text-amber-300' />
         </div>
         <div className='text-left min-w-0'>
           <h4 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>{title}</h4>
@@ -1770,6 +1803,7 @@ export const CareerView = ({
           <button data-sfx='back' onClick={onBack} aria-label='Volver al hub' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0 flex items-center gap-2 flex-wrap'>
             <div className='flex items-center gap-1.5'>
+              <FmManagerIcon size={16} className='text-amber-300 shrink-0' />
               <h1 className='text-sm sm:text-base font-black uppercase italic tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-none'>Modo Carrera</h1>
               <span className='text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-300 border border-amber-500/30'>
                 T{season} · Sem {displayCareerWeek}/42
@@ -1831,7 +1865,7 @@ export const CareerView = ({
             className='px-2 py-1 rounded-md bg-gradient-to-tr from-rose-500/20 via-amber-500/20 to-sky-500/15 border border-amber-400/40 flex items-center gap-1 text-amber-200 hover:text-white shrink-0 shadow-md active:scale-95 transition-all text-[9px] font-black uppercase cursor-pointer'
             title='Abrir Prensa, Primicias y Crónicas'
           >
-            <Megaphone size={13} className='text-amber-400' />
+            <FmPressIcon size={14} className='text-amber-300' />
             <span className='hidden sm:inline'>Prensa</span>
             {news.length > 0 && (
               <span className='px-1 py-0.2 rounded-sm bg-amber-400 text-slate-950 text-[7.5px] font-black leading-none'>
@@ -1844,7 +1878,7 @@ export const CareerView = ({
             className='px-2 py-1 rounded-md bg-gradient-to-tr from-sky-500/20 to-amber-400/15 border border-sky-400/35 flex items-center gap-1 text-amber-300 shrink-0 shadow-md active:scale-95 transition-all text-[9px] font-black uppercase cursor-pointer'
             title='Ver Perfil e Historial de Leyenda'
           >
-            <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+            <FmTrophyLaurelIcon size={15} className='text-amber-300' />
             <span className='hidden sm:inline'>Leyenda</span>
           </button>
         </div>
@@ -1872,13 +1906,13 @@ export const CareerView = ({
                   </p>
                   {career.medicalImmunityWeeks > 0 && (
                     <span className='px-1.5 py-0.5 rounded-sm bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[7.5px] font-black uppercase flex items-center gap-1'>
-                      <ShieldCheck size={9} className='text-emerald-400' />
+                      <FmImmunityShieldIcon size={11} className='text-emerald-300' />
                       Inm. ({career.medicalImmunityWeeks}s)
                     </span>
                   )}
                   {activeInjury && (
                     <span className='px-1.5 py-0.5 rounded-sm bg-red-500/20 text-red-300 border border-red-500/40 text-[7.5px] font-black uppercase flex items-center gap-1'>
-                      <AlertTriangle size={9} className='text-red-400' />
+                      <FmInjuryKitIcon size={11} className='text-red-300' />
                       Baja: -1 {activeInjury.label}
                     </span>
                   )}
@@ -1899,7 +1933,7 @@ export const CareerView = ({
                         : 'bg-rose-500/20 text-rose-200 border-rose-400/50'
                     }`}
                   >
-                    {moraleStatus.hasUltimoAliento && <Flame size={9} className='text-amber-300' />}
+                    {moraleStatus.hasUltimoAliento && <FmFlameIcon size={11} className='text-amber-300' />}
                     {moraleStatus.isCrisis && <AlertTriangle size={9} className='text-rose-300' />}
                     <span>Moral {moraleStatus.score}% · {moraleStatus.shortLabel}</span>
                   </button>
@@ -1958,7 +1992,7 @@ export const CareerView = ({
           <div className='flex items-center justify-between gap-2 mb-1'>
             <div className='flex items-center gap-2 min-w-0'>
               <div className='w-7 h-7 rounded-sm bg-amber-500/20 text-amber-400 border border-amber-500/35 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0'>
-                <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+                <FmTrophyLaurelIcon size={16} className='text-amber-300' />
               </div>
               <div className='min-w-0'>
                 <p className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
@@ -2010,7 +2044,7 @@ export const CareerView = ({
               onClick={() => setTab('market')}
               className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 shadow-md cursor-pointer'
             >
-              <Sparkles size={11} /> Ofertas ({(career.offers || []).length})
+              <FmBriefcaseIcon size={12} className='text-slate-950' /> Ofertas ({(career.offers || []).length})
             </button>
             <button
               onClick={onOpenReview}
@@ -2037,8 +2071,8 @@ export const CareerView = ({
             exit={{ opacity: 0, y: -20 }}
             className='fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] bg-[#06180d]/95 border border-sky-400/50 shadow-2xl rounded-md p-2.5 flex items-center gap-2.5 backdrop-blur-xl'
           >
-            <div className='w-7 h-7 rounded-sm bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/35'>
-              <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+            <div className='w-7 h-7 rounded-sm bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 border border-sky-500/35'>
+              <FmBriefcaseIcon size={15} className='text-sky-300' />
             </div>
             <p className='text-[10.5px] font-bold text-sky-100 flex-grow leading-snug'>
               {toastMessage}
@@ -2058,32 +2092,37 @@ export const CareerView = ({
       <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
         <aside className='order-last land:order-first land:w-[152px] shortland:w-[148px] lg:w-[166px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
           <Panel className='p-1 shortland:p-0.5 grid grid-cols-5 land:grid-cols-1 gap-1 shrink-0'>
-            <TabButton active={tab === 'main'} onClick={() => setTab('main')} icon={<img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />} label='Partido' />
+            <TabButton
+              active={tab === 'main'}
+              onClick={() => setTab('main')}
+              icon={<FmMatchBallIcon size={16} className={tab === 'main' ? 'text-[#041109]' : 'text-emerald-300'} />}
+              label='Partido'
+            />
             <TabButton
               active={tab === 'squad'}
               onClick={() => setTab('squad')}
-              icon={<img src='/assets/aistudio/career-tactics-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />}
+              icon={<FmTacticsIcon size={16} className={tab === 'squad' ? 'text-[#041109]' : 'text-amber-300'} />}
               label='Plantilla'
               badge={`${(career.tactic || base).att}-${(career.tactic || base).opp}-${(career.tactic || base).def}`}
             />
             <TabButton
               active={tab === 'competitions'}
               onClick={() => setTab('competitions')}
-              icon={<img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />}
+              icon={<FmTrophyLaurelIcon size={16} className={tab === 'competitions' ? 'text-[#041109]' : 'text-yellow-300'} />}
               label='Torneos'
               badge={isNationalCareer ? (wcInfo?.phaseLabel || 'Mundial') : isClAlive ? 'UCL' : isUelAlive ? 'UEL' : isClQualified ? 'UCL' : isUelQualified ? 'UEL' : (hasLeagueStarted && position ? `${position}º` : 'Pre')}
             />
             <TabButton
               active={tab === 'market'}
               onClick={() => setTab('market')}
-              icon={<img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />}
+              icon={<FmTransferArrowsIcon size={16} className={tab === 'market' ? 'text-[#041109]' : 'text-sky-300'} />}
               label='Mercado'
               badge={(career.offers || []).length > 0 ? career.offers.length : (isMarketOpen ? 'ON' : null)}
             />
             <TabButton
               active={tab === 'career'}
               onClick={() => setTab('career')}
-              icon={<img src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />}
+              icon={<FmManagerIcon size={16} className={tab === 'career' ? 'text-[#041109]' : 'text-cyan-300'} />}
               label='Carrera'
               badge={`${coreMet}/${coreObjectives.length}`}
             />
@@ -2146,7 +2185,7 @@ export const CareerView = ({
                 <div className='bg-gradient-to-r from-cyan-950/90 via-slate-900/95 to-emerald-950/85 border border-cyan-400/45 rounded-lg px-2.5 py-1 shadow-lg flex items-center justify-between gap-2'>
                   <div className='flex items-center gap-2 min-w-0'>
                     <div className='w-6 h-6 rounded-sm bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center shrink-0'>
-                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' />
+                      <FmTransferArrowsIcon size={14} className='text-cyan-300' />
                     </div>
                     <div className='min-w-0'>
                       <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300 block'>
@@ -2179,7 +2218,7 @@ export const CareerView = ({
                 >
                   <div className='flex items-center gap-2 min-w-0'>
                     <div className='w-6 h-6 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-400/40 flex items-center justify-center shrink-0'>
-                      <Flame size={13} />
+                      <FmFlameIcon size={13} className='text-amber-300' />
                     </div>
                     <div className='min-w-0'>
                       <p className='text-[8px] font-black uppercase tracking-wider text-amber-300 leading-tight break-words'>
@@ -2230,7 +2269,7 @@ export const CareerView = ({
                       onClick={() => setTab('inbox')}
                       className='w-full cn-primary-cta py-2 px-3 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+                      <FmBriefcaseIcon size={15} className='text-[#041109]' />
                       <span>Ofertas de Rescate ({career.offers?.length || 0})</span>
                     </button>
                     {(onSimulateGlobalMatchday || onSimulateWorld) && (
@@ -2259,10 +2298,10 @@ export const CareerView = ({
                   <div className='flex items-center justify-center gap-2'>
                     {isNationalCareer ? (
                       <div className='w-6 h-6 rounded-sm bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 flex items-center justify-center shrink-0'>
-                        <Globe size={14} />
+                        <FmGlobeIcon size={14} className='text-cyan-300' />
                       </div>
                     ) : (
-                      <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                      <FmTrophyLaurelIcon size={18} className='text-amber-300' />
                     )}
                     <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>
                       {career.fired
@@ -2450,7 +2489,7 @@ export const CareerView = ({
                               }}
                               className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-blue-600 hover:bg-blue-500 text-white border-blue-400/40 active:scale-95 shadow-md cursor-pointer'
                             >
-                              <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+                              <FmMatchBallIcon size={15} className='text-white' />
                               <span>Jugar UCL</span>
                             </button>
                             {onSimulateChampionsMatch && (
@@ -2473,7 +2512,7 @@ export const CareerView = ({
                           onClick={() => setTab('cl')}
                           className='w-full py-1.5 rounded-md text-[8.5px] font-black uppercase tracking-wider bg-blue-950/40 hover:bg-blue-900/50 text-blue-300 border border-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                         >
-                          <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' /> Ver Hub de Champions League
+                          <FmTrophyLaurelIcon size={14} className='text-blue-300' /> Ver Hub de Champions League
                         </button>
                       </div>
                     )}
@@ -2483,7 +2522,7 @@ export const CareerView = ({
                         onClick={() => setTab('cl')}
                         className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 border border-blue-400/20 cursor-pointer'
                       >
-                        <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+                        <FmTrophyLaurelIcon size={15} className='text-amber-300' />
                         <span>Ver Hub UCL {clTournamentFinished ? '(Finalizada)' : ''}</span>
                       </button>
                     )}
@@ -2504,7 +2543,7 @@ export const CareerView = ({
                                 }}
                                 className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-500 hover:to-orange-600 text-white border-amber-400/40 active:scale-95 shadow-md cursor-pointer'
                               >
-                                <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+                                <FmMatchBallIcon size={15} className='text-white' />
                                 <span>Jugar UEL</span>
                               </button>
                               {onSimulateUelMatch && (
@@ -2522,7 +2561,7 @@ export const CareerView = ({
                               onClick={() => setTab('uel')}
                               className='w-full py-1.5 rounded-md text-[8.5px] font-black uppercase tracking-wider bg-amber-950/40 hover:bg-amber-900/50 text-amber-300 border border-amber-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                             >
-                              <Flame size={11} className='text-amber-400' /> Ver Hub de Europa League
+                              <FmFlameIcon size={13} className='text-amber-400' /> Ver Hub de Europa League
                             </button>
                           </div>
                         ) : (
@@ -2536,7 +2575,7 @@ export const CareerView = ({
                               onClick={() => setTab('uel')}
                               className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 border border-amber-500/20 cursor-pointer'
                             >
-                              <Flame size={13} className='text-amber-400' />
+                              <FmFlameIcon size={14} className='text-amber-400' />
                               <span>Ver Hub UEL {uelFinished ? '(Finalizada)' : ''}</span>
                             </button>
                           </div>
@@ -2549,7 +2588,7 @@ export const CareerView = ({
                         onClick={onContinueWorldCup}
                         className='w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer cn-primary-cta shadow-md'
                       >
-                        <Globe size={13} className='stroke-[2.5]' />
+                        <FmGlobeIcon size={14} className='text-[#041109]' />
                         <span>Continuar en {team?.name || 'Selección'} · Próximo Mundial</span>
                       </button>
                     )}
@@ -2628,9 +2667,9 @@ export const CareerView = ({
                     </div>
                     <div className='w-8 h-8 rounded-md bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0 border border-cyan-400/35'>
                       {isNationalCareer ? (
-                        <Globe size={16} className='text-cyan-300 shrink-0' />
+                        <FmGlobeIcon size={17} className='text-cyan-300' />
                       ) : (
-                        <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                        <FmTransferArrowsIcon size={17} className='text-cyan-300' />
                       )}
                     </div>
                   </div>
@@ -2649,7 +2688,7 @@ export const CareerView = ({
                       onClick={() => setTab('squad')}
                       className='p-1.5 bg-[#041109]/70 hover:bg-[#0b2817]/90 rounded-md border border-emerald-400/20 text-center active:scale-95 transition-all cursor-pointer'
                     >
-                      <img src='/assets/aistudio/career-tactics-clean.png' alt='' aria-hidden='true' className='w-4 h-4 mx-auto mb-0.5 object-contain shrink-0 select-none' />
+                      <FmTacticsIcon size={16} className='text-amber-300 mx-auto mb-0.5' />
                       <p className='text-[8px] font-black uppercase text-white'>Táctica</p>
                       <p className='text-[7px] font-bold text-sky-300'>{(career.tactic || base).att}-{(career.tactic || base).opp}-{(career.tactic || base).def}</p>
                     </button>
@@ -2657,7 +2696,7 @@ export const CareerView = ({
                       onClick={() => setTab('jobs')}
                       className='p-1.5 rounded-md border text-center active:scale-95 transition-all bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/40 text-sky-300 cursor-pointer'
                     >
-                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 mx-auto mb-0.5 object-contain shrink-0 select-none' />
+                      <FmTransferArrowsIcon size={16} className='text-sky-300 mx-auto mb-0.5' />
                       <p className='text-[8px] font-black uppercase text-white'>Mercado</p>
                       <p className='text-[7px] font-black text-sky-300'>{isNationalCareer ? 'Selecciones' : 'Verano Abierto'}</p>
                     </button>
@@ -2808,7 +2847,7 @@ export const CareerView = ({
                             ? 'bg-rose-950/50 border-rose-500/45 text-rose-200'
                             : 'bg-orange-950/45 border-orange-400/40 text-orange-200'
                         }`}>
-                          {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
+                          {moraleMods.rerollAvailable ? <FmFlameIcon size={12} className='text-amber-300 shrink-0' /> : <FmDismissalWarningIcon size={12} className='text-rose-300 shrink-0' />}
                           <p className='text-[8px] font-bold leading-tight break-words'>
                             {moraleMods.rerollAvailable
                               ? 'Último Aliento: 1 reintento si fallas un dado.'
@@ -2851,7 +2890,7 @@ export const CareerView = ({
                           onClick={onPlayWcMatch || onPlayMatch}
                           className='bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-[#041109] py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Jugar Mundial
+                          <FmMatchBallIcon size={15} className='text-[#041109]' /> Jugar Mundial
                         </button>
                         <button
                           data-sfx='action'
@@ -2864,7 +2903,7 @@ export const CareerView = ({
                           onClick={() => setTab('wc')}
                           className='bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-300 hover:text-cyan-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-cyan-500/30 cursor-pointer'
                         >
-                          <Globe size={12} /> Grupos
+                          <FmGlobeIcon size={13} className='text-cyan-300' /> Grupos
                         </button>
                       </div>
                     </Panel>
@@ -2875,7 +2914,7 @@ export const CareerView = ({
                     <Panel className='p-2.5 border-blue-500/40 border-l-2 border-l-blue-400 bg-gradient-to-br from-slate-900/95 via-blue-950/50 to-indigo-950/40 space-y-2'>
                       <div className='flex items-center justify-between gap-2'>
                         <p className='text-[8.5px] font-black uppercase tracking-widest text-blue-400 flex items-center gap-1.5 leading-tight break-words'>
-                          <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' /> UCL · {clInfo?.phaseLabel || 'Fase Continental'}
+                          <FmTrophyLaurelIcon size={14} className='text-blue-300' /> UCL · {clInfo?.phaseLabel || 'Fase Continental'}
                         </p>
                         <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-blue-900/60 text-blue-200 border border-blue-400/40 shrink-0'>
                           Sem. {displayCareerWeek}/42
@@ -2937,7 +2976,7 @@ export const CareerView = ({
                             ? 'bg-amber-950/45 border-amber-400/40 text-amber-200'
                             : 'bg-rose-950/50 border-rose-500/45 text-rose-200'
                         }`}>
-                          {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
+                          {moraleMods.rerollAvailable ? <FmFlameIcon size={13} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
                           <p className='text-[8px] font-bold leading-tight break-words'>
                             {moraleMods.rerollAvailable
                               ? 'Último Aliento: 1 reintento si fallas un dado.'
@@ -2951,7 +2990,7 @@ export const CareerView = ({
                           onClick={onPlayChampionsMatch}
                           className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Jugar UCL
+                          <FmMatchBallIcon size={15} className='text-white' /> Jugar UCL
                         </button>
                         <button
                           data-sfx='action'
@@ -2964,7 +3003,7 @@ export const CareerView = ({
                           onClick={() => setTab('cl')}
                           className='bg-blue-950/60 hover:bg-blue-900/60 text-blue-300 hover:text-blue-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-blue-500/30 cursor-pointer'
                         >
-                          <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' /> Hub UCL
+                          <FmTrophyLaurelIcon size={14} className='text-blue-300' /> Hub UCL
                         </button>
                       </div>
                     </Panel>
@@ -2975,7 +3014,7 @@ export const CareerView = ({
                     <Panel className='p-2.5 border-amber-500/40 border-l-2 border-l-amber-400 bg-gradient-to-br from-slate-900/95 via-amber-950/50 to-orange-950/40 space-y-2'>
                       <div className='flex items-center justify-between gap-2'>
                         <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5 leading-tight break-words'>
-                          <Flame size={12} className='text-amber-400 shrink-0' /> UEL · {uelPhaseLabel(uelComp?.phase)}
+                          <FmFlameIcon size={13} className='text-amber-400 shrink-0' /> UEL · {uelPhaseLabel(uelComp?.phase)}
                         </p>
                         <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-900/60 text-amber-200 border border-amber-400/40 shrink-0'>
                           Sem. {displayCareerWeek}/42
@@ -3037,7 +3076,7 @@ export const CareerView = ({
                             ? 'bg-amber-950/45 border-amber-400/40 text-amber-200'
                             : 'bg-rose-950/50 border-rose-500/45 text-rose-200'
                         }`}>
-                          {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
+                          {moraleMods.rerollAvailable ? <FmFlameIcon size={13} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
                           <p className='text-[8px] font-bold leading-tight break-words'>
                             {moraleMods.rerollAvailable
                               ? 'Último Aliento: 1 reintento si fallas un dado.'
@@ -3051,7 +3090,7 @@ export const CareerView = ({
                           onClick={onPlayUelMatch || onOpenUel}
                           className='bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Jugar UEL
+                          <FmMatchBallIcon size={15} className='text-slate-950' /> Jugar UEL
                         </button>
                         <button
                           data-sfx='action'
@@ -3064,7 +3103,7 @@ export const CareerView = ({
                           onClick={() => setTab('uel')}
                           className='bg-amber-950/60 hover:bg-amber-900/60 text-amber-300 hover:text-amber-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/30 cursor-pointer'
                         >
-                          <Flame size={12} /> Hub UEL
+                          <FmFlameIcon size={13} className='text-amber-300' /> Hub UEL
                         </button>
                       </div>
                     </Panel>
@@ -3196,7 +3235,7 @@ export const CareerView = ({
                       {/* Aviso de baja temporal por lesión si aplica */}
                       {activeInjury && (
                         <div className='bg-red-950/50 border border-red-500/40 rounded-md px-2 py-1 flex items-center gap-2'>
-                          <AlertTriangle size={12} className='text-red-400 shrink-0' />
+                          <FmInjuryKitIcon size={12} className='text-red-400 shrink-0' />
                           <p className='text-[8px] font-bold text-red-200 leading-tight break-words'>
                             <span className='text-white font-black uppercase'>Baja: -1 {activeInjury.label}</span> · Solo este partido
                           </p>
@@ -3211,7 +3250,7 @@ export const CareerView = ({
                             ? 'bg-rose-950/50 border-rose-500/45 text-rose-200'
                             : 'bg-orange-950/45 border-orange-400/40 text-orange-200'
                         }`}>
-                          {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
+                          {moraleMods.rerollAvailable ? <FmFlameIcon size={12} className='text-amber-300 shrink-0' /> : <FmDismissalWarningIcon size={12} className='text-rose-300 shrink-0' />}
                           <p className='text-[8px] font-bold leading-tight break-words'>
                             {moraleMods.rerollAvailable
                               ? 'Último Aliento: 1 reintento si fallas un dado.'
@@ -3262,14 +3301,14 @@ export const CareerView = ({
                       {hasPendingEuropeanMatch ? (
                         <div className='space-y-1'>
                           <div className='w-full py-1.5 px-2 rounded-md bg-[#041109]/85 border border-cyan-400/35 text-cyan-200 text-center flex items-center justify-center gap-1.5 text-[8px] font-black uppercase tracking-wider'>
-                            <Lock size={11} className='text-sky-400 shrink-0' />
+                            <FmLockClosedIcon size={12} className='text-sky-400 shrink-0' />
                             <span className='leading-tight break-words'>Liga en pausa · Resuelve partido continental</span>
                           </div>
                           <button
                             onClick={isClPending ? onPlayChampionsMatch : (onPlayUelMatch || onOpenUel)}
                             className='cn-primary-cta w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+                            <FmMatchBallIcon size={15} className='text-[#041109]' />
                             <span>Ir al Partido de {isClPending ? 'Champions League' : 'Europa League'}</span>
                           </button>
                         </div>
@@ -3279,7 +3318,7 @@ export const CareerView = ({
                             onClick={onPlayMatch}
                             className='cn-primary-cta py-2 shortland:py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <img src='/assets/aistudio/career-match-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Jugar Partido
+                            <FmMatchBallIcon size={15} className='text-[#041109]' /> Jugar Partido
                           </button>
                           <button
                             data-sfx='action'
@@ -3297,7 +3336,7 @@ export const CareerView = ({
                 <Panel className='p-2.5 sm:p-3 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-2.5'>
                   <div className='flex items-center justify-center gap-2'>
                     <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0'>
-                      <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                      <FmTrophyLaurelIcon size={18} className='text-amber-300' />
                     </div>
                     <h3 className='text-xs sm:text-sm font-black uppercase italic tracking-wider text-white'>
                       {isNationalCareer
@@ -3321,7 +3360,7 @@ export const CareerView = ({
                       onClick={onContinueWorldCup}
                       className='w-full cn-primary-cta py-2.5 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <Globe size={14} /> Continuar en {team?.name || 'Selección'} · Próximo Mundial
+                      <FmGlobeIcon size={14} className='text-[#041109]' /> Continuar en {team?.name || 'Selección'} · Próximo Mundial
                     </button>
                   )}
                   <div className='grid grid-cols-2 gap-1.5'>
@@ -3347,7 +3386,7 @@ export const CareerView = ({
                 <Panel className='p-2.5 sm:p-3 border-amber-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/60 to-amber-950/30 text-center space-y-2.5'>
                   <div className='flex items-center justify-center gap-2'>
                     <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0'>
-                      <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                      <FmTrophyLaurelIcon size={18} className='text-amber-300' />
                     </div>
                     <h3 className='text-xs sm:text-sm font-black uppercase italic tracking-wider text-white'>
                       {isNationalCareer ? `Copa del Mundo Concluida · Sem. ${displayCareerWeek}/42` : `Temporada Liguera Concluida · Sem. ${displayCareerWeek}/42`}
@@ -3402,7 +3441,7 @@ export const CareerView = ({
                           onClick={onOpenUel}
                           className='bg-amber-600 hover:bg-amber-500 text-white py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <Flame size={12} /> Jugar UEL
+                          <FmMatchBallIcon size={13} className='text-white' /> Jugar UEL
                         </button>
                       ) : null}
                       <button
@@ -3521,7 +3560,7 @@ export const CareerView = ({
                       onClick={() => setTab('jobs')}
                       className='bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                     >
-                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> <span>Empleo</span>
+                      <FmBriefcaseIcon size={14} className='text-sky-300' /> <span>Empleo</span>
                     </button>
                   </div>
                 </Panel>
@@ -3556,14 +3595,21 @@ export const CareerView = ({
                               {match.competitionLabel}
                             </span>
                           </div>
-                          <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm shrink-0 ${
+                          <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm shrink-0 inline-flex items-center gap-1 ${
                             isWin
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                               : isDraw
                               ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                               : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
                           }`}>
-                            {isWin ? 'Victoria' : isDraw ? 'Empate' : 'Derrota'}
+                            {isWin ? (
+                              <FmVictoryHandshakeIcon size={10} className='text-emerald-300' />
+                            ) : isDraw ? (
+                              <FmDrawEqualsIcon size={9} className='text-amber-300' />
+                            ) : (
+                              <FmLossCrossIcon size={9} className='text-rose-300' />
+                            )}
+                            <span>{isWin ? 'Victoria' : isDraw ? 'Empate' : 'Derrota'}</span>
                           </span>
                         </div>
 
@@ -3637,7 +3683,7 @@ export const CareerView = ({
                                 : 'bg-amber-500/10 text-amber-300 border-amber-400/30'
                             }`}
                           >
-                            <Flame size={10} className='shrink-0 text-amber-400' />
+                            <FmFlameIcon size={11} className='shrink-0 text-amber-400' />
                             <span className='leading-tight break-words'>
                               {match.moraleRerollSavedGoal
                                 ? 'Último Aliento: ¡Gol de rescate!'
@@ -4063,8 +4109,8 @@ export const CareerView = ({
                       Centro de Objetivos y Directiva
                     </h3>
                   </div>
-                  <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/35'>
-                    <Target size={16} />
+                  <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 border border-amber-500/35'>
+                    <FmManagerIcon size={17} className='text-amber-300' />
                   </div>
                 </div>
 
@@ -4085,11 +4131,19 @@ export const CareerView = ({
                         </h4>
                       </div>
                       <p className='text-[8px] font-bold text-slate-300 text-right max-w-[140px] leading-tight'>
-                        {career.fired ? '❌ Cese ejecutado por la directiva' :
-                         boardConfidence.score >= 85 ? 'Puesto seguro y respaldado' :
+                        {career.fired ? (
+                          <span className='inline-flex items-center justify-end gap-1 text-rose-300'>
+                            <FmLossCrossIcon size={11} className='text-rose-400 shrink-0' />
+                            <span>Cese ejecutado</span>
+                          </span>
+                        ) : boardConfidence.score >= 85 ? 'Puesto seguro y respaldado' :
                          boardConfidence.score >= 70 ? 'Respaldo sólido de la directiva' :
-                         boardConfidence.score >= 50 ? 'Bajo observación deportiva' :
-                         '⚠️ Riesgo de despido'}
+                         boardConfidence.score >= 50 ? 'Bajo observación deportiva' : (
+                          <span className='inline-flex items-center justify-end gap-1 text-rose-300'>
+                            <FmDismissalWarningIcon size={11} className='text-rose-400 shrink-0' />
+                            <span>Riesgo de despido</span>
+                          </span>
+                        )}
                       </p>
                     </div>
 
@@ -4159,8 +4213,9 @@ export const CareerView = ({
               >
                 <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2'>
                   <div className='min-w-0'>
-                    <p className='text-[8px] font-black uppercase tracking-widest text-slate-400'>
-                      Clima Interno · Moral del Vestuario
+                    <p className='text-[8px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1.5'>
+                      <FmLockerIcon size={13} className='text-sky-300' />
+                      <span>Clima Interno · Moral del Vestuario</span>
                     </p>
                     <div className='flex items-center gap-2 flex-wrap mt-0.5'>
                       <div className='flex items-center gap-1.5 shrink-0'>
@@ -4382,7 +4437,7 @@ export const CareerView = ({
                     onClick={() => setTab('tactic')}
                     className='p-2 bg-black/35 hover:bg-black/55 rounded-sm border border-white/10 flex flex-col land:flex-row items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
                   >
-                    <img src='/assets/aistudio/career-tactics-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+                    <FmTacticsIcon size={15} className='text-amber-300' />
                     <span className='text-[8.5px] font-black uppercase text-white'>Pizarra Táctica</span>
                   </button>
                   <button
@@ -4396,7 +4451,7 @@ export const CareerView = ({
                     onClick={() => setTab('jobs')}
                     className='p-2 bg-black/35 hover:bg-black/55 rounded-sm border border-white/10 flex flex-col land:flex-row items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
                   >
-                    <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' />
+                    <FmBriefcaseIcon size={15} className='text-sky-300' />
                     <span className='text-[8.5px] font-black uppercase text-white'>Bolsa de Empleo</span>
                   </button>
                 </div>
@@ -4431,8 +4486,8 @@ export const CareerView = ({
                     Distribución Táctica Libre
                   </h3>
                 </div>
-                <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35 shrink-0'>
-                  <img src='/assets/aistudio/career-tactics-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-300 flex items-center justify-center border border-amber-500/35 shrink-0'>
+                  <FmTacticsIcon size={18} className='text-amber-300' />
                 </div>
               </div>
 
@@ -4522,7 +4577,7 @@ export const CareerView = ({
 
               {career.medicalImmunityWeeks > 0 && (
                 <div className='bg-emerald-950/45 border border-emerald-500/35 rounded-sm p-2 flex items-center gap-2'>
-                  <HeartPulse size={14} className='text-emerald-400 shrink-0' />
+                  <FmImmunityShieldIcon size={16} className='text-emerald-400 shrink-0' />
                   <p className='text-[8.5px] font-bold text-emerald-200 leading-tight'>
                     <strong className='text-white uppercase'>Inmunidad Médica:</strong> Protegido contra lesiones durante {career.medicalImmunityWeeks} jornada{career.medicalImmunityWeeks > 1 ? 's' : ''}.
                   </p>
@@ -4531,17 +4586,21 @@ export const CareerView = ({
 
               <div className='grid grid-cols-1 sm:grid-cols-3 gap-1.5'>
                 {[
-                  { key: 'att', label: 'Ataque (ATT)', cap: 5 },
-                  { key: 'opp', label: 'Ocasiones (OPP)', cap: 5 },
-                  { key: 'def', label: 'Defensa (DEF)', cap: 4 }
+                  { key: 'att', label: 'Ataque (ATT)', cap: 5, Icon: FmAttIcon, iconClass: 'text-rose-400', labelClass: 'text-rose-300' },
+                  { key: 'opp', label: 'Ocasiones (OPP)', cap: 5, Icon: FmOportIcon, iconClass: 'text-sky-400', labelClass: 'text-sky-300' },
+                  { key: 'def', label: 'Defensa (DEF)', cap: 4, Icon: FmDefIcon, iconClass: 'text-emerald-400', labelClass: 'text-emerald-300' }
                 ].map(a => {
                   const val = team?.[a.key] || 0;
                   const cost = peCostFor(val);
                   const capped = val >= a.cap;
+                  const StatIcon = a.Icon;
                   return (
                     <div key={a.key} className='flex sm:flex-col items-center sm:items-stretch justify-between gap-2 bg-[#041109]/85 rounded-sm px-2.5 py-2 border border-white/10'>
-                      <div className='flex sm:items-baseline sm:justify-between items-center gap-2 min-w-0'>
-                        <p className='text-[8px] font-black uppercase tracking-wider text-slate-300 leading-tight break-words'>{a.label}</p>
+                      <div className='flex sm:items-center sm:justify-between items-center gap-1.5 min-w-0'>
+                        <p className={`text-[8px] font-black uppercase tracking-wider leading-tight break-words flex items-center gap-1.5 ${a.labelClass}`}>
+                          <StatIcon size={14} className={a.iconClass} />
+                          <span>{a.label}</span>
+                        </p>
                         <p className='text-sm font-black italic text-white tabular-nums shrink-0'>{val}<span className='text-[8.5px] text-slate-400 font-bold'>/{a.cap}</span></p>
                       </div>
                       <button
@@ -4572,7 +4631,7 @@ export const CareerView = ({
                           : 'text-slate-300 hover:bg-white/5'
                       }`}
                     >
-                      <Globe size={12} /> Grupos ({wcInfo?.phaseLabel || 'Grupos'})
+                      <FmGlobeIcon size={13} className={compSubTab === 'wc' || compSubTab === 'table' ? 'text-[#041109]' : 'text-cyan-300'} /> Grupos ({wcInfo?.phaseLabel || 'Grupos'})
                     </button>
                     <button
                       onClick={() => setCompSubTab('wcBracket')}
@@ -4616,7 +4675,7 @@ export const CareerView = ({
                         : 'text-blue-300 hover:bg-blue-500/10'
                     }`}
                   >
-                    <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' /> UCL {clPhaseText ? `· ${clPhaseText}` : ''}
+                    <FmTrophyLaurelIcon size={14} className={compSubTab === 'cl' ? 'text-white' : 'text-blue-300'} /> UCL {clPhaseText ? `· ${clPhaseText}` : ''}
                   </button>
                 )}
                 {isUelQualified && (
@@ -4628,7 +4687,7 @@ export const CareerView = ({
                         : 'text-amber-300 hover:bg-amber-500/10'
                     }`}
                   >
-                    <Flame size={12} /> UEL {uelPhaseText ? `· ${uelPhaseText}` : ''}
+                    <FmFlameIcon size={13} className={compSubTab === 'uel' ? 'text-slate-950' : 'text-amber-300'} /> UEL {uelPhaseText ? `· ${uelPhaseText}` : ''}
                   </button>
                 )}
               </div>
@@ -4683,7 +4742,21 @@ export const CareerView = ({
                         : f.color
                     }`}
                   >
-                    <span>{f.label}</span>
+                    <span className='inline-flex items-center'>
+                      {f.key === 'LIGA' && (
+                        <FmLeagueTrophyIcon size={10} className={`mr-1 ${calendarFilter === f.key ? 'text-slate-950' : 'text-amber-300'}`} />
+                      )}
+                      {f.key === 'VICTORIA' && (
+                        <FmVictoryHandshakeIcon size={10} className={`mr-1 ${calendarFilter === f.key ? 'text-slate-950' : 'text-emerald-300'}`} />
+                      )}
+                      {f.key === 'EMPATE' && (
+                        <FmDrawEqualsIcon size={10} className={`mr-1 ${calendarFilter === f.key ? 'text-slate-950' : 'text-amber-300'}`} />
+                      )}
+                      {f.key === 'DERROTA' && (
+                        <FmLossCrossIcon size={10} className={`mr-1 ${calendarFilter === f.key ? 'text-slate-950' : 'text-rose-400'}`} />
+                      )}
+                      {f.label}
+                    </span>
                     <span className={`px-1 rounded-xs text-[7.5px] font-black ${calendarFilter === f.key ? 'bg-slate-950/30 text-slate-950' : 'bg-black/40 text-slate-300'}`}>
                       {f.count}
                     </span>
@@ -5242,12 +5315,22 @@ export const CareerView = ({
               } space-y-2`}>
                 <div className='flex items-center justify-between gap-2 flex-wrap'>
                   <div className='flex items-center gap-2'>
-                    <span className={`px-1.5 py-0.5 rounded-xs text-[8px] font-black uppercase border ${
+                    <span className={`px-1.5 py-0.5 rounded-xs text-[8px] font-black uppercase border inline-flex items-center gap-1 ${
                       marketWindow.isOpen
                         ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
                         : 'bg-slate-800 text-slate-300 border-white/10'
                     }`}>
-                      {marketWindow.isOpen ? `🟢 ${marketWindow.label} Abierto` : '🔒 Mercado Cerrado'}
+                      {marketWindow.isOpen ? (
+                        <>
+                          <FmLockOpenIcon size={11} className='text-emerald-300' />
+                          <span>{marketWindow.label} Abierto</span>
+                        </>
+                      ) : (
+                        <>
+                          <FmLockClosedIcon size={11} className='text-slate-300' />
+                          <span>Mercado Cerrado</span>
+                        </>
+                      )}
                     </span>
                     <span className='text-[8.5px] font-bold text-slate-300'>
                       Semana {careerCurrentWeek}/42
@@ -5290,7 +5373,7 @@ export const CareerView = ({
                       : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
-                  <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Bolsa de Empleo ({marketVacancies?.length || 0})
+                  <FmBriefcaseIcon size={14} className={marketSubTab === 'jobs' ? 'text-slate-950' : 'text-sky-300'} /> Bolsa de Empleo ({marketVacancies?.length || 0})
                 </button>
                 <button
                   onClick={() => setMarketSubTab('inbox')}
@@ -5348,7 +5431,7 @@ export const CareerView = ({
                   </div>
 
                   <div className='text-[8px] font-bold uppercase text-sky-300/90 tracking-wider flex items-center gap-1.5 bg-black/35 p-2 rounded-sm border border-sky-500/25'>
-                    <Lock size={11} className='shrink-0' /> Proceso a ciegas: el dictamen llegará a tu buzón al concluir el plazo (otras postulaciones bloqueadas).
+                    <FmLockClosedIcon size={12} className='text-sky-300 shrink-0' /> Proceso a ciegas: el dictamen llegará a tu buzón al concluir el plazo (otras postulaciones bloqueadas).
                   </div>
                 </Panel>
               )}
@@ -5361,19 +5444,19 @@ export const CareerView = ({
                       <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-400'>Ofertas y Banquillos</p>
                       {isMarketOpen ? (
                         <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 flex items-center gap-1'>
-                          <span className='w-1.5 h-1.5 rounded-full bg-emerald-400' />
+                          <FmLockOpenIcon size={10} className='text-emerald-300' />
                           Mercado Abierto (Sem. {careerCurrentWeek})
                         </span>
                       ) : (
                         <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-slate-400 border border-white/10 flex items-center gap-1'>
-                          <Lock size={9} /> Mercado Cerrado (Sem. {careerCurrentWeek})
+                          <FmLockClosedIcon size={10} className='text-slate-400' /> Mercado Cerrado (Sem. {careerCurrentWeek})
                         </span>
                       )}
                     </div>
                     <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>Bolsa de Empleo ({marketVacancies?.length || 0}/10)</h3>
                   </div>
-                  <div className='w-8 h-8 rounded-sm bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/35'>
-                    <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                  <div className='w-8 h-8 rounded-sm bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0 border border-sky-500/35'>
+                    <FmBriefcaseIcon size={17} className='text-sky-300' />
                   </div>
                 </div>
 
@@ -5396,8 +5479,8 @@ export const CareerView = ({
                         </div>
                       ) : isMarketOpen ? (
                         <div className='bg-emerald-950/35 border border-emerald-500/35 rounded-sm p-2.5 flex items-center gap-2.5'>
-                          <div className='w-7 h-7 rounded-sm bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0'>
-                            <Sparkles size={14} />
+                          <div className='w-7 h-7 rounded-sm bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0'>
+                            <FmLockOpenIcon size={15} className='text-emerald-300' />
                           </div>
                           <p className='text-[8.5px] font-semibold text-emerald-100 leading-snug'>
                             <strong className='text-white uppercase'>Ventana Activa:</strong> Puedes enviar candidatura a <strong className='text-white'>1 vacante</strong> (evaluación de <strong className='text-white'>3 semanas</strong>).
@@ -5406,7 +5489,7 @@ export const CareerView = ({
                       ) : (
                         <div className='bg-[#041109]/85 border border-amber-500/35 rounded-sm p-2.5 flex items-center gap-2.5'>
                           <div className='w-7 h-7 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0'>
-                            <Lock size={14} />
+                            <FmLockClosedIcon size={15} className='text-amber-400' />
                           </div>
                           <div>
                             <p className='text-[8.5px] font-black uppercase text-amber-300'>Mercado Laboral Cerrado</p>
@@ -5492,7 +5575,7 @@ export const CareerView = ({
                                     disabled
                                     className='w-full bg-slate-900/60 text-slate-500 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 border border-white/10 cursor-not-allowed opacity-50'
                                   >
-                                    <Lock size={11} /> Contrato Firmado
+                                    <FmLockClosedIcon size={11} /> Contrato Firmado
                                   </button>
                                 ) : isThisApplied ? (
                                   <div className='w-full bg-sky-950/60 text-sky-300 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-2 border border-sky-500/40'>
@@ -5504,14 +5587,14 @@ export const CareerView = ({
                                     disabled
                                     className='w-full bg-slate-900/60 text-slate-500 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 border border-white/10 cursor-not-allowed opacity-50'
                                   >
-                                    <Lock size={11} /> Bloqueada (1 Activa)
+                                    <FmLockClosedIcon size={11} /> Bloqueada (1 Activa)
                                   </button>
                                 ) : isMarketClosed ? (
                                   <button
                                     disabled
                                     className='w-full bg-slate-900/60 text-slate-500 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 border border-white/10 cursor-not-allowed opacity-50'
                                   >
-                                    <Lock size={11} /> Mercado Cerrado
+                                    <FmLockClosedIcon size={11} /> Mercado Cerrado
                                   </button>
                                 ) : (
                                   <button
@@ -5519,7 +5602,7 @@ export const CareerView = ({
                                     onClick={() => handleApplyToJob(v)}
                                     className='w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow cursor-pointer'
                                   >
-                                    <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Postularse al Club (3 Semanas)
+                                    <FmBriefcaseIcon size={14} className='text-white' /> Postularse al Club (3 Semanas)
                                   </button>
                                 )}
                               </div>
@@ -5528,7 +5611,7 @@ export const CareerView = ({
                         </div>
                       ) : (
                         <div className='text-center py-5 bg-black/25 rounded-sm border border-white/10'>
-                          <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-6 h-6 mx-auto mb-1.5 opacity-60 object-contain select-none' />
+                          <FmBriefcaseIcon size={22} className='text-slate-400 mx-auto mb-1.5 opacity-60' />
                           <p className='text-[9.5px] font-bold text-slate-300'>No hay vacantes abiertas afines a tu jerarquía en este momento.</p>
                         </div>
                       )}
@@ -5751,7 +5834,7 @@ export const CareerView = ({
               {career.applicationHistory?.length > 0 && (
                 <Panel className='p-2.5 sm:p-3 shortland:p-2 space-y-2'>
                   <p className='text-[8.5px] font-black uppercase tracking-widest text-slate-300 flex items-center gap-1.5'>
-                    <Mail size={12} /> Resoluciones de Candidatura
+                    <FmBriefcaseIcon size={12} className='text-sky-300' /> Resoluciones de Candidatura
                   </p>
                   <div className='space-y-1.5'>
                     {career.applicationHistory.map((res, resIdx) => (
@@ -5884,7 +5967,7 @@ export const CareerView = ({
                   <div className='flex items-center justify-between gap-2 mb-2.5 shortland:mb-1.5 shrink-0'>
                     <div className='flex items-center gap-2 min-w-0'>
                       <div className='w-8 h-8 bg-amber-500/20 border border-amber-400/35 rounded-sm flex items-center justify-center shrink-0'>
-                        <Megaphone size={15} className='text-amber-400' />
+                        <FmPressIcon size={17} className='text-amber-300' />
                       </div>
                       <div className='min-w-0'>
                         <h2 className='text-sm sm:text-base font-black italic uppercase text-white leading-tight break-words'>
@@ -5910,33 +5993,38 @@ export const CareerView = ({
                   {/* FILTROS POR SECCIÓN */}
                   <div className='flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-2 mb-2 shortland:pb-1 shortland:mb-1.5 shrink-0'>
                     {[
-                      { id: 'ALL', label: `Todas (${news.length})` },
-                      { id: 'PRIMICIA', label: '🔥 Primicias' },
-                      { id: 'PREVIA', label: '⚡ La Previa' },
-                      { id: 'LO QUE PASÓ', label: '🎙️ Lo Que Pasó' },
-                      { id: 'EUROPA', label: `🌍 ${isNationalCareer ? 'Panorama Mundial' : 'Europa y Ligas'} (${news.filter(n => n.section === 'EUROPA').length})` },
-                      { id: 'RESTO', label: isNationalCareer ? '🏟️ Concentración' : '🏟️ Vestuario y Mercado' }
-                    ].map((f) => (
-                      <button
-                        key={f.id}
-                        type='button'
-                        onClick={() => setNewsFilter(f.id as any)}
-                        className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-wider whitespace-nowrap border transition-all cursor-pointer shrink-0 ${
-                          newsFilter === f.id
-                            ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md'
-                            : 'bg-black/40 text-slate-300 border-white/10 hover:border-amber-400/40'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
+                      { id: 'ALL', label: `Todas (${news.length})`, Icon: FmPressIcon, iconClass: 'text-amber-300' },
+                      { id: 'PRIMICIA', label: 'Primicias', Icon: FmFlameIcon, iconClass: 'text-rose-400' },
+                      { id: 'PREVIA', label: 'La Previa', Icon: FmBoltIcon, iconClass: 'text-cyan-300' },
+                      { id: 'LO QUE PASÓ', label: 'Lo Que Pasó', Icon: FmMicIcon, iconClass: 'text-emerald-300' },
+                      { id: 'EUROPA', label: `${isNationalCareer ? 'Panorama Mundial' : 'Europa y Ligas'} (${news.filter(n => n.section === 'EUROPA').length})`, Icon: FmGlobeIcon, iconClass: 'text-blue-300' },
+                      { id: 'RESTO', label: isNationalCareer ? 'Concentración' : 'Vestuario y Mercado', Icon: FmLockerIcon, iconClass: 'text-amber-300' }
+                    ].map((f) => {
+                      const active = newsFilter === f.id;
+                      const FilterIcon = f.Icon;
+                      return (
+                        <button
+                          key={f.id}
+                          type='button'
+                          onClick={() => setNewsFilter(f.id as any)}
+                          className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-wider whitespace-nowrap border transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5 ${
+                            active
+                              ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md'
+                              : 'bg-black/40 text-slate-300 border-white/10 hover:border-amber-400/40'
+                          }`}
+                        >
+                          <FilterIcon size={12} className={active ? 'text-slate-950' : f.iconClass} />
+                          <span>{f.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   {/* LISTA SCROLLEABLE */}
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-y-auto overscroll-y-contain touch-pan-y flex-1 min-h-0 pr-1 custom-scrollbar'>
                     {filteredNews.length === 0 ? (
                       <div className='md:col-span-2 text-center py-8'>
-                        <Newspaper size={28} className='text-slate-600 mx-auto mb-2' />
+                        <FmPressIcon size={26} className='text-slate-500 mx-auto mb-2' />
                         <p className='text-[11px] font-bold text-slate-400 uppercase italic'>
                           No hay noticias en esta sección todavía. ¡Simula o juega la próxima jornada!
                         </p>
@@ -6129,8 +6217,8 @@ export const CareerView = ({
               className='w-full max-w-sm land:max-w-md max-h-[95dvh] bg-[#06180d] rounded-md border border-cyan-400/45 p-3.5 sm:p-4 shadow-2xl space-y-2.5 overflow-hidden'
             >
               <div className='flex items-center gap-2.5 pb-2 border-b border-white/10'>
-                <div className='w-9 h-9 rounded-sm bg-sky-500/20 text-sky-400 border border-sky-500/35 flex items-center justify-center shrink-0'>
-                  <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-5 h-5 object-contain shrink-0 select-none' />
+                <div className='w-9 h-9 rounded-sm bg-sky-500/20 text-sky-300 border border-sky-500/35 flex items-center justify-center shrink-0'>
+                  <FmBriefcaseIcon size={18} className='text-sky-300' />
                 </div>
                 <div className='min-w-0 text-left'>
                   <span className='px-1.5 py-0.5 rounded-xs bg-sky-500/20 text-sky-300 border border-sky-500/35 text-[8px] font-black uppercase tracking-wider'>
@@ -6476,7 +6564,12 @@ export const CareerSeasonReviewModal = ({
                   )}
                   {review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-blue-400'>Clasificado Champions</p>}
                   {review.uelQualified && !review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-amber-400'>Clasificado Europa League</p>}
-                  {review.promote && <p className='text-[9.5px] font-black uppercase italic text-emerald-400'>Ascenso a Tier {review.newTier}</p>}
+                  {review.promote && (
+                    <p className='text-[9.5px] font-black uppercase italic text-emerald-400 inline-flex items-center gap-1'>
+                      <FmPromotionArrowIcon size={11} className='text-emerald-400' />
+                      <span>Ascenso a Tier {review.newTier}</span>
+                    </p>
+                  )}
                 </div>
                 {review.fired && (
                   <p className='text-[9.5px] font-black uppercase italic text-red-400 flex items-center gap-1 pt-0.5'>
@@ -6806,7 +6899,7 @@ export const CareerMatchView = ({
           <div className='w-14' />
         )}
         <div className='flex items-center gap-2 min-w-0'>
-          <div className={`px-2 py-0.5 backdrop-blur-md rounded-sm text-[9px] font-black uppercase italic shadow-sm shrink-0 ${
+          <div className={`px-2 py-0.5 backdrop-blur-md rounded-sm text-[9px] font-black uppercase italic shadow-sm shrink-0 inline-flex items-center gap-1 ${
             isChampions
               ? 'bg-blue-900/70 text-white border border-blue-400/35'
               : isEuropaLeague
@@ -6815,7 +6908,24 @@ export const CareerMatchView = ({
                   ? 'bg-cyan-900/70 text-cyan-100 border border-cyan-400/35'
                   : 'bg-red-900/70 text-white border border-red-500/35'
           }`}>
-            {isChampions ? '⭐ UEFA Champions League' : isEuropaLeague ? '🟠 UEFA Europa League' : isWorldCup ? '🌍 Copa del Mundo' : 'En Directo'}
+            {isChampions ? (
+              <>
+                <FmTrophyLaurelIcon size={12} className='text-blue-200' />
+                <span>UEFA Champions League</span>
+              </>
+            ) : isEuropaLeague ? (
+              <>
+                <FmFlameIcon size={12} className='text-amber-300' />
+                <span>UEFA Europa League</span>
+              </>
+            ) : isWorldCup ? (
+              <>
+                <FmGlobeIcon size={12} className='text-cyan-200' />
+                <span>Copa del Mundo</span>
+              </>
+            ) : (
+              'En Directo'
+            )}
           </div>
           {matchState.careerMoraleRerollAvailable && (
             <span
@@ -6826,7 +6936,7 @@ export const CareerMatchView = ({
                   : 'bg-amber-500/20 text-amber-200 border-amber-400/45'
               }`}
             >
-              <Flame size={10} className={matchState.careerMoraleRerollUsed ? 'text-slate-500' : 'text-amber-300'} />
+              <FmFlameIcon size={11} className={matchState.careerMoraleRerollUsed ? 'text-slate-500' : 'text-amber-300'} />
               {matchState.careerMoraleRerollUsed ? 'Último Aliento usado' : 'Último Aliento (1x)'}
             </span>
           )}
@@ -6919,7 +7029,7 @@ export const CareerMatchView = ({
                   className='bg-black/75 border border-amber-400/55 rounded-lg p-2.5 max-w-xs w-full text-center space-y-2 shadow-2xl'
                 >
                   <p className='text-[9px] font-black uppercase tracking-wider text-amber-300 flex items-center justify-center gap-1'>
-                    <Flame size={12} className='text-amber-300' />
+                    <FmFlameIcon size={12} className='text-amber-300' />
                     {pendingMoraleReroll.phase === 'att'
                       ? '¡Ocasión fallada! ¿Usar Último Aliento?'
                       : '¡Paradón rival! ¿Usar Último Aliento?'}
@@ -6959,7 +7069,7 @@ export const CareerMatchView = ({
             </div>
           ) : (
             <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-black/65 backdrop-blur-md rounded-lg border border-white/25 max-w-xs w-full shadow-2xl'>
-              <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-7 h-7 mx-auto mb-1 object-contain select-none drop-shadow-[0_0_10px_rgba(250,204,21,0.45)]' />
+              <FmFinishFlagIcon size={28} className='text-emerald-300 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(16,185,129,0.45)]' />
               <h3 className='text-sm font-black uppercase italic mb-2 text-white drop-shadow-md'>¡Fin del Partido!</h3>
               <button
                 onClick={onFinish}
@@ -6976,8 +7086,8 @@ export const CareerMatchView = ({
           <div className='space-y-1.5 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-1 flex-1 min-h-0'>
             {matchState.logs?.map((log, i) => (
               <div key={i} className={'text-[10px] font-bold italic flex gap-2 leading-snug ' + (i === 0 ? 'text-white drop-shadow-md' : 'text-slate-300')}>
-                <span className='opacity-60 shrink-0'>⚽</span>
-                <p>{log}</p>
+                <FmMatchLogIcon log={log} size={12} className='mt-0.5 shrink-0' />
+                <p>{stripLeadingLogEmoji(log)}</p>
               </div>
             ))}
           </div>

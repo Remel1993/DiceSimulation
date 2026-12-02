@@ -8,6 +8,12 @@ import {
   type DieOutcomeTone,
   type DieRotation
 } from '@/lib/dice3d';
+import {
+  FmGoalkeeperSaveIcon,
+  FmMatchBallIcon,
+  FmMissWhistleIcon,
+  FmPenaltyTargetIcon
+} from './FmIcons';
 
 interface LiveDice3DProps {
   value?: number | null;
@@ -209,9 +215,13 @@ export const LiveDice3D: React.FC<LiveDice3DProps> = ({
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.18 }}
-            className={`px-2 py-0.5 rounded-sm border text-[8.5px] font-black uppercase italic tracking-wider ${OUTCOME_BADGE_CLASSES[outcome.tone]}`}
+            className={`px-2 py-0.5 rounded-sm border text-[8.5px] font-black uppercase italic tracking-wider inline-flex items-center gap-1 ${OUTCOME_BADGE_CLASSES[outcome.tone]}`}
           >
-            {outcome.accentLabel} · {safeValue}
+            {outcome.tone === 'goal' && <FmMatchBallIcon size={10} className='text-slate-950' />}
+            {outcome.tone === 'target' && <FmPenaltyTargetIcon size={10} className='text-slate-950' />}
+            {outcome.tone === 'save' && <FmGoalkeeperSaveIcon size={10} className='text-slate-950' />}
+            {outcome.tone === 'miss' && <FmMissWhistleIcon size={10} className='text-white' />}
+            <span>{outcome.accentLabel} · {safeValue}</span>
           </motion.span>
         ) : hasRolled ? (
           <span className={`px-2 py-0.5 rounded-sm border text-[8.5px] font-black uppercase italic tracking-wider ${OUTCOME_BADGE_CLASSES.idle}`}>

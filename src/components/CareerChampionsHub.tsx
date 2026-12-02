@@ -5,6 +5,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { clPhaseLabel, getChampionsObjectiveTarget, CL_PHASE_ORDER, tacticalOptions, sameDist, generateLeagueSchedule, getChampionsMatchKey } from '../lib/career';
 import { sanitizeChampionsBracket } from '../lib/championsSanitizer';
 import { useBackHandler } from '@/lib/backNavigation';
+import {
+  FmDrawEqualsIcon,
+  FmLossCrossIcon,
+  FmVictoryHandshakeIcon
+} from './ui/FmIcons';
 
 interface CareerChampionsHubProps {
   career: any;
@@ -601,14 +606,21 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                       {lastPlayedChampionsMatch.dayLabel}
                     </span>
                   </div>
-                  <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-xs ${
+                  <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-xs inline-flex items-center gap-1 ${
                     lastPlayedChampionsMatch.result === 'W'
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                       : lastPlayedChampionsMatch.result === 'D'
                       ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                       : 'bg-red-500/20 text-red-300 border border-red-500/40'
                   }`}>
-                    {lastPlayedChampionsMatch.result === 'W' ? 'Victoria' : lastPlayedChampionsMatch.result === 'D' ? 'Empate' : 'Derrota'}
+                    {lastPlayedChampionsMatch.result === 'W' ? (
+                      <FmVictoryHandshakeIcon size={10} className='text-emerald-300' />
+                    ) : lastPlayedChampionsMatch.result === 'D' ? (
+                      <FmDrawEqualsIcon size={9} className='text-amber-300' />
+                    ) : (
+                      <FmLossCrossIcon size={9} className='text-red-300' />
+                    )}
+                    <span>{lastPlayedChampionsMatch.result === 'W' ? 'Victoria' : lastPlayedChampionsMatch.result === 'D' ? 'Empate' : 'Derrota'}</span>
                   </span>
                 </div>
 

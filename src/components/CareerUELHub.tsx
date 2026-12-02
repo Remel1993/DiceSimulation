@@ -5,6 +5,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { tacticalOptions, sameDist, getEuropaLeagueMatchKey, getEuropaLeagueObjectiveTarget, UEL_PHASE_ORDER } from '../lib/career';
 import { sanitizeChampionsBracket, sanitizeEuropaLeagueTeams } from '../lib/championsSanitizer';
 import { useBackHandler } from '@/lib/backNavigation';
+import {
+  FmDrawEqualsIcon,
+  FmLossCrossIcon,
+  FmVictoryHandshakeIcon
+} from './ui/FmIcons';
 
 export const uelPhaseLabel = (phase?: string) => {
   if (!phase) return 'Dieciseisavos';
@@ -754,14 +759,21 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                       {lastPlayedUELMatch.dayLabel}
                     </span>
                   </div>
-                  <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-xs ${
+                  <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-xs inline-flex items-center gap-1 ${
                     lastPlayedUELMatch.result === 'W'
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                       : lastPlayedUELMatch.result === 'D'
                       ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                       : 'bg-red-500/20 text-red-300 border border-red-500/40'
                   }`}>
-                    {lastPlayedUELMatch.result === 'W' ? 'Victoria 🏆' : lastPlayedUELMatch.result === 'D' ? 'Empate 🤝' : 'Derrota ❌'}
+                    {lastPlayedUELMatch.result === 'W' ? (
+                      <FmVictoryHandshakeIcon size={10} className='text-emerald-300' />
+                    ) : lastPlayedUELMatch.result === 'D' ? (
+                      <FmDrawEqualsIcon size={9} className='text-amber-300' />
+                    ) : (
+                      <FmLossCrossIcon size={9} className='text-red-300' />
+                    )}
+                    <span>{lastPlayedUELMatch.result === 'W' ? 'Victoria' : lastPlayedUELMatch.result === 'D' ? 'Empate' : 'Derrota'}</span>
                   </span>
                 </div>
 

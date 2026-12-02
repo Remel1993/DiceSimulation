@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Crown,
-  Flame,
   List,
   Pause,
   Play,
@@ -15,6 +14,13 @@ import {
 } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
 import type { CareerTickerItem } from '@/lib/careerTicker';
+import {
+  FmDrawEqualsIcon,
+  FmFlameIcon,
+  FmLeagueTrophyIcon,
+  FmLossCrossIcon,
+  FmVictoryHandshakeIcon
+} from './ui/FmIcons';
 
 interface CareerLiveTickerProps {
   items: CareerTickerItem[];
@@ -27,6 +33,7 @@ const getResultPillMeta = (result?: 'W' | 'D' | 'L') => {
     return {
       short: 'G',
       label: 'Victoria',
+      iconKind: 'W' as const,
       cls: 'bg-emerald-500/25 text-emerald-300 border-emerald-400/45'
     };
   }
@@ -34,14 +41,22 @@ const getResultPillMeta = (result?: 'W' | 'D' | 'L') => {
     return {
       short: 'E',
       label: 'Empate',
+      iconKind: 'D' as const,
       cls: 'bg-amber-500/25 text-amber-300 border-amber-400/45'
     };
   }
   return {
     short: 'P',
     label: 'Derrota',
+    iconKind: 'L' as const,
     cls: 'bg-rose-500/25 text-rose-300 border-rose-400/45'
   };
+};
+
+const renderResultPillIcon = (kind: 'W' | 'D' | 'L', size = 9) => {
+  if (kind === 'W') return <FmVictoryHandshakeIcon size={size + 1} className='text-emerald-300' />;
+  if (kind === 'D') return <FmDrawEqualsIcon size={size} className='text-amber-300' />;
+  return <FmLossCrossIcon size={size} className='text-rose-300' />;
 };
 
 const getKindStyle = (kind: CareerTickerItem['kind']) => {
@@ -168,25 +183,26 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
               ) : current.kind === 'derby' ? (
                 <Swords size={9} className='shrink-0' />
               ) : (
-                <Trophy size={9} className='shrink-0' />
+                <FmLeagueTrophyIcon size={10} className='shrink-0 text-amber-300' />
               )}
               <span>{current.compLabel}</span>
             </span>
 
             {resMeta && (
-              <span className={`text-[7.5px] font-black uppercase px-1 py-0.2 rounded-xs border shrink-0 ${resMeta.cls}`}>
-                {resMeta.label}
+              <span className={`text-[7.5px] font-black uppercase px-1 py-0.2 rounded-xs border shrink-0 inline-flex items-center gap-1 ${resMeta.cls}`}>
+                {renderResultPillIcon(resMeta.iconKind, 9)}
+                <span>{resMeta.label}</span>
               </span>
             )}
 
             {current.kind === 'career-result' && current.moraleRerollSavedGoal && (
               <span className='text-[7.5px] font-black uppercase px-1 py-0.2 rounded-xs bg-amber-500/25 text-amber-200 border border-amber-400/50 shrink-0 flex items-center gap-0.5'>
-                <Flame size={8} /> ¡Gol Rescate!
+                <FmFlameIcon size={9} className='text-amber-300' /> ¡Gol Rescate!
               </span>
             )}
             {current.kind === 'career-result' && !current.moraleRerollSavedGoal && current.moraleRerollUsed && (
               <span className='text-[7.5px] font-black uppercase px-1 py-0.2 rounded-xs bg-amber-500/15 text-amber-300 border border-amber-400/35 shrink-0 flex items-center gap-0.5'>
-                <Flame size={8} /> Aliento
+                <FmFlameIcon size={9} className='text-amber-300' /> Aliento
               </span>
             )}
           </div>
@@ -340,8 +356,9 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
                   {current.compLabel}
                 </span>
                 {resMeta && (
-                  <span className={`text-[7px] font-black uppercase px-1 py-0.2 rounded-xs border shrink-0 ${resMeta.cls}`}>
-                    {resMeta.label}
+                  <span className={`text-[7px] font-black uppercase px-1 py-0.2 rounded-xs border shrink-0 inline-flex items-center gap-0.5 ${resMeta.cls}`}>
+                    {renderResultPillIcon(resMeta.iconKind, 8)}
+                    <span>{resMeta.label}</span>
                   </span>
                 )}
               </div>
@@ -366,7 +383,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
                   </div>
                   {(current.moraleRerollSavedGoal || current.moraleRerollUsed) && (
                     <div className='pt-0.5 border-t border-white/10 flex items-center gap-1 text-[7px] font-black text-amber-300 leading-tight'>
-                      <Flame size={9} className='shrink-0 text-amber-400' />
+                      <FmFlameIcon size={10} className='shrink-0 text-amber-400' />
                       <span>
                         {current.moraleRerollSavedGoal ? '¡Gol rescate!' : 'Aliento usado'}
                       </span>
@@ -531,8 +548,9 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
                           <div className='flex items-center justify-between gap-2'>
                             <span className='text-[8px] font-black uppercase text-emerald-300'>{item.compLabel}</span>
                             {resMeta && (
-                              <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${resMeta.cls}`}>
-                                {resMeta.label}
+                              <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs border inline-flex items-center gap-1 ${resMeta.cls}`}>
+                                {renderResultPillIcon(resMeta.iconKind, 9)}
+                                <span>{resMeta.label}</span>
                               </span>
                             )}
                           </div>

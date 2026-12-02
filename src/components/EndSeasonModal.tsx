@@ -19,6 +19,7 @@ import {
   getLeagueZoneMeta,
   getLeagueZoneLegend,
 } from '../lib/careerStandingsView';
+import { FmTrophyLaurelIcon, FmManagerIcon, FmBriefcaseIcon, FmPromotionArrowIcon } from './ui/FmIcons';
 
 interface EndSeasonModalProps {
   isOpen: boolean;
@@ -136,9 +137,9 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-sm flex items-center justify-center shrink-0 ${isWorldCup ? 'bg-cyan-500/20 border border-cyan-400/40' : 'bg-amber-500/20 border border-amber-400/40'}`}>
               {isChampion ? (
-                <img src="/assets/aistudio/career-trophy-clean.png" alt="" aria-hidden="true" className="w-5 h-5 object-contain shrink-0 select-none" />
+                <FmTrophyLaurelIcon size={18} className={isWorldCup ? 'text-cyan-300' : 'text-amber-300'} />
               ) : (
-                <ShieldIcon size={16} className={isWorldCup ? 'text-cyan-300' : 'text-amber-400'} />
+                <FmManagerIcon size={17} className={isWorldCup ? 'text-cyan-300' : 'text-amber-300'} />
               )}
             </div>
             <div className="min-w-0">
@@ -268,22 +269,26 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
 
                   {isChampion && (
                     <div className="bg-yellow-500/15 border border-yellow-500/35 rounded-xs px-2 py-1 text-center">
-                      <p className="text-[9.5px] font-black uppercase italic text-yellow-300">
-                        {isWorldCup ? '🏆 ¡CAMPEÓN DEL MUNDO!' : '🏆 ¡CAMPEÓN DE LIGA!'}
+                      <p className="text-[9.5px] font-black uppercase italic text-yellow-300 inline-flex items-center justify-center gap-1">
+                        <FmTrophyLaurelIcon size={12} className="text-yellow-300" />
+                        <span>{isWorldCup ? '¡CAMPEÓN DEL MUNDO!' : '¡CAMPEÓN DE LIGA!'}</span>
                       </p>
                     </div>
                   )}
 
                   {isPromoted && !isChampion && (
                     <div className="bg-emerald-500/15 border border-emerald-500/35 rounded-xs px-2 py-1 text-center">
-                      <p className="text-[9.5px] font-black uppercase italic text-emerald-300">🚀 ¡ASCENSO DIRECTO A 1ª DIVISIÓN!</p>
+                      <p className="text-[9.5px] font-black uppercase italic text-emerald-300 inline-flex items-center justify-center gap-1">
+                        <FmPromotionArrowIcon size={12} className="text-emerald-300" />
+                        <span>¡ASCENSO DIRECTO A 1ª DIVISIÓN!</span>
+                      </p>
                     </div>
                   )}
                 </div>
 
                 <div className="bg-[#081d11] border border-amber-400/30 rounded-sm p-2.5 text-left">
                   <p className="text-[8.5px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1 mb-0.5">
-                    <Inbox size={12} /> Aviso de Contrataciones
+                    <FmBriefcaseIcon size={12} className="text-amber-300" /> Aviso de Contrataciones
                   </p>
                   <p className="text-[10px] font-bold text-slate-100 leading-snug">
                     {isWorldCup

@@ -3,14 +3,22 @@ import React from 'react';
 import {
   X,
   Sparkles,
-  AlertTriangle,
   CheckCircle,
-  Flame,
   Star,
   Eye,
   ShieldCheck
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import {
+  FmBoltIcon,
+  FmDismissalWarningIcon,
+  FmDrawEqualsIcon,
+  FmFlameIcon,
+  FmLeagueTrophyIcon,
+  FmLossCrossIcon,
+  FmTrophyLaurelIcon,
+  FmVictoryHandshakeIcon
+} from './ui/FmIcons';
 
 export interface SimulationFeedback {
   isChampions?: boolean;
@@ -132,7 +140,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
     matchesToDisplay.push({
       id: 'league',
       compType: 'league' as const,
-      compTitle: '🏆 Liga Regular',
+      compTitle: 'Liga Regular',
       phaseOrDay: feedback.matchday ? `Jornada ${feedback.matchday}` : undefined,
       homeName: hName,
       awayName: aName,
@@ -213,7 +221,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
     matchesToDisplay.push({
       id: isCl ? 'cl' : isUel ? 'uel' : 'league',
       compType: isCl ? ('cl' as const) : isUel ? ('uel' as const) : ('league' as const),
-      compTitle: isCl ? '⭐ Champions League' : isUel ? '🟠 Europa League' : '🏆 Liga Regular',
+      compTitle: isCl ? 'Champions League' : isUel ? 'Europa League' : 'Liga Regular',
       phaseOrDay: isCl || isUel ? (feedback.phaseLabel || 'Eliminatoria') : (feedback.matchday ? `Jornada ${feedback.matchday}` : undefined),
       homeName: hName,
       awayName: aName,
@@ -230,7 +238,13 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
   }
 
   // Evaluación creativa de seguridad en el puesto y confianza de la directiva
-  let boardStatus = {
+  let boardStatus: {
+    label: string;
+    riskTag: string;
+    colorText: string;
+    colorBg: string;
+    icon: React.ComponentType<{ className?: string; size?: number }>;
+  } = {
     label: 'Objetivo en Curso',
     riskTag: 'Puesto Seguro',
     colorText: 'text-emerald-300',
@@ -261,7 +275,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
         riskTag: 'Exigencia Máxima',
         colorText: 'text-rose-300',
         colorBg: 'bg-rose-500/20 border-rose-500/40',
-        icon: AlertTriangle
+        icon: FmDismissalWarningIcon
       };
     }
   } else if (posAfter !== undefined && typeof posAfter === 'number') {
@@ -317,7 +331,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
           riskTag: 'Puesto en Riesgo',
           colorText: 'text-orange-400',
           colorBg: 'bg-orange-500/20 border-orange-500/40',
-          icon: AlertTriangle
+          icon: FmDismissalWarningIcon
         };
       } else {
         boardStatus = {
@@ -325,7 +339,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
           riskTag: 'Ultimátum',
           colorText: 'text-rose-400',
           colorBg: 'bg-rose-600/30 border-rose-500/60',
-          icon: Flame
+          icon: FmFlameIcon
         };
       }
     }
@@ -343,10 +357,13 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
       {/* 1. Barra Superior Compacta */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-          <span className="text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-xs bg-slate-800/90 text-slate-200 border border-white/10 shrink-0">
-            {feedback.isSimultaneous
-              ? `⚡ Sem. ${feedback.matchday ?? ''} · Simultáneos`
-              : feedback.isChampions
+          <span className="text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-xs bg-slate-800/90 text-slate-200 border border-white/10 shrink-0 inline-flex items-center gap-1">
+            {feedback.isSimultaneous ? (
+              <>
+                <FmBoltIcon size={10} className="text-amber-300" />
+                <span>Sem. {feedback.matchday ?? ''} · Simultáneos</span>
+              </>
+            ) : feedback.isChampions
               ? 'Champions League'
               : (feedback.isEuropaLeague || feedback.isUel)
               ? 'Europa League'
@@ -390,8 +407,15 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
               <div key={m.id} className={`${themeBorder} border rounded-sm p-2 shortland:p-1.5 space-y-1`}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1 flex-wrap min-w-0">
-                    <span className={`text-[8px] font-black uppercase tracking-widest ${badgeBg}`}>
-                      {m.compTitle}
+                    <span className={`text-[8px] font-black uppercase tracking-widest inline-flex items-center gap-1 ${badgeBg}`}>
+                      {m.compType === 'league' ? (
+                        <FmLeagueTrophyIcon size={11} className="text-amber-300" />
+                      ) : m.compType === 'cl' ? (
+                        <FmTrophyLaurelIcon size={11} className="text-blue-300" />
+                      ) : (
+                        <FmTrophyLaurelIcon size={11} className="text-amber-400" />
+                      )}
+                      <span>{m.compTitle}</span>
                     </span>
                     {m.phaseOrDay && (
                       <span className="text-[7.5px] font-bold text-slate-400 leading-tight break-words">
@@ -399,12 +423,19 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
                       </span>
                     )}
                   </div>
-                  <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-xs uppercase shrink-0 ${
+                  <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-xs uppercase shrink-0 inline-flex items-center gap-1 ${
                     isWin ? 'bg-emerald-500/30 text-emerald-300 border border-emerald-500/40' :
                     isDraw ? 'bg-amber-500/30 text-amber-300 border border-amber-500/40' :
                     'bg-rose-500/30 text-rose-300 border border-rose-500/40'
                   }`}>
-                    {isWin ? 'Victoria' : isDraw ? 'Empate' : 'Derrota'}
+                    {isWin ? (
+                      <FmVictoryHandshakeIcon size={11} className="text-emerald-300" />
+                    ) : isDraw ? (
+                      <FmDrawEqualsIcon size={10} className="text-amber-300" />
+                    ) : (
+                      <FmLossCrossIcon size={10} className="text-rose-300" />
+                    )}
+                    <span>{isWin ? 'Victoria' : isDraw ? 'Empate' : 'Derrota'}</span>
                   </span>
                 </div>
 
@@ -488,12 +519,12 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
             <div className="flex flex-wrap items-center gap-1.5 text-[8.5px] font-black uppercase">
               {feedback.moraleRerollSavedGoal ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-amber-500/25 text-amber-200 border border-amber-400/50">
-                  <Flame className="w-2.5 h-2.5 shrink-0" />
+                  <FmFlameIcon size={11} className="text-amber-300 shrink-0" />
                   Último Aliento: ¡Gol de rescate!
                 </span>
               ) : feedback.moraleRerollUsed ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-amber-500/15 text-amber-300 border border-amber-400/35">
-                  <Flame className="w-2.5 h-2.5 shrink-0" />
+                  <FmFlameIcon size={11} className="text-amber-400 shrink-0" />
                   Último Aliento (sin gol)
                 </span>
               ) : null}

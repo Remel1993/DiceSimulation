@@ -3,6 +3,12 @@ import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Trophy, Award, TrendingUp, CheckCircle, Flame, ChevronRight, X, Star, Calendar, Shield as ShieldIcon, Sparkles, Target, Trash2, Archive, ShieldAlert } from 'lucide-react';
 import { repBand, REPUTATION_BANDS, normalizeCareerStats } from '../lib/career';
+import {
+  FmLeagueTrophyIcon,
+  FmManagerIcon,
+  FmPromotionArrowIcon,
+  FmTrophyLaurelIcon
+} from './ui/FmIcons';
 
 interface CareerLegendProfileProps {
   career: any;
@@ -85,7 +91,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-9 h-9 rounded-sm bg-slate-800/90 border border-amber-500/35 flex items-center justify-center shrink-0">
-              <img src="/assets/aistudio/career-trophy-clean.png" alt="" aria-hidden="true" className="w-5 h-5 object-contain shrink-0 select-none" />
+              <FmManagerIcon size={20} className="text-amber-300" />
             </div>
             <div className="min-w-0">
               <p className="text-[8px] font-black uppercase tracking-widest text-amber-400">Perfil y Rango</p>
@@ -192,7 +198,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         {/* VITRINA DE TROFEOS */}
         <div className="mt-2 pt-2 border-t border-white/10 grid grid-cols-4 gap-1.5 text-center">
           <div className="bg-black/35 rounded-sm p-1.5 border border-white/10">
-            <img src="/assets/aistudio/career-trophy-clean.png" alt="" aria-hidden="true" className="w-4 h-4 mx-auto mb-0.5 object-contain select-none" />
+            <FmLeagueTrophyIcon size={15} className="text-amber-300 mx-auto mb-0.5" />
             <p className="text-sm font-black italic text-white tabular-nums leading-none">{trophies.leagues || 0}</p>
             <p className="text-[7.5px] font-black uppercase tracking-wider text-slate-400 mt-0.5">Ligas</p>
           </div>
@@ -207,7 +213,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
             <p className="text-[7.5px] font-black uppercase tracking-wider text-slate-400 mt-0.5">UEL</p>
           </div>
           <div className="bg-black/35 rounded-sm p-1.5 border border-white/10">
-            <TrendingUp size={13} className="text-emerald-400 mx-auto mb-0.5" />
+            <FmPromotionArrowIcon size={14} className="text-emerald-400 mx-auto mb-0.5" />
             <p className="text-sm font-black italic text-white tabular-nums leading-none">{trophies.promotions || 0}</p>
             <p className="text-[7.5px] font-black uppercase tracking-wider text-slate-400 mt-0.5">Ascensos</p>
           </div>
@@ -290,7 +296,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
                     )}
                     {isPromo && !isChamp && (
                       <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                        <TrendingUp size={9} /> Ascenso
+                        <FmPromotionArrowIcon size={10} className="text-emerald-300" /> Ascenso
                       </span>
                     )}
                     {h.clResult && (

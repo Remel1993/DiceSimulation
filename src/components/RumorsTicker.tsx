@@ -1,8 +1,9 @@
 // Rumors Ticker
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Radio, AlertCircle, Briefcase, Newspaper, Pause, Play, ChevronLeft, ChevronRight, List, X, Sparkles } from 'lucide-react';
+import { Radio, Pause, Play, ChevronLeft, ChevronRight, List, X } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
+import { FmFlameIcon, FmBriefcaseIcon, FmPressIcon } from './ui/FmIcons';
 
 export interface Rumor {
   id: string;
@@ -52,11 +53,11 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
   const getIcon = (type: string) => {
     switch (type) {
       case 'danger':
-        return <AlertCircle size={12} className="text-red-400 shrink-0" />;
+        return <FmFlameIcon size={12} className="text-red-400 shrink-0" />;
       case 'vacancy':
-        return <Briefcase size={12} className="text-amber-400 shrink-0" />;
+        return <FmBriefcaseIcon size={12} className="text-amber-400 shrink-0" />;
       case 'press':
-        return <Newspaper size={12} className="text-blue-400 shrink-0" />;
+        return <FmPressIcon size={12} className="text-blue-400 shrink-0" />;
       default:
         return <Radio size={12} className="text-purple-400 shrink-0" />;
     }

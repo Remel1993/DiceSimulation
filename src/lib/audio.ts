@@ -26,7 +26,11 @@ export const SIGNING_SFX_SRC = '/sfx/signing-contract.mp3';
 export const SIGNING_SFX_START_OFFSET_SEC = 0.015;
 export const SIGNING_SFX_GAIN = 0.90;
 
-export type SfxKey = 'click' | 'back' | 'action' | 'board' | 'injury' | 'signing';
+export const GOAL_CHEERS_SFX_SRC = '/assets/aistudio/goal_cheers_f8f409f5.mp3';
+export const GOAL_CHEERS_START_OFFSET_SEC = 0;
+export const GOAL_CHEERS_GAIN = 0.30;
+
+export type SfxKey = 'click' | 'back' | 'action' | 'board' | 'injury' | 'signing' | 'goal';
 
 export interface SfxPrefs {
   enabled: boolean;
@@ -120,6 +124,12 @@ const SFX_CONFIGS: Record<SfxKey, SfxConfig> = {
     startOffsetSec: SIGNING_SFX_START_OFFSET_SEC,
     gain: SIGNING_SFX_GAIN,
     fallbackVolume: 0.55
+  },
+  goal: {
+    src: GOAL_CHEERS_SFX_SRC,
+    startOffsetSec: GOAL_CHEERS_START_OFFSET_SEC,
+    gain: GOAL_CHEERS_GAIN,
+    fallbackVolume: 0.18
   }
 };
 
@@ -149,13 +159,15 @@ const sfxSlots: Record<SfxKey, SfxSlotState> = {
   action: createSlotState(),
   board: createSlotState(),
   injury: createSlotState(),
-  signing: createSlotState()
+  signing: createSlotState(),
+  goal: createSlotState()
 };
 
 let globalAudioCtx: AudioContext | null = null;
 let lifecycleInitialized = false;
 let lastPlayTimestamp = 0;
 const lastNotificationTimestamps: Record<string, number> = {};
+const activeGoalStoppers = new Set<() => void>();
 const FALLBACK_POOL_SIZE = 3;
 let cachedSfxPrefs: SfxPrefs | null = null;
 
@@ -350,8 +362,22 @@ function playBufferOnContext(key: SfxKey, ctx: AudioContext, buffer: AudioBuffer
     cfg.startOffsetSec > 0 && buffer.duration > cfg.startOffsetSec + 0.05
       ? cfg.startOffsetSec
       : 0;
+  let stopGoalHandle: (() => void) | null = null;
+  if (key === 'goal') {
+    stopGoalHandle = () => {
+      try {
+        source.stop();
+      } catch {
+        // Ignore if already stopped
+      }
+    };
+    activeGoalStoppers.add(stopGoalHandle);
+  }
   source.start(0, offset);
   source.onended = () => {
+    if (stopGoalHandle) {
+      activeGoalStoppers.delete(stopGoalHandle);
+    }
     try {
       source.disconnect();
       gain.disconnect();
@@ -370,6 +396,21 @@ function playViaFallbackElement(key: SfxKey): void {
     if (!audio) return;
     audio.currentTime = cfg.startOffsetSec;
     audio.volume = Math.min(1, Math.max(0, cfg.fallbackVolume * sfxPrefs.volume));
+    if (key === 'goal') {
+      const stopGoalAudio = () => {
+        try {
+          audio.pause();
+          audio.currentTime = 0;
+        } catch {
+          // Ignore stop errors
+        }
+        activeGoalStoppers.delete(stopGoalAudio);
+      };
+      activeGoalStoppers.add(stopGoalAudio);
+      audio.onended = () => {
+        activeGoalStoppers.delete(stopGoalAudio);
+      };
+    }
     const promise = audio.play();
     if (promise && typeof promise.catch === 'function') {
       promise.catch(() => {});
@@ -451,6 +492,7 @@ export function resumeAudioEngine(): void {
     void ensureDecodedBuffer('board', ctx);
     void ensureDecodedBuffer('injury', ctx);
     void ensureDecodedBuffer('signing', ctx);
+    void ensureDecodedBuffer('goal', ctx);
   } catch {
     // Ignore resume errors when called outside user gesture
   }
@@ -464,12 +506,14 @@ export function preloadClickSound(): void {
   void fetchRawBytes('board');
   void fetchRawBytes('injury');
   void fetchRawBytes('signing');
+  void fetchRawBytes('goal');
   getFallbackAudio('click');
   getFallbackAudio('back');
   getFallbackAudio('action');
   getFallbackAudio('board');
   getFallbackAudio('injury');
   getFallbackAudio('signing');
+  getFallbackAudio('goal');
   const ctx = ensureAudioContext();
   if (ctx) {
     void ensureDecodedBuffer('click', ctx);
@@ -478,6 +522,7 @@ export function preloadClickSound(): void {
     void ensureDecodedBuffer('board', ctx);
     void ensureDecodedBuffer('injury', ctx);
     void ensureDecodedBuffer('signing', ctx);
+    void ensureDecodedBuffer('goal', ctx);
   }
 }
 
@@ -530,3 +575,18 @@ export const playBoardNotification = () => playSfx('board', { isNotification: tr
 export const playInjuryAlert = () => playSfx('injury', { isNotification: true });
 
 export const playSigningSound = () => playSfx('signing', { isNotification: true });
+
+export const playGoalCheer = () => playSfx('goal', { isNotification: true });
+
+export const stopGoalCheer = (): void => {
+  const stoppers = Array.from(activeGoalStoppers);
+  activeGoalStoppers.clear();
+  for (const stop of stoppers) {
+    try {
+      stop();
+    } catch {
+      // Ignore stop errors
+    }
+  }
+};
+

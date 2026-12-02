@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useBackHandler } from '@/lib/backNavigation';
+import { FmManagerIcon } from '@/components/ui/FmIcons';
 
 export type RulesIconKey =
   | 'about'
@@ -280,15 +281,7 @@ function renderSectionIcon(icon: RulesIconKey, size = 16, className = '') {
     case 'howToPlay':
       return <Play size={size} className={className} />;
     case 'careerSystems':
-      return (
-        <img
-          src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg'
-          alt=''
-          aria-hidden='true'
-          style={{ width: size + 2, height: size + 2 }}
-          className={`object-contain shrink-0 select-none ${className}`}
-        />
-      );
+      return <FmManagerIcon size={size + 1} className={className} />;
     case 'tips':
       return <Sparkles size={size} className={className} />;
     default:
