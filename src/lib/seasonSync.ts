@@ -6,7 +6,9 @@ import {
   getLeagueMatchdayForWeek,
   isChampionsMatchWeek,
   isEuropaLeagueMatchWeek,
-  isWorldCupMatchWeek
+  isWorldCupMatchWeek,
+  isWorldCupSeason,
+  getNextWorldCupSeason
 } from './seasonCalendar';
 
 export const isCupTournamentFinished = (comp: any): boolean => {
@@ -32,7 +34,8 @@ export const isCupTournamentFinished = (comp: any): boolean => {
 };
 
 export const isWorldCupActive = (c2Comp: any): boolean => {
-  return Boolean(c2Comp && Array.isArray(c2Comp.teams) && c2Comp.teams.length > 0 && !isCupTournamentFinished(c2Comp));
+  if (!c2Comp || c2Comp.inactiveForSeason) return false;
+  return Boolean(Array.isArray(c2Comp.teams) && c2Comp.teams.length > 0 && !isCupTournamentFinished(c2Comp));
 };
 
 export const isWorldCupCareerEnded = ({
@@ -81,16 +84,19 @@ export const isCupDateActiveForWeek = ({
   compId,
   currentWeek,
   comp,
-  allComps
+  allComps,
+  seasonNumber
 }: {
   compId: 'C1' | 'C3' | 'C2';
   currentWeek: number;
   comp?: any;
   allComps?: Record<string, any>;
+  seasonNumber?: number;
 }): boolean => {
   const wk = Math.max(1, Number(currentWeek) || 1);
   if (compId === 'C2') {
     const c2 = comp ?? allComps?.C2;
+    if (c2?.inactiveForSeason || (seasonNumber != null && !isWorldCupSeason(seasonNumber))) return false;
     if (isCupTournamentFinished(c2)) return false;
     const latestExp = getLatestExpectedCupMatchdayUpToWeek('C2', wk);
     const md = c2?.matchday || 0;
@@ -121,19 +127,29 @@ export const shouldContinueCupAutoSim = ({
   activeComp,
   compView,
   currentWeek,
-  allComps
+  allComps,
+  seasonNumber,
+  ignoreCalendarSchedule
 }: {
   cupAutoSim: boolean;
   activeComp?: any;
   compView?: string;
   currentWeek: number;
   allComps?: Record<string, any>;
+  seasonNumber?: number;
+  ignoreCalendarSchedule?: boolean;
 }): { shouldRun: boolean; shouldStop: boolean } => {
   if (!cupAutoSim) return { shouldRun: false, shouldStop: false };
   if (!activeComp || activeComp.type === 'league') return { shouldRun: false, shouldStop: true };
   if (isCupTournamentFinished(activeComp)) return { shouldRun: false, shouldStop: true };
   if (compView !== 'main') return { shouldRun: false, shouldStop: false };
-  const weekStatus = getCompetitionWeekStatus(activeComp, Math.max(1, Number(currentWeek) || 1), false, allComps);
+  const weekStatus = getCompetitionWeekStatus(
+    activeComp,
+    Math.max(1, Number(currentWeek) || 1),
+    false,
+    allComps,
+    { seasonNumber, ignoreCalendarSchedule }
+  );
   if (!weekStatus.canPlayOrSimulate) {
     return { shouldRun: false, shouldStop: true };
   }
@@ -252,7 +268,7 @@ export const computePostRemainingLeaguesPlan = ({
   // No unplayed career European fixture inside Weeks [curWk..40]:
   // Finish all domestic leagues (Week 40 = J38) and resolve cups up to Week 40 (including Week 39 UEL Final if not user-played),
   // landing on Week 41 for UCL Final / WC Semis (or Week 42 if both are already concluded/past Semis).
-  const wcHasW41 = !c2Finished && (c2?.matchday || 0) < 6;
+  const wcHasW41 = isWorldCupActive(c2) && (c2?.matchday || 0) < 6;
   const nextWeekAfterLeagues = (c1Finished && !wcHasW41) ? Math.max(curWk, 42) : Math.max(curWk, 41);
   return {
     stopWeek: null,
@@ -303,13 +319,15 @@ export const getHubCupBadgeMeta = ({
   comp,
   isDateActive,
   nextWeek,
-  finishedOverride = false
+  finishedOverride = false,
+  seasonNumber
 }: {
   compId: 'C1' | 'C3' | 'C2';
   comp?: any;
   isDateActive?: boolean;
   nextWeek?: number | null;
   finishedOverride?: boolean;
+  seasonNumber?: number;
 }): { label: string; isFinished: boolean } => {
   const isFinished = Boolean(
     finishedOverride ||
@@ -322,6 +340,10 @@ export const getHubCupBadgeMeta = ({
   }
 
   if (compId === 'C2') {
+    if (comp?.inactiveForSeason || (seasonNumber != null && !isWorldCupSeason(seasonNumber))) {
+      const nextWc = comp?.nextWorldCupSeason || getNextWorldCupSeason(seasonNumber);
+      return { label: `T.${nextWc}`, isFinished: false };
+    }
     if (!Array.isArray(comp?.teams) || comp.teams.length === 0) {
       return { label: '32 Sel.', isFinished: false };
     }

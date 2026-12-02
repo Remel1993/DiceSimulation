@@ -4,6 +4,7 @@ import { PALMARES_STORAGE_KEY } from './palmares';
 import { clampMorale } from './careerMorale';
 
 export type SlotId = 1 | 2 | 3;
+export type GameMode = 'technical' | 'worldcup';
 export const SAVE_SLOT_IDS: SlotId[] = [1, 2, 3];
 export const SAVE_SLOTS_KEY = `${APP_ID}_save_slots`;
 export const ACTIVE_SLOT_KEY = `${APP_ID}_active_slot`;
@@ -13,6 +14,7 @@ export interface SaveSlotSnapshot {
   slotId: SlotId;
   name: string;
   updatedAt: number;
+  gameMode?: GameMode;
   comps: any;
   seasonState: any;
   archive: any[];
@@ -30,6 +32,9 @@ export interface SaveSlotSummary {
   slotId: SlotId;
   isEmpty: boolean;
   name: string;
+  gameMode: GameMode;
+  wcPhase?: string | null;
+  wcMatchday?: number;
   season: number;
   currentWeek: number;
   globalMatchday: number;
@@ -126,12 +131,17 @@ export function loadSaveSlotsRegistry(storage: StorageLike | null = getDefaultSt
       for (const id of SAVE_SLOT_IDS) {
         const slot = (parsed.slots as Record<string, SaveSlotSnapshot | undefined>)[String(id)];
         if (slot && typeof slot === 'object' && slot.comps) {
+          const resolvedMode: GameMode =
+            slot.gameMode === 'worldcup' || slot.seasonState?.gameMode === 'worldcup'
+              ? 'worldcup'
+              : 'technical';
           normalized.slots[id] = {
             ...slot,
             slotId: id,
             name: typeof slot.name === 'string' && slot.name.trim() ? slot.name : `Partida ${id}`,
             updatedAt: typeof slot.updatedAt === 'number' ? slot.updatedAt : Date.now(),
-            seasonState: { ...DEFAULT_SEASON_STATE, ...(slot.seasonState || {}) },
+            gameMode: resolvedMode,
+            seasonState: { ...DEFAULT_SEASON_STATE, ...(slot.seasonState || {}), gameMode: resolvedMode },
             archive: Array.isArray(slot.archive) ? slot.archive : [],
             pastCareers: Array.isArray(slot.pastCareers) ? slot.pastCareers : [],
             palmares: Array.isArray(slot.palmares) ? slot.palmares : []
@@ -311,6 +321,9 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
         slotId,
         isEmpty: true,
         name: `Ranura ${slotId}`,
+        gameMode: 'technical',
+        wcPhase: null,
+        wcMatchday: 0,
         season: 1,
         currentWeek: 1,
         globalMatchday: 1,
@@ -325,11 +338,19 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
       };
     }
 
+    const resolvedMode: GameMode =
+      slot.gameMode === 'worldcup' || slot.seasonState?.gameMode === 'worldcup'
+        ? 'worldcup'
+        : 'technical';
+    const wcComp = slot.comps?.C2;
     const teamInfo = resolveCareerTeamSummary(slot);
     return {
       slotId,
       isEmpty: false,
       name: slot.name || `Partida ${slotId}`,
+      gameMode: resolvedMode,
+      wcPhase: wcComp?.phase || null,
+      wcMatchday: Number(wcComp?.matchday || 0),
       season: slot.seasonState?.season || 1,
       currentWeek: Math.min(42, Math.max(1, slot.seasonState?.currentWeek || 1)),
       globalMatchday: slot.seasonState?.globalMatchday || 1,

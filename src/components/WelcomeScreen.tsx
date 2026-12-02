@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Settings, FolderOpen, X, Trash2, Play, Pause, SkipForward, Music, Calendar, AlertTriangle, Lock, BookOpen
+  Settings, FolderOpen, X, Trash2, Play, Pause, SkipForward, Music, Calendar, AlertTriangle, Lock, BookOpen,
+  Globe, Dices, Trophy, ChevronRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
@@ -12,6 +13,7 @@ import { useBackHandler } from '@/lib/backNavigation';
 import { getMoraleArrow } from '@/lib/careerMorale';
 import {
   type CustomTeamOverridesMap,
+  type GameMode,
   type SaveSlotSummary,
   type SlotId
 } from '@/lib/saveSlots';
@@ -19,7 +21,7 @@ import {
 interface WelcomeScreenProps {
   slotSummaries: SaveSlotSummary[];
   activeSlotId: SlotId | null;
-  onStartNewGame: (replaceSlotId?: SlotId) => void;
+  onStartNewGame: (mode: GameMode, replaceSlotId?: SlotId) => void;
   onLoadSlot: (slotId: SlotId) => void;
   onDeleteSlot: (slotId: SlotId) => void;
   teamOverrides: CustomTeamOverridesMap;
@@ -144,6 +146,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const [showLoadModal, setShowLoadModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
+  const [showNewGameModeModal, setShowNewGameModeModal] = useState(false);
+  const [pendingNewGameMode, setPendingNewGameMode] = useState<GameMode | null>(null);
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [confirmDeleteSlotId, setConfirmDeleteSlotId] = useState<SlotId | null>(null);
   const musicCtx = useMusicPlayer();
@@ -152,23 +156,33 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     setConfirmDeleteSlotId(null);
     setShowLoadModal(false);
   });
-  useBackHandler(showOverwriteModal, () => setShowOverwriteModal(false));
+  useBackHandler(showNewGameModeModal, () => setShowNewGameModeModal(false));
+  useBackHandler(showOverwriteModal, () => {
+    setShowOverwriteModal(false);
+    setPendingNewGameMode(null);
+  });
 
   const occupiedCount = slotSummaries.filter((s) => !s.isEmpty).length;
   const allSlotsFull = occupiedCount === 3;
 
   const handleNewGameClick = () => {
+    setShowNewGameModeModal(true);
+  };
+
+  const handleSelectNewGameMode = (mode: GameMode) => {
+    setShowNewGameModeModal(false);
     if (allSlotsFull) {
+      setPendingNewGameMode(mode);
       setShowOverwriteModal(true);
       return;
     }
-    onStartNewGame();
+    onStartNewGame(mode);
   };
 
   // Support Enter / Space shortcut on the welcome screen when no modal is open
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (showLoadModal || showSettingsModal || showRulesModal || showOverwriteModal || musicCtx?.isModalOpen) return;
+      if (showLoadModal || showSettingsModal || showRulesModal || showNewGameModeModal || showOverwriteModal || musicCtx?.isModalOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
         return;
@@ -529,23 +543,42 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                             </div>
 
                             <div className='mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-bold text-slate-300 tabular-nums'>
-                              <span className='inline-flex items-center gap-1 text-amber-300'>
-                                <Calendar size={11} />
-                                Temp. {slot.season} · Sem. {slot.currentWeek}/42
-                              </span>
-                              <span aria-hidden='true' className='text-slate-500'>·</span>
-                              {slot.careerActive ? (
-                                <span className='inline-flex items-center gap-1 text-cyan-300 truncate'>
-                                  <img
-                                    src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg'
-                                    alt=''
-                                    aria-hidden='true'
-                                    className='w-4 h-4 object-contain shrink-0 select-none'
-                                  />
-                                  {slot.careerTeamName || 'Carrera DT'} ({slot.careerManager})
-                                </span>
+                              {slot.gameMode === 'worldcup' ? (
+                                <>
+                                  <span className='inline-flex items-center gap-1 text-sky-300'>
+                                    <Globe size={11} />
+                                    Copa del Mundo
+                                  </span>
+                                  <span aria-hidden='true' className='text-slate-500'>·</span>
+                                  <span className='text-emerald-300'>
+                                    {slot.wcPhase === 'Terminado'
+                                      ? 'Torneo Finalizado'
+                                      : slot.wcPhase && slot.wcPhase !== 'groups'
+                                        ? slot.wcPhase
+                                        : 'Fase de Grupos'}
+                                  </span>
+                                </>
                               ) : (
-                                <span className='text-slate-400'>8 Ligas · Copas</span>
+                                <>
+                                  <span className='inline-flex items-center gap-1 text-amber-300'>
+                                    <Calendar size={11} />
+                                    Temp. {slot.season} · Sem. {slot.currentWeek}/42
+                                  </span>
+                                  <span aria-hidden='true' className='text-slate-500'>·</span>
+                                  {slot.careerActive ? (
+                                    <span className='inline-flex items-center gap-1 text-cyan-300 truncate'>
+                                      <img
+                                        src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg'
+                                        alt=''
+                                        aria-hidden='true'
+                                        className='w-4 h-4 object-contain shrink-0 select-none'
+                                      />
+                                      {slot.careerTeamName || 'Carrera DT'} ({slot.careerManager})
+                                    </span>
+                                  ) : (
+                                    <span className='text-slate-400'>8 Ligas · Copas</span>
+                                  )}
+                                </>
                               )}
                             </div>
 
@@ -623,6 +656,117 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         )}
       </AnimatePresence>
 
+      {/* Modal de Selección de Modo al pulsar Nueva Partida */}
+      <AnimatePresence>
+        {showNewGameModeModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className='fixed inset-0 z-[132] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md'
+            onClick={() => setShowNewGameModeModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 12, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.95, y: 12, opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              role='dialog'
+              aria-modal='true'
+              aria-labelledby='new-game-mode-title'
+              data-testid='new-game-mode-modal'
+              onClick={(e) => e.stopPropagation()}
+              className='w-full max-w-md bg-[#06180d] border border-emerald-400/40 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden'
+            >
+              <div className='px-4 py-3 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
+                <div className='flex items-center gap-2.5 min-w-0'>
+                  <div className='w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0'>
+                    <Trophy size={16} />
+                  </div>
+                  <div className='min-w-0'>
+                    <h2 id='new-game-mode-title' className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
+                      Nueva Partida
+                    </h2>
+                    <p className='text-[9.5px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
+                      Elige el modo de juego
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type='button'
+                  data-sfx='back'
+                  onClick={() => setShowNewGameModeModal(false)}
+                  aria-label='Cerrar selector de modo'
+                  className='p-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0'
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className='p-3.5 sm:p-4 space-y-2.5'>
+                <button
+                  type='button'
+                  data-testid='mode-select-technical'
+                  data-sfx='action'
+                  onClick={() => handleSelectNewGameMode('technical')}
+                  className='w-full p-3.5 rounded-lg bg-gradient-to-r from-emerald-950/75 via-[#071f13] to-black/60 hover:from-emerald-900/80 hover:border-emerald-300/80 border border-emerald-400/45 text-left flex items-center justify-between gap-3 transition-all active:scale-[0.99] cursor-pointer group'
+                >
+                  <div className='flex items-center gap-3 min-w-0'>
+                    <div className='w-11 h-11 rounded-lg bg-emerald-500/20 border border-emerald-400/45 flex items-center justify-center text-emerald-300 shrink-0'>
+                      <Dices size={22} />
+                    </div>
+                    <div className='min-w-0'>
+                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white group-hover:text-emerald-200 transition-colors'>
+                        Simulación Técnica
+                      </h3>
+                      <p className='text-[10px] font-semibold text-slate-300 leading-snug mt-0.5'>
+                        8 Ligas, Champions, Europa League y Carrera DT. La Copa del Mundo se disputa cada 4 temporadas.
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight size={18} className='text-emerald-300 shrink-0 group-hover:translate-x-0.5 transition-transform' />
+                </button>
+
+                <button
+                  type='button'
+                  data-testid='mode-select-worldcup'
+                  data-sfx='action'
+                  onClick={() => handleSelectNewGameMode('worldcup')}
+                  className='w-full p-3.5 rounded-lg bg-gradient-to-r from-sky-950/75 via-[#071926] to-black/60 hover:from-sky-900/80 hover:border-sky-300/80 border border-sky-400/45 text-left flex items-center justify-between gap-3 transition-all active:scale-[0.99] cursor-pointer group'
+                >
+                  <div className='flex items-center gap-3 min-w-0'>
+                    <div className='w-11 h-11 rounded-lg bg-sky-500/20 border border-sky-400/45 flex items-center justify-center text-sky-300 shrink-0'>
+                      <Globe size={22} />
+                    </div>
+                    <div className='min-w-0'>
+                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white group-hover:text-sky-200 transition-colors'>
+                        Copa del Mundo
+                      </h3>
+                      <p className='text-[10px] font-semibold text-slate-300 leading-snug mt-0.5'>
+                        Torneo directo de 32 selecciones con fase de grupos, eliminatorias y botón Simular Todo.
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight size={18} className='text-sky-300 shrink-0 group-hover:translate-x-0.5 transition-transform' />
+                </button>
+              </div>
+
+              <div className='px-4 pb-3.5'>
+                <button
+                  type='button'
+                  data-sfx='back'
+                  onClick={() => setShowNewGameModeModal(false)}
+                  className='w-full py-2 rounded-lg bg-slate-800/85 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-black uppercase italic cursor-pointer'
+                >
+                  Cancelar
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Modal de Reemplazo (Solo si las 3 ranuras están llenas al pulsar Nueva Partida) */}
       <AnimatePresence>
         {showOverwriteModal && (
@@ -632,7 +776,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             className='fixed inset-0 z-[135] flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md'
-            onClick={() => setShowOverwriteModal(false)}
+            onClick={() => {
+              setShowOverwriteModal(false);
+              setPendingNewGameMode(null);
+            }}
           >
             <motion.div
               initial={{ scale: 0.95, y: 12, opacity: 0 }}
@@ -655,14 +802,17 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       Las 3 Ranuras Están Llenas
                     </h2>
                     <p className='text-[9.5px] font-bold text-amber-200/90'>
-                      Elige qué ranura reemplazar con la nueva partida
+                      Elige qué ranura reemplazar ({pendingNewGameMode === 'worldcup' ? 'Copa del Mundo' : 'Simulación Técnica'})
                     </p>
                   </div>
                 </div>
                 <button
                   type='button'
                   data-sfx='back'
-                  onClick={() => setShowOverwriteModal(false)}
+                  onClick={() => {
+                    setShowOverwriteModal(false);
+                    setPendingNewGameMode(null);
+                  }}
                   aria-label='Cancelar nueva partida'
                   className='p-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white cursor-pointer'
                 >
@@ -677,8 +827,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     type='button'
                     data-sfx='action'
                     onClick={() => {
+                      const modeToStart = pendingNewGameMode || 'technical';
                       setShowOverwriteModal(false);
-                      onStartNewGame(slot.slotId);
+                      setPendingNewGameMode(null);
+                      onStartNewGame(modeToStart, slot.slotId);
                     }}
                     className='w-full p-3 rounded-lg bg-black/40 hover:bg-red-950/40 border border-white/15 hover:border-red-400/50 text-left flex items-center justify-between gap-2 transition-all cursor-pointer'
                   >
@@ -687,8 +839,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                         Reemplazar {slot.name}
                       </p>
                       <p className='text-[10px] font-bold text-slate-400 tabular-nums truncate'>
-                        Temp. {slot.season} · Sem. {slot.currentWeek}/42
-                        {slot.careerActive && slot.careerTeamName ? ` · ${slot.careerTeamName}` : ''}
+                        {slot.gameMode === 'worldcup'
+                          ? `Copa del Mundo · ${slot.wcPhase === 'Terminado' ? 'Finalizado' : (slot.wcPhase || 'Grupos')}`
+                          : `Temp. ${slot.season} · Sem. ${slot.currentWeek}/42${slot.careerActive && slot.careerTeamName ? ` · ${slot.careerTeamName}` : ''}`}
                       </p>
                     </div>
                     <span className='text-[10px] font-black uppercase text-amber-300 shrink-0'>
@@ -702,7 +855,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 <button
                   type='button'
                   data-sfx='back'
-                  onClick={() => setShowOverwriteModal(false)}
+                  onClick={() => {
+                    setShowOverwriteModal(false);
+                    setPendingNewGameMode(null);
+                  }}
                   className='w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-black uppercase italic cursor-pointer'
                 >
                   Cancelar

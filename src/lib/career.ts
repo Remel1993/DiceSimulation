@@ -5,7 +5,7 @@
  * objetivos, expectativas, contratos, Champions y mercado de entrenadores.
  */
 
-import { isTransferMarketOpen } from './seasonCalendar';
+import { isTransferMarketOpen, isWorldCupSeason } from './seasonCalendar';
 import { LEAGUE_IDS, sortStandings } from './leagueEngine';
 import { ALL_WORLD_CUP_TEAMS, type WorldCupPlayoffState } from './worldCup';
 export { generateLeagueSchedule } from './leagueEngine';
@@ -1782,11 +1782,15 @@ export const buildOffers = ({
     });
   });
 
-  // Añadir Selecciones Nacionales de la Copa del Mundo ('C2') cuando existan en el torneo
+  // Añadir Selecciones Nacionales de la Copa del Mundo ('C2') solo si la temporada objetivo corresponde a año Mundialista (cada 4 temporadas)
+  const targetWcSeason = isSeasonEnd ? (Number(season) || 1) + 1 : (Number(season) || 1);
+  const allowWcOffers = isWorldCupSeason(targetWcSeason);
   const wcComp = comps['C2'];
-  const wcTeams: any[] = Array.isArray(wcComp?.teams) && wcComp.teams.length > 0
-    ? wcComp.teams
-    : (wcComp ? ALL_WORLD_CUP_TEAMS.map((t: any, i: number) => ({ ...t, id: i + 1 })) : []);
+  const wcTeams: any[] = allowWcOffers
+    ? (Array.isArray(wcComp?.teams) && wcComp.teams.length > 0
+        ? wcComp.teams
+        : (wcComp ? ALL_WORLD_CUP_TEAMS.map((t: any, i: number) => ({ ...t, id: i + 1 })) : []))
+    : [];
   const isEligibleCountry = (team: any) => {
     if (!team || !team.name) return false;
     if (career?.compId === 'C2' && (team.id === career.teamId || team.name === career.teamName)) return false;

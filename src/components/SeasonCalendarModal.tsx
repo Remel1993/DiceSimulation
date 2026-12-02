@@ -4,7 +4,16 @@ import {
   X, Calendar, Trophy, Shield as ShieldIcon, Sparkles, 
   CheckCircle, Clock, ChevronRight, AlertCircle, Briefcase, Flame, Layers, Globe, Navigation
 } from 'lucide-react';
-import { SEASON_CALENDAR_42_WEEKS, SemanaCalendario, Fixture, Competicion, Slot, TRANSFER_WINDOWS } from '../lib/seasonCalendar';
+import {
+  getCalendarForSeason,
+  isWorldCupSeason,
+  getNextWorldCupSeason,
+  SemanaCalendario,
+  Fixture,
+  Competicion,
+  Slot,
+  TRANSFER_WINDOWS
+} from '../lib/seasonCalendar';
 import { findSeasonModalAnchorWeek } from '../lib/calendarNavigation';
 import { CompetitionLogo } from './CompetitionLogo';
 
@@ -42,8 +51,11 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
   }, [isOpen, onClose]);
 
   const months = ['ALL', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio'];
+  const isWcSeason = isWorldCupSeason(seasonNumber);
+  const nextWcSeason = getNextWorldCupSeason(seasonNumber);
+  const seasonWeeks = getCalendarForSeason(seasonNumber);
 
-  const filteredWeeks = SEASON_CALENDAR_42_WEEKS.filter(week => {
+  const filteredWeeks = seasonWeeks.filter(week => {
     if (selectedMonth !== 'ALL' && week.mes !== selectedMonth) return false;
     if (activeFilter === 'ALL') return true;
     return week.fixtures.some(f => f.competicion === activeFilter);
@@ -213,7 +225,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Globe size={11} /> Mundial
+              <Globe size={11} /> Mundial {!isWcSeason && `(T.${nextWcSeason})`}
             </button>
           </div>
 
@@ -223,6 +235,13 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
             </span>
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
               <Briefcase size={10} /> Mercado 2: {TRANSFER_WINDOWS.WINTER.label} (Sem. {TRANSFER_WINDOWS.WINTER.startWeek}-{TRANSFER_WINDOWS.WINTER.endWeek})
+            </span>
+            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border ${
+              isWcSeason
+                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                : 'bg-slate-800/70 border-white/10 text-slate-300'
+            }`}>
+              <Globe size={10} /> {isWcSeason ? `Año Mundialista (Temp. ${seasonNumber})` : `Mundial cada 4 temp. · Próx. Temp. ${nextWcSeason}`}
             </span>
           </div>
 
@@ -252,7 +271,23 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
           data-testid='season-calendar-scroll'
           className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2.5 divide-y divide-white/5 custom-scrollbar"
         >
-          {filteredWeeks.map(week => {
+          {filteredWeeks.length === 0 ? (
+            <div className="p-6 text-center rounded-md bg-slate-900/60 border border-sky-400/25 space-y-2">
+              <div className="w-10 h-10 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center mx-auto">
+                <Globe size={20} />
+              </div>
+              <p className="text-xs font-black uppercase italic text-white">
+                {activeFilter === 'MUNDIAL' && !isWcSeason
+                  ? `Sin Copa del Mundo en la Temporada ${seasonNumber}`
+                  : 'Sin fechas para el filtro seleccionado'}
+              </p>
+              <p className="text-[10px] font-medium text-slate-300 max-w-md mx-auto">
+                {activeFilter === 'MUNDIAL' && !isWcSeason
+                  ? `En Simulación Técnica y Carrera DT la Copa del Mundo se disputa cada 4 temporadas (Temp. 4, 8, 12...). La próxima edición será en la Temporada ${nextWcSeason}.`
+                  : 'Prueba seleccionando otro mes o vuelve a "Todas" para ver las 42 semanas.'}
+              </p>
+            </div>
+          ) : filteredWeeks.map(week => {
             const isCurrent = week.weekIndex === currentWeek;
             const isCompleted = week.weekIndex < currentWeek;
             const isFuture = week.weekIndex > currentWeek;

@@ -13,9 +13,10 @@ import { MusicTriggerButton } from '@/components/MusicPlayer';
 import { 
   isChampionsMatchWeek, isEuropaLeagueMatchWeek, 
   getSemanaCalendario, getTotalCalendarWeeks,
-  SEASON_CALENDAR_42_WEEKS, isChampionsWeek, getNextChampionsWeek, 
+  getCalendarForSeason, isChampionsWeek, getNextChampionsWeek, 
   isEuropaLeagueWeek, getNextEuropaLeagueWeek,
   isWorldCupMatchWeek, getNextWorldCupWeek,
+  isWorldCupSeason, getNextWorldCupSeason,
   getWeekForLeagueMatchday, getExpectedCupMatchdayForWeek,
   getTransferMarketWindow, findNextPlayableWeek
 } from '@/lib/seasonCalendar';
@@ -69,11 +70,17 @@ export const HubView = ({
   }, [milestoneToast?.week, milestoneToast?.title, milestoneToast?.desc]);
 
   // Sincronización fiel de la semana actual con el calendario oficial
+  const seasonNumber = seasonState?.season || 1;
+  const isWcSeason = isWorldCupSeason(seasonNumber);
+  const nextWcEditionSeason = getNextWorldCupSeason(seasonNumber);
   const currentWeek = useMemo(() => {
     return Math.min(42, Math.max(1, rawCurrentWeek));
   }, [rawCurrentWeek]);
 
-  const weekData = useMemo(() => getSemanaCalendario(currentWeek) || SEASON_CALENDAR_42_WEEKS[0], [currentWeek]);
+  const weekData = useMemo(
+    () => getSemanaCalendario(currentWeek, seasonNumber) || getCalendarForSeason(seasonNumber)[0],
+    [currentWeek, seasonNumber]
+  );
   const clFinished = championsFinished || isCupTournamentFinished(comps?.['C1']);
   const uelFinished = isCupTournamentFinished(comps?.['C3']);
   const isChampionsDate = isCupDateActiveForWeek({ compId: 'C1', currentWeek, comp: comps?.['C1'], allComps: comps });
@@ -94,24 +101,28 @@ export const HubView = ({
     nextWeek: nextUelWeek,
     finishedOverride: uelFinished
   });
-  const isWorldCupDate = isCupDateActiveForWeek({ compId: 'C2', currentWeek, comp: comps?.['C2'], allComps: comps });
-  const nextWcWeek = getNextWorldCupWeek(currentWeek);
+  const isWorldCupDate = isWcSeason
+    ? isCupDateActiveForWeek({ compId: 'C2', currentWeek, comp: comps?.['C2'], allComps: comps, seasonNumber })
+    : false;
+  const nextWcWeek = isWcSeason ? getNextWorldCupWeek(currentWeek) : null;
   const wcBadge = getHubCupBadgeMeta({
     compId: 'C2',
     comp: comps?.['C2'],
     isDateActive: isWorldCupDate,
-    nextWeek: nextWcWeek
+    nextWeek: nextWcWeek,
+    seasonNumber
   });
   const marketWindow = useMemo(() => getTransferMarketWindow(currentWeek), [currentWeek]);
-  const hasWorldCupActive = isWorldCupActive(comps?.['C2']);
+  const hasWorldCupActive = isWcSeason && isWorldCupActive(comps?.['C2']);
   const nextPlayableWeek = useMemo(() => findNextPlayableWeek(currentWeek, {
     careerActive: Boolean(career?.active),
     careerDivisionFinished: Boolean(careerDivisionFinished),
     careerPlaysCl: Boolean(careerPlaysCl),
     careerPlaysUel: Boolean(careerPlaysUel),
     careerPlaysWc: Boolean(careerPlaysWc),
-    hasWorldCupActive
-  }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, careerPlaysWc, hasWorldCupActive]);
+    hasWorldCupActive,
+    seasonNumber
+  }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, careerPlaysWc, hasWorldCupActive, seasonNumber]);
   const isCareerSeasonDoneForClub = Boolean(career?.active && careerDivisionFinished && !careerPlaysCl && !careerPlaysUel && !careerPlaysWc);
   const isGlobalSeasonOver = isGlobalSeasonComplete({
     currentWeek: rawCurrentWeek,
@@ -142,7 +153,7 @@ export const HubView = ({
   const milestones = weekData?.fixtures?.filter(f => !f.esPartido) || [];
 
   const upcomingSchedule = useMemo(() => {
-    return SEASON_CALENDAR_42_WEEKS
+    return getCalendarForSeason(seasonNumber)
       .filter(w => w.weekIndex > currentWeek)
       .slice(0, 12)
       .map(w => {
@@ -154,7 +165,7 @@ export const HubView = ({
           comp: primary?.competicion || 'LIGA'
         };
       });
-  }, [currentWeek]);
+  }, [currentWeek, seasonNumber]);
 
   const topLeagueSnapshots = useMemo(() => {
     return [
@@ -862,7 +873,7 @@ export const HubView = ({
               <button
                 onClick={() => { setActiveCompId('C2'); setCompView('main'); setView('competition'); }}
                 className='p-1.5 bg-gradient-to-r from-cyan-950/70 to-[#06180d]/90 rounded-md border border-cyan-400/40 hover:border-cyan-300/75 active:scale-[0.98] transition-all flex items-center gap-1.5 text-left group cursor-pointer min-w-0'
-                title='Copa Mundial'
+                title={isWcSeason ? 'Copa Mundial' : `Copa Mundial cada 4 temp. (Próxima: Temporada ${nextWcEditionSeason})`}
               >
                 <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
                   <CompetitionLogo compId="C2" size={18} showBackground={false} />
@@ -874,7 +885,9 @@ export const HubView = ({
                   <span className={`text-[8px] font-black uppercase px-1 py-0.2 rounded-sm border truncate inline-block max-w-full mt-0.5 ${
                     wcBadge.isFinished
                       ? 'bg-slate-700/60 text-slate-200 border-white/15'
-                      : 'bg-cyan-500/25 text-cyan-300 border-cyan-400/30'
+                      : !isWcSeason
+                        ? 'bg-slate-800/80 text-cyan-200/90 border-cyan-400/30'
+                        : 'bg-cyan-500/25 text-cyan-300 border-cyan-400/30'
                   }`}>
                     {wcBadge.label}
                   </span>

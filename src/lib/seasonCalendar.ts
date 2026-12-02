@@ -1065,8 +1065,51 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
   }
 ];
 
-export const getSemanaCalendario = (weekIndex: number): SemanaCalendario | undefined => {
-  return SEASON_CALENDAR_42_WEEKS.find(w => w.weekIndex === weekIndex);
+export const WORLD_CUP_CYCLE_SEASONS = 4;
+
+export const isWorldCupSeason = (seasonNumber?: number): boolean => {
+  const s = Math.max(1, Math.round(Number(seasonNumber) || 1));
+  return s % WORLD_CUP_CYCLE_SEASONS === 0;
+};
+
+/**
+ * Devuelve `seasonNumber` si ya es temporada de Mundial (4, 8, 12...),
+ * o en caso contrario la próxima temporada con Copa del Mundo.
+ */
+export const getNextWorldCupSeason = (seasonNumber?: number): number => {
+  const s = Math.max(1, Math.round(Number(seasonNumber) || 1));
+  const rem = s % WORLD_CUP_CYCLE_SEASONS;
+  return rem === 0 ? s : s + (WORLD_CUP_CYCLE_SEASONS - rem);
+};
+
+/**
+ * Devuelve la siguiente temporada estrictamente posterior a `seasonNumber` que tendrá Copa del Mundo.
+ */
+export const getNextWorldCupSeasonAfter = (seasonNumber?: number): number => {
+  const s = Math.max(1, Math.round(Number(seasonNumber) || 1));
+  return s + (WORLD_CUP_CYCLE_SEASONS - (s % WORLD_CUP_CYCLE_SEASONS));
+};
+
+export const getCalendarForSeason = (seasonNumber?: number): SemanaCalendario[] => {
+  if (seasonNumber == null || isWorldCupSeason(seasonNumber)) {
+    return SEASON_CALENDAR_42_WEEKS;
+  }
+  return SEASON_CALENDAR_42_WEEKS.map(week => ({
+    ...week,
+    fixtures: week.fixtures.filter(f => f.competicion !== 'MUNDIAL')
+  }));
+};
+
+export const getSemanaCalendario = (weekIndex: number, seasonNumber?: number): SemanaCalendario | undefined => {
+  const sem = SEASON_CALENDAR_42_WEEKS.find(w => w.weekIndex === weekIndex);
+  if (!sem) return undefined;
+  if (seasonNumber != null && !isWorldCupSeason(seasonNumber)) {
+    return {
+      ...sem,
+      fixtures: sem.fixtures.filter(f => f.competicion !== 'MUNDIAL')
+    };
+  }
+  return sem;
 };
 
 export const getTotalCalendarWeeks = (): number => 42;
@@ -1290,11 +1333,17 @@ export interface CompetitionWeekStatus {
   compType: 'league' | 'champions' | 'europa' | 'worldcup';
 }
 
+export interface CompetitionWeekStatusOptions {
+  seasonNumber?: number;
+  ignoreCalendarSchedule?: boolean;
+}
+
 export const getCompetitionWeekStatus = (
   comp: any,
   currentWeek: number,
   isDiv2: boolean = false,
-  allComps?: Record<string, any>
+  allComps?: Record<string, any>,
+  options?: CompetitionWeekStatusOptions
 ): CompetitionWeekStatus => {
   const actualComp = (typeof comp === 'string' && allComps) ? (allComps[comp] || { id: comp }) : (comp || {});
   const compId = typeof comp === 'string' ? comp : (actualComp?.id || '');
@@ -1585,6 +1634,42 @@ export const getCompetitionWeekStatus = (
       };
     }
 
+    if (options?.ignoreCalendarSchedule) {
+      const roundIndex = (actualComp?.matchday || 0) + 1;
+      const roundName = getWcRoundName(roundIndex);
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `Copa del Mundo · ${roundName}`,
+        badge: '🌍 MODO COPA DEL MUNDO',
+        badgeColor: 'emerald',
+        message: `Torneo directo activo: puedes jugar o simular la ${roundName} de la Copa del Mundo en cualquier momento.`,
+        scheduledRoundName: roundName,
+        currentWeek,
+        targetWeek: currentWeek,
+        compType: 'worldcup'
+      };
+    }
+
+    const seasonNum = options?.seasonNumber;
+    if (actualComp?.inactiveForSeason || (seasonNum != null && !isWorldCupSeason(seasonNum))) {
+      const nextWcSeason = actualComp?.nextWorldCupSeason || getNextWorldCupSeason(seasonNum);
+      return {
+        isScheduledThisWeek: false,
+        canPlayOrSimulate: false,
+        reason: 'OFF_WEEK',
+        title: 'Copa del Mundo cada 4 Temporadas',
+        badge: `🌍 PRÓXIMO MUNDIAL: TEMP. ${nextWcSeason}`,
+        badgeColor: 'blue',
+        message: `La Copa del Mundo se celebra cada 4 temporadas (Temp. 4, 8, 12...). La próxima edición oficial se disputará en la Temporada ${nextWcSeason}.`,
+        scheduledRoundName: `Temporada ${nextWcSeason}`,
+        currentWeek,
+        targetWeek: null,
+        compType: 'worldcup'
+      };
+    }
+
     const roundIndex = (actualComp?.matchday || 0) + 1;
     const targetWeek = roundIndex <= 6 ? (WORLD_CUP_MATCH_WEEKS[roundIndex - 1] || 42) : 42;
     const roundName = getWcRoundName(roundIndex);
@@ -1806,6 +1891,7 @@ export interface NextMatchLookupInput {
   careerPlaysUel?: boolean;
   careerPlaysWc?: boolean;
   hasWorldCupActive?: boolean;
+  seasonNumber?: number;
 }
 
 export const findNextPlayableWeek = (
@@ -1813,20 +1899,21 @@ export const findNextPlayableWeek = (
   opts: NextMatchLookupInput = {}
 ): number | null => {
   const start = Math.max(1, Number(fromWeek) || 1);
+  const wcAllowed = opts.seasonNumber == null || isWorldCupSeason(opts.seasonNumber);
   for (let wk = start; wk <= 42; wk++) {
-    const sem = getSemanaCalendario(wk);
+    const sem = getSemanaCalendario(wk, opts.seasonNumber);
     if (!sem) continue;
     const fixtures = sem.fixtures || [];
     if (opts.careerActive) {
       const hasLeague = !opts.careerDivisionFinished && fixtures.some(f => f.competicion === 'LIGA' && f.esPartido);
       const hasCl = Boolean(opts.careerPlaysCl) && fixtures.some(f => f.competicion === 'CHAMPIONS' && f.esPartido);
       const hasUel = Boolean(opts.careerPlaysUel) && fixtures.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido);
-      const hasWc = Boolean(opts.careerPlaysWc) && fixtures.some(f => f.competicion === 'MUNDIAL' && f.esPartido);
+      const hasWc = wcAllowed && Boolean(opts.careerPlaysWc) && fixtures.some(f => f.competicion === 'MUNDIAL' && f.esPartido);
       if (hasLeague || hasCl || hasUel || hasWc) return wk;
     } else {
       const hasAnyMatch = fixtures.some(f => {
         if (!f.esPartido) return false;
-        if (f.competicion === 'MUNDIAL') return Boolean(opts.hasWorldCupActive);
+        if (f.competicion === 'MUNDIAL') return wcAllowed && Boolean(opts.hasWorldCupActive);
         return true;
       });
       if (hasAnyMatch) return wk;

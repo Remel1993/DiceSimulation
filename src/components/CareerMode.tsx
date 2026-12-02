@@ -24,6 +24,7 @@ import {
   isChampionsDrawWeek, isChampionsMatchWeek, isEuropaLeagueDrawWeek, isEuropaLeagueMatchWeek,
   getNextChampionsMatchWeek, getNextEuropaLeagueMatchWeek, getExpectedCupMatchdayForWeek, getLatestExpectedCupMatchdayUpToWeek,
   getLeagueMatchdayForWeek, getSemanaCalendario, getNextWorldCupWeek,
+  isWorldCupSeason, getNextWorldCupSeason,
   isTransferMarketOpen, getTransferMarketWindow, getTransferMarketNotice, TRANSFER_WINDOWS
 } from '../lib/seasonCalendar';
 import { sortStandings } from '../lib/leagueEngine';
@@ -2277,23 +2278,25 @@ export const CareerView = ({
                   <p className='text-[9.5px] font-bold text-slate-300 shortland:hidden'>
                     {career.fired
                       ? 'La directiva ha rescindido tu contrato. Revisa tu Buzón de ofertas o el Balance Completo para firmar con tu próximo equipo.'
-                      : isWcEliminatedEarly
-                        ? (contractSigned
-                          ? `Continuidad confirmada con ${team?.name || 'tu selección'}. Inicia la próxima temporada para sortear el siguiente Mundial o avanza el calendario actual.`
-                          : 'Tu selección quedó eliminada del Mundial. Ya puedes abrir tu balance, explorar ofertas, continuar al próximo ciclo o cerrar la temporada sin esperar a la Semana 42.')
-                        : !isGlobalSeasonOver
-                          ? (isClPending || isUelPending
-                              ? 'Tienes un compromiso continental oficial pendiente en esta semana.'
-                              : isClActiveForMe || isUelActiveForMe
-                                ? `Tu liga doméstica concluyó. Avanza hasta tu próxima cita europea (${isClActiveForMe ? `UCL Sem. ${nextClWeek}` : `UEL Sem. ${nextUelWeek}`}).`
-                                : `Calendario global en Semana ${displayCareerWeek}/42${!uelFinished ? ' · UEL Final Sem. 39' : ''}${!clTournamentFinished ? ' · UCL Final Sem. 41' : ''}.`)
-                          : contractSigned
-                            ? 'Contrato firmado: el balance de esta temporada está cerrado.'
-                            : isNationalCareer
-                              ? 'El Mundial ha concluido. Continúa al mando de tu selección hacia el próximo Mundial, firma una oferta o finaliza tu ciclo para elegir un nuevo equipo.'
-                              : reviewDone
-                                ? 'El balance de esta temporada ya está resuelto.'
-                                : 'Todas las competiciones y finales han concluido. Abre el Balance Completo o inicia la siguiente temporada.'}
+                        : isWcEliminatedEarly
+                          ? (contractSigned
+                            ? `Continuidad confirmada con ${team?.name || 'tu selección'}. Avanza el calendario actual o inicia la próxima temporada.`
+                            : `Tu selección quedó eliminada del Mundial. Ya puedes abrir tu balance, explorar ofertas${isWorldCupSeason((season || 1) + 1) ? ', continuar al próximo ciclo' : ''} o cerrar la temporada sin esperar a la Semana 42.`)
+                          : !isGlobalSeasonOver
+                            ? (isClPending || isUelPending
+                                ? 'Tienes un compromiso continental oficial pendiente en esta semana.'
+                                : isClActiveForMe || isUelActiveForMe
+                                  ? `Tu liga doméstica concluyó. Avanza hasta tu próxima cita europea (${isClActiveForMe ? `UCL Sem. ${nextClWeek}` : `UEL Sem. ${nextUelWeek}`}).`
+                                  : `Calendario global en Semana ${displayCareerWeek}/42${!uelFinished ? ' · UEL Final Sem. 39' : ''}${!clTournamentFinished ? ' · UCL Final Sem. 41' : ''}.`)
+                            : contractSigned
+                              ? 'Contrato firmado: el balance de esta temporada está cerrado.'
+                              : isNationalCareer
+                                ? (onContinueWorldCup
+                                    ? 'El Mundial ha concluido. Continúa al mando de tu selección hacia el próximo Mundial, firma una oferta o finaliza tu ciclo para elegir un nuevo equipo.'
+                                    : `El Mundial ha concluido. La próxima Copa del Mundo se disputará en la Temporada ${getNextWorldCupSeason((season || 1) + 1)} (cada 4 temporadas). Firma una oferta de club o finaliza tu ciclo para elegir un nuevo equipo.`)
+                                : reviewDone
+                                  ? 'El balance de esta temporada ya está resuelto.'
+                                  : 'Todas las competiciones y finales han concluido. Abre el Balance Completo o inicia la siguiente temporada.'}
                   </p>
 
                   {isWcEliminatedEarly && (
@@ -6677,7 +6680,7 @@ export const CareerSeasonReviewModal = ({
               </>
             ) : review.isWorldCup ? (
               <>
-                {onContinueWorldCup && (
+                {onContinueWorldCup ? (
                   <button
                     type='button'
                     onClick={onContinueWorldCup}
@@ -6685,6 +6688,10 @@ export const CareerSeasonReviewModal = ({
                   >
                     <Globe size={13} /> Continuar en {review.teamName} · Próximo Mundial
                   </button>
+                ) : (
+                  <div className='w-full sm:col-span-2 shortland:col-span-2 px-2.5 py-1.5 rounded-sm bg-cyan-950/50 border border-cyan-400/30 text-cyan-200 text-[9px] font-bold text-center'>
+                    El Mundial se disputa cada 4 temporadas · Próxima edición: Temp. {getNextWorldCupSeason((review.season || 1) + 1)}
+                  </div>
                 )}
                 <button
                   type='button'

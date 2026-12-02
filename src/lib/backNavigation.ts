@@ -14,6 +14,7 @@ export interface AppBackSnapshot {
   hasCareerReview: boolean;
   hasSelectedArchiveEntry: boolean;
   showExitConfirmModal?: boolean;
+  gameMode?: 'technical' | 'worldcup';
   activeStackCount: number;
 }
 
@@ -55,6 +56,7 @@ export function resolveAppBackAction(state: AppBackSnapshot): AppBackAction {
   if (state.view === 'career' && state.careerTab && state.careerTab !== 'main') return 'careerTabMain';
   if (state.view === 'competition' && state.compView === 'playing') return 'cancelCompMatch';
   if (state.view === 'competition' && state.compView && state.compView !== 'main') return 'compViewMain';
+  if (state.view === 'competition' && state.gameMode === 'worldcup') return 'goWelcome';
   if (state.view === 'competition') return 'goHubFromComp';
   if (state.view === 'hub') return 'goWelcome';
   if (state.view && state.view !== 'welcome') return 'goHub';
