@@ -148,12 +148,12 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-1.5 text-[8.5px] font-black uppercase tracking-wider">
-                <span className="text-sky-300">Temporada {seasonNumber}</span>
+                <span className="text-sky-300">Temp. {seasonNumber}</span>
                 <span aria-hidden="true" className="text-slate-500">·</span>
-                <span className="text-slate-300">42 Semanas Oficiales</span>
+                <span className="text-slate-300">42 Semanas</span>
               </div>
               <h2 className="text-sm sm:text-base font-black uppercase italic text-white tracking-tight mt-0.5">
-                Calendario de la Temporada
+                Calendario
               </h2>
             </div>
           </div>
@@ -283,8 +283,8 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
               </p>
               <p className="text-[10px] font-medium text-slate-300 max-w-md mx-auto">
                 {activeFilter === 'MUNDIAL' && !isWcSeason
-                  ? `En Simulación Técnica y Carrera DT la Copa del Mundo se disputa cada 4 temporadas (Temp. 4, 8, 12...). La próxima edición será en la Temporada ${nextWcSeason}.`
-                  : 'Prueba seleccionando otro mes o vuelve a "Todas" para ver las 42 semanas.'}
+                  ? `El Mundial se juega cada 4 temporadas (4, 8, 12...). Próxima edición: Temp. ${nextWcSeason}.`
+                  : 'Elige otro mes o vuelve a "Todas".'}
               </p>
             </div>
           ) : filteredWeeks.map(week => {

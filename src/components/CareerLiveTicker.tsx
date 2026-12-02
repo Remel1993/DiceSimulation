@@ -151,7 +151,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
         onTouchEnd={() => setTimeout(() => setIsPaused(false), 3000)}
       >
         <div className='flex items-center justify-between gap-1.5 min-w-0 pb-0.5 border-b border-white/10'>
-          <div className='flex items-center gap-1.5 min-w-0'>
+          <div className='flex items-center gap-1.5 min-w-0 flex-wrap'>
             <div className='flex items-center gap-1 shrink-0'>
               <span className='relative flex h-2 w-2'>
                 <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${style.ping} opacity-75`} />
@@ -162,7 +162,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
               </span>
             </div>
 
-            <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.2 rounded-xs border truncate flex items-center gap-1 ${style.badge}`}>
+            <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.2 rounded-xs border leading-tight flex items-center gap-1 ${style.badge}`}>
               {current.kind === 'league-leader' ? (
                 <Crown size={9} className='shrink-0' />
               ) : current.kind === 'derby' ? (
@@ -170,7 +170,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
               ) : (
                 <Trophy size={9} className='shrink-0' />
               )}
-              <span className='truncate'>{current.compLabel}</span>
+              <span>{current.compLabel}</span>
             </span>
 
             {resMeta && (
@@ -238,8 +238,8 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
         <button
           type='button'
           onClick={() => setShowAllModal(true)}
-          className='relative w-full h-6 overflow-hidden flex items-center text-left cursor-pointer touch-manipulation pt-0.5'
-          title='Toca para ver todos los marcadores, líderes y clásicos'
+          className='relative w-full min-h-[24px] flex items-center text-left cursor-pointer touch-manipulation pt-0.5'
+          title='Ver marcadores, líderes y clásicos'
         >
           <motion.div
             key={`${current.id}-${safeIndex}`}
@@ -299,7 +299,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
     return (
       <div
         data-testid='career-live-ticker-square'
-        className={`cn-stadium-panel w-full aspect-square min-h-[124px] max-h-[168px] rounded-lg p-1.5 border ${style.accentBorder} flex flex-col justify-between gap-1 select-none shadow-lg transition-all overflow-hidden`}
+        className={`cn-stadium-panel w-full min-h-[124px] rounded-lg p-1.5 border ${style.accentBorder} flex flex-col justify-between gap-1 select-none shadow-lg transition-all`}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={() => setIsPaused(true)}
@@ -312,7 +312,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
               <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${style.ping} opacity-75`} />
               <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${style.dot}`} />
             </span>
-            <span className='text-[7.5px] font-black uppercase tracking-wider text-slate-100 truncate'>
+            <span className='text-[7.5px] font-black uppercase tracking-wider text-slate-100 leading-tight break-words'>
               {style.headerLabel}
             </span>
           </div>
@@ -325,8 +325,8 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
         <button
           type='button'
           onClick={() => setShowAllModal(true)}
-          className='flex-1 min-h-0 w-full overflow-hidden flex flex-col justify-center text-left cursor-pointer touch-manipulation'
-          title='Toca para ver todos los marcadores, líderes y clásicos'
+          className='flex-1 min-h-0 w-full flex flex-col justify-center text-left cursor-pointer touch-manipulation'
+          title='Ver marcadores, líderes y clásicos'
         >
           <motion.div
             key={`${current.id}-${safeIndex}`}
@@ -335,8 +335,8 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
             transition={{ duration: 0.22, ease: 'easeOut' }}
             className='w-full space-y-1'
           >
-              <div className='flex items-center justify-between gap-1'>
-                <span className={`text-[7px] font-black uppercase px-1 py-0.2 rounded-xs border truncate ${style.badge}`}>
+              <div className='flex items-center justify-between gap-1 flex-wrap'>
+                <span className={`text-[7px] font-black uppercase px-1 py-0.2 rounded-xs border leading-tight break-words ${style.badge}`}>
                   {current.compLabel}
                 </span>
                 {resMeta && (
@@ -349,7 +349,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
               {current.kind === 'career-result' && (
                 <div className='bg-black/45 rounded-sm px-1.5 py-1 border border-white/10 space-y-0.5'>
                   <div className='flex items-center justify-between gap-1'>
-                    <span className={`text-[9px] font-black truncate ${current.isHome ? 'text-amber-300' : 'text-slate-100'}`}>
+                    <span className={`text-[8.5px] font-black leading-tight break-words ${current.isHome ? 'text-amber-300' : 'text-slate-100'}`}>
                       {current.homeName}
                     </span>
                     <span className='text-[10.5px] font-black italic font-mono tabular-nums text-white shrink-0'>
@@ -357,7 +357,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
                     </span>
                   </div>
                   <div className='flex items-center justify-between gap-1'>
-                    <span className={`text-[9px] font-black truncate ${!current.isHome ? 'text-amber-300' : 'text-slate-100'}`}>
+                    <span className={`text-[8.5px] font-black leading-tight break-words ${!current.isHome ? 'text-amber-300' : 'text-slate-100'}`}>
                       {current.awayName}
                     </span>
                     <span className='text-[10.5px] font-black italic font-mono tabular-nums text-white shrink-0'>
@@ -365,10 +365,10 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
                     </span>
                   </div>
                   {(current.moraleRerollSavedGoal || current.moraleRerollUsed) && (
-                    <div className='pt-0.5 border-t border-white/10 flex items-center gap-1 text-[7px] font-black text-amber-300 truncate'>
+                    <div className='pt-0.5 border-t border-white/10 flex items-center gap-1 text-[7px] font-black text-amber-300 leading-tight'>
                       <Flame size={9} className='shrink-0 text-amber-400' />
-                      <span className='truncate'>
-                        {current.moraleRerollSavedGoal ? 'Aliento: ¡Gol rescate!' : 'Último Aliento usado'}
+                      <span>
+                        {current.moraleRerollSavedGoal ? '¡Gol rescate!' : 'Aliento usado'}
                       </span>
                     </div>
                   )}
@@ -377,10 +377,10 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
 
               {current.kind === 'career-upcoming' && (
                 <div className='bg-black/45 rounded-sm px-1.5 py-1.5 border border-white/10 space-y-0.5'>
-                  <p className='text-[8px] font-bold uppercase text-cyan-300 truncate'>
+                  <p className='text-[8px] font-bold uppercase text-cyan-300 leading-tight break-words'>
                     {current.subLabel || 'Próximo'}
                   </p>
-                  <p className='text-[9.5px] font-black text-white leading-tight line-clamp-2'>
+                  <p className='text-[9px] font-black text-white leading-tight break-words'>
                     {current.awayName ? `${current.homeName} vs ${current.awayName}` : current.homeName}
                   </p>
                 </div>
@@ -389,7 +389,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
               {current.kind === 'league-leader' && (
                 <div className='bg-black/45 rounded-sm px-1.5 py-1 border border-white/10 space-y-0.5'>
                   <div className='flex items-center justify-between gap-1'>
-                    <span className='text-[9px] font-black text-amber-300 truncate'>
+                    <span className='text-[8.5px] font-black text-amber-300 leading-tight break-words'>
                       1º {current.leaderName}
                     </span>
                     <span className='text-[8.5px] font-black tabular-nums text-white bg-amber-500/20 px-1 rounded-xs border border-amber-400/30 shrink-0'>
@@ -398,7 +398,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
                   </div>
                   {current.runnerUpName && (
                     <div className='flex items-center justify-between gap-1 text-[8px] text-slate-300'>
-                      <span className='truncate'>2º {current.runnerUpName}</span>
+                      <span className='leading-tight break-words'>2º {current.runnerUpName}</span>
                       <span className='tabular-nums font-bold shrink-0'>{current.runnerUpPts}p</span>
                     </div>
                   )}
@@ -407,21 +407,21 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
 
               {current.kind === 'derby' && (
                 <div className='bg-black/45 rounded-sm px-1.5 py-1 border border-white/10 space-y-0.5'>
-                  <p className='text-[7.5px] font-black text-rose-300 truncate'>
+                  <p className='text-[7.5px] font-black text-rose-300 leading-tight break-words'>
                     {current.derbyEmoji} {current.derbyName}
                   </p>
                   {current.isUpcoming ? (
-                    <p className='text-[8.5px] font-bold text-slate-100 leading-tight line-clamp-2'>
+                    <p className='text-[8.5px] font-bold text-slate-100 leading-tight break-words'>
                       {current.homeName} <span className='text-amber-300'>vs</span> {current.awayName}
                     </p>
                   ) : (
                     <>
                       <div className='flex items-center justify-between gap-1'>
-                        <span className='text-[8.5px] font-black text-white truncate'>{current.homeName}</span>
+                        <span className='text-[8.5px] font-black text-white leading-tight break-words'>{current.homeName}</span>
                         <span className='text-[9.5px] font-black font-mono tabular-nums text-amber-300 shrink-0'>{current.scoreH}</span>
                       </div>
                       <div className='flex items-center justify-between gap-1'>
-                        <span className='text-[8.5px] font-black text-white truncate'>{current.awayName}</span>
+                        <span className='text-[8.5px] font-black text-white leading-tight break-words'>{current.awayName}</span>
                         <span className='text-[9.5px] font-black font-mono tabular-nums text-amber-300 shrink-0'>{current.scoreA}</span>
                       </div>
                     </>
@@ -500,11 +500,11 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
                     <Trophy size={15} />
                   </div>
                   <div className='min-w-0'>
-                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                       Marcador en Vivo
                     </h3>
-                    <p className='text-[8px] font-bold uppercase tracking-wider text-slate-400 truncate'>
-                      Mi carrera, líderes de ligas y clásicos ({items.length})
+                    <p className='text-[8px] font-bold uppercase tracking-wider text-slate-400 leading-tight break-words'>
+                      Carrera, líderes y clásicos ({items.length})
                     </p>
                   </div>
                 </div>
@@ -546,17 +546,17 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
                 {leaderItems.length > 0 && (
                   <div className='space-y-1.5'>
                     <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-300'>
-                      Líderes de Ligas Nacionales
+                      Líderes de Liga
                     </p>
                     <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                       {leaderItems.map(item => (
                         <div key={item.id} className='p-2 bg-[#041109]/85 border border-amber-400/25 rounded-sm space-y-0.5'>
-                          <span className='text-[7.5px] font-black uppercase text-amber-400 block truncate'>{item.compLabel}</span>
-                          <p className='text-[10.5px] font-black text-white truncate'>
+                          <span className='text-[7.5px] font-black uppercase text-amber-400 block leading-tight break-words'>{item.compLabel}</span>
+                          <p className='text-[10.5px] font-black text-white leading-tight break-words'>
                             1º {item.leaderName} <span className='text-amber-300'>({item.leaderPts} pts)</span>
                           </p>
                           {item.runnerUpName && (
-                            <p className='text-[9px] font-semibold text-slate-400 truncate'>
+                            <p className='text-[9px] font-semibold text-slate-400 leading-tight break-words'>
                               2º {item.runnerUpName} ({item.runnerUpPts} pts)
                             </p>
                           )}
@@ -599,7 +599,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
                 onClick={() => setShowAllModal(false)}
                 className='mt-2.5 shrink-0 w-full bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all border border-white/10 cursor-pointer'
               >
-                Cerrar y Continuar
+                Cerrar
               </button>
             </div>
           </div>,

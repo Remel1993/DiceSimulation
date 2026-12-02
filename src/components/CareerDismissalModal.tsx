@@ -109,15 +109,15 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
             <div className='min-w-0'>
               <span className='inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[8px] font-black uppercase tracking-wider bg-rose-500/25 text-rose-200 border border-rose-400/45'>
                 <ShieldAlert size={10} />
-                {dismissal.isEndOfSeason ? 'Cese de Fin de Temporada' : 'Despido Inmediato'}
+                {dismissal.isEndOfSeason ? 'Cese Fin de Temp.' : 'Despido Inmediato'}
               </span>
-              <h3 className='text-sm sm:text-base font-black uppercase italic text-white leading-tight truncate mt-0.5'>
+              <h3 className='text-sm sm:text-base font-black uppercase italic text-white leading-tight break-words mt-0.5'>
                 Cese en {dismissal.teamName}
               </h3>
-              <p className='text-[8.5px] font-bold uppercase text-slate-300 truncate'>
+              <p className='text-[8.5px] font-bold uppercase text-slate-300 leading-tight break-words'>
                 {dismissal.compName ? `${dismissal.compName} · ` : ''}
                 {dismissal.div === 2 ? '2ª Div' : '1ª Div'} · Temp. {dismissal.season}
-                {!dismissal.isEndOfSeason && dismissal.matchday ? ` · Jornada ${dismissal.matchday}` : ''}
+                {!dismissal.isEndOfSeason && dismissal.matchday ? ` · J.${dismissal.matchday}` : ''}
               </p>
             </div>
           </div>
@@ -137,7 +137,7 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
         <div className='p-3 space-y-2.5 overflow-y-auto overscroll-y-contain custom-scrollbar'>
           <div className='rounded-sm p-2.5 bg-rose-950/35 border border-rose-500/35 space-y-1'>
             <p className='text-[8.5px] font-black uppercase tracking-wider text-rose-300 flex items-center gap-1'>
-              <AlertOctagon size={11} /> Comunicado Oficial de la Junta Directiva
+              <AlertOctagon size={11} /> Comunicado de la Directiva
             </p>
             <p className='text-[11px] font-bold text-slate-100 leading-snug'>
               {dismissal.reason}
@@ -177,10 +177,10 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
           </div>
 
           <p className='text-[9.5px] font-bold text-amber-200/90 bg-amber-950/30 border border-amber-500/25 rounded-sm px-2.5 py-1.5 leading-snug'>
-            Tu etapa en el club ha concluido y los PE acumulados en la plantilla se pierden.{' '}
+            Ciclo concluido; los PE acumulados se reinician.{' '}
             {offersCount > 0
-              ? `Tienes ${offersCount} oferta${offersCount === 1 ? '' : 's'} de rescate en tu Buzón.`
-              : 'Revisa el Mercado y tu Buzón para negociar un nuevo banquillo.'}
+              ? `Tienes ${offersCount} oferta${offersCount === 1 ? '' : 's'} de rescate en Buzón.`
+              : 'Revisa Mercado y Buzón para buscar nuevo club.'}
           </p>
 
           <div className='space-y-1.5 pt-0.5'>
@@ -219,9 +219,9 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
                 <button
                   type='button'
                   onClick={onDeclineAndArchive}
-                  className='w-full py-2 px-1.5 rounded-sm bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-500/40 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer truncate'
+                  className='w-full py-2 px-1.5 rounded-sm bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-500/40 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer leading-tight break-words'
                 >
-                  No aceptar · Archivar
+                  Archivar
                 </button>
               )}
               <button

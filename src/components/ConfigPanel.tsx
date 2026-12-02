@@ -394,7 +394,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                                        {pot.map(t => (
                                            <div key={t.id} className='flex items-center gap-1.5 text-[10px] bg-black/35 p-1.5 rounded-xs border border-white/5'>
                                               <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                              <span className='font-bold uppercase truncate'>{t.name}</span>
+                                              <span className='font-bold uppercase leading-tight break-words'>{t.name}</span>
                                            </div>
                                        ))}
                                    </div>
@@ -430,7 +430,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                                                  <div key={id} className='flex items-center justify-between text-[10px] bg-black/35 p-1.5 rounded-xs border border-white/5'>
                                                      <div className='flex items-center gap-1.5 min-w-0'>
                                                          <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                                                         <span className='font-bold uppercase truncate'>{t?.name}</span>
+                                                         <span className='font-bold uppercase leading-tight break-words'>{t?.name}</span>
                                                      </div>
                                                  </div>
                                              );
@@ -476,14 +476,14 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
           <div className='flex items-center gap-2 min-w-0'>
             <button data-sfx='back' onClick={onCancel} className='p-1.5 bg-[#041109]/90 hover:bg-slate-800 rounded-sm active:scale-95 transition-all border border-emerald-400/25 shrink-0 text-slate-300 hover:text-white cursor-pointer'><ChevronLeft size={16} /></button>
             <div className='min-w-0'>
-              <div className='flex items-center gap-1.5'>
-                <h2 className='text-xs sm:text-sm font-black italic uppercase drop-shadow-md text-white truncate'>
+              <div className='flex flex-wrap items-center gap-1.5'>
+                <h2 className='text-xs sm:text-sm font-black italic uppercase drop-shadow-md text-white leading-tight break-words'>
                   {isWC ? 'Copa del Mundo' : isCL ? 'Champions League' : 'Ajustes'}
                 </h2>
                 {(isWC || isCL) && <span className='text-[8px] bg-amber-500/20 text-amber-300 font-black px-1.5 py-0.5 rounded-xs border border-amber-500/35 uppercase shrink-0'>Config</span>}
               </div>
-              <p className='text-[8px] font-bold text-slate-400 uppercase tracking-wider truncate'>
-                {isWC ? 'Gestión de selecciones y sorteo por bombos' : isCL ? 'Gestión de clubes y sorteo por bombos' : 'Edición de equipos y atributos'}
+              <p className='text-[8px] font-bold text-slate-400 uppercase tracking-wider leading-tight break-words'>
+                {isWC ? 'Selecciones y sorteo' : isCL ? 'Clubes y sorteo' : 'Equipos y atributos'}
               </p>
             </div>
           </div>
@@ -524,8 +524,8 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                   <Trophy size={16} className='text-amber-300' />
                 </div>
                 <div className='min-w-0'>
-                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>UEFA Champions League</h3>
-                  <p className='text-[8.5px] text-blue-200 font-bold uppercase tracking-wider truncate'>32 Clubes en 8 Grupos (A - H)</p>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>UEFA Champions League</h3>
+                  <p className='text-[8.5px] text-blue-200 font-bold uppercase tracking-wider leading-tight break-words'>32 Clubes · 8 Grupos (A-H)</p>
                 </div>
               </div>
               <div className='px-2 py-0.5 rounded-xs text-[9.5px] font-black uppercase border bg-blue-950/60 text-blue-300 border-blue-500/40 shrink-0 tabular-nums'>
@@ -548,7 +548,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
             {hasStarted && (
               <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic'>
-                Torneo en curso. Para sortear de nuevo, concluye la edición o reinicia la competición.
+                Torneo en curso: concluye o reinicia para sortear.
               </p>
             )}
           </div>
@@ -565,8 +565,8 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                   <CompetitionLogo compId='C3' size={18} showBackground={false} />
                 </div>
                 <div className='min-w-0'>
-                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>UEFA Europa League</h3>
-                  <p className='text-[8.5px] text-amber-200 font-bold uppercase tracking-wider truncate'>Eliminatoria Pura · 24 Clubes (Ida y Vuelta)</p>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>UEFA Europa League</h3>
+                  <p className='text-[8.5px] text-amber-200 font-bold uppercase tracking-wider leading-tight break-words'>24 Clubes · Ida y Vuelta</p>
                 </div>
               </div>
               <div className='px-2 py-0.5 rounded-xs text-[9.5px] font-black uppercase border bg-amber-950/60 text-amber-300 border-amber-500/40 shrink-0 tabular-nums'>
@@ -607,7 +607,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
             {hasStarted && (
               <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic'>
-                Torneo en curso. Para reordenar cruces, concluye la edición o reinicia la competición.
+                Torneo en curso: concluye o reinicia para reordenar.
               </p>
             )}
           </div>
@@ -625,8 +625,8 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                   <Globe size={16} className='text-indigo-300' />
                 </div>
                 <div className='min-w-0'>
-                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>Copa del Mundo</h3>
-                  <p className='text-[8.5px] text-indigo-200 font-bold uppercase tracking-wider truncate'>32 Selecciones · 8 Grupos</p>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>Copa del Mundo</h3>
+                  <p className='text-[8.5px] text-indigo-200 font-bold uppercase tracking-wider leading-tight break-words'>32 Selecciones · 8 Grupos</p>
                 </div>
               </div>
               <div className={`px-2 py-0.5 rounded-xs text-[9.5px] font-black uppercase border shrink-0 tabular-nums ${
@@ -666,7 +666,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
             {hasStarted && (
               <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic'>
-                Torneo en curso. Para sortear de nuevo, concluye la edición o reinicia la competición.
+                Torneo en curso: concluye o reinicia para sortear.
               </p>
             )}
           </div>
@@ -679,7 +679,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               </div>
               <div className='min-w-0'>
                 <h4 className='text-xs font-black uppercase italic text-white'>Anexar Selección</h4>
-                <p className='text-[8px] text-slate-400 font-bold uppercase tracking-wider truncate'>Elige una sugerencia o escribe un país</p>
+                <p className='text-[8px] text-slate-400 font-bold uppercase tracking-wider leading-tight break-words'>Sugerencia o país manual</p>
               </div>
             </div>
 
@@ -749,7 +749,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                       key={code}
                       type='button'
                       onClick={() => setNewCountryRegion(code)}
-                      className={`py-1 px-1 rounded-xs text-[8px] font-black uppercase italic transition-all border text-center truncate cursor-pointer ${
+                      className={`py-1 px-1 rounded-xs text-[8px] font-black uppercase italic transition-all border text-center leading-tight break-words cursor-pointer ${
                         newCountryRegion === code
                           ? 'bg-indigo-600 text-white border-indigo-400 shadow-sm'
                           : 'bg-slate-900/60 text-slate-400 border-white/10 hover:text-white'
@@ -977,7 +977,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                     <div key={t.id} className='flex items-center justify-between p-1.5 rounded-sm bg-black/40 border border-white/10'>
                       <div className='flex items-center gap-2 min-w-0'>
                         <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                        <span className='text-xs font-bold text-white uppercase italic truncate'>{t.name}</span>
+                        <span className='text-xs font-bold text-white uppercase italic leading-tight break-words'>{t.name}</span>
                       </div>
                       <button
                         type='button'

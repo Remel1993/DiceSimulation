@@ -88,8 +88,8 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
               <img src="/assets/aistudio/career-trophy-clean.png" alt="" aria-hidden="true" className="w-5 h-5 object-contain shrink-0 select-none" />
             </div>
             <div className="min-w-0">
-              <p className="text-[8px] font-black uppercase tracking-widest text-amber-400">Historial y Rango de Leyenda</p>
-              <h2 className="text-sm sm:text-base font-black uppercase italic text-white leading-tight truncate">{managerName}</h2>
+              <p className="text-[8px] font-black uppercase tracking-widest text-amber-400">Perfil y Rango</p>
+              <h2 className="text-sm sm:text-base font-black uppercase italic text-white leading-tight break-words">{managerName}</h2>
               <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                 <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/25 text-amber-300 border border-amber-500/40 flex items-center gap-1">
                   <Star size={8} className="fill-amber-400 text-amber-400" /> {band.label}
@@ -239,7 +239,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
       {/* LÍNEA DEL TIEMPO (TIMELINE DE TEMPORADAS) */}
       <div className="land:col-span-5 bg-[#041109]/70 border border-emerald-400/20 rounded-md p-2.5 sm:p-3 shortland:p-2 shadow-xl">
         <p className="text-[8.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5 mb-2">
-          <Calendar size={12} /> Línea del Tiempo de Temporadas
+          <Calendar size={12} /> Trayectoria por Temporada
         </p>
 
         {history.length > 0 ? (
@@ -263,10 +263,10 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
                       <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-amber-300 border border-white/10">
                         Temporada {h.season}
                       </span>
-                      <h4 className="text-[11px] font-black uppercase italic text-white mt-1 truncate">
+                      <h4 className="text-[11px] font-black uppercase italic text-white mt-1 leading-tight break-words">
                         {h.teamName}
                       </h4>
-                      <p className="text-[8.5px] font-bold text-slate-400 truncate">
+                      <p className="text-[8.5px] font-bold text-slate-400 leading-tight break-words">
                         {h.compName || 'Liga'} · {h.div === 2 ? '2ª División' : '1ª División'}
                       </p>
                     </div>
@@ -316,8 +316,8 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         ) : (
           <div className="text-center py-4 bg-black/25 rounded-sm border border-white/10">
             <Trophy size={22} className="text-slate-600 mx-auto mb-1" />
-            <p className="text-[9.5px] font-bold text-slate-300">Tu primera temporada está en curso.</p>
-            <p className="text-[8px] font-bold text-slate-500 mt-0.5">Al finalizar cada campaña se registrarán tus logros.</p>
+            <p className="text-[9.5px] font-bold text-slate-300">Primera temporada en curso.</p>
+            <p className="text-[8px] font-bold text-slate-500 mt-0.5">Tus logros aparecerán al cierre de campaña.</p>
           </div>
         )}
       </div>

@@ -142,10 +142,10 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
               )}
             </div>
             <div className="min-w-0">
-              <p className={`text-[8.5px] font-black uppercase tracking-widest leading-none truncate ${isWorldCup ? 'text-cyan-300' : 'text-amber-400'}`}>
+              <p className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${isWorldCup ? 'text-cyan-300' : 'text-amber-400'}`}>
                 Temporada {season}{compName ? ` · ${compName}` : ''}
               </p>
-              <h2 className="text-xs sm:text-sm font-black uppercase italic text-white tracking-tight truncate mt-0.5">
+              <h2 className="text-xs sm:text-sm font-black uppercase italic text-white tracking-tight leading-tight break-words mt-0.5">
                 {isWorldCup ? (isEliminatedEarly ? '¡Participación Concluida!' : '¡Mundial Terminado!') : '¡Liga Terminada!'}
               </h2>
             </div>
@@ -205,7 +205,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                     <div className="flex items-center gap-2 min-w-0">
                       {Shield && <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size="sm" isFlag={team?.isFlag} />}
                       <div className="min-w-0">
-                        <p className="text-[11px] font-black uppercase italic text-white truncate">{team?.name}</p>
+                        <p className="text-[11px] font-black uppercase italic text-white leading-tight break-words">{team?.name}</p>
                         <p className="text-[8.5px] font-bold text-slate-400">
                           {isWorldCup
                             ? `Copa del Mundo · ${wcPhaseLabel || 'Fase Final'}`
@@ -287,12 +287,12 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                   </p>
                   <p className="text-[10px] font-bold text-slate-100 leading-snug">
                     {isWorldCup
-                      ? 'Continúa al mando de tu selección hacia el próximo Mundial, firma una oferta en tu Buzón o finaliza el ciclo para elegir un nuevo equipo.'
+                      ? 'Sigue en tu selección rumbo al próximo Mundial, firma en Buzón o cambia de proyecto.'
                       : isClQualified && !championsFinished
-                        ? 'Revisa tu Buzón de ofertas, consulta tu balance o continúa hacia la siguiente temporada.'
+                        ? 'Revisa tu Buzón de ofertas, consulta tu balance o avanza de temporada.'
                         : isUelQualified && !uelFinished
-                          ? 'Disputa tus eliminatorias de Europa League, revisa tu Buzón o inicia la siguiente temporada.'
-                          : 'Revisa tu Buzón de ofertas y firma tu nuevo contrato, consulta tu balance o inicia la siguiente temporada.'}
+                          ? 'Disputa la Europa League, revisa el Buzón o avanza de temporada.'
+                          : 'Revisa tu Buzón de ofertas, consulta tu balance o inicia nueva temporada.'}
                   </p>
                 </div>
               </div>
@@ -385,11 +385,11 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
               </div>
 
               <div className="bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain custom-scrollbar">
-                <table className="w-full text-left border-collapse min-w-[440px]">
+                <table className="w-full text-left border-collapse min-w-[470px]">
                   <thead>
                     <tr className="bg-[#092214] border-b border-emerald-400/20 text-[9px] font-black uppercase tracking-wider text-slate-300">
                       <th className="sticky left-0 z-30 bg-[#092214] px-1.5 py-1.5 text-center w-[32px] min-w-[32px]">#</th>
-                      <th className="sticky left-[32px] z-30 bg-[#092214] px-2 py-1.5 min-w-[136px] sm:min-w-[172px] border-r border-emerald-400/15">Club</th>
+                      <th className="sticky left-[32px] z-30 bg-[#092214] px-2 py-1.5 min-w-[160px] sm:min-w-[196px] border-r border-emerald-400/15">Club</th>
                       <th className="px-1.5 py-1.5 text-center w-[30px]">PJ</th>
                       <th className="px-1.5 py-1.5 text-center w-[28px] text-emerald-300">G</th>
                       <th className="px-1.5 py-1.5 text-center w-[28px]">E</th>
@@ -428,10 +428,10 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                               </span>
                             </div>
                           </td>
-                          <td className={`sticky left-[32px] z-20 ${stickyBg} px-2 py-1.5 min-w-[136px] sm:min-w-[172px] border-r border-white/10`}>
+                          <td className={`sticky left-[32px] z-20 ${stickyBg} px-2 py-1.5 min-w-[160px] sm:min-w-[196px] border-r border-white/10`}>
                             <div className="flex items-center gap-1.5 min-w-0">
                               {Shield && <Shield color1={row?.color1} color2={row?.color2} initial={row?.name} size="xs" isFlag={row?.isFlag} />}
-                              <span className={`text-[10px] font-black uppercase italic truncate max-w-[92px] sm:max-w-[130px] ${
+                              <span className={`text-[10px] font-black uppercase italic whitespace-nowrap leading-tight ${
                                 isUser ? 'text-amber-300' : rank === 1 ? 'text-yellow-200' : 'text-white'
                               }`}>
                                 {row?.name}

@@ -106,12 +106,12 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
                 {isPassed ? <ShieldCheck size={10} /> : <Flame size={10} />}
                 {isPassed ? 'Puesto Salvado' : 'Ultimátum Oficial'}
               </span>
-              <h3 className='text-sm sm:text-base font-black uppercase italic text-white leading-tight truncate mt-0.5'>
-                {isPassed ? `Respaldo en ${ultimatum.teamName}` : `Reunión de Urgencia · ${ultimatum.teamName}`}
+              <h3 className='text-sm sm:text-base font-black uppercase italic text-white leading-tight break-words mt-0.5'>
+                {isPassed ? `Respaldo en ${ultimatum.teamName}` : `Urgencia · ${ultimatum.teamName}`}
               </h3>
-              <p className='text-[8.5px] font-bold uppercase text-slate-300 truncate'>
+              <p className='text-[8.5px] font-bold uppercase text-slate-300 leading-tight break-words'>
                 {ultimatum.compName ? `${ultimatum.compName} · ` : ''}
-                {ultimatum.div === 2 ? '2ª Div' : '1ª Div'} · Temp. {ultimatum.season} · Jornada {ultimatum.matchday}
+                {ultimatum.div === 2 ? '2ª Div' : '1ª Div'} · Temp. {ultimatum.season} · J.{ultimatum.matchday}
               </p>
             </div>
           </div>
@@ -141,7 +141,7 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
               }`}
             >
               <Target size={11} />
-              {isPassed ? 'Resolución de la Junta Directiva' : 'Aviso de la Junta Directiva'}
+              {isPassed ? 'Resolución Directiva' : 'Aviso de la Directiva'}
             </p>
             <p className='text-[11px] font-bold text-slate-100 leading-snug'>
               {ultimatum.reason}
@@ -182,8 +182,8 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
 
           {!isPassed && (
             <p className='text-[9.5px] font-bold text-rose-200/95 bg-rose-950/35 border border-rose-500/30 rounded-sm px-2.5 py-1.5 leading-snug'>
-              Tienes exactamente <strong>{ultimatum.matchesTotal} jornadas de liga</strong> para sumar al menos{' '}
-              <strong>{ultimatum.targetPoints} puntos</strong>. Si resulta matemáticamente imposible alcanzarlos, serás cesado al instante.
+              Suma al menos <strong>{ultimatum.targetPoints} pts</strong> en{' '}
+              <strong>{ultimatum.matchesTotal} jornadas</strong>. Si es imposible alcanzarlos, habrá cese inmediato.
             </p>
           )}
 
@@ -196,7 +196,7 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
                 : 'cn-primary-cta'
             }`}
           >
-            {isPassed ? 'Continuar en el Banquillo' : 'Aceptar Reto de la Directiva'}
+            {isPassed ? 'Seguir en el Cargo' : 'Aceptar Ultimátum'}
           </button>
         </div>
       </motion.div>

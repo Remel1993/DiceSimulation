@@ -175,11 +175,11 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
             <div className='min-w-0'>
               <div className='flex items-center gap-1.5 min-w-0'>
                 <Trophy size={13} className='text-amber-400 shrink-0' />
-                <h1 className='text-xs sm:text-sm font-black italic uppercase tracking-tight text-amber-300 truncate'>
+                <h1 className='text-xs sm:text-sm font-black italic uppercase tracking-tight text-amber-300 leading-tight break-words'>
                   ¡CAMPEÓN! · {activeComp?.name}
                 </h1>
               </div>
-              <p className='text-[8.5px] font-bold uppercase tracking-widest text-emerald-300/90 truncate shortland:hidden'>
+              <p className='text-[8.5px] font-bold uppercase tracking-widest text-emerald-300/90 leading-tight break-words shortland:hidden'>
                 {isLeague
                   ? `Cuadro Final · ${championModalDiv === 2 ? '2ª División' : '1ª División'}`
                   : isWorldCup
@@ -247,11 +247,11 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 isFlag={modalWinner?.isFlag}
               />
               <div className='min-w-0'>
-                <div className='flex items-center gap-1.5'>
+                <div className='flex flex-wrap items-center gap-1.5'>
                   <span className='text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-xs bg-amber-400 text-[#041109] shrink-0'>
                     Campeón
                   </span>
-                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
+                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                     {modalWinner?.name || 'Por definir'}
                   </h2>
                 </div>
@@ -323,12 +323,12 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                   </div>
 
                   <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner'>
-                    <table className='w-full text-left border-collapse min-w-[560px]'>
+                    <table className='w-full text-left border-collapse min-w-[590px]'>
                       <thead>
                         <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>
                           <th className='sticky left-0 z-30 bg-[#092214] px-1.5 py-2 text-center w-[34px] min-w-[34px]'>#</th>
-                          <th className='sticky left-[34px] z-30 bg-[#092214] px-2 py-2 min-w-[136px] sm:min-w-[180px] border-r border-emerald-400/15'>Club</th>
-                          <th className='sticky left-[170px] sm:left-[214px] z-30 bg-[#092214] px-1.5 py-2 text-center w-[34px] min-w-[34px] border-r border-emerald-400/15'>PJ</th>
+                          <th className='sticky left-[34px] z-30 bg-[#092214] px-2 py-2 min-w-[164px] sm:min-w-[204px] border-r border-emerald-400/15'>Club</th>
+                          <th className='sticky left-[198px] sm:left-[238px] z-30 bg-[#092214] px-1.5 py-2 text-center w-[34px] min-w-[34px] border-r border-emerald-400/15'>PJ</th>
                           <th className='px-1.5 py-2 text-center w-[32px] text-emerald-300'>G</th>
                           <th className='px-1.5 py-2 text-center w-[32px]'>E</th>
                           <th className='px-1.5 py-2 text-center w-[32px] text-rose-300'>P</th>
@@ -368,10 +368,10 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                   </span>
                                 </div>
                               </td>
-                              <td className={`sticky left-[34px] z-20 ${stickyBg} px-2 py-1.5 sm:py-2 min-w-[136px] sm:min-w-[180px] border-r border-white/10`}>
+                              <td className={`sticky left-[34px] z-20 ${stickyBg} px-2 py-1.5 sm:py-2 min-w-[164px] sm:min-w-[204px] border-r border-white/10`}>
                                 <div className='flex items-center gap-1.5 min-w-0'>
                                   <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                  <span className={`text-[10px] sm:text-[10.5px] font-black uppercase italic truncate max-w-[90px] sm:max-w-[132px] ${
+                                  <span className={`text-[10px] sm:text-[10.5px] font-black uppercase italic whitespace-nowrap leading-tight ${
                                     isUser ? 'text-amber-300' : rank === 1 ? 'text-yellow-200' : 'text-white'
                                   }`}>
                                     {t.name}
@@ -380,7 +380,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                   {isUser && <span className='text-[7.5px] font-black uppercase text-sky-300 shrink-0'>TÚ</span>}
                                 </div>
                               </td>
-                              <td className={`sticky left-[170px] sm:left-[214px] z-20 ${stickyBg} px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-slate-200 tabular-nums border-r border-white/10`}>
+                              <td className={`sticky left-[198px] sm:left-[238px] z-20 ${stickyBg} px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-slate-200 tabular-nums border-r border-white/10`}>
                                 {stats.played}
                               </td>
                               <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-emerald-300 tabular-nums'>
@@ -447,7 +447,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                           />
                           <div className='min-w-0 flex-1'>
                             <p className='text-[8px] font-black uppercase tracking-wider text-amber-300'>1º Campeón</p>
-                            <p className='text-[11px] font-black uppercase italic text-white truncate'>{cupPodium.champion.name}</p>
+                            <p className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>{cupPodium.champion.name}</p>
                           </div>
                           {cupPodium.finalScoreText && (
                             <span className='text-[9px] font-black text-amber-200 bg-black/40 px-1.5 py-0.5 rounded-xs border border-amber-400/25 shrink-0 tabular-nums'>
@@ -469,7 +469,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                           />
                           <div className='min-w-0 flex-1'>
                             <p className='text-[8px] font-black uppercase tracking-wider text-slate-300'>2º Subcampeón</p>
-                            <p className='text-[11px] font-black uppercase italic text-slate-100 truncate'>{cupPodium.runnerUp.name}</p>
+                            <p className='text-[11px] font-black uppercase italic text-slate-100 leading-tight break-words'>{cupPodium.runnerUp.name}</p>
                           </div>
                         </div>
                       )}
@@ -486,7 +486,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                           />
                           <div className='min-w-0 flex-1'>
                             <p className='text-[8px] font-black uppercase tracking-wider text-amber-400'>3º Puesto</p>
-                            <p className='text-[11px] font-black uppercase italic text-slate-100 truncate'>{cupPodium.thirdPlace.name}</p>
+                            <p className='text-[11px] font-black uppercase italic text-slate-100 leading-tight break-words'>{cupPodium.thirdPlace.name}</p>
                           </div>
                           {cupPodium.thirdScoreText && (
                             <span className='text-[9px] font-black text-slate-200 bg-black/40 px-1.5 py-0.5 rounded-xs border border-white/10 shrink-0 tabular-nums'>
@@ -533,11 +533,11 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                               </div>
 
                               <div className='overflow-x-auto overscroll-x-contain custom-scrollbar'>
-                                <table className='w-full text-left border-collapse min-w-[358px]'>
+                                <table className='w-full text-left border-collapse min-w-[390px]'>
                                   <thead>
                                     <tr className='bg-[#071b10] border-b border-white/10 text-[8.5px] font-black uppercase tracking-wider text-slate-400'>
                                       <th className='sticky left-0 z-30 bg-[#071b10] px-1.5 py-1.5 text-center w-[28px] min-w-[28px]'>#</th>
-                                      <th className='sticky left-[28px] z-30 bg-[#071b10] px-2 py-1.5 min-w-[122px] sm:min-w-[144px] border-r border-emerald-400/15'>
+                                      <th className='sticky left-[28px] z-30 bg-[#071b10] px-2 py-1.5 min-w-[152px] sm:min-w-[176px] border-r border-emerald-400/15'>
                                         {isWorldCup ? 'Selección' : 'Club'}
                                       </th>
                                       <th className='px-1.5 py-1.5 text-center w-[26px]'>PJ</th>
@@ -592,10 +592,10 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                               </span>
                                             </div>
                                           </td>
-                                          <td className={`sticky left-[28px] z-20 ${stickyBg} px-2 py-1.5 min-w-[122px] sm:min-w-[144px] border-r border-white/10`}>
+                                          <td className={`sticky left-[28px] z-20 ${stickyBg} px-2 py-1.5 min-w-[152px] sm:min-w-[176px] border-r border-white/10`}>
                                             <div className='flex items-center gap-1.5 min-w-0'>
                                               <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                              <span className={`text-[9.5px] sm:text-[10px] font-black uppercase italic truncate max-w-[84px] sm:max-w-[108px] ${
+                                              <span className={`text-[9.5px] sm:text-[10px] font-black uppercase italic whitespace-nowrap leading-tight ${
                                                 isUser ? 'text-amber-300' : isQual ? 'text-white' : 'text-slate-300'
                                               }`}>
                                                 {t.name}
@@ -660,11 +660,11 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                       </div>
 
                       <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner'>
-                        <table className='w-full text-left border-collapse min-w-[540px]'>
+                        <table className='w-full text-left border-collapse min-w-[565px]'>
                           <thead>
                             <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] font-black uppercase tracking-wider text-slate-300'>
                               <th className='sticky left-0 z-30 bg-[#092214] px-1.5 py-2 text-center w-[34px] min-w-[34px]'>#</th>
-                              <th className='sticky left-[34px] z-30 bg-[#092214] px-2 py-2 min-w-[140px] sm:min-w-[180px] border-r border-emerald-400/15'>Club</th>
+                              <th className='sticky left-[34px] z-30 bg-[#092214] px-2 py-2 min-w-[164px] sm:min-w-[204px] border-r border-emerald-400/15'>Club</th>
                               <th className='px-2 py-2 text-left min-w-[96px]'>Fase</th>
                               <th className='px-1.5 py-2 text-center w-[32px]'>PJ</th>
                               <th className='px-1.5 py-2 text-center w-[30px] text-emerald-300'>G</th>
@@ -714,10 +714,10 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                       </span>
                                     </div>
                                   </td>
-                                  <td className={`sticky left-[34px] z-20 ${stickyBg} px-2 py-1.5 min-w-[140px] sm:min-w-[180px] border-r border-white/10`}>
+                                  <td className={`sticky left-[34px] z-20 ${stickyBg} px-2 py-1.5 min-w-[164px] sm:min-w-[204px] border-r border-white/10`}>
                                     <div className='flex items-center gap-1.5 min-w-0'>
                                       <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                      <span className={`text-[10px] font-black uppercase italic truncate max-w-[96px] sm:max-w-[138px] ${
+                                      <span className={`text-[10px] font-black uppercase italic whitespace-nowrap leading-tight ${
                                         isUser ? 'text-amber-300' : isTop ? 'text-yellow-200' : 'text-white'
                                       }`}>
                                         {t.name}
@@ -830,7 +830,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                               >
                                 <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-2'>
                                   <Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} />
-                                  <span className={`text-[9.5px] font-black uppercase truncate ${
+                                  <span className={`text-[9.5px] font-black uppercase leading-tight break-words ${
                                     homeWon ? 'text-white' : isTie ? 'text-slate-300' : 'text-slate-400'
                                   }`}>
                                     {home?.name || 'Local'}
@@ -849,7 +849,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                 </div>
 
                                 <div className='flex items-center justify-end gap-1.5 flex-1 min-w-0 pl-2 text-right'>
-                                  <span className={`text-[9.5px] font-black uppercase truncate ${
+                                  <span className={`text-[9.5px] font-black uppercase leading-tight break-words ${
                                     awayWon ? 'text-white' : isTie ? 'text-slate-300' : 'text-slate-400'
                                   }`}>
                                     {away?.name || 'Visitante'}
@@ -946,7 +946,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                   <div className='flex justify-between items-center py-0.5'>
                                     <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1'>
                                       <Shield color1={h?.color1} color2={h?.color2} initial={h?.name} size='xs' isFlag={h?.isFlag} />
-                                      <span className={`text-[9.5px] font-black uppercase italic truncate ${bWinner?.id === h?.id ? 'text-amber-300' : h ? 'text-slate-100' : 'text-slate-500'}`}>
+                                      <span className={`text-[9.5px] font-black uppercase italic leading-tight break-words ${bWinner?.id === h?.id ? 'text-amber-300' : h ? 'text-slate-100' : 'text-slate-500'}`}>
                                         {h?.name || 'TBD'}
                                       </span>
                                     </div>
@@ -974,7 +974,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                   <div className='flex justify-between items-center py-0.5 border-t border-white/5'>
                                     <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1'>
                                       <Shield color1={a?.color1} color2={a?.color2} initial={a?.name} size='xs' isFlag={a?.isFlag} />
-                                      <span className={`text-[9.5px] font-black uppercase italic truncate ${bWinner?.id === a?.id ? 'text-amber-300' : a ? 'text-slate-100' : 'text-slate-500'}`}>
+                                      <span className={`text-[9.5px] font-black uppercase italic leading-tight break-words ${bWinner?.id === a?.id ? 'text-amber-300' : a ? 'text-slate-100' : 'text-slate-500'}`}>
                                         {a?.name || 'TBD'}
                                       </span>
                                     </div>
@@ -1000,9 +1000,9 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                   </div>
 
                                   {bWinner && (
-                                    <div className='pt-1 border-t border-white/10 flex items-center justify-between text-[8.5px] font-black uppercase text-emerald-400'>
-                                      <span>{phase === 'Final' ? '🏆 Campeón:' : phase === 'TercerPuesto' ? '🥉 3º Puesto:' : 'Avanza:'}</span>
-                                      <span className='text-amber-300 truncate max-w-[155px]'>{bWinner.name}</span>
+                                    <div className='pt-1 border-t border-white/10 flex items-center justify-between gap-2 text-[8.5px] font-black uppercase text-emerald-400'>
+                                      <span className='shrink-0'>{phase === 'Final' ? '🏆 Campeón:' : phase === 'TercerPuesto' ? '🥉 3º Puesto:' : 'Avanza:'}</span>
+                                      <span className='text-amber-300 text-right leading-tight break-words'>{bWinner.name}</span>
                                     </div>
                                   )}
                                 </div>
@@ -1028,10 +1028,10 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                     <div key={t.id} className='flex items-center gap-2 bg-[#081d11] p-2 rounded-sm border border-emerald-400/15'>
                       <span className='text-[10px] font-black text-emerald-300 w-3.5 tabular-nums'>{i + 1}</span>
                       <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' />
-                      <span className='text-[10px] font-black uppercase italic text-white truncate flex-grow'>{t.name}</span>
-                      <span className='text-[9px] font-bold text-slate-400 tabular-nums'>{t.att}/{t.opp}/{t.def}</span>
-                      <span className='text-[9px] text-emerald-400'>→</span>
-                      <span className='text-[9px] font-black text-emerald-300 tabular-nums'>
+                      <span className='text-[10px] font-black uppercase italic text-white leading-tight break-words flex-1 min-w-0'>{t.name}</span>
+                      <span className='text-[9px] font-bold text-slate-400 tabular-nums shrink-0'>{t.att}/{t.opp}/{t.def}</span>
+                      <span className='text-[9px] text-emerald-400 shrink-0'>→</span>
+                      <span className='text-[9px] font-black text-emerald-300 tabular-nums shrink-0'>
                         {newPromotedStats[i]?.att}/{newPromotedStats[i]?.opp}/{newPromotedStats[i]?.def}
                       </span>
                     </div>
@@ -1046,9 +1046,9 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 <div className='space-y-1.5'>
                   {relegated.map((t: any, i: number) => (
                     <div key={t.id} className='flex items-center gap-2 bg-[#081d11] p-2 rounded-sm border border-rose-400/15'>
-                      <span className='text-[10px] font-black text-rose-300 w-3.5'>↓</span>
+                      <span className='text-[10px] font-black text-rose-300 w-3.5 shrink-0'>↓</span>
                       <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' />
-                      <span className='text-[10px] font-black uppercase italic text-white truncate flex-grow'>{t.name}</span>
+                      <span className='text-[10px] font-black uppercase italic text-white leading-tight break-words flex-1 min-w-0'>{t.name}</span>
                       <span className='text-[9px] font-bold text-slate-400 tabular-nums'>{t.att}/{t.opp}/{t.def}</span>
                       <span className='text-[9px] text-rose-400'>→</span>
                       <span className='text-[9px] font-black text-rose-300 tabular-nums'>

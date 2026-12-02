@@ -408,7 +408,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                   {isFinished ? '🏆 Finalizado' : uelPhaseLabel(phase)}
                 </span>
               </div>
-              <h2 className='text-xs sm:text-sm font-black italic uppercase text-white truncate mt-0.5'>
+              <h2 className='text-xs sm:text-sm font-black italic uppercase text-white leading-tight break-words mt-0.5'>
                 {team?.name || careerUelTeam?.name || 'Modo Carrera'}
               </h2>
             </div>
@@ -457,7 +457,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 }`}
               >
                 <Icon size={12} className={active ? 'text-slate-950' : 'text-slate-400'} />
-                <span className='text-[7px] uppercase tracking-tight truncate mt-0.5'>{tabItem.label}</span>
+                <span className='text-[7px] uppercase tracking-tight leading-tight mt-0.5'>{tabItem.label}</span>
               </button>
             );
           })}
@@ -481,9 +481,9 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 <div className='w-9 h-9 rounded-sm bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/25'>
                   <Globe size={18} />
                 </div>
-                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>No clasificado a la Europa League</h3>
+                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>No clasificado a Europa League</h3>
                 <p className='text-[9.5px] text-slate-300 leading-snug max-w-md mx-auto'>
-                  Tu club no alcanzó las posiciones europeas en la temporada regular. Puedes consultar el cuadro de eliminatorias, el cual progresa sincronizado semana a semana junto con las ligas y la Champions League.
+                  Sin plaza europea en liga. Puedes seguir el cuadro semanal desde aquí.
                 </p>
                 {onBackToCareer && (
                   <button
@@ -530,7 +530,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 <XCircle size={26} className='text-red-400 mx-auto' />
                 <h3 className='text-xs font-black uppercase italic text-white'>Eliminado de la Europa League</h3>
                 <p className='text-[9px] text-slate-300 leading-snug'>
-                  Tu club ha caído eliminado de la competición. Puedes seguir la fase eliminatoria que avanza sincronizada semana a semana según el calendario oficial europeo.
+                  Eliminado de Europa League. Sigue las llaves según el calendario oficial.
                 </p>
                 {onBackToCareer && (
                   <button
@@ -571,7 +571,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                       size='sm'
                       isFlag={nextMatchInfo.homeTeam?.isFlag}
                     />
-                    <p className='text-[10px] font-black uppercase italic text-white mt-1 truncate max-w-[120px]'>
+                    <p className='text-[10px] font-black uppercase italic text-white mt-1 leading-tight break-words w-full'>
                       {nextMatchInfo.homeTeam?.name}
                     </p>
                     <span className='text-[8px] font-bold text-amber-400 bg-black/40 px-1.5 py-0.2 rounded-xs mt-0.5'>
@@ -596,7 +596,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                       size='sm'
                       isFlag={nextMatchInfo.awayTeam?.isFlag}
                     />
-                    <p className='text-[10px] font-black uppercase italic text-white mt-1 truncate max-w-[120px]'>
+                    <p className='text-[10px] font-black uppercase italic text-white mt-1 leading-tight break-words w-full'>
                       {nextMatchInfo.awayTeam?.name}
                     </p>
                     <span className='text-[8px] font-bold text-amber-400 bg-black/40 px-1.5 py-0.2 rounded-xs mt-0.5'>
@@ -616,7 +616,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                           </span>
                         </div>
                         <p className='text-[9.5px] font-medium text-slate-300 leading-snug'>
-                          Los 8 repescados desde la Champions League (3.ºs de grupo) se confirmarán tras la Jornada 6 (Semana 18). Los Octavos de Final de Europa League se disputarán a la par con la Champions League en la <strong>Semana 25</strong> (Ida) y <strong>Semana 27</strong> (Vuelta).
+                          Los 8 repescados de Champions (3.ºs de grupo) se definen en la Semana 18. Octavos en <strong>Semana 25</strong> (Ida) y <strong>Semana 27</strong> (Vuelta).
                         </p>
                       </div>
                     ) : !isChronologicallyReady ? (
@@ -632,18 +632,18 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                           )}
                         </div>
                         <p className='text-[9.5px] font-medium text-slate-300 leading-snug'>
-                          Tu eliminatoria de {uelPhaseLabel(phase)} se disputará en la <strong>Semana {expectedWeekForPhase}</strong> del calendario oficial{phase === 'Octavos' ? ' (a la par con los Octavos de UEFA Champions League)' : ''} (Semana actual: <strong>{currentWeek}</strong>).
+                          {uelPhaseLabel(phase)} se juega en la <strong>Semana {expectedWeekForPhase}</strong> (actual: <strong>{currentWeek}</strong>).
                         </p>
                       </div>
                     ) : (
                       <div className='p-2.5 bg-[#041109]/85 border border-amber-500/30 rounded-sm space-y-1 text-left'>
                         <div className='flex items-center gap-1.5'>
                           <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-slate-300 border border-white/10'>
-                            Compromiso Semanal Completado
+                            Fecha Europea Completada
                           </span>
                         </div>
                         <p className='text-[9.5px] font-medium text-slate-300 leading-snug'>
-                          Ya has disputado el partido de Europa League de esta semana. Avanza en el calendario liguero para disputar la siguiente fecha continental.
+                          Ya jugaste esta fecha europea. Avanza en el calendario para la siguiente ronda.
                         </p>
                       </div>
                     )}
@@ -679,7 +679,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                           </span>
                         </div>
                         <p className='text-[9.5px] font-medium text-slate-200 leading-snug'>
-                          Este hub de Europa League es únicamente informativo (llaves, calendario, clubes y objetivos). Para jugar o simular este partido debes hacerlo desde la pestaña <strong>Principal</strong> de Carrera.
+                          Vista informativa. Juega o simula este cruce desde <strong>Principal</strong>.
                         </p>
                         {onBackToCareer && (
                           <button
@@ -774,7 +774,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                       size='xs'
                       isFlag={lastPlayedUELMatch.home?.isFlag}
                     />
-                    <span className='text-[9.5px] font-black uppercase truncate text-white'>
+                    <span className='text-[9.5px] font-black uppercase leading-tight break-words text-white'>
                       {lastPlayedUELMatch.home?.name}
                     </span>
                   </div>
@@ -791,7 +791,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                   </div>
 
                   <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
-                    <span className='text-[9.5px] font-black uppercase truncate text-white'>
+                    <span className='text-[9.5px] font-black uppercase leading-tight break-words text-white'>
                       {lastPlayedUELMatch.away?.name}
                     </span>
                     <Shield
@@ -872,9 +872,9 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
               return (
                 <div key={roundKey} className='bg-[#06180d]/95 backdrop-blur-md rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-2 shadow-md'>
                   <div className='flex items-center justify-between bg-[#041109]/85 px-2.5 py-1.5 rounded-sm border border-amber-500/30 shadow-sm'>
-                    <div className='flex items-center gap-2 min-w-0'>
+                    <div className='flex items-center gap-2 min-w-0 flex-wrap'>
                       <h4 className='text-[10px] font-black uppercase italic text-amber-300'>{uelPhaseLabel(roundKey)}</h4>
-                      <span className='text-[7.5px] font-bold text-slate-400 truncate'>{roundKey === 'Final' ? 'Partido Único (Sede Neutral)' : 'Ida y Vuelta'}</span>
+                      <span className='text-[7.5px] font-bold text-slate-400 leading-tight'>{roundKey === 'Final' ? 'Partido Único' : 'Ida y Vuelta'}</span>
                     </div>
                     {isTwoLegged ? (
                       <div className='flex items-center gap-1 text-[7px] font-black uppercase tracking-wider text-slate-400 shrink-0'>
@@ -968,9 +968,9 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
                           {/* Fila Equipo Local */}
                           <div className={`flex justify-between items-center py-0.5 transition-opacity ${isLoserH ? 'opacity-50' : 'opacity-100'}`}>
-                            <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1 overflow-hidden'>
+                            <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1'>
                               <Shield color1={h?.color1} color2={h?.color2} initial={h?.name} size='xs' isFlag={h?.isFlag} />
-                              <span className={`text-[8.5px] font-black uppercase italic truncate block max-w-full ${
+                              <span className={`text-[8.5px] font-black uppercase italic leading-tight break-words ${
                                 isWinnerH
                                   ? 'text-amber-300'
                                   : Boolean(h?.id && careerUelTeam?.id && String(h.id) === String(careerUelTeam.id))
@@ -1032,9 +1032,9 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
                           {/* Fila Equipo Visitante */}
                           <div className={`flex justify-between items-center py-0.5 border-t border-white/10 transition-opacity ${isLoserA ? 'opacity-50' : 'opacity-100'}`}>
-                            <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1 overflow-hidden'>
+                            <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1'>
                               <Shield color1={a?.color1} color2={a?.color2} initial={a?.name} size='xs' isFlag={a?.isFlag} />
-                              <span className={`text-[8.5px] font-black uppercase italic truncate block max-w-full ${
+                              <span className={`text-[8.5px] font-black uppercase italic leading-tight break-words ${
                                 isWinnerA
                                   ? 'text-amber-300'
                                   : Boolean(a?.id && careerUelTeam?.id && String(a.id) === String(careerUelTeam.id))
@@ -1130,11 +1130,11 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                             isUser ? 'bg-[#082012]/95 border-amber-500/50' : 'bg-[#041109]/85 border-white/10'
                           }`}
                         >
-                          <span className='text-white truncate flex-1 min-w-0 pr-1'>{h.name}</span>
+                          <span className='text-white leading-tight break-words flex-1 min-w-0 pr-1'>{h.name}</span>
                           <span className='font-black text-amber-400 px-2 py-0.5 bg-black/50 rounded-xs border border-white/10 tabular-nums shrink-0'>
                             {r.sh} - {r.sa} {r.penH !== null && r.penH !== undefined ? `(${r.penH}-${r.penA}p)` : ''}
                           </span>
-                          <span className='text-white truncate flex-1 min-w-0 pl-1 text-right'>{a.name}</span>
+                          <span className='text-white leading-tight break-words flex-1 min-w-0 pl-1 text-right'>{a.name}</span>
                         </div>
                       );
                     })}
@@ -1182,10 +1182,10 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                     >
                       <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
                       <div className='min-w-0 flex-1'>
-                        <p className={`text-[9px] font-black uppercase truncate ${isUser ? 'text-amber-300' : 'text-white'}`}>
+                        <p className={`text-[9px] font-black uppercase leading-tight break-words ${isUser ? 'text-amber-300' : 'text-white'}`}>
                           {t.name}
                         </p>
-                        <span className='text-[7px] text-slate-400 block truncate'>
+                        <span className='text-[7px] text-slate-400 block leading-tight break-words'>
                           {t.clOrigin || t.league || 'Europa'}
                         </span>
                       </div>
@@ -1215,8 +1215,8 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                   <p className='text-[8px] font-black uppercase tracking-widest text-amber-400'>
                     Directiva Continental
                   </p>
-                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
-                    Exigencia en UEFA Europa League
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 leading-tight break-words'>
+                    Exigencia Europa League
                   </h3>
                 </div>
                 <span className={`px-2 py-0.5 rounded-xs text-[8px] font-black uppercase tracking-wider border shrink-0 ${
@@ -1237,7 +1237,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                     <Trophy size={16} />
                   </div>
                   <div className='min-w-0 flex-1'>
-                    <h4 className='text-xs font-black uppercase italic text-white truncate'>
+                    <h4 className='text-xs font-black uppercase italic text-white leading-tight break-words'>
                       {uelObjective.target.label}
                     </h4>
                     <p className='text-[9.5px] text-slate-300 mt-0.5 leading-snug'>
@@ -1327,8 +1327,8 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                   <span className='text-[8px] font-black uppercase tracking-wider text-amber-400'>
                     Pizarra Táctica · {totalTeamStrength} Puntos de Fuerza
                   </span>
-                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
-                    Esquema para Noche Europea
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 leading-tight break-words'>
+                    Esquema Europeo
                   </h3>
                 </div>
                 <div className='w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0'>
@@ -1338,8 +1338,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
               <div className='bg-[#041109]/85 rounded-sm p-2.5 border border-white/10'>
                 <p className='text-[9.5px] font-bold text-slate-300 leading-snug'>
-                  Puntos totales a distribuir: <strong className='text-amber-300'>{baseTactic.att} + {baseTactic.opp} + {baseTactic.def} = {totalTeamStrength} pts</strong>.
-                  Ajusta la estrategia para los cruces de Europa League respetando los límites de plantilla (5-5-4).
+                  Puntos disponibles: <strong className='text-amber-300'>{baseTactic.att} + {baseTactic.opp} + {baseTactic.def} = {totalTeamStrength} pts</strong> (tope 5-5-4).
                 </p>
               </div>
 

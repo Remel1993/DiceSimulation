@@ -48,7 +48,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
               Salón de la Fama
             </h2>
             <p className='text-[8.5px] font-bold text-slate-400 uppercase tracking-wider mt-0.5'>
-              Palmarés Histórico y Últimos Campeones
+              Palmarés y Campeones
             </p>
           </div>
         </div>
@@ -94,21 +94,21 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                 <div className='w-5 h-5 rounded-xs bg-white border border-slate-200/90 shadow-sm flex items-center justify-center p-0.5 shrink-0'>
                   <CompetitionLogo compId="C1" size={14} showBackground={false} />
                 </div>
-                <span className='text-[9px] font-black uppercase italic text-blue-200 truncate'>Champions</span>
+                <span className='text-[9px] font-black uppercase italic text-blue-200 leading-tight break-words'>Champions</span>
               </button>
               
               <button onClick={() => setPalmaresModal({ title: 'Palmarés UEFA Europa League', compId: 'C3', div: 1 })} className='flex items-center gap-1.5 rounded-sm border border-amber-400/40 bg-gradient-to-r from-amber-500/20 to-orange-500/15 px-2 py-1.5 text-left active:scale-95 transition-all hover:border-amber-400/70 cursor-pointer'>
                 <div className='w-5 h-5 rounded-xs bg-white border border-slate-200/90 shadow-sm flex items-center justify-center p-0.5 shrink-0'>
                   <CompetitionLogo compId="C3" size={14} showBackground={false} />
                 </div>
-                <span className='text-[9px] font-black uppercase italic text-amber-300 truncate'>Europa</span>
+                <span className='text-[9px] font-black uppercase italic text-amber-300 leading-tight break-words'>Europa</span>
               </button>
 
               <button onClick={() => setPalmaresModal({ title: 'Palmarés Copa del Mundo', compId: 'C2', div: 1 })} className='flex items-center gap-1.5 rounded-sm border border-sky-400/30 bg-gradient-to-r from-sky-500/20 to-blue-500/10 px-2 py-1.5 text-left active:scale-95 transition-all hover:border-sky-400/60 cursor-pointer'>
                 <div className='w-5 h-5 rounded-xs bg-white border border-slate-200/90 shadow-sm flex items-center justify-center p-0.5 shrink-0'>
                   <CompetitionLogo compId="C2" size={15} showBackground={false} />
                 </div>
-                <span className='text-[9px] font-black uppercase italic text-sky-200 truncate'>Mundial</span>
+                <span className='text-[9px] font-black uppercase italic text-sky-200 leading-tight break-words'>Mundial</span>
               </button>
             </div>
 
@@ -124,7 +124,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                     <CompetitionLogo compId={l.id} size={15} showBackground={false} />
                   </div>
                   <div className='min-w-0 flex-grow'>
-                    <p className='text-[9.5px] font-black uppercase italic truncate text-slate-200 leading-tight'>{l.name}</p>
+                    <p className='text-[9.5px] font-black uppercase italic leading-tight break-words text-slate-200'>{l.name}</p>
                     <p className='text-[8px] font-bold text-amber-400/85 uppercase tracking-wider'>{archiveLeagueDiv}ª Div</p>
                   </div>
                 </button>
@@ -134,12 +134,12 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
 
           {/* COLUMNA DERECHA: ÚLTIMA EDICIÓN */}
           <div className='land:col-span-6 md:col-span-6 fm-panel rounded-md p-2.5 shortland:p-2 space-y-2'>
-            <p className="text-[10px] text-slate-300 font-black uppercase italic tracking-wider">Última Edición de Cada Campeonato</p>
+            <p className="text-[10px] text-slate-300 font-black uppercase italic tracking-wider">Última Edición</p>
             {latestArchive.length === 0 ? (
               <div className='text-center py-5 bg-[#041109]/70 rounded-sm border border-white/10'>
                 <History size={22} className='mx-auto mb-1.5 text-slate-400' />
-                <p className='text-[10.5px] font-black uppercase italic text-slate-300'>No hay registros guardados</p>
-                <p className='text-[9.5px] font-medium text-slate-400 mt-1 px-3'>Los campeones de ligas, Champions, Europa League y Mundial aparecerán aquí automáticamente.</p>
+                <p className='text-[10.5px] font-black uppercase italic text-slate-300'>Sin registros aún</p>
+                <p className='text-[9.5px] font-medium text-slate-400 mt-1 px-3'>Los campeones aparecerán al cerrar cada torneo.</p>
               </div>
             ) : (
               <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 lg:grid-cols-2 gap-1.5 max-h-[62vh] overflow-y-auto custom-scrollbar pr-0.5'>
@@ -155,8 +155,8 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                         <CompetitionLogo compId={entry.compId || 'C1'} size={20} showBackground={false} />
                       </div>
                       <div className='flex-grow min-w-0'>
-                        <div className='flex items-center gap-1'>
-                          <h3 className='text-[10.5px] font-black uppercase italic truncate text-white'>{entry.name} {entry.div === 2 ? '(2ª)' : ''}</h3>
+                        <div className='flex items-center gap-1 flex-wrap'>
+                          <h3 className='text-[10.5px] font-black uppercase italic leading-tight break-words text-white'>{entry.name} {entry.div === 2 ? '(2ª)' : ''}</h3>
                           {entry.season && (
                             <span className='text-[8px] font-black uppercase text-amber-400 bg-amber-500/15 border border-amber-500/30 px-1 rounded-xs shrink-0'>
                               T.{entry.season}
@@ -165,7 +165,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                         </div>
                         <div className='text-[9px] text-amber-300 font-bold mt-0.5 flex items-center gap-1 min-w-0'>
                           <Shield color1={winnerVis.color1} color2={winnerVis.color2} initial={winnerVis.name} size='xs' isFlag={winnerVis.isFlag} />
-                          <span className='truncate font-black'>🏆 {winnerVis.name || 'Desconocido'}</span>
+                          <span className='leading-tight break-words font-black'>🏆 {winnerVis.name || 'Desconocido'}</span>
                         </div>
                       </div>
                       <ArrowRight size={12} className='text-slate-400 shrink-0 group-hover:text-yellow-400 transition-colors' />
@@ -207,7 +207,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                           <div className="flex items-center gap-2 min-w-0">
                               <span className="w-4 text-slate-400">{i+1}</span>
                               <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag}/>
-                              <span className="uppercase italic truncate">{t.name}</span>
+                              <span className="uppercase italic leading-tight break-words">{t.name}</span>
                           </div>
                           <span className="text-emerald-400 shrink-0 tabular-nums">{t.pts} pts</span>
                       </div>
@@ -225,19 +225,19 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                      const home = selectedArchiveEntry.teams?.find((t: any) => t.id === finalMatch.hId);
                      const away = selectedArchiveEntry.teams?.find((t: any) => t.id === finalMatch.aId);
                      return (
-                       <div className="flex items-center justify-between bg-black/40 p-2 rounded-sm border border-white/10">
+                       <div className="flex items-center justify-between gap-2 bg-black/40 p-2 rounded-sm border border-white/10">
                           <div className="flex items-center gap-1.5 min-w-0 flex-1">
                              <Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag}/>
-                             <span className="text-[10px] font-bold uppercase truncate">{home?.name || 'Local'}</span>
+                             <span className="text-[10px] font-bold uppercase leading-tight break-words">{home?.name || 'Local'}</span>
                           </div>
-                          <div className="flex flex-col items-center px-2">
+                          <div className="flex flex-col items-center px-1.5 shrink-0">
                              <span className="bg-slate-900/80 px-2.5 py-0.5 rounded-xs text-[11px] font-black tabular-nums">{finalMatch.sh ?? '-'} - {finalMatch.sa ?? '-'}</span>
                              {finalMatch.penH !== null && finalMatch.penH !== undefined && (
                                <span className="text-[8px] text-amber-300 font-bold mt-0.5">(pen {finalMatch.penH}-{finalMatch.penA})</span>
                              )}
                           </div>
                           <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
-                             <span className="text-[10px] font-bold uppercase truncate text-right">{away?.name || 'Visitante'}</span>
+                             <span className="text-[10px] font-bold uppercase leading-tight break-words text-right">{away?.name || 'Visitante'}</span>
                              <Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag}/>
                           </div>
                        </div>

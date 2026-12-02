@@ -193,8 +193,8 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
                     <Radio size={15} />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-xs sm:text-sm font-black uppercase italic text-white truncate">Mercado y Rumores de Prensa</h3>
-                    <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400 truncate">Actualización en tiempo real ({rumors.length})</p>
+                    <h3 className="text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words">Mercado y Rumores</h3>
+                    <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400 leading-tight break-words">En directo ({rumors.length})</p>
                   </div>
                 </div>
                 <button
@@ -232,7 +232,7 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
                 onClick={() => setShowAllModal(false)}
                 className="mt-2.5 shrink-0 w-full bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all border border-white/10 cursor-pointer"
               >
-                Cerrar y Continuar
+                Cerrar
               </button>
             </motion.div>
           </div>

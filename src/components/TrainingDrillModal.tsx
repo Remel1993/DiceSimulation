@@ -64,10 +64,10 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
   const isChampionsOrElite = (career?.tier >= 5) || (career?.inChampions);
   const physioCost = isDiv2 ? 12 : isChampionsOrElite ? 30 : 20;
   const categoryLabel = isDiv2
-    ? 'Segunda División'
+    ? '2ª División'
     : isChampionsOrElite
-    ? 'Champions League / Élite'
-    : 'Primera División';
+    ? 'Champions / Élite'
+    : '1ª División';
   const canAffordPhysio = currentPE >= physioCost;
 
   // Resetear siempre el estado cuando se abre el modal en cualquier jornada
@@ -109,7 +109,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
         die,
         type: 'master',
         title: '¡Sesión Sobresaliente!',
-        desc: 'El equipo completó un entrenamiento de máxima intensidad táctica y física.',
+        desc: 'Entrenamiento táctico y físico de máxima intensidad.',
         peGained: 2,
         badge: '+2 PE Ganados',
         injuryOccurred: false,
@@ -121,7 +121,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
         die,
         type: 'good',
         title: '¡Buen Entrenamiento!',
-        desc: 'El grupo respondió con gran compromiso y asimiló las instrucciones tácticas.',
+        desc: 'Gran respuesta del plantel a las indicaciones tácticas.',
         peGained: 1,
         badge: '+1 PE Ganado',
         injuryOccurred: false,
@@ -132,10 +132,10 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
       setDrillOutcome({
         die,
         type: 'neutral',
-        title: 'Sesión Rutinaria (Neutro)',
-        desc: 'Entrenamiento estándar completado sin incidencias ni avances de puntos en esta jornada.',
+        title: 'Sesión Rutinaria',
+        desc: 'Trabajo semanal completado sin cambios ni bajas.',
         peGained: 0,
-        badge: '0 PE (Sin incidencias)',
+        badge: '0 PE (Neutro)',
         injuryOccurred: false,
         immunityPrevented: false
       });
@@ -159,8 +159,8 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
         setDrillOutcome({
           die,
           type: 'immunity',
-          title: '🛡️ ¡Inmunidad Médica Activa!',
-          desc: `El cuerpo médico del club previno a tiempo una dolencia muscular en ${attrNames[affected]}. ¡No se pierde ningún atributo gracias a la protección médica previa!`,
+          title: '🛡️ Inmunidad Médica',
+          desc: `El cuerpo médico evitó la baja en ${attrNames[affected]} gracias al escudo activo.`,
           peGained: 0,
           immunityPrevented: true,
           injuryOccurred: true,
@@ -190,7 +190,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
         die: 6,
         type: 'injury_accepted',
         title: 'Baja Médica Aceptada',
-        desc: `El equipo jugará el próximo partido con -1 en ${attrLabel}. La plantilla recibirá el alta médica completa de forma automática al término del encuentro y se activa el Escudo de Inmunidad Médica por 3 semanas.`,
+        desc: `Juegas el próximo duelo con -1 ${attrLabel}. Alta automática al terminar + Escudo médico 3 semanas.`,
         peGained: 0,
         peCost: 0,
         affectedAttr,
@@ -206,8 +206,8 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
       setDrillOutcome({
         die: 6,
         type: 'physio_treated',
-        title: 'Fisioterapia de Élite Aplicada',
-        desc: `Tratamiento médico intensivo completado con éxito tras abonar ${cost} P/E (${categoryLabel}). Se anula la baja (juegas al 100% sin déficit) y se activa el Escudo de Inmunidad Médica por 3 semanas.`,
+        title: 'Fisioterapia de Élite',
+        desc: `Tratamiento completado (-${cost} PE · ${categoryLabel}). Sin déficit de atributos + Escudo médico 3 semanas.`,
         peGained: 0,
         peCost: cost,
         affectedAttr,
@@ -265,10 +265,10 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                 <Dumbbell size={15} />
               </div>
               <div className="min-w-0">
-                <h3 className="text-xs sm:text-sm font-black uppercase italic text-white leading-tight truncate">
+                <h3 className="text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words">
                   Entrenamiento 1D6
                 </h3>
-                <p className="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                <p className="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 leading-tight break-words">
                   {immunityWeeks > 0
                     ? `Escudo médico activo (${immunityWeeks} sem.)`
                     : `Banco: ${currentPE} PE · 1 sesión por jornada`}
@@ -298,11 +298,11 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                       <DieIcon value={6} className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <h4 className="text-xs font-black uppercase italic text-white leading-tight truncate">
+                      <h4 className="text-xs font-black uppercase italic text-white leading-tight break-words">
                         Dado 6 · Sobrecarga en {pendingDecision.attrLabel}
                       </h4>
-                      <p className="text-[9px] text-red-200 font-bold truncate">
-                        Elige tratamiento · Banco: {currentPE} P/E
+                      <p className="text-[9px] text-red-200 font-bold leading-tight break-words">
+                        Elige tratamiento · Banco: {currentPE} PE
                       </p>
                     </div>
                   </div>
@@ -449,7 +449,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                         <span className="bg-slate-800/80 text-slate-300 p-1.5 rounded-xs border border-white/10">3-5: 0 PE</span>
                       </div>
                       <div className="text-[8px] font-black uppercase text-center text-red-300 bg-red-950/45 p-1.5 rounded-xs border border-red-500/25">
-                        Dado 6: Sobrecarga / Decisión Médica (+3 sem. Escudo)
+                        Dado 6: Lesión / Decisión Médica (+3 sem. Escudo)
                       </div>
                     </div>
                   )}

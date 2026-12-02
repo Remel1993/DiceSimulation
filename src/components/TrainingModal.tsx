@@ -167,11 +167,11 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
               isFlag={team?.isFlag}
             />
             <div className="min-w-0">
-              <h2 className="text-xs sm:text-sm font-black uppercase italic text-white leading-tight truncate">
+              <h2 className="text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words">
                 Centro de Entrenamiento · PE
               </h2>
-              <p className="text-[8.5px] font-semibold text-slate-300 flex items-center gap-1.5 truncate">
-                <span className="truncate">{team?.name}</span>
+              <p className="text-[8.5px] font-semibold text-slate-300 flex items-center flex-wrap gap-x-1.5 gap-y-0.5 leading-tight">
+                <span className="break-words">{team?.name}</span>
                 <span aria-hidden="true" className="text-slate-500">·</span>
                 <span className="text-amber-300 shrink-0">Tier {tier}</span>
                 <span aria-hidden="true" className="text-slate-500">·</span>
@@ -285,7 +285,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
                   <div className="flex items-center justify-between gap-2 land:flex-col land:items-stretch land:gap-1">
                     <div className="min-w-0">
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className={`text-[10px] font-black uppercase italic truncate ${stat.accentText}`}>
+                        <span className={`text-[10px] font-black uppercase italic leading-tight break-words ${stat.accentText}`}>
                           {stat.label}
                         </span>
                         {diff > 0 && (
@@ -294,7 +294,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
                           </span>
                         )}
                       </div>
-                      <p className="text-[8.5px] font-semibold text-slate-400 truncate">
+                      <p className="text-[8.5px] font-semibold text-slate-400 leading-tight break-words">
                         {isCapped ? (
                           <span className="text-amber-300 font-bold">Máximo ({stat.cap})</span>
                         ) : leagueCeilingHit ? (
@@ -357,7 +357,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
           {/* Resumen de cambios preparados */}
           {hasChanges && (
             <div className="bg-emerald-950/40 border border-emerald-500/35 rounded-sm px-2.5 py-1.5 flex items-center justify-between gap-2">
-              <p className="text-[9px] font-bold text-slate-200 truncate">
+              <p className="text-[9px] font-bold text-slate-200 leading-tight break-words">
                 Nuevo: <strong className="text-white tabular-nums">{stagedAtt}/{stagedOpp}/{stagedDef}</strong> (F.{stagedStrength}) · <strong className="text-amber-300 tabular-nums">-{totalCost} PE</strong>
               </p>
               <button

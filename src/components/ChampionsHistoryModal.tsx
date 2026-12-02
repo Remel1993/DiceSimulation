@@ -133,7 +133,7 @@ export const ChampionsHistoryModal = ({
         <div className='flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-emerald-400/20 bg-[#0b2817] shrink-0'>
           <div className='flex min-w-0 items-center gap-2'>
             <Trophy size={17} className='shrink-0 text-amber-400' />
-            <h3 className='truncate text-sm font-black uppercase italic text-amber-300'>{title}</h3>
+            <h3 className='leading-tight break-words text-sm font-black uppercase italic text-amber-300'>{title}</h3>
           </div>
           {onClose && (
             <button type='button' onClick={onClose} className='shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-200 bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-sm active:scale-95 transition-all border border-white/10 cursor-pointer'>Cerrar</button>
@@ -148,7 +148,7 @@ export const ChampionsHistoryModal = ({
               className={`rounded-sm border px-2 py-1.5 text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer ${tab === 'history' ? 'border-amber-400/50 bg-amber-500/25 text-amber-200 shadow-md' : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'}`}
             >
               <Trophy size={11} className={tab === 'history' ? 'text-amber-400' : 'text-slate-400'} />
-              Últimos 10 campeones
+              Últimos 10
             </button>
             <button 
               type='button'
@@ -156,7 +156,7 @@ export const ChampionsHistoryModal = ({
               className={`flex items-center justify-center gap-1.5 rounded-sm border px-2 py-1.5 text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all cursor-pointer ${tab === 'winners' ? 'border-amber-400/50 bg-amber-500/25 text-amber-200 shadow-md' : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'}`}
             >
               <Star size={11} className={tab === 'winners' ? 'fill-amber-400 text-amber-400' : 'text-slate-400'} /> 
-              Máximos ganadores
+              Palmarés
             </button>
           </div>
         )}
@@ -167,7 +167,7 @@ export const ChampionsHistoryModal = ({
               compId={compId as string} 
               div={div} 
               records={mergedHistory} 
-              emptyLabel={isCupTournament ? 'Aún no se ha registrado ningún campeón en este torneo continental.' : 'Aún no se ha ganado ningún título en esta competición.'} 
+              emptyLabel={isCupTournament ? 'Sin campeones registrados aún.' : 'Sin títulos registrados aún.'} 
             />
           </div>
         ) : (
@@ -176,10 +176,10 @@ export const ChampionsHistoryModal = ({
               <div className='py-10 text-center space-y-2'>
                 <Trophy size={32} className='mx-auto text-amber-400/40' />
                 <p className='text-xs font-black uppercase italic text-slate-300'>
-                  El palmarés está esperando a su primer campeón.
+                  Sin campeones registrados aún.
                 </p>
                 <p className='text-[9px] font-bold text-slate-400 max-w-xs mx-auto'>
-                  Al concluir la temporada o torneo, los campeones y récords quedarán inmortalizados aquí.
+                  Los campeones y récords aparecerán al cerrar cada edición.
                 </p>
               </div>
             ) : mergedHistory.map((r, i) => {
@@ -206,7 +206,7 @@ export const ChampionsHistoryModal = ({
                         </span>
                       </div>
                       <div className='flex items-center gap-1.5 mt-0.5'>
-                        <p className='truncate text-sm font-black uppercase italic text-white'>{champVis.name}</p>
+                        <p className='leading-tight break-words text-sm font-black uppercase italic text-white'>{champVis.name}</p>
                         <Trophy size={12} className='text-amber-400 shrink-0 fill-amber-400' />
                       </div>
                       {!isCupTournament && (
@@ -237,17 +237,17 @@ export const ChampionsHistoryModal = ({
 
                   {/* RESULTADO DE LA GRAN FINAL (EN COPAS / MUNDIAL) */}
                   {r.finalMatch && (
-                    <div className='mt-2 bg-black/40 px-2.5 py-1.5 rounded-sm border border-white/10 flex items-center justify-between text-[10px]'>
-                      <span className='text-[8px] font-black uppercase text-amber-400/90 tracking-wider'>🏆 Gran Final</span>
-                      <div className='flex items-center gap-2 font-black text-white'>
-                        <span className='truncate max-w-[100px] text-right text-slate-300'>{r.finalMatch.homeName}</span>
-                        <span className='bg-slate-900 px-2 py-0.5 rounded-xs text-amber-300 tabular-nums border border-white/10'>
+                    <div className='mt-2 bg-black/40 px-2.5 py-1.5 rounded-sm border border-white/10 flex flex-wrap items-center justify-between gap-2 text-[10px]'>
+                      <span className='text-[8px] font-black uppercase text-amber-400/90 tracking-wider shrink-0'>🏆 Final</span>
+                      <div className='flex items-center gap-2 font-black text-white min-w-0 flex-1 justify-end'>
+                        <span className='leading-tight break-words text-right text-slate-300'>{r.finalMatch.homeName}</span>
+                        <span className='bg-slate-900 px-2 py-0.5 rounded-xs text-amber-300 tabular-nums border border-white/10 shrink-0'>
                           {r.finalMatch.homeScore} - {r.finalMatch.awayScore}
                           {r.finalMatch.penH !== null && r.finalMatch.penH !== undefined && (
                             <span className='text-[8px] text-amber-400 ml-1'>({r.finalMatch.penH}-{r.finalMatch.penA}p)</span>
                           )}
                         </span>
-                        <span className='truncate max-w-[100px] text-slate-300'>{r.finalMatch.awayName}</span>
+                        <span className='leading-tight break-words text-slate-300'>{r.finalMatch.awayName}</span>
                       </div>
                     </div>
                   )}
@@ -285,7 +285,7 @@ export const ChampionsHistoryModal = ({
                           </div>
                           <div className='flex items-center gap-1 mt-0.5'>
                             {topScorerVis && <Shield color1={topScorerVis.color1} color2={topScorerVis.color2} initial={topScorerVis.name} size='xs' isFlag={topScorerVis.isFlag} />}
-                            <p className='truncate text-[9.5px] font-black text-white'>{r.records.topScoring?.name || champVis.name}</p>
+                            <p className='leading-tight break-words text-[9.5px] font-black text-white'>{r.records.topScoring?.name || champVis.name}</p>
                           </div>
                           <p className='text-[8.5px] font-black text-emerald-400 mt-0.5'>{r.records.topScoring?.value || r.champion.gf} GF</p>
                         </div>
@@ -296,7 +296,7 @@ export const ChampionsHistoryModal = ({
                           </div>
                           <div className='flex items-center gap-1 mt-0.5'>
                             {bestDefVis && <Shield color1={bestDefVis.color1} color2={bestDefVis.color2} initial={bestDefVis.name} size='xs' isFlag={bestDefVis.isFlag} />}
-                            <p className='truncate text-[9.5px] font-black text-white'>{r.records.bestDefense?.name || champVis.name}</p>
+                            <p className='leading-tight break-words text-[9.5px] font-black text-white'>{r.records.bestDefense?.name || champVis.name}</p>
                           </div>
                           <p className='text-[8.5px] font-black text-sky-400 mt-0.5'>{r.records.bestDefense?.value || r.champion.ga} GC</p>
                         </div>
@@ -307,7 +307,7 @@ export const ChampionsHistoryModal = ({
                           </div>
                           <div className='flex items-center gap-1 mt-0.5'>
                             {bestDgVis && <Shield color1={bestDgVis.color1} color2={bestDgVis.color2} initial={bestDgVis.name} size='xs' isFlag={bestDgVis.isFlag} />}
-                            <p className='truncate text-[9.5px] font-black text-white'>{r.records.bestGoalDiff?.name || champVis.name}</p>
+                            <p className='leading-tight break-words text-[9.5px] font-black text-white'>{r.records.bestGoalDiff?.name || champVis.name}</p>
                           </div>
                           <p className='text-[8.5px] font-black text-amber-300 mt-0.5'>
                             {((r.records.bestGoalDiff?.value ?? 0) > 0 ? '+' : '')}{r.records.bestGoalDiff?.value ?? (r.champion.gf - r.champion.ga)} DG
@@ -320,7 +320,7 @@ export const ChampionsHistoryModal = ({
                           </div>
                           <div className='flex items-center gap-1 mt-0.5'>
                             {mostWinsVis && <Shield color1={mostWinsVis.color1} color2={mostWinsVis.color2} initial={mostWinsVis.name} size='xs' isFlag={mostWinsVis.isFlag} />}
-                            <p className='truncate text-[9.5px] font-black text-white'>{r.records.mostWins?.name || champVis.name}</p>
+                            <p className='leading-tight break-words text-[9.5px] font-black text-white'>{r.records.mostWins?.name || champVis.name}</p>
                           </div>
                           <p className='text-[8.5px] font-black text-purple-300 mt-0.5'>{r.records.mostWins?.value || r.champion.w || 0} Triunfos</p>
                         </div>

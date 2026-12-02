@@ -376,10 +376,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               aria-label='Abrir reproductor de música'
               title={currentTrack ? `${currentTrack.title} · Abrir reproductor` : 'Música'}
               data-music-playing={isPlaying && !prefs.muted ? 'true' : 'false'}
-              className='px-2.5 py-2 flex items-center gap-1.5 hover:bg-emerald-500/20 text-left transition-colors active:scale-95 cursor-pointer border-r border-emerald-400/25 max-w-[145px] sm:max-w-[180px]'
+              className='px-2.5 py-2 flex items-center gap-1.5 hover:bg-emerald-500/20 text-left transition-colors active:scale-95 cursor-pointer border-r border-emerald-400/25'
             >
               <Music size={14} className={`shrink-0 ${activeSound ? 'text-emerald-300' : 'text-slate-400'}`} />
-              <span className='text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wide text-white truncate'>
+              <span className='text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wide text-white whitespace-nowrap'>
                 {currentTrack?.title || 'Música'}
               </span>
               {isPlaying && !prefs.muted && (
@@ -432,11 +432,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     <FolderOpen size={14} />
                   </div>
                   <div className='min-w-0'>
-                    <h2 id='load-slots-title' className='text-xs sm:text-[13px] font-black uppercase italic text-white truncate leading-tight'>
+                    <h2 id='load-slots-title' className='text-xs sm:text-[13px] font-black uppercase italic text-white leading-tight break-words'>
                       Cargar Partida
                     </h2>
-                    <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
-                      Ranuras guardadas ({occupiedCount}/3 ocupadas)
+                    <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/85 leading-tight break-words'>
+                      {occupiedCount}/3 ranuras guardadas
                     </p>
                   </div>
                 </div>
@@ -531,8 +531,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                           )}
 
                           <div className='min-w-0'>
-                            <div className='flex items-center gap-1.5'>
-                              <h3 className='text-[11px] sm:text-xs font-black uppercase italic text-white truncate leading-tight'>
+                            <div className='flex flex-wrap items-center gap-x-1.5 gap-y-0.5'>
+                              <h3 className='text-[11px] sm:text-xs font-black uppercase italic text-white leading-tight break-words'>
                                 {slot.name}
                               </h3>
                               {isCurrentActive && (
@@ -566,7 +566,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                                   </span>
                                   <span aria-hidden='true' className='text-slate-500'>·</span>
                                   {slot.careerActive ? (
-                                    <span className='inline-flex items-center gap-1 text-cyan-300 truncate'>
+                                    <span className='inline-flex items-center gap-1 text-cyan-300 leading-tight break-words'>
                                       <img
                                         src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg'
                                         alt=''
@@ -636,7 +636,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                                 <Play size={12} fill='currentColor' className='text-white drop-shadow-sm group-hover:scale-110 transition-transform' />
                               </div>
                               <div className='h-3.5 w-[1.5px] bg-white/45 mx-2 shrink-0' aria-hidden='true' />
-                              <span className='text-[11px] sm:text-xs font-black italic uppercase tracking-wider text-white drop-shadow truncate'>
+                              <span className='text-[11px] sm:text-xs font-black italic uppercase tracking-wider text-white drop-shadow leading-tight'>
                                 Cargar Ranura {slot.slotId}
                               </span>
                             </div>
@@ -661,7 +661,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
               <div className='shrink-0 px-3.5 py-2 bg-[#041109] border-t border-white/10 text-center'>
                 <p className='text-[9px] font-semibold text-slate-400'>
-                  Para crear una partida nueva, usa <strong className='text-emerald-300'>Nueva Partida</strong> en la pantalla principal.
+                  Usa <strong className='text-emerald-300'>Nueva Partida</strong> en inicio para crear otra.
                 </p>
               </div>
             </motion.div>
@@ -698,11 +698,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     <Trophy size={14} />
                   </div>
                   <div className='min-w-0'>
-                    <h2 id='new-game-mode-title' className='text-xs sm:text-[13px] font-black uppercase italic text-white truncate leading-tight'>
+                    <h2 id='new-game-mode-title' className='text-xs sm:text-[13px] font-black uppercase italic text-white leading-tight break-words'>
                       Nueva Partida
                     </h2>
-                    <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
-                      Elige el modo de juego
+                    <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/85 leading-tight break-words'>
+                      Elige modo
                     </p>
                   </div>
                 </div>
@@ -732,11 +732,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       </div>
                       <div className='h-6 w-[1.5px] bg-white/45 mx-2 shortland:mx-1.5 shrink-0' aria-hidden='true' />
                       <div className='min-w-0 flex-1 pr-1'>
-                        <h3 className='text-xs sm:text-[13px] shortland:text-[11.5px] font-black italic uppercase tracking-wider shortland:tracking-wide text-white drop-shadow leading-tight truncate'>
+                        <h3 className='text-xs sm:text-[13px] shortland:text-[11.5px] font-black italic uppercase tracking-wider shortland:tracking-wide text-white drop-shadow leading-tight break-words'>
                           Simulación Técnica
                         </h3>
-                        <p className='text-[8.5px] font-bold text-emerald-50/90 leading-snug mt-0.5 line-clamp-2'>
-                          8 Ligas, Copas y DT · Mundial cada 4 temp.
+                        <p className='text-[8.5px] font-bold text-emerald-50/90 leading-snug mt-0.5'>
+                          8 Ligas, Copas, DT y Mundial.
                         </p>
                       </div>
                       <ChevronRight size={14} className='text-white shrink-0 group-hover:translate-x-0.5 transition-transform' />
@@ -756,11 +756,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       </div>
                       <div className='h-6 w-[1.5px] bg-emerald-400/35 mx-2 shortland:mx-1.5 shrink-0' aria-hidden='true' />
                       <div className='min-w-0 flex-1 pr-1'>
-                        <h3 className='text-xs sm:text-[13px] shortland:text-[11.5px] font-black italic uppercase tracking-wider shortland:tracking-wide text-slate-100 group-hover:text-white leading-tight truncate'>
+                        <h3 className='text-xs sm:text-[13px] shortland:text-[11.5px] font-black italic uppercase tracking-wider shortland:tracking-wide text-slate-100 group-hover:text-white leading-tight break-words'>
                           Copa del Mundo
                         </h3>
-                        <p className='text-[8.5px] font-semibold text-slate-300 leading-snug mt-0.5 line-clamp-2'>
-                          32 selecciones · Grupos, llaves y Simular Todo.
+                        <p className='text-[8.5px] font-semibold text-slate-300 leading-snug mt-0.5'>
+                          32 selecciones · Grupos y llaves.
                         </p>
                       </div>
                       <ChevronRight size={14} className='text-emerald-300 shrink-0 group-hover:translate-x-0.5 transition-transform' />
@@ -817,11 +817,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     <AlertTriangle size={14} />
                   </div>
                   <div className='min-w-0'>
-                    <h2 id='overwrite-slot-title' className='text-xs sm:text-[13px] font-black uppercase italic text-white truncate leading-tight'>
-                      Las 3 Ranuras Están Llenas
+                    <h2 id='overwrite-slot-title' className='text-xs sm:text-[13px] font-black uppercase italic text-white leading-tight break-words'>
+                      Ranuras Llenas (3/3)
                     </h2>
-                    <p className='text-[8.5px] font-bold text-amber-200/90 truncate'>
-                      Elige qué ranura reemplazar ({pendingNewGameMode === 'worldcup' ? 'Copa del Mundo' : 'Simulación Técnica'})
+                    <p className='text-[8.5px] font-bold text-amber-200/90 leading-tight break-words'>
+                      Elige ranura a reemplazar ({pendingNewGameMode === 'worldcup' ? 'Mundial' : 'Sim. Técnica'})
                     </p>
                   </div>
                 </div>
@@ -856,10 +856,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     >
                       <div className='skew-x-[12deg] flex items-center justify-between gap-2 w-full min-w-0'>
                         <div className='min-w-0'>
-                          <p className='text-[11px] font-black uppercase italic tracking-wider text-white truncate leading-tight'>
+                          <p className='text-[11px] font-black uppercase italic tracking-wider text-white leading-tight break-words'>
                             Reemplazar {slot.name}
                           </p>
-                          <p className='text-[9px] font-bold text-slate-300 tabular-nums truncate'>
+                          <p className='text-[9px] font-bold text-slate-300 tabular-nums leading-tight break-words'>
                             {slot.gameMode === 'worldcup'
                               ? `Copa del Mundo · ${slot.wcPhase === 'Terminado' ? 'Finalizado' : (slot.wcPhase || 'Grupos')}`
                               : `Temp. ${slot.season} · Sem. ${slot.currentWeek}/42${slot.careerActive && slot.careerTeamName ? ` · ${slot.careerTeamName}` : ''}`}

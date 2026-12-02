@@ -237,11 +237,11 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
               <Sliders size={16} />
             </div>
             <div className='min-w-0'>
-              <h2 id='welcome-settings-title' className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
-                Configuración del Juego
+              <h2 id='welcome-settings-title' className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
+                Configuración
               </h2>
-              <p className='text-[9px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
-                Audio y Atributos de Equipos
+              <p className='text-[9px] font-bold uppercase tracking-wider text-emerald-300/85 leading-tight break-words'>
+                Audio y Equipos
               </p>
             </div>
           </div>
@@ -298,7 +298,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                   </div>
                   <div className='min-w-0'>
                     <h3 className='text-xs font-black uppercase italic text-white'>Efectos de Sonido (SFX)</h3>
-                    <p className='text-[9px] text-slate-400 font-bold'>Botones, alertas, fichajes y dados</p>
+                    <p className='text-[9px] text-slate-400 font-bold'>Interfaz, alertas y dados</p>
                   </div>
                 </div>
                 <button
@@ -353,8 +353,8 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                     </div>
                     <div className='min-w-0'>
                       <h3 className='text-xs font-black uppercase italic text-white'>Música de Fondo</h3>
-                      <p className='text-[9px] text-slate-400 font-bold truncate'>
-                        {musicCtx.currentTrack?.title || 'Playlist local'} · 100% Offline
+                      <p className='text-[9px] text-slate-400 font-bold leading-tight break-words'>
+                        {musicCtx.currentTrack?.title || 'Playlist local'} · Offline
                       </p>
                     </div>
                   </div>
@@ -446,7 +446,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                             : 'bg-black/30 hover:bg-black/50 border-white/10 text-slate-300'
                         }`}
                       >
-                        <span className='text-[10px] font-black uppercase italic truncate'>
+                        <span className='text-[10px] font-black uppercase italic leading-tight break-words'>
                           {idx + 1}. {track.title}
                         </span>
                         <span className='text-[8.5px] font-bold text-slate-400 tabular-nums shrink-0'>
@@ -558,7 +558,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                               size='xs'
                               isFlag={row.isFlag}
                             />
-                            <span className='text-[11px] font-black uppercase italic text-white truncate'>
+                            <span className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>
                               {row.name}
                             </span>
                           </div>

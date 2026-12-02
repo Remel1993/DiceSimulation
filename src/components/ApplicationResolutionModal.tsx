@@ -145,10 +145,10 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                 {isAccepted ? <Sparkles size={10} /> : <Mail size={10} />}
                 {isAccepted ? 'Propuesta de Contrato' : 'Resolución'}
               </span>
-              <h3 className="text-sm sm:text-base font-black uppercase italic text-white leading-tight truncate mt-0.5">
+              <h3 className="text-sm sm:text-base font-black uppercase italic text-white leading-tight break-words mt-0.5">
                 {resolution.teamName}
               </h3>
-              <p className="text-[8.5px] font-bold uppercase text-slate-300 truncate">
+              <p className="text-[8.5px] font-bold uppercase text-slate-300 leading-tight break-words">
                 {resolution.compName} · {resolution.div === 2 ? '2ª Div' : '1ª Div'} · Tier {resolution.tier || 1}
               </p>
             </div>
@@ -212,8 +212,8 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 gap-1">
                   {offer.contractObjectives.slice(0, 3).map((obj: any, i: number) => (
-                    <div key={i} className="text-[8px] font-bold text-slate-200 flex items-center justify-between bg-slate-900/80 px-2 py-1 rounded-xs border border-white/5">
-                      <span className="truncate mr-2">{obj.label}</span>
+                    <div key={i} className="text-[8px] font-bold text-slate-200 flex items-center justify-between gap-2 bg-slate-900/80 px-2 py-1 rounded-xs border border-white/5">
+                      <span className="leading-tight break-words">{obj.label}</span>
                       <span className="text-amber-400 font-black shrink-0">{obj.targetValue}</span>
                     </div>
                   ))}
@@ -228,7 +228,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
               <div className="bg-indigo-950/35 border border-indigo-500/25 rounded-sm p-2 flex items-start gap-2">
                 <Clock size={13} className="text-indigo-400 shrink-0 mt-0.5" />
                 <p className="text-[8.5px] font-bold text-indigo-200 leading-snug">
-                  <strong>"Decidir más tarde"</strong> guarda la oferta <strong>2 semanas</strong> en tu buzón.
+                  Guarda la oferta <strong>2 semanas</strong> en tu buzón.
                 </p>
               </div>
 
@@ -265,7 +265,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                 onClick={onDismiss}
                 className="w-full bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-white/15 cursor-pointer"
               >
-                <Check size={14} /> Entendido / Continuar
+                <Check size={14} /> Continuar
               </button>
             </div>
           )}
@@ -285,10 +285,10 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
               <FileSignature size={26} className="text-amber-400 mx-auto" />
               <div>
                 <h4 className="text-sm font-black uppercase italic text-white">
-                  ¿Confirmar firma con {resolution.teamName}?
+                  ¿Firmar con {resolution.teamName}?
                 </h4>
                 <p className="text-[10px] font-bold text-slate-300 mt-1">
-                  Firmarás por {CONTRACT_SEASONS} temporadas y asumirás el mando inmediatamente.
+                  Contrato de {CONTRACT_SEASONS} temp. con mando inmediato.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -332,7 +332,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                   ¿Rechazar propuesta de {resolution.teamName}?
                 </h4>
                 <p className="text-[10px] font-bold text-slate-300 mt-1">
-                  Esta propuesta se descartará permanentemente y no entrará a tu buzón.
+                  Se descartará de forma permanente.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2">

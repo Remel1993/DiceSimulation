@@ -491,11 +491,11 @@ const MusicPlayerModal: React.FC = () => {
                   <Music size={15} />
                 </div>
                 <div className='min-w-0'>
-                  <h2 id='music-player-title' className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
+                  <h2 id='music-player-title' className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                     Música del Juego
                   </h2>
-                  <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
-                    Banda Sonora 100% Offline
+                  <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/85 leading-tight break-words'>
+                    Audio 100% Offline
                   </p>
                 </div>
               </div>
@@ -519,10 +519,10 @@ const MusicPlayerModal: React.FC = () => {
                       <Disc3 size={18} />
                     </div>
                     <div className='min-w-0'>
-                      <p className='text-[11px] sm:text-xs font-black uppercase italic text-white truncate'>
+                      <p className='text-[11px] sm:text-xs font-black uppercase italic text-white leading-tight break-words'>
                         {currentTrack?.title || 'Sin pista'}
                       </p>
-                      <p className='text-[9px] font-bold text-slate-300 truncate'>
+                      <p className='text-[9px] font-bold text-slate-300 leading-tight break-words'>
                         {currentTrack?.subtitle || 'Playlist local'}
                       </p>
                     </div>
@@ -563,7 +563,7 @@ const MusicPlayerModal: React.FC = () => {
 
                 {prefs.enabled && awaitingGesture && !isPlaying && (
                   <p className='text-[9px] text-center font-bold text-amber-300'>
-                    Pulsa &quot;Reproducir&quot; o toca cualquier botón para iniciar el audio.
+                    Toca para iniciar el audio.
                   </p>
                 )}
               </div>
@@ -641,10 +641,10 @@ const MusicPlayerModal: React.FC = () => {
                           {idx + 1}
                         </span>
                         <div className='min-w-0'>
-                          <p className='text-[10.5px] font-black uppercase italic truncate'>
+                          <p className='text-[10.5px] font-black uppercase italic leading-tight break-words'>
                             {track.title}
                           </p>
-                          <p className='text-[8.5px] font-bold text-slate-400 truncate'>
+                          <p className='text-[8.5px] font-bold text-slate-400 leading-tight break-words'>
                             {track.subtitle}
                           </p>
                         </div>

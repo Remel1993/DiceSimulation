@@ -45,7 +45,7 @@ const TieRow: React.FC<{
           >
             {tie.id}
           </span>
-          <span className='text-[7.5px] font-bold uppercase text-slate-400 truncate'>
+          <span className='text-[7.5px] font-bold uppercase text-slate-400 leading-tight break-words'>
             {tie.homeSeedLabel} vs {tie.awaySeedLabel}
           </span>
         </div>
@@ -81,7 +81,7 @@ const TieRow: React.FC<{
           )}
           <div className='min-w-0'>
             <p
-              className={`text-[9.5px] font-black uppercase italic truncate leading-tight ${
+              className={`text-[9.5px] font-black uppercase italic leading-tight break-words ${
                 hIsUser
                   ? 'text-amber-300'
                   : hWin
@@ -122,7 +122,7 @@ const TieRow: React.FC<{
         <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
           <div className='min-w-0'>
             <p
-              className={`text-[9.5px] font-black uppercase italic truncate leading-tight ${
+              className={`text-[9.5px] font-black uppercase italic leading-tight break-words ${
                 aIsUser
                   ? 'text-amber-300'
                   : aWin
@@ -196,13 +196,13 @@ export const ProjectedOctavosCard: React.FC<{
               />
             )}
             <span
-              className={`text-[8.5px] font-black uppercase tracking-widest truncate ${
+              className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${
                 isEliminated ? 'text-rose-300' : 'text-amber-300'
               }`}
             >
               {isEliminated
-                ? `${team?.name || 'Tu Selección'} · Eliminado en Fase de Grupos`
-                : `${team?.name || 'Tu Selección'} · Fuera de Zona de Octavos`}
+                ? `${team?.name || 'Tu Selección'} · Eliminado en Grupos`
+                : `${team?.name || 'Tu Selección'} · Fuera de Octavos`}
             </span>
           </div>
           <div className='flex items-center gap-1.5 shrink-0'>
@@ -228,8 +228,8 @@ export const ProjectedOctavosCard: React.FC<{
         </div>
         <p className='text-[8.5px] font-bold text-slate-300 leading-snug'>
           {isEliminated
-            ? 'Tu selección no superó la fase de grupos y no participa en las llaves eliminatorias. Puedes consultar abajo el cuadro oficial del torneo.'
-            : `Actualmente marchas ${bracketData.userGroupRank || '—'}º en tu grupo. Necesitas terminar entre los 2 primeros para clasificar a Octavos de Final.`}
+            ? 'Selección eliminada en grupos. Consulta abajo el cuadro oficial del torneo.'
+            : `Marchas ${bracketData.userGroupRank || '—'}º en tu grupo. Top 2 avanza a Octavos.`}
         </p>
       </div>
     );
@@ -267,7 +267,7 @@ export const ProjectedOctavosCard: React.FC<{
           ) : (
             <Swords size={12} className='text-cyan-300 shrink-0' />
           )}
-          <span className={`text-[8.5px] font-black uppercase tracking-widest truncate ${activeResolution.isChampion ? 'text-amber-300' : 'text-cyan-300'}`}>
+          <span className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${activeResolution.isChampion ? 'text-amber-300' : 'text-cyan-300'}`}>
             {activeResolution.headerTitle}
           </span>
         </div>
@@ -300,7 +300,7 @@ export const ProjectedOctavosCard: React.FC<{
             <p className='text-[7.5px] font-black uppercase text-amber-300 leading-none'>
               {mySeedLabel}
             </p>
-            <p className='text-[10.5px] sm:text-xs font-black uppercase italic text-white truncate mt-0.5'>
+            <p className='text-[10.5px] sm:text-xs font-black uppercase italic text-white leading-tight break-words mt-0.5'>
               {myDisplayTeam?.name || 'Tu Selección'} ({getTeamCode(myDisplayTeam)})
             </p>
             {myDisplayTeam && (
@@ -328,7 +328,7 @@ export const ProjectedOctavosCard: React.FC<{
             <p className='text-[7.5px] font-black uppercase text-cyan-300 leading-none'>
               {rivalSeedLabel}
             </p>
-            <p className='text-[10.5px] sm:text-xs font-black uppercase italic text-cyan-100 truncate mt-0.5'>
+            <p className='text-[10.5px] sm:text-xs font-black uppercase italic text-cyan-100 leading-tight break-words mt-0.5'>
               {rivalTeam ? `${rivalTeam.name} (${getTeamCode(rivalTeam)})` : 'Por definir'}
             </p>
             {rivalTeam && (
@@ -401,7 +401,7 @@ export const CareerWorldCupBracket: React.FC<CareerWorldCupBracketProps> = ({
             />
             <div className='min-w-0'>
               <p className='text-[7.5px] font-black uppercase tracking-widest text-amber-300'>Campeón del Mundo</p>
-              <p className='text-xs font-black uppercase italic text-white truncate'>{bracketData.champion.name}</p>
+              <p className='text-xs font-black uppercase italic text-white leading-tight break-words'>{bracketData.champion.name}</p>
             </div>
           </div>
           <span className='px-2 py-0.5 rounded-xs bg-amber-400 text-slate-950 text-[8px] font-black uppercase shrink-0'>
@@ -413,10 +413,10 @@ export const CareerWorldCupBracket: React.FC<CareerWorldCupBracketProps> = ({
       <div className='flex items-center justify-between gap-2 flex-wrap'>
         <div>
           <p className='text-[8px] font-black uppercase tracking-widest text-cyan-400'>
-            {bracketData.isProjected ? 'Cuadro Proyectado (según tabla actual)' : 'Cuadro Oficial de Eliminatorias'}
+            {bracketData.isProjected ? 'Cuadro Proyectado' : 'Cuadro Oficial'}
           </p>
           <h4 className='text-xs font-black uppercase italic text-white'>
-            Llaves del Mundial · Octavos a Gran Final
+            Llaves del Mundial
           </h4>
         </div>
         <div className='flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5'>

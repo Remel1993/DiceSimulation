@@ -265,11 +265,11 @@ export const GameModal = ({
           </button>
           {icon && <div className='shrink-0'>{icon}</div>}
           <div className='min-w-0'>
-            <h2 className='text-xs sm:text-sm font-black uppercase italic text-white leading-none truncate'>
+            <h2 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
               {title}
             </h2>
             {subtitle && (
-              <p className='text-[9px] font-bold uppercase tracking-wider text-amber-300/90 truncate mt-0.5'>
+              <p className='text-[9px] font-bold uppercase tracking-wider text-amber-300/90 leading-tight break-words mt-0.5'>
                 {subtitle}
               </p>
             )}

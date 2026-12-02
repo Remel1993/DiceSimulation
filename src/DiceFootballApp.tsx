@@ -10080,15 +10080,15 @@ function DiceFootballApp() {
                   <ChevronLeft size={14} />
                 </button>
                 <div className='min-w-0'>
-                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white leading-none truncate'>
+                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                     {activeComp?.name}
                   </h2>
-                  <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/90 truncate mt-0.5'>
+                  <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/90 leading-tight break-words mt-0.5'>
                     {isDormantWcOffYear
-                      ? `Ciclo cada 4 temporadas · Temp. ${nextWcSeason}`
+                      ? `Cada 4 temp. · Próx. T.${nextWcSeason}`
                       : isWorldCupLoad
                       ? 'Edición Oficial · Sin Sorteo'
-                      : 'Configuración de Torneo'}
+                      : 'Configuración'}
                   </p>
                 </div>
               </div>
@@ -10113,19 +10113,19 @@ function DiceFootballApp() {
                   )}
                 </div>
                 <div className='min-w-0 flex-1'>
-                  <p className='text-[11px] sm:text-xs font-black uppercase italic text-white leading-tight truncate'>
+                  <p className='text-[11px] sm:text-xs font-black uppercase italic text-white leading-tight break-words'>
                     {isDormantWcOffYear
-                      ? `Próximo Mundial: Temporada ${nextWcSeason}`
+                      ? `Próximo Mundial: Temp. ${nextWcSeason}`
                       : isWorldCupLoad
-                      ? 'Preparar Copa del Mundo'
+                      ? 'Copa del Mundo'
                       : 'Participantes Oficiales'}
                   </p>
                   <p className='text-[9.5px] font-bold text-slate-300 leading-snug mt-0.5'>
                     {isDormantWcOffYear
-                      ? `La Copa del Mundo se disputa cada 4 temporadas (Temp. 4, 8, 12...). Estás en la Temporada ${seasonNow}.`
+                      ? `Se disputa cada 4 temporadas (T.4, T.8, T.12...). Actual: Temp. ${seasonNow}.`
                       : isWorldCupLoad
-                      ? 'Carga las 32 selecciones oficiales y sortea los 8 grupos (A–H).'
-                      : 'Configura y sortea automáticamente los equipos oficiales.'}
+                      ? '32 selecciones oficiales en 8 grupos (A–H).'
+                      : 'Sorteo automático con clubes oficiales.'}
                   </p>
                 </div>
               </div>
@@ -10279,7 +10279,7 @@ function DiceFootballApp() {
             </button>
             <div className='flex items-center gap-2 min-w-0'>
               <div className='px-2 py-0.5 bg-red-900/70 backdrop-blur-md rounded-sm text-[9px] font-black uppercase italic border border-red-500/35 text-red-200 shadow-sm shrink-0'>En Vivo</div>
-              <span className='text-[9.5px] font-black uppercase italic text-slate-200 tracking-wider truncate'>
+              <span className='text-[9.5px] font-black uppercase italic text-slate-200 tracking-wider leading-tight break-words'>
                 {activeComp.phase === 'Final' ? '🏆 Gran Final' : activeComp.phase === 'TercerPuesto' ? '🥉 3º Puesto' : isLeague || activeComp.phase === 'groups' ? `📅 Jornada ${currentMatchday + 1}` : `⚔️ ${activeComp.phase}${activeCompId === 'C1' ? (activeComp.matchday % 2 === 0 ? ' — Ida' : ' — Vuelta') : ''}`}
               </span>
             </div>
@@ -10298,7 +10298,7 @@ function DiceFootballApp() {
                 <Shield color1={matchState.home?.color1} color2={matchState.home?.color2} initial={matchState.home?.name} size='sm' isFlag={matchState.home?.isFlag} />
                 <div className='min-w-0'>
                   {matchState.phase === 'penalties' && <PenaltyDots history={matchState.penalties?.historyH} />}
-                  <p className='text-xs sm:text-sm font-black uppercase italic truncate text-white'>{matchState.home?.name}</p>
+                  <p className='text-xs sm:text-sm font-black uppercase italic leading-tight break-words text-white'>{matchState.home?.name}</p>
                   <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm'>{(matchState.home?.att ?? 3) + '/' + (matchState.home?.opp ?? 3) + '/' + (matchState.home?.def ?? 3)}</p>
                 </div>
               </div>
@@ -10317,7 +10317,7 @@ function DiceFootballApp() {
               <div className='flex-1 flex items-center justify-end gap-2 min-w-0 text-right'>
                 <div className='min-w-0'>
                   {matchState.phase === 'penalties' && <PenaltyDots history={matchState.penalties?.historyA} />}
-                  <p className='text-xs sm:text-sm font-black uppercase italic truncate text-white'>{matchState.away?.name}</p>
+                  <p className='text-xs sm:text-sm font-black uppercase italic leading-tight break-words text-white'>{matchState.away?.name}</p>
                   <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm'>{(matchState.away?.att ?? 3) + '/' + (matchState.away?.opp ?? 3) + '/' + (matchState.away?.def ?? 3)}</p>
                 </div>
                 <Shield color1={matchState.away?.color1} color2={matchState.away?.color2} initial={matchState.away?.name} size='sm' isFlag={matchState.away?.isFlag} />
@@ -10717,8 +10717,8 @@ function DiceFootballApp() {
               </div>
             )}
             <div className='hidden sm:block min-w-0'>
-              <h2 className='text-xs sm:text-sm font-black italic uppercase truncate drop-shadow-md text-white leading-tight'>{activeComp?.name}</h2>
-              <span className='text-[8.5px] font-black text-emerald-300 uppercase tracking-widest block truncate'>
+              <h2 className='text-xs sm:text-sm font-black italic uppercase drop-shadow-md text-white leading-tight break-words'>{activeComp?.name}</h2>
+              <span className='text-[8.5px] font-black text-emerald-300 uppercase tracking-widest block leading-tight break-words'>
                 {isLeague
                   ? `Temp. ${seasonState.season} · J.Global ${globalMatchday} · ${isDiv2 ? '2ª Div' : '1ª Div'}`
                   : gameMode === 'worldcup' && activeCompId === 'C2'
@@ -10761,33 +10761,33 @@ function DiceFootballApp() {
             <div className={`grid ${activeComp.type !== 'league' ? 'grid-cols-7' : 'grid-cols-6'} land:grid-cols-1 gap-1`}>
               <button onClick={() => setCompView('stats')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-amber-500/20 border border-emerald-400/20 hover:border-amber-400/45 text-white transition-all active:scale-95'>
                 <BarChart3 size={13} className='text-amber-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Tabla</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Tabla</span>
               </button>
               <button onClick={() => setCompView('calendar')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-blue-500/20 border border-emerald-400/20 hover:border-blue-400/45 text-white transition-all active:scale-95'>
                 <Calendar size={13} className='text-blue-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Fechas</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Fechas</span>
               </button>
               <button onClick={() => setCompView('results')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-yellow-500/20 border border-emerald-400/20 hover:border-yellow-400/45 text-white transition-all active:scale-95'>
                 <History size={13} className='text-yellow-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Result.</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Result.</span>
               </button>
               {activeComp.type !== 'league' && (
                 <button onClick={() => setCompView('bracket')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-purple-500/20 border border-emerald-400/20 hover:border-purple-400/45 text-white transition-all active:scale-95'>
                   <Swords size={13} className='text-purple-400 shrink-0' />
-                  <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Llaves</span>
+                  <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Llaves</span>
                 </button>
               )}
               <button onClick={() => setCompView('teamSelect')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-cyan-500/20 border border-emerald-400/20 hover:border-cyan-400/45 text-white transition-all active:scale-95'>
                 <Users size={13} className='text-cyan-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Club</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Club</span>
               </button>
               <button onClick={() => setShowNewsModal(true)} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-orange-500/20 border border-emerald-400/20 hover:border-orange-400/45 text-white transition-all active:scale-95'>
                 <Newspaper size={13} className='text-orange-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Prensa</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Prensa</span>
               </button>
               <button onClick={() => setCompView('config')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#082012]/90 hover:bg-indigo-500/20 border border-emerald-400/20 hover:border-indigo-400/45 text-white transition-all active:scale-95'>
                 <Settings size={13} className='text-indigo-300 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider truncate'>Ajustes</span>
+                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Ajustes</span>
               </button>
             </div>
           </nav>
@@ -10802,9 +10802,9 @@ function DiceFootballApp() {
                   <div className='min-w-0'>
                     <div className='flex items-center gap-1.5 flex-wrap'>
                       <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400'>🌎 T.{seasonState.season} · J.Global {globalMatchday}</p>
-                      <span className='text-[8.5px] font-black uppercase italic text-white truncate'>· {leagueProgressLabel(activeComp, globalMatchday)}</span>
+                      <span className='text-[8.5px] font-black uppercase italic text-white leading-tight break-words'>· {leagueProgressLabel(activeComp, globalMatchday)}</span>
                     </div>
-                    <p className='text-[9px] font-bold uppercase tracking-wider text-slate-300 mt-0.5 truncate'>
+                    <p className='text-[9px] font-bold uppercase tracking-wider text-slate-300 mt-0.5 leading-tight break-words'>
                       {leagueDivDone ? `${isDiv2 ? '2ª' : '1ª'} Div. finalizada` : `${isDiv2 ? '2ª' : '1ª'} Div: Jornada ${Math.min(currentMatchday + 1, leagueTotal || 1)}/${leagueTotal}`}
                       {!leaguePendingNow && !allLeaguesFinished && (
                         <span className='text-emerald-400 ml-1.5'>
@@ -10838,13 +10838,13 @@ function DiceFootballApp() {
                   <CompetitionLogo compId='C3' size={16} showBackground={false} />
                 </div>
                 <div className='min-w-0 flex-1 text-[9.5px] text-slate-300 leading-snug'>
-                  <p className='text-amber-300 font-black uppercase text-[9.5px]'>Formato Eliminatoria Pura</p>
-                  <p className='line-clamp-2'>
+                  <p className='text-amber-300 font-black uppercase text-[9.5px]'>Eliminatoria Directa</p>
+                  <p className='leading-snug break-words'>
                     {activeComp.phase === 'Dieciseisavos'
-                      ? '16 clubes disputan Dieciseisavos a ida y vuelta; los 8 ganadores enfrentan a los 8 repescados de UCL.'
+                      ? '16 clubes a ida y vuelta; los 8 ganadores pasan ante repescados UCL.'
                       : activeComp.phase === 'Octavos'
-                      ? 'Octavos de Final: 8 clasificados vs 8 repescados de UEFA Champions League.'
-                      : 'Fase final a eliminatoria directa camino al título de UEFA Europa League.'}
+                      ? 'Octavos: 8 clasificados vs 8 repescados de UCL.'
+                      : 'Ronda final a eliminatoria directa.'}
                   </p>
                 </div>
               </div>
@@ -10861,9 +10861,9 @@ function DiceFootballApp() {
                     <CompetitionLogo compId='C2' size={16} showBackground={false} />
                   </div>
                   <div className='min-w-0 text-[9.5px] text-slate-300 leading-snug'>
-                    <p className='text-cyan-300 font-black uppercase text-[9.5px]'>Sorteo Automático Completado</p>
-                    <p className='line-clamp-2'>
-                      32 selecciones clasificadas en 8 grupos (A–H). Puedes anexar o sustituir un país cuando quieras antes del debut.
+                    <p className='text-cyan-300 font-black uppercase text-[9.5px]'>Sorteo Completado</p>
+                    <p className='leading-snug break-words'>
+                      32 selecciones en 8 grupos (A–H). Edita o anexa países antes del debut.
                     </p>
                   </div>
                 </div>
@@ -10926,7 +10926,7 @@ function DiceFootballApp() {
                     <div className='flex items-center justify-center gap-2.5 text-left bg-black/35 p-2 rounded-md border border-white/10'>
                       <Shield color1={divChampion.color1} color2={divChampion.color2} initial={divChampion.name} size='sm' isFlag={divChampion.isFlag} />
                       <div className='min-w-0'>
-                        <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>{divChampion.name}</h3>
+                        <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>{divChampion.name}</h3>
                         <p className='text-[9.5px] font-black uppercase tracking-wider text-amber-400'>¡Campeón de {activeComp.name}!</p>
                         <p className='text-[9.5px] font-bold text-emerald-300'>{divChampion.pts} PTS · {divChampion.w}G {divChampion.d}E {divChampion.l}P</p>
                       </div>
@@ -11052,7 +11052,7 @@ function DiceFootballApp() {
                   <div className='flex items-center justify-center gap-2.5 text-left bg-black/35 p-2 rounded-md border border-white/10'>
                     <Shield color1={cupChampionTeam.color1} color2={cupChampionTeam.color2} initial={cupChampionTeam.name} size='sm' isFlag={cupChampionTeam.isFlag} />
                     <div className='min-w-0'>
-                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>{cupChampionTeam.name}</h3>
+                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>{cupChampionTeam.name}</h3>
                       <p className='text-[9.5px] font-black uppercase tracking-wider text-amber-400'>¡Campeón de {activeComp.name}!</p>
                     </div>
                   </div>
@@ -11093,7 +11093,7 @@ function DiceFootballApp() {
                   <div className='flex items-center gap-2 min-w-0 flex-1'>
                     <Shield color1={homeTeam?.color1} color2={homeTeam?.color2} initial={homeTeam?.name} size='sm' isFlag={homeTeam?.isFlag} />
                     <div className='min-w-0'>
-                      <p className='text-[10px] font-black uppercase italic truncate text-white leading-tight'>{homeTeam?.name}</p>
+                      <p className='text-[10px] font-black uppercase italic leading-tight break-words text-white'>{homeTeam?.name}</p>
                       <div className='flex items-center gap-1'>
                         <span className='text-[8px] font-bold text-slate-400 tabular-nums'>{homeTeam?.att}/{homeTeam?.opp}/{homeTeam?.def}</span>
                         {homeTeam?.id === userTeam?.id && <span className='text-[7px] font-black bg-sky-500/30 px-1 rounded-sm uppercase text-sky-200'>Tú</span>}
@@ -11105,7 +11105,7 @@ function DiceFootballApp() {
                   </div>
                   <div className='flex items-center justify-end gap-2 min-w-0 flex-1 text-right'>
                     <div className='min-w-0'>
-                      <p className='text-[10px] font-black uppercase italic truncate text-white leading-tight'>{awayTeam?.name}</p>
+                      <p className='text-[10px] font-black uppercase italic leading-tight break-words text-white'>{awayTeam?.name}</p>
                       <div className='flex items-center justify-end gap-1'>
                         {awayTeam?.id === userTeam?.id && <span className='text-[7px] font-black bg-sky-500/30 px-1 rounded-sm uppercase text-sky-200'>Tú</span>}
                         <span className='text-[8px] font-bold text-slate-400 tabular-nums'>{awayTeam?.att}/{awayTeam?.opp}/{awayTeam?.def}</span>
@@ -11136,16 +11136,16 @@ function DiceFootballApp() {
                         <div className='space-y-0.5 text-left bg-black/40 px-2 py-1.5 rounded-md border border-white/10'>
                           <div className='flex items-center gap-1.5 text-[9.5px] font-black uppercase italic text-white'>
                             <Calendar size={11} className='text-amber-400 shrink-0' />
-                            <span className='truncate'>{compWeekStatus.title}</span>
+                            <span className='leading-tight break-words'>{compWeekStatus.title}</span>
                           </div>
-                          <p className='text-[8.5px] text-slate-300 font-medium leading-snug line-clamp-2'>
+                          <p className='text-[8.5px] text-slate-300 font-medium leading-snug break-words'>
                             {compWeekStatus.message}
                           </p>
                         </div>
 
-                        <div className='flex items-center justify-between text-[8px] font-bold text-slate-300 px-0.5'>
-                          <span>Próxima:</span>
-                          <span className='text-amber-300 font-black uppercase truncate'>
+                        <div className='flex items-center justify-between gap-2 text-[8px] font-bold text-slate-300 px-0.5'>
+                          <span className='shrink-0'>Próxima:</span>
+                          <span className='text-amber-300 font-black uppercase leading-tight break-words text-right'>
                             {compWeekStatus.targetWeek ? `Sem. ${compWeekStatus.targetWeek} · ${compWeekStatus.scheduledRoundName}` : compWeekStatus.scheduledRoundName}
                           </span>
                         </div>
@@ -11184,7 +11184,7 @@ function DiceFootballApp() {
 
                       <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                         <button onClick={() => startMatch(homeId, awayId, isDiv2)} className='cn-primary-cta py-2 px-2.5 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex flex-col items-center justify-center'>
-                          <span className='truncate max-w-full'>{activeComp.phase === 'Final' ? 'Gran Final' : activeComp.phase === 'TercerPuesto' ? 'Partido por 3º Puesto' : ('Jugar ' + (isLeague || activeComp.phase === 'groups' ? 'Jornada ' + (currentMatchday + 1) : activeComp.phase + (activeCompId === 'C1' ? (activeComp.matchday % 2 === 0 ? ' (Ida)' : ' (Vuelta)') : '')))}</span>
+                          <span className='leading-tight break-words max-w-full'>{activeComp.phase === 'Final' ? 'Gran Final' : activeComp.phase === 'TercerPuesto' ? 'Partido por 3º Puesto' : ('Jugar ' + (isLeague || activeComp.phase === 'groups' ? 'Jornada ' + (currentMatchday + 1) : activeComp.phase + (activeCompId === 'C1' ? (activeComp.matchday % 2 === 0 ? ' (Ida)' : ' (Vuelta)') : '')))}</span>
                           <span className='text-[7.5px] opacity-80 tracking-normal'>{homeTeam?.opp} vs {awayTeam?.opp} tiros</span>
                         </button>
 
@@ -11241,7 +11241,7 @@ function DiceFootballApp() {
             {isLeague && (
               <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
                 <div className='flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-white/10 shrink-0'>
-                  <h3 className='truncate text-[10px] font-black uppercase text-slate-100 flex items-center gap-1.5'><BarChart3 size={13} className='text-emerald-400' /> Clasificación {isDiv2 ? '2ª' : '1ª'} Div.</h3>
+                  <h3 className='text-[10px] font-black uppercase text-slate-100 flex items-center gap-1.5 leading-tight break-words'><BarChart3 size={13} className='text-emerald-400 shrink-0' /> Clasificación {isDiv2 ? '2ª' : '1ª'} Div.</h3>
                   <button onClick={() => setCompView('stats')} className='shrink-0 rounded-sm border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[8.5px] font-black uppercase tracking-wider text-sky-300 active:scale-95'>
                     Tabla Completa
                   </button>
@@ -11260,7 +11260,7 @@ function DiceFootballApp() {
                       <span className={'text-[9.5px] font-black italic tabular-nums ' + (isDiv2 && i < 3 ? 'text-emerald-400' : 'text-slate-300')}>{i+1}</span>
                       <div className='flex items-center gap-1.5 min-w-0'>
                         <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                        <span className='text-[10px] font-bold uppercase truncate italic text-white'>{t?.name}</span>
+                        <span className='text-[10px] font-bold uppercase italic text-white leading-tight break-words'>{t?.name}</span>
                       </div>
                       <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.p}</span>
                       <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.gf - t.ga}</span>
@@ -11284,8 +11284,8 @@ function DiceFootballApp() {
                     return (
                       <section key={gi} className='bg-black/35 rounded-md p-2 border border-white/10'>
                         <div className='flex items-center justify-between mb-1'>
-                          <h4 className='text-[9.5px] font-black uppercase text-blue-400 truncate'>{group?.name}</h4>
-                          {isCL && <span className='text-[8px] font-black uppercase text-amber-300'>3º→UEL</span>}
+                          <h4 className='text-[9.5px] font-black uppercase text-blue-400 leading-tight break-words'>{group?.name}</h4>
+                          {isCL && <span className='text-[8px] font-black uppercase text-amber-300 shrink-0'>3º→UEL</span>}
                         </div>
                         <div className='space-y-1'>
                           {sortedGroupTeams.map((t, i) => {
@@ -11293,9 +11293,9 @@ function DiceFootballApp() {
                             const isThirdCL = isCL && i === 2;
                             return (
                               <div key={t.id} className={'flex items-center gap-1.5 px-1.5 py-0.5 rounded-sm ' + (t.id === activeComp.userTeamId ? 'bg-blue-600/40 border border-blue-400/50' : 'bg-black/30')}>
-                                <span className={`text-[9px] font-black italic w-3 ${isFirstTwo ? 'text-emerald-400' : isThirdCL ? 'text-amber-400' : 'text-slate-500'}`}>{i+1}</span>
+                                <span className={`text-[9px] font-black italic w-3 shrink-0 ${isFirstTwo ? 'text-emerald-400' : isThirdCL ? 'text-amber-400' : 'text-slate-500'}`}>{i+1}</span>
                                 <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                <span className='text-[9.5px] font-bold uppercase truncate italic text-white flex-grow'>{t.name}</span>
+                                <span className='text-[9.5px] font-bold uppercase italic text-white flex-grow leading-tight break-words'>{t.name}</span>
                                 <span className='text-[9px] font-black text-emerald-400 tabular-nums shrink-0'>{t.pts}</span>
                               </div>
                             );
@@ -11352,18 +11352,18 @@ function DiceFootballApp() {
                       return (
                         <div key={mi} className={`p-1.5 rounded-md border transition-all ${isUserMatch ? 'bg-amber-950/35 border-amber-500/50' : 'bg-slate-900/65 border-white/10'}`}>
                           {m.label && (
-                            <p className='text-[8px] font-bold text-amber-300/80 uppercase tracking-wider mb-0.5 truncate'>{m.label}</p>
+                            <p className='text-[8px] font-bold text-amber-300/80 uppercase tracking-wider mb-0.5 leading-tight break-words'>{m.label}</p>
                           )}
                           <div className='flex items-center justify-between gap-2'>
                             <div className='flex items-center gap-1.5 min-w-0 flex-1'>
                               <Shield color1={h?.color1} color2={h?.color2} initial={h?.name} size='xs' isFlag={h?.isFlag} />
-                              <span className={`text-[9.5px] font-black uppercase truncate ${h?.id === activeComp.userTeamId ? 'text-amber-300' : 'text-slate-200'}`}>{h?.name || 'TBD'}</span>
+                              <span className={`text-[9.5px] font-black uppercase leading-tight break-words ${h?.id === activeComp.userTeamId ? 'text-amber-300' : 'text-slate-200'}`}>{h?.name || 'TBD'}</span>
                             </div>
                             <div className='text-[9.5px] font-black text-white tabular-nums shrink-0 px-1.5 py-0.5 bg-black/45 rounded-sm'>
                               {hasIda ? (isTwoLegged ? `${m.sh}-${m.sa}${hasVuelta ? ` (${m.sh + m.sh2}-${m.sa + m.sa2})` : ''}` : `${m.sh}-${m.sa}`) : 'VS'}
                             </div>
                             <div className='flex items-center gap-1.5 min-w-0 flex-1 justify-end'>
-                              <span className={`text-[9.5px] font-black uppercase truncate text-right ${a?.id === activeComp.userTeamId ? 'text-amber-300' : 'text-slate-200'}`}>{a?.name || 'TBD'}</span>
+                              <span className={`text-[9.5px] font-black uppercase leading-tight break-words text-right ${a?.id === activeComp.userTeamId ? 'text-amber-300' : 'text-slate-200'}`}>{a?.name || 'TBD'}</span>
                               <Shield color1={a?.color1} color2={a?.color2} initial={a?.name} size='xs' isFlag={a?.isFlag} />
                             </div>
                           </div>
@@ -11406,12 +11406,12 @@ function DiceFootballApp() {
           (standingsView === 'previous' && !((isDiv2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length) ? null :
           <div className='bg-[#06180d]/95 backdrop-blur-md rounded-md border border-white/10 overflow-x-auto custom-scrollbar relative shadow-lg'>
 
-            <table className='w-full text-left border-collapse min-w-[640px]'>
+            <table className='w-full text-left border-collapse min-w-[680px]'>
               <thead className='bg-[#092214] sticky top-0 z-50 shadow-md'>
                 <tr className='text-[9.5px] font-black uppercase italic text-slate-400'>
                   <th className='px-2.5 py-2 sticky z-50 bg-[#092214]' style={{ left: 0, minWidth: '36px' }}>Pos</th>
-                  <th className='px-2.5 py-2 sticky z-50 bg-[#092214]' style={{ left: '36px', minWidth: '150px' }}>Equipo</th>
-                  <th className='px-2.5 py-2 sticky z-50 bg-[#092214] text-center border-r border-white/10' style={{ left: '186px', minWidth: '38px' }}>PJ</th>
+                  <th className='px-2.5 py-2 sticky z-50 bg-[#092214]' style={{ left: '36px', minWidth: '184px' }}>Equipo</th>
+                  <th className='px-2.5 py-2 sticky z-50 bg-[#092214] text-center border-r border-white/10' style={{ left: '220px', minWidth: '38px' }}>PJ</th>
                   <th className='px-2 py-2 text-center'>G</th><th className='px-2 py-2 text-center'>E</th><th className='px-2 py-2 text-center'>P</th><th className='px-2 py-2 text-center'>GF</th><th className='px-2 py-2 text-center'>GC</th><th className='px-2 py-2 text-center'>DG</th><th className='px-2.5 py-2 text-center text-emerald-400'>Pts</th><th className='px-2.5 py-2 text-center' style={{ minWidth: '110px' }}>Últ. 5</th>
                 </tr>
               </thead>
@@ -11428,8 +11428,8 @@ function DiceFootballApp() {
                   return (
                     <tr key={t.id} className={rowBg}>
                       <td className={'px-2.5 py-2 text-[10.5px] font-black italic sticky z-40 bg-[#092214] ' + (isPromo ? 'text-emerald-400' : isRelegation ? 'text-red-400' : 'text-slate-300')} style={{ left: 0 }}>{i+1}</td>
-                      <td className='px-2.5 py-2 flex items-center gap-2 sticky z-40 bg-[#092214]' style={{ left: '36px', minWidth: '150px' }}><Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} /><span className='text-[10.5px] font-bold uppercase truncate italic max-w-[115px]'>{t?.name}</span></td>
-                      <td className='px-2.5 py-2 text-center text-[10.5px] font-bold sticky z-40 bg-[#092214] border-r border-white/10' style={{ left: '186px' }}>{t.p}</td>
+                      <td className='px-2.5 py-2 flex items-center gap-2 sticky z-40 bg-[#092214]' style={{ left: '36px', minWidth: '184px' }}><Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} /><span className='text-[10.5px] font-bold uppercase italic whitespace-nowrap leading-tight'>{t?.name}</span></td>
+                      <td className='px-2.5 py-2 text-center text-[10.5px] font-bold sticky z-40 bg-[#092214] border-r border-white/10' style={{ left: '220px' }}>{t.p}</td>
                       <td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.w}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.d}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.l}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.gf}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.ga}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.gf - t.ga}</td><td className='px-2.5 py-2 text-center text-[10.5px] font-black text-emerald-400'>{t.pts}</td><td className='px-2.5 py-2'><FormBadges form={standingsView === 'previous' ? [] : getLast5(t.id, currentHistory)} /></td>
                     </tr>
                   )
@@ -11448,7 +11448,7 @@ function DiceFootballApp() {
                 <span className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
                   <CompetitionLogo compId='C3' size={12} showBackground={false} /> UEFA Europa League
                 </span>
-                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>24 Clubes en Eliminatoria Directa</h3>
+                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 leading-tight break-words'>24 Clubes en Eliminatoria Directa</h3>
               </div>
               <button
                 onClick={() => setCompView('bracket')}
@@ -11478,8 +11478,8 @@ function DiceFootballApp() {
                         <span className='text-[8.5px] font-black text-slate-500 w-3.5 tabular-nums'>{idx + 1}</span>
                         <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
                         <div className='min-w-0 flex-1'>
-                          <span className={`text-[9.5px] font-bold uppercase truncate block ${isUser ? 'text-amber-300 font-black' : 'text-white'}`}>{t.name}</span>
-                          <span className='text-[7px] text-slate-400 uppercase font-medium block truncate'>{t.clOrigin || 'Liga Nacional'}</span>
+                          <span className={`text-[9.5px] font-bold uppercase leading-tight break-words block ${isUser ? 'text-amber-300 font-black' : 'text-white'}`}>{t.name}</span>
+                          <span className='text-[7px] text-slate-400 uppercase font-medium block leading-tight break-words'>{t.clOrigin || 'Liga Nacional'}</span>
                         </div>
                       </div>
                       <div className='flex items-center gap-1 shrink-0 text-[7.5px] font-black text-slate-300 bg-black/50 px-1.5 py-0.5 rounded-xs border border-white/10 tabular-nums'>
@@ -11512,8 +11512,8 @@ function DiceFootballApp() {
                         <span className='text-[8.5px] font-black text-blue-400 w-3.5 tabular-nums'>{idx + 1}</span>
                         <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
                         <div className='min-w-0 flex-1'>
-                          <span className={`text-[9.5px] font-bold uppercase truncate block ${isUser ? 'text-blue-300 font-black' : 'text-white'}`}>{t.name}</span>
-                          <span className='text-[7px] text-blue-300/80 uppercase font-medium block truncate'>{t.clOrigin || 'Champions League (3.º)'}</span>
+                          <span className={`text-[9.5px] font-bold uppercase leading-tight break-words block ${isUser ? 'text-blue-300 font-black' : 'text-white'}`}>{t.name}</span>
+                          <span className='text-[7px] text-blue-300/80 uppercase font-medium block leading-tight break-words'>{t.clOrigin || 'Champions League (3.º)'}</span>
                         </div>
                       </div>
                       <div className='flex items-center gap-1 shrink-0 text-[7.5px] font-black text-slate-300 bg-black/50 px-1.5 py-0.5 rounded-xs border border-white/10 tabular-nums'>
@@ -11533,12 +11533,12 @@ function DiceFootballApp() {
             {(activeComp.groups || []).map((group, gi) => (
               <div key={gi} className='bg-[#06180d]/95 backdrop-blur-md rounded-md border border-white/10 overflow-x-auto custom-scrollbar relative shadow-lg'>
                 <div className='bg-[#092214] px-2.5 py-1.5 border-b border-white/10 sticky left-0 z-50'><h3 className='text-[10px] font-black uppercase text-blue-400 flex items-center gap-1.5'><ShieldIcon size={11} /> {group.name}</h3></div>
-                <table className='w-full text-left border-collapse min-w-[640px]'>
+                <table className='w-full text-left border-collapse min-w-[680px]'>
                   <thead className='bg-[#092214] sticky top-0 z-50'>
                     <tr className='text-[8px] font-black uppercase italic text-slate-400'>
                       <th className='px-2 py-1.5 sticky z-50 bg-[#092214]' style={{ left: 0, minWidth: '36px' }}>Pos</th>
-                      <th className='px-2 py-1.5 sticky z-50 bg-[#092214]' style={{ left: '36px', minWidth: '130px' }}>Equipo</th>
-                      <th className='px-2 py-1.5 sticky z-50 bg-[#092214] text-center border-r border-white/10' style={{ left: '166px', minWidth: '36px' }}>PJ</th>
+                      <th className='px-2 py-1.5 sticky z-50 bg-[#092214]' style={{ left: '36px', minWidth: '170px' }}>Equipo</th>
+                      <th className='px-2 py-1.5 sticky z-50 bg-[#092214] text-center border-r border-white/10' style={{ left: '206px', minWidth: '36px' }}>PJ</th>
                       <th className='px-2 py-1.5 text-center'>G</th><th className='px-2 py-1.5 text-center'>E</th><th className='px-2 py-1.5 text-center'>P</th><th className='px-2 py-1.5 text-center'>GF</th><th className='px-2 py-1.5 text-center'>GC</th><th className='px-2 py-1.5 text-center'>DG</th><th className='px-2 py-1.5 text-center text-emerald-400'>Pts</th><th className='px-2 py-1.5 text-center' style={{ minWidth: '110px' }}>Últ. 5</th>
                     </tr>
                   </thead>
@@ -11553,23 +11553,23 @@ function DiceFootballApp() {
                           <td className='px-2 py-1.5 text-[9.5px] font-black italic sticky z-40 bg-[#092214]' style={{ left: 0 }}>
                             <span className={isFirstTwo ? 'text-emerald-400' : isThirdCL ? 'text-amber-400' : 'text-slate-500'}>{i+1}</span>
                           </td>
-                          <td className='px-2 py-1.5 flex items-center gap-1.5 sticky z-40 bg-[#092214]' style={{ left: '36px', minWidth: '130px' }}>
+                          <td className='px-2 py-1.5 flex items-center gap-1.5 sticky z-40 bg-[#092214]' style={{ left: '36px', minWidth: '170px' }}>
                             <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                            <div className='flex items-center gap-1 truncate'>
-                              <span className='text-[9.5px] font-bold uppercase truncate italic max-w-[80px]'>{t?.name}</span>
+                            <div className='flex items-center gap-1 min-w-0'>
+                              <span className='text-[9.5px] font-bold uppercase italic whitespace-nowrap leading-tight'>{t?.name}</span>
                               {isThirdCL && (
-                                <span className='text-[6px] font-black uppercase px-1 py-0.2 rounded-xs bg-amber-500/25 text-amber-300 border border-amber-400/30'>
+                                <span className='text-[6px] font-black uppercase px-1 py-0.2 rounded-xs bg-amber-500/25 text-amber-300 border border-amber-400/30 shrink-0'>
                                   Repesca
                                 </span>
                               )}
                               {isFirstTwo && (
-                                <span className={`text-[6px] font-black uppercase px-1 py-0.2 rounded-xs ${isCL ? 'bg-blue-500/25 text-blue-300 border border-blue-400/30' : isUEL ? 'bg-amber-500/25 text-amber-300 border border-amber-400/30' : 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'}`}>
+                                <span className={`text-[6px] font-black uppercase px-1 py-0.2 rounded-xs shrink-0 ${isCL ? 'bg-blue-500/25 text-blue-300 border border-blue-400/30' : isUEL ? 'bg-amber-500/25 text-amber-300 border border-amber-400/30' : 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'}`}>
                                   Octavos
                                 </span>
                               )}
                             </div>
                           </td>
-                          <td className='px-2 py-1.5 text-center text-[9.5px] font-bold sticky z-40 bg-[#092214] border-r border-white/10' style={{ left: '166px' }}>{t.p}</td>
+                          <td className='px-2 py-1.5 text-center text-[9.5px] font-bold sticky z-40 bg-[#092214] border-r border-white/10' style={{ left: '206px' }}>{t.p}</td>
                           <td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.w}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.d}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.l}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.gf}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.ga}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.gf - t.ga}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-black text-emerald-400'>{t.pts}</td><td className='px-2 py-1.5'><FormBadges form={getLast5(t.id, currentHistory)} /></td>
                         </tr>
                       );
@@ -11599,12 +11599,12 @@ function DiceFootballApp() {
                     const away = Array.isArray(currentTeams) ? currentTeams.find(t => t.id === r.aId) : null;
                     return (
                       <div key={ri} className='flex items-center justify-between bg-[#041109]/85 px-2 py-1.5 rounded-sm border border-white/10'>
-                        <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} /><span className='text-[9.5px] font-bold uppercase truncate italic'>{home?.name}</span></div>
+                        <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} /><span className='text-[9.5px] font-bold uppercase italic leading-tight break-words'>{home?.name}</span></div>
                         <div className='bg-black/60 px-2 py-0.5 rounded-xs text-[10px] font-black italic tabular-nums flex flex-col items-center border border-white/10 shrink-0 mx-1.5'>
                           <span>{r.sh} - {r.sa}</span>
                           {r.penH != null && r.penA != null && <span className='text-[7.5px] text-blue-300'>(pen {r.penH}-{r.penA})</span>}
                         </div>
-                        <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className='text-[9.5px] font-bold uppercase truncate italic text-right'>{away?.name}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag} /></div>
+                        <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className='text-[9.5px] font-bold uppercase italic text-right leading-tight break-words'>{away?.name}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag} /></div>
                       </div>
                     );
                   })}
@@ -11636,9 +11636,9 @@ function DiceFootballApp() {
                     const result = Array.isArray(dayRecord?.results) ? dayRecord.results.find(r => (r.hId === m.homeId && r.aId === m.awayId) || (r.hId === m.awayId && r.aId === m.homeId)) : undefined;
                     return (
                       <div key={mi} className='flex items-center justify-between bg-[#041109]/85 px-2 py-1.5 rounded-sm border border-white/10'>
-                        <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} /><span className='text-[9px] font-bold uppercase truncate italic'>{home?.name}</span></div>
+                        <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} /><span className='text-[9px] font-bold uppercase italic leading-tight break-words'>{home?.name}</span></div>
                         <div className='flex flex-col items-center shrink-0 mx-1.5'>{result ? <span className='text-[9.5px] font-black tabular-nums bg-black/50 px-1.5 py-0.5 rounded-xs border border-white/10'>{result.sh} - {result.sa}</span> : <span className='text-[8px] font-black text-slate-400 italic'>VS</span>}</div>
-                        <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className='text-[9px] font-bold uppercase truncate italic text-right'>{away?.name}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag} /></div>
+                        <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className='text-[9px] font-bold uppercase italic text-right leading-tight break-words'>{away?.name}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag} /></div>
                       </div>
                     );
                   })}
@@ -11683,7 +11683,7 @@ function DiceFootballApp() {
 
                                   return (
                                     <div key={mi} className='flex items-center justify-between py-1 border-b border-white/10 last:border-0'>
-                                      <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} /><span className='text-[8.5px] font-bold uppercase italic truncate'>{home?.name}</span></div>
+                                      <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} /><span className='text-[8.5px] font-bold uppercase italic leading-tight break-words'>{home?.name}</span></div>
                                       <div className='flex flex-col items-center shrink-0 mx-1'>
                                         {result ? (
                                           <div className='flex flex-col items-center'>
@@ -11692,7 +11692,7 @@ function DiceFootballApp() {
                                           </div>
                                         ) : <span className='text-[7.5px] font-black text-slate-400 italic'>VS</span>}
                                       </div>
-                                      <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className='text-[8.5px] font-bold uppercase italic truncate text-right'>{away?.name}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag} /></div>
+                                      <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className='text-[8.5px] font-bold uppercase italic text-right leading-tight break-words'>{away?.name}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag} /></div>
                                     </div>
                                   );
                                 })}
@@ -11748,7 +11748,7 @@ function DiceFootballApp() {
                             return (
                               <div key={mi} className='flex flex-col bg-[#041109]/85 p-2 rounded-sm gap-1.5 border border-white/10'>
                                 <div className='flex items-center justify-between'>
-                                  <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name || '?'} size='xs' isFlag={home?.isFlag} /><span className={`text-[8.5px] font-bold uppercase truncate italic ${passWinner?.id === home?.id ? 'text-amber-300 font-black' : home ? 'text-slate-200' : 'text-slate-500'}`}>{home?.name || 'Por definir'}</span></div>
+                                  <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name || '?'} size='xs' isFlag={home?.isFlag} /><span className={`text-[8.5px] font-bold uppercase italic leading-tight break-words ${passWinner?.id === home?.id ? 'text-amber-300 font-black' : home ? 'text-slate-200' : 'text-slate-500'}`}>{home?.name || 'Por definir'}</span></div>
                                   <div className='flex flex-col items-center shrink-0 mx-1.5'>
                                     {isPlayedIda ? (
                                       <div className='flex flex-col items-center gap-0.5'>
@@ -11764,12 +11764,12 @@ function DiceFootballApp() {
                                       <span className='text-[7.5px] font-black text-slate-500 italic'>{isTwoLegged ? 'VS (Ida)' : 'VS'}</span>
                                     )}
                                   </div>
-                                  <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className={`text-[8.5px] font-bold uppercase truncate italic text-right ${passWinner?.id === away?.id ? 'text-amber-300 font-black' : away ? 'text-slate-200' : 'text-slate-500'}`}>{away?.name || 'Por definir'}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name || '?'} size='xs' isFlag={away?.isFlag} /></div>
+                                  <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className={`text-[8.5px] font-bold uppercase italic text-right leading-tight break-words ${passWinner?.id === away?.id ? 'text-amber-300 font-black' : away ? 'text-slate-200' : 'text-slate-500'}`}>{away?.name || 'Por definir'}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name || '?'} size='xs' isFlag={away?.isFlag} /></div>
                                 </div>
 
                                 {isTwoLegged && (
                                   <div className='flex items-center justify-between border-t border-white/10 pt-1.5'>
-                                    <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={away?.color1} color2={away?.color2} initial={away?.name || '?'} size='xs' isFlag={away?.isFlag} /><span className={`text-[8.5px] font-bold uppercase truncate italic ${passWinner?.id === away?.id ? 'text-amber-300 font-black' : away ? 'text-slate-200' : 'text-slate-500'}`}>{away?.name || 'Por definir'}</span></div>
+                                    <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={away?.color1} color2={away?.color2} initial={away?.name || '?'} size='xs' isFlag={away?.isFlag} /><span className={`text-[8.5px] font-bold uppercase italic leading-tight break-words ${passWinner?.id === away?.id ? 'text-amber-300 font-black' : away ? 'text-slate-200' : 'text-slate-500'}`}>{away?.name || 'Por definir'}</span></div>
                                     <div className='flex flex-col items-center shrink-0 mx-1.5'>
                                       {isPlayedVuelta ? (
                                         <div className='flex flex-col items-center'>
@@ -11781,15 +11781,15 @@ function DiceFootballApp() {
                                         </div>
                                       ) : <span className='text-[7.5px] font-black text-slate-500 italic'>VS (Vuelta)</span>}
                                     </div>
-                                    <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className={`text-[8.5px] font-bold uppercase truncate italic text-right ${passWinner?.id === home?.id ? 'text-amber-300 font-black' : home ? 'text-slate-200' : 'text-slate-500'}`}>{home?.name || 'Por definir'}</span><Shield color1={home?.color1} color2={home?.color2} initial={home?.name || '?'} size='xs' isFlag={home?.isFlag} /></div>
+                                    <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className={`text-[8.5px] font-bold uppercase italic text-right leading-tight break-words ${passWinner?.id === home?.id ? 'text-amber-300 font-black' : home ? 'text-slate-200' : 'text-slate-500'}`}>{home?.name || 'Por definir'}</span><Shield color1={home?.color1} color2={home?.color2} initial={home?.name || '?'} size='xs' isFlag={home?.isFlag} /></div>
                                   </div>
                                 )}
 
                                 {passWinner && (
-                                  <div className='mt-0.5 pt-1 border-t border-white/10 flex items-center justify-center gap-1.5 bg-emerald-900/30 rounded-xs py-0.5'>
-                                    <span className='text-[7px] font-black uppercase text-emerald-300 italic'>{phase === 'Final' ? '🏆 Campeón:' : 'Pasa:'}</span>
+                                  <div className='mt-0.5 pt-1 border-t border-white/10 flex items-center justify-center gap-1.5 bg-emerald-900/30 rounded-xs py-0.5 px-1.5'>
+                                    <span className='text-[7px] font-black uppercase text-emerald-300 italic shrink-0'>{phase === 'Final' ? '🏆 Campeón:' : 'Pasa:'}</span>
                                     <Shield color1={passWinner.color1} color2={passWinner.color2} initial={passWinner.name} size='xs' isFlag={passWinner.isFlag} />
-                                    <span className='text-[8px] font-black uppercase italic text-white truncate max-w-[120px]'>{passWinner.name}</span>
+                                    <span className='text-[8px] font-black uppercase italic text-white leading-tight break-words'>{passWinner.name}</span>
                                   </div>
                                 )}
                               </div>
@@ -11880,7 +11880,7 @@ function DiceFootballApp() {
                           <div className='flex justify-between items-center py-0.5'>
                             <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1'>
                               <Shield color1={h?.color1} color2={h?.color2} initial={h?.name || '?'} size='xs' isFlag={h?.isFlag} />
-                              <span className={`text-[8.5px] font-black uppercase italic truncate ${winner?.id === h?.id ? 'text-amber-300 font-black' : h ? 'text-slate-200' : 'text-slate-500'}`}>
+                              <span className={`text-[8.5px] font-black uppercase italic leading-tight break-words ${winner?.id === h?.id ? 'text-amber-300 font-black' : h ? 'text-slate-200' : 'text-slate-500'}`}>
                                 {h?.name || 'Por definir'}
                               </span>
                             </div>
@@ -11909,7 +11909,7 @@ function DiceFootballApp() {
                           <div className='flex justify-between items-center py-0.5 border-t border-white/10'>
                             <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1'>
                               <Shield color1={a?.color1} color2={a?.color2} initial={a?.name || '?'} size='xs' isFlag={a?.isFlag} />
-                              <span className={`text-[8.5px] font-black uppercase italic truncate ${winner?.id === a?.id ? 'text-amber-300 font-black' : a ? 'text-slate-200' : 'text-slate-500'}`}>
+                              <span className={`text-[8.5px] font-black uppercase italic leading-tight break-words ${winner?.id === a?.id ? 'text-amber-300 font-black' : a ? 'text-slate-200' : 'text-slate-500'}`}>
                                 {a?.name || 'Por definir'}
                               </span>
                             </div>
@@ -11936,9 +11936,9 @@ function DiceFootballApp() {
 
                           {/* Indicador de Ganador / Clasificado */}
                           {winner ? (
-                            <div className='mt-0.5 pt-1 border-t border-white/10 flex items-center justify-between text-[7.5px] font-black uppercase text-emerald-400'>
-                              <span>{phase === 'Final' ? '🏆 Campeón:' : phase === 'TercerPuesto' ? '🥉 3º Puesto:' : 'Pasa:'}</span>
-                              <span className='text-amber-300 truncate max-w-[140px]'>{winner.name}</span>
+                            <div className='mt-0.5 pt-1 border-t border-white/10 flex items-center justify-between gap-2 text-[7.5px] font-black uppercase text-emerald-400'>
+                              <span className='shrink-0'>{phase === 'Final' ? '🏆 Campeón:' : phase === 'TercerPuesto' ? '🥉 3º Puesto:' : 'Pasa:'}</span>
+                              <span className='text-amber-300 leading-tight break-words text-right'>{winner.name}</span>
                             </div>
                           ) : null}
                         </div>
@@ -11971,7 +11971,7 @@ function DiceFootballApp() {
                   <button key={t.id} onClick={() => { updateActiveComp(isDiv2 ? { userTeamId2: t.id } : { userTeamId: t.id }); setCompView('main'); }} className={'flex items-center gap-2 p-2 rounded-sm border transition-all active:scale-95 backdrop-blur-md cursor-pointer ' + (t.id === currentUserTeamId ? 'bg-[#082012]/95 border-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.35)]' : 'bg-[#041109]/85 border-white/10 hover:border-white/30')}>
                     <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
                     <div className='text-left min-w-0'>
-                      <p className='text-[10px] font-black uppercase italic text-white truncate'>{t?.name}</p>
+                      <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>{t?.name}</p>
                       <p className='text-[8px] font-bold text-slate-300 uppercase bg-black/40 px-1 py-0.2 rounded-xs inline-block mt-0.5 tabular-nums'>{t?.att + '/' + t?.opp + '/' + t?.def}</p>
                     </div>
                     {t.id === currentUserTeamId && <div className='ml-auto bg-blue-500/30 border border-blue-400/50 p-1 rounded-xs shrink-0'><Check size={11} className="text-white"/></div>}

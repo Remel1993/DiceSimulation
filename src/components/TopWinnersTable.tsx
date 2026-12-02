@@ -136,7 +136,7 @@ export const TopWinnersTable = ({
                 />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-black uppercase italic text-white">
+                <p className="leading-tight break-words text-[11px] font-black uppercase italic text-white">
                   {r.teamName}
                 </p>
                 <Stars count={r.titles} />

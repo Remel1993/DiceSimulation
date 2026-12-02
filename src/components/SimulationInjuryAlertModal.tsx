@@ -70,10 +70,10 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
   const isChampionsOrElite = (career?.tier >= 5) || (career?.inChampions);
   const physioCost = isDiv2 ? 12 : isChampionsOrElite ? 30 : 20;
   const categoryLabel = isDiv2
-    ? 'Segunda División'
+    ? '2ª División'
     : isChampionsOrElite
-    ? 'Champions League / Élite'
-    : 'Primera División';
+    ? 'Champions / Élite'
+    : '1ª División';
   const canAffordPhysio = currentPE >= physioCost;
 
   return (
@@ -94,10 +94,10 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
               <DieIcon value={die} className='w-5 h-5' />
             </div>
             <div className='min-w-0'>
-              <span className='text-[8.5px] font-black uppercase tracking-wider text-red-400 flex items-center gap-1 truncate'>
-                <HeartPulse size={11} /> Dado {die} · Alerta Médica
+              <span className='text-[8.5px] font-black uppercase tracking-wider text-red-400 flex items-center gap-1 leading-tight'>
+                <HeartPulse size={11} className='shrink-0' /> Dado {die} · Alerta Médica
               </span>
-              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight truncate'>
+              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                 Baja en {attrLabel}
               </h3>
             </div>
@@ -112,7 +112,7 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
         {/* CONTENIDO COMPACTO SIN NECESIDAD DE SCROLL */}
         <div className='flex-1 min-h-0 p-2.5 sm:p-3 shortland:p-2 space-y-2 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
           <p className='text-[9.5px] font-bold text-slate-300 leading-snug bg-red-950/30 border border-red-500/25 rounded-sm px-2.5 py-1.5'>
-            Resultado <strong className='text-white'>Cara {die}</strong> antes de simular. Elige cómo afrontar el encuentro:
+            Dado <strong className='text-white'>{die}</strong> previo al partido. Elige respuesta médica:
           </p>
 
           <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 gap-2'>

@@ -441,8 +441,8 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                     Temp. {career.season || 1}
                   </span>
                 </div>
-                <h2 className='text-xs sm:text-sm font-black uppercase italic tracking-tight text-white mt-0.5 flex items-center gap-1.5 truncate'>
-                  <span className='truncate'>{team?.name || 'Tu Club'}</span>
+                <h2 className='text-xs sm:text-sm font-black uppercase italic tracking-tight text-white mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-tight break-words'>
+                  <span className='leading-tight break-words'>{team?.name || 'Tu Club'}</span>
                   {careerClTeam && (
                     <span className='text-[10px] font-bold text-slate-300 not-italic shrink-0'>
                       ({careerClTeam.att}/{careerClTeam.opp}/{careerClTeam.def})
@@ -621,7 +621,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                       size='xs'
                       isFlag={lastPlayedChampionsMatch.isHome ? (team?.isFlag ?? lastPlayedChampionsMatch.home?.isFlag) : lastPlayedChampionsMatch.home?.isFlag}
                     />
-                    <span className={`text-[10px] font-black uppercase truncate ${lastPlayedChampionsMatch.isHome ? 'text-blue-300' : 'text-white'}`}>
+                    <span className={`text-[10px] font-black uppercase leading-tight break-words ${lastPlayedChampionsMatch.isHome ? 'text-blue-300' : 'text-white'}`}>
                       {lastPlayedChampionsMatch.isHome ? (team?.name || lastPlayedChampionsMatch.home?.name) : (lastPlayedChampionsMatch.home?.name || lastPlayedChampionsMatch.rivalTeam?.name)}
                     </span>
                   </div>
@@ -638,7 +638,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   </div>
 
                   <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
-                    <span className={`text-[10px] font-black uppercase truncate ${!lastPlayedChampionsMatch.isHome ? 'text-blue-300' : 'text-white'}`}>
+                    <span className={`text-[10px] font-black uppercase leading-tight break-words ${!lastPlayedChampionsMatch.isHome ? 'text-blue-300' : 'text-white'}`}>
                       {!lastPlayedChampionsMatch.isHome ? (team?.name || lastPlayedChampionsMatch.away?.name) : (lastPlayedChampionsMatch.away?.name || lastPlayedChampionsMatch.rivalTeam?.name)}
                     </span>
                     <Shield
@@ -689,9 +689,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
             {isChampion ? (
               <div className='bg-gradient-to-br from-amber-500/20 via-[#06180d]/95 to-slate-900 border border-yellow-500/45 rounded-md p-3 sm:p-4 text-center space-y-2.5 shadow-xl'>
                 <Trophy size={32} className='text-yellow-400 mx-auto drop-shadow-[0_0_16px_rgba(250,204,21,0.45)]' />
-                <h3 className='text-sm sm:text-base font-black uppercase italic text-white'>¡CAMPEÓN DE LA UEFA CHAMPIONS LEAGUE!</h3>
+                <h3 className='text-sm sm:text-base font-black uppercase italic text-white'>¡CAMPEÓN DE CHAMPIONS!</h3>
                 <p className='text-[10px] font-bold text-yellow-200/90 max-w-md mx-auto leading-snug'>
-                  Has alcanzado la gloria máxima del fútbol continental. Tu nombre y tu club quedan grabados en la historia de Europa.
+                  Gloria continental máxima. Título grabado en el historial europeo.
                 </p>
                 <div className='flex justify-center gap-2'>
                   <div className='bg-[#041109]/85 px-3 py-1.5 rounded-sm border border-yellow-500/30 text-center'>
@@ -743,7 +743,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                       size='sm'
                       isFlag={currentMatchData.isHome ? (team?.isFlag ?? currentMatchData.home?.isFlag) : currentMatchData.home?.isFlag}
                     />
-                    <h4 className={`text-[11px] font-black uppercase italic mt-1 truncate w-full ${currentMatchData.isHome ? 'text-blue-400' : 'text-white'}`}>
+                    <h4 className={`text-[11px] font-black uppercase italic mt-1 leading-tight break-words w-full ${currentMatchData.isHome ? 'text-blue-400' : 'text-white'}`}>
                       {currentMatchData.isHome ? (team?.name || currentMatchData.home?.name) : currentMatchData.home?.name}
                     </h4>
                     <span className='text-[8px] font-bold text-slate-300 bg-black/50 px-1.5 py-0.5 rounded-xs mt-0.5'>
@@ -770,7 +770,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                       size='sm'
                       isFlag={!currentMatchData.isHome ? (team?.isFlag ?? currentMatchData.away?.isFlag) : currentMatchData.away?.isFlag}
                     />
-                    <h4 className={`text-[11px] font-black uppercase italic mt-1 truncate w-full ${!currentMatchData.isHome ? 'text-blue-400' : 'text-white'}`}>
+                    <h4 className={`text-[11px] font-black uppercase italic mt-1 leading-tight break-words w-full ${!currentMatchData.isHome ? 'text-blue-400' : 'text-white'}`}>
                       {!currentMatchData.isHome ? (team?.name || currentMatchData.away?.name) : currentMatchData.away?.name}
                     </h4>
                     <span className='text-[8px] font-bold text-slate-300 bg-black/50 px-1.5 py-0.5 rounded-xs mt-0.5'>
@@ -859,8 +859,8 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                       </div>
                       <p className='text-[9.5px] font-medium text-slate-200 leading-snug'>
                         {currentWeek === 2
-                          ? 'Fecha oficial del sorteo de la Fase de Grupos de la UEFA Champions League (Semana 2). El cuadro de grupos se asigna automáticamente según el calendario UEFA.'
-                          : 'Fecha oficial del sorteo de Eliminatorias Directas (Semana 20 · Octavos de Final). Los cruces de ida y vuelta quedan definidos automáticamente según el calendario UEFA.'}
+                          ? 'Sorteo automático de Fase de Grupos (Semana 2).'
+                          : 'Sorteo automático de Eliminatorias Directas (Semana 20).'}
                       </p>
                     </div>
 
@@ -938,7 +938,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                         </span>
                       </div>
                       <p className='text-[9.5px] font-medium text-slate-200 leading-snug'>
-                        Este hub de Champions League es únicamente informativo (grupos, cuadro, calendario y objetivos). Para jugar o simular este partido debes hacerlo desde la pestaña <strong>Principal</strong> de Carrera.
+                        Vista informativa. Juega o simula este cruce desde <strong>Principal</strong>.
                       </p>
                       {onBackToCareer && (
                         <button
@@ -988,10 +988,10 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                     No Clasificado
                   </span>
                   <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-1.5'>
-                    Sin Participación Continental Esta Temporada
+                    Sin Participación Continental
                   </h3>
                   <p className='text-[10px] font-medium text-slate-300 max-w-md mx-auto mt-1 leading-snug'>
-                    Tu club no logró la clasificación a la UEFA Champions League para esta temporada. Para acceder, debes finalizar en Top 4 de tu liga en 1ª División.
+                    Clasifica en Top 4 de 1ª División para acceder a Champions.
                   </p>
                 </div>
 
@@ -1071,8 +1071,8 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   </h3>
                   <p className='text-[10px] font-medium text-slate-300 max-w-md mx-auto mt-1 leading-snug'>
                     {isFinished
-                      ? 'La UEFA Champions League ha llegado a su fin. Puedes revisar el cuadro de honor y la tabla final o iniciar la nueva temporada global.'
-                      : 'Tu equipo ha quedado fuera de la Champions League esta temporada. Puedes seguir el resto del torneo o competir en tu Liga Nacional.'}
+                      ? 'Champions League finalizada. Revisa el palmarés o inicia nueva temporada.'
+                      : 'Eliminado de Champions esta temporada. Compite en tu Liga Nacional.'}
                   </p>
                 </div>
 
@@ -1254,7 +1254,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                           </span>
                           <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
                           <div className='flex-grow min-w-0'>
-                            <p className={`text-[9.5px] font-black uppercase italic truncate ${isMe ? 'text-blue-300' : 'text-white'}`}>
+                            <p className={`text-[9.5px] font-black uppercase italic leading-tight break-words ${isMe ? 'text-blue-300' : 'text-white'}`}>
                               {t.name} {isMe && '★'}
                             </p>
                           </div>
@@ -1320,9 +1320,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   .map(p => (
                   <div key={p} className='space-y-1.5'>
                     <div className='flex items-center justify-between bg-[#06180d]/95 px-2.5 py-1.5 rounded-sm border border-blue-500/30 shadow-sm'>
-                      <div className='flex items-center gap-2 min-w-0'>
+                      <div className='flex items-center gap-2 min-w-0 flex-wrap'>
                         <h4 className='text-[10px] font-black uppercase italic text-blue-300'>{clPhaseLabel(p)}</h4>
-                        <span className='text-[7.5px] font-bold text-slate-400 truncate'>{p === 'Final' ? 'Partido Único (Sede Neutral)' : 'Ida y Vuelta'}</span>
+                        <span className='text-[7.5px] font-bold text-slate-400 leading-tight'>{p === 'Final' ? 'Partido Único' : 'Ida y Vuelta'}</span>
                       </div>
                       {p !== 'Final' ? (
                         <div className='flex items-center gap-1 text-[7px] font-black uppercase tracking-wider text-slate-400 shrink-0'>
@@ -1410,9 +1410,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
                             {/* Fila Equipo 1 (Local en Ida / Equipo A) */}
                             <div className={`flex justify-between items-center py-0.5 transition-opacity ${isLoserH ? 'opacity-50' : 'opacity-100'}`}>
-                              <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1 overflow-hidden'>
+                              <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1'>
                                 <Shield color1={h?.color1} color2={h?.color2} initial={h?.name} size='xs' isFlag={h?.isFlag} />
-                                <span className={`text-[8.5px] font-black uppercase italic truncate block max-w-full ${
+                                <span className={`text-[8.5px] font-black uppercase italic leading-tight break-words ${
                                   isWinnerH
                                     ? 'text-yellow-300'
                                     : Boolean(h?.id && careerClTeam?.id && String(h.id) === String(careerClTeam.id))
@@ -1476,9 +1476,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
                             {/* Fila Equipo 2 (Visitante en Ida / Equipo B) */}
                             <div className={`flex justify-between items-center py-0.5 border-t border-white/10 transition-opacity ${isLoserA ? 'opacity-50' : 'opacity-100'}`}>
-                              <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1 overflow-hidden'>
+                              <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1'>
                                 <Shield color1={a?.color1} color2={a?.color2} initial={a?.name} size='xs' isFlag={a?.isFlag} />
-                                <span className={`text-[8.5px] font-black uppercase italic truncate block max-w-full ${
+                                <span className={`text-[8.5px] font-black uppercase italic leading-tight break-words ${
                                   isWinnerA
                                     ? 'text-yellow-300'
                                     : Boolean(a?.id && careerClTeam?.id && String(a.id) === String(careerClTeam.id))
@@ -1546,7 +1546,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                                 <span className='text-emerald-400 flex items-center gap-1'>
                                   <CheckCircle size={9} /> {p === 'Final' ? '🏆 Campeón:' : 'Pasa:'}
                                 </span>
-                                <span className='truncate font-black text-amber-300 max-w-[150px]'>{winner.name}</span>
+                                <span className='font-black text-amber-300 text-right leading-tight break-words'>{winner.name}</span>
                               </div>
                             ) : null}
                           </div>
@@ -1560,9 +1560,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
           ) : (
               <div className='bg-[#06180d]/95 rounded-md p-4 text-center space-y-1.5 border border-white/10'>
                 <Trophy size={24} className='text-slate-500 mx-auto' />
-                <h4 className='text-xs font-black uppercase italic text-slate-300'>Cuadro de Eliminatorias no sorteado</h4>
+                <h4 className='text-xs font-black uppercase italic text-slate-300'>Cuadro por definir</h4>
                 <p className='text-[9.5px] font-bold text-slate-400'>
-                  Las eliminatorias (Octavos, Cuartos, Semifinales y Final) se sortearán automáticamente al concluir las 6 jornadas de la Fase de Grupos.
+                  Se sortea automáticamente al terminar las 6 jornadas de grupos.
                 </p>
               </div>
             )}
@@ -1626,7 +1626,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                             {/* Equipo Local */}
                             <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1.5'>
                               <Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} />
-                              <span className={`text-[9.5px] font-black uppercase truncate ${
+                              <span className={`text-[9.5px] font-black uppercase leading-tight break-words ${
                                 isHomeMe ? 'text-blue-300' : homeWon ? 'text-white' : isTie ? 'text-slate-300' : 'text-slate-400'
                               }`}>
                                 {home?.name || 'Local'}
@@ -1647,7 +1647,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
 
                             {/* Equipo Visitante */}
                             <div className='flex items-center justify-end gap-1.5 flex-1 min-w-0 pl-1.5 text-right'>
-                              <span className={`text-[9.5px] font-black uppercase truncate ${
+                              <span className={`text-[9.5px] font-black uppercase leading-tight break-words ${
                                 isAwayMe ? 'text-blue-300' : awayWon ? 'text-white' : isTie ? 'text-slate-300' : 'text-slate-400'
                               }`}>
                                 {away?.name || 'Visitante'}
@@ -1664,7 +1664,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
             ) : (
               <div className='bg-[#06180d]/95 rounded-md p-4 text-center text-slate-400 text-xs font-bold border border-white/10 space-y-1'>
                 <p className='text-xs text-slate-200 font-black uppercase'>Sin partidos registrados</p>
-                <p className='text-[9.5px]'>Aún no se han disputado jornadas en la presente edición de la UEFA Champions League.</p>
+                <p className='text-[9.5px]'>Aún no hay jornadas disputadas en Champions League.</p>
               </div>
             )}
           </motion.div>
@@ -1683,8 +1683,8 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
               <div className='flex items-center justify-between gap-2 pb-1.5 border-b border-white/10'>
                 <div className='flex items-center gap-1.5 min-w-0'>
                   <Trophy size={15} className='text-yellow-400 shrink-0' />
-                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
-                    Exigencia Continental de la Junta Directiva
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
+                    Exigencia Continental
                   </h3>
                 </div>
                 <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-xs border shrink-0 ${
@@ -1732,7 +1732,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 <div className='bg-[#041109]/85 rounded-sm p-2.5 text-center border border-white/10'>
                   <p className='text-[7.5px] font-black uppercase text-slate-400'>Beneficios Continental</p>
                   <p className='text-xs font-black text-slate-300 mt-0.5'>Sin beneficios por objetivo</p>
-                  <p className='text-[8.5px] font-bold text-slate-500 mt-0.5'>Al no haber clasificado a Champions League, no se perciben PE ni Reputación por este concepto.</p>
+                  <p className='text-[8.5px] font-bold text-slate-500 mt-0.5'>Sin clasificación a Champions no se otorgan PE ni reputación.</p>
                 </div>
               ) : (
                 <div className='grid grid-cols-2 gap-1.5 pt-0.5'>

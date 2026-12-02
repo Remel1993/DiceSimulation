@@ -71,9 +71,9 @@ const Panel = ({ children, className = '' }) => (
 
 const Stat = ({ label, value, hint, accent = 'sky' }) => (
   <div className='flex-1 bg-[#041109]/80 rounded-md px-2 py-1 border border-emerald-400/20 min-w-0'>
-    <p className={`text-[8px] font-black uppercase tracking-wider text-${accent}-400 truncate leading-tight`}>{label}</p>
+    <p className={`text-[8px] font-black uppercase tracking-wider text-${accent}-400 leading-tight break-words`}>{label}</p>
     <p className='text-xs sm:text-sm font-black italic text-white tabular-nums leading-tight'>{value}</p>
-    {hint && <p className='text-[8px] font-bold uppercase text-slate-400 tracking-wide truncate shortland:hidden'>{hint}</p>}
+    {hint && <p className='text-[8px] font-bold uppercase text-slate-400 tracking-wide leading-tight break-words shortland:hidden'>{hint}</p>}
   </div>
 );
 
@@ -193,8 +193,8 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
         <div className='flex items-center gap-2 min-w-0'>
           <button data-sfx='back' onClick={onBack} aria-label='Volver al menú principal' className='p-1.5 bg-[#082012]/85 backdrop-blur-md rounded-md active:scale-95 transition-all border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
           <div className='min-w-0'>
-            <h2 className='text-sm sm:text-base font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-tight truncate'>Modo Carrera</h2>
-            <p className='text-[8.5px] font-bold uppercase tracking-widest text-cyan-300 truncate'>
+            <h2 className='text-sm sm:text-base font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-tight break-words'>Modo Carrera</h2>
+            <p className='text-[8.5px] font-bold uppercase tracking-widest text-cyan-300 leading-tight break-words'>
               Sorteo de Club · 2ª División ({leagueTabs.length || 8} Ligas)
             </p>
           </div>
@@ -245,7 +245,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
                   <span className='text-[8px] font-black uppercase tracking-widest text-slate-300'>
                     Exigencia de Directiva
                   </span>
-                  <span className='text-[7.5px] font-bold text-amber-300/90 truncate'>
+                  <span className='text-[7.5px] font-bold text-amber-300/90 leading-tight break-words text-right'>
                     {BOARD_STRICTNESS_OPTIONS.find(o => o.id === boardStrictness)?.shortDesc}
                   </span>
                 </div>
@@ -289,14 +289,14 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
                 <div className='flex items-center gap-2.5 bg-[#092214] border border-emerald-400/20 rounded-sm p-2 shortland:p-1.5'>
                   <Shield color1={activePreview.team.color1} color2={activePreview.team.color2} initial={activePreview.team.name} size='md' isFlag={activePreview.team.isFlag} />
                   <div className='min-w-0 flex-1'>
-                    <p className='text-sm shortland:text-xs font-black uppercase italic text-white truncate leading-tight'>
+                    <p className='text-sm shortland:text-xs font-black uppercase italic text-white leading-tight break-words'>
                       {activePreview.team.name}
                     </p>
                     <div className='flex items-center gap-1.5 mt-0.5 min-w-0'>
                       <div className='w-4 h-4 rounded-sm bg-white p-0.5 flex items-center justify-center shrink-0'>
                         <CompetitionLogo compId={activePreview.compId} size={12} showBackground={false} />
                       </div>
-                      <span className='text-[9px] font-bold uppercase text-cyan-300 truncate'>
+                      <span className='text-[9px] font-bold uppercase text-cyan-300 leading-tight break-words'>
                         {activePreview.leagueName} · 2ª División
                       </span>
                     </div>
@@ -310,13 +310,13 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
             ) : (
               <Panel className='p-2.5 shortland:p-2 border border-amber-400/25'>
                 <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-300'>
-                  Destino Aleatorio Ponderado
+                  Destino Ponderado
                 </p>
                 <h3 className='text-xs sm:text-sm font-black italic uppercase text-white mt-0.5'>
                   La suerte decide tu primer banquillo
                 </h3>
                 <p className='text-[9.5px] font-bold text-slate-300 mt-1 leading-snug'>
-                  El bombo reúne a los 5 clubes peor rankeados de 2ª División en las 6 ligas nacionales y ambas Misceláneas ({starterPool.length} clubes). Cuanta menor fuerza tenga el club, más probable es que te toque.
+                  Bombo con los 5 peores de 2ª División en 6 ligas y Misceláneas ({starterPool.length} clubes). Menor fuerza = más probabilidad.
                 </p>
               </Panel>
             )}
@@ -325,8 +325,8 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
             {!isRolling && drawnCandidate && selectedObjectives.length > 0 && (
               <div className='bg-[#05140b]/95 rounded-md p-2 shortland:p-1.5 border border-amber-500/35 shadow-xl space-y-1.5 shortland:space-y-1'>
                 <div className='flex items-center justify-between gap-2'>
-                  <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 truncate'>
-                    <Target size={11} /> Objetivos · {drawnCandidate.team.name}
+                  <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 leading-tight break-words'>
+                    <Target size={11} className='shrink-0' /> Objetivos · {drawnCandidate.team.name}
                   </p>
                   <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
                     {CONTRACT_SEASONS} Temp.
@@ -392,7 +392,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
         {/* COLUMNA DERECHA: BOMBO INFORMATIVO DE LOS 5 PEORES DE CADA 2ª DIVISIÓN */}
         <Panel className='land:col-span-7 flex-1 min-h-0 land:h-full flex flex-col p-2.5 shortland:p-2 overflow-hidden'>
           <div className='flex items-center justify-between gap-2 mb-1.5 px-0.5 shrink-0'>
-            <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 truncate'>
+            <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 leading-tight break-words'>
               Bombo de Destino ({visiblePool.length}/{starterPool.length} clubes)
             </p>
             <span className='text-[8px] font-bold uppercase text-amber-300/90 shrink-0'>
@@ -448,15 +448,15 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
                   <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
                   <div className='flex-grow min-w-0'>
                     <div className='flex items-center justify-between gap-1'>
-                      <p className='text-[10px] font-black uppercase italic text-white truncate'>{t.name}</p>
+                      <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>{t.name}</p>
                       <span className={`text-[8px] font-black tabular-nums shrink-0 ${
                         entry.strength <= 5 ? 'text-emerald-300' : 'text-amber-300'
                       }`}>
                         {(entry.probability * 100).toFixed(1)}%
                       </span>
                     </div>
-                    <div className='flex items-center gap-1.5 mt-0.5 text-[8px] font-bold text-slate-300 uppercase tabular-nums truncate'>
-                      <span className='text-cyan-300 truncate'>{entry.leagueName.replace('Liga ', '')}</span>
+                    <div className='flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mt-0.5 text-[8px] font-bold text-slate-300 uppercase tabular-nums'>
+                      <span className='text-cyan-300 leading-tight break-words'>{entry.leagueName.replace('Liga ', '')}</span>
                       <span>·</span>
                       <span>{(t.att ?? 1)}/{(t.opp ?? 1)}/{(t.def ?? 1)}</span>
                       <span>·</span>
@@ -507,8 +507,8 @@ const ConfirmSignModal = ({ title, teamName, detail, note, contractObjectives = 
           <FileSignature size={16} />
         </div>
         <div className='text-left min-w-0'>
-          <h4 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight truncate'>{title}</h4>
-          <p className='text-xs sm:text-sm font-black uppercase italic text-amber-300 leading-tight truncate'>{teamName}</p>
+          <h4 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>{title}</h4>
+          <p className='text-xs sm:text-sm font-black uppercase italic text-amber-300 leading-tight break-words'>{teamName}</p>
         </div>
       </div>
 
@@ -1867,7 +1867,7 @@ export const CareerView = ({
               <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
               <div className='min-w-0 flex-grow'>
                 <div className='flex items-center gap-1.5 flex-wrap'>
-                  <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 truncate'>
+                  <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 leading-tight break-words'>
                     {isNationalCareer ? `Copa del Mundo · Selección Nacional · Clase ${cls}` : `${comp?.name} · ${career.div === 2 ? '2ª' : '1ª'} Div · Clase ${cls}`}
                   </p>
                   {career.medicalImmunityWeeks > 0 && (
@@ -1905,8 +1905,8 @@ export const CareerView = ({
                   </button>
                 </div>
                 <div className='flex items-baseline gap-2 flex-wrap'>
-                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white tracking-tight truncate'>{team?.name}</h2>
-                  <p className='text-[8.5px] font-bold uppercase tracking-wider text-slate-300 truncate'>
+                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white tracking-tight leading-tight break-words'>{team?.name}</h2>
+                  <p className='text-[8.5px] font-bold uppercase tracking-wider text-slate-300 leading-tight break-words'>
                     Tier {tier} · {team?.att}/{team?.opp}/{team?.def}
                     {(activeInjury || moraleMods.crisisDefPenalty > 0) && (
                       <span className='text-red-400 font-bold ml-1'>
@@ -1931,11 +1931,11 @@ export const CareerView = ({
           </div>
 
           <div className='mt-1 bg-black/30 rounded-md px-2 py-0.5 border border-white/5 flex items-center justify-between gap-2 shortland:hidden'>
-            <p className='text-[8.5px] font-bold text-slate-200 truncate min-w-0'>
+            <p className='text-[8.5px] font-bold text-slate-200 leading-tight break-words min-w-0'>
               <span className='text-slate-400 font-black uppercase mr-1'>Contrato: {seasonsLeft === 0 ? 'último año' : `${seasonsLeft} temp.`} ·</span>
               {isNationalCareer
                 ? (hasLeagueStarted ? `${wcInfo?.phaseLabel || 'Copa del Mundo'} — ${wcHeaderObjectiveNote}` : `Previa Mundialista — ${wcHeaderObjectiveNote}`)
-                : (hasLeagueStarted ? `${perf.label} — ${objective?.note}` : `Pretemporada — ${objective?.note || 'Preparar debut liguero'}`)}
+                : (hasLeagueStarted ? `${perf.label} — ${objective?.note}` : `Pretemporada — ${objective?.note || 'Preparar debut'}`)}
             </p>
             {divisionFinished && (
               <button
@@ -1964,7 +1964,7 @@ export const CareerView = ({
                 <p className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
                   <Sparkles size={9} /> Progreso de Leyenda
                 </p>
-                <p className='text-[10px] font-black uppercase italic text-white leading-tight truncate'>
+                <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>
                   {band.label} <span className='text-slate-400 text-[8.5px] font-bold'>· {career.reputation}/100</span>
                 </p>
               </div>
@@ -2001,8 +2001,8 @@ export const CareerView = ({
               <AlertTriangle size={14} />
             </div>
             <div className='min-w-0'>
-              <p className='text-[8.5px] font-black uppercase tracking-wider text-red-400'>Etapa Finalizada · En Busca de Club</p>
-              <p className='text-[10.5px] font-bold text-white truncate'>Has sido cesado de {team?.name}. <span className='text-[9px] font-normal text-slate-300'>Tienes <strong className='text-amber-300'>{(career.offers || []).length} ofertas de rescate</strong>.</span></p>
+              <p className='text-[8.5px] font-black uppercase tracking-wider text-red-400'>Etapa Finalizada · Sin Club</p>
+              <p className='text-[10.5px] font-bold text-white leading-tight break-words'>Cesado en {team?.name}. <span className='text-[9px] font-normal text-slate-300'><strong className='text-amber-300'>{(career.offers || []).length} ofertas de rescate</strong>.</span></p>
             </div>
           </div>
           <div className='flex items-center gap-1.5 shrink-0'>
@@ -2109,14 +2109,14 @@ export const CareerView = ({
                   <div className='flex items-center gap-1.5 min-w-[130px] flex-1'>
                     <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='xs' isFlag={team?.isFlag} />
                     <div className='min-w-0'>
-                      <div className='flex items-center gap-1.5'>
-                        <h2 className='text-[11px] font-black uppercase italic text-white truncate'>{team?.name}</h2>
+                      <div className='flex items-center gap-1.5 flex-wrap'>
+                        <h2 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>{team?.name}</h2>
                         <span className='text-[8px] font-black uppercase text-amber-400 shrink-0'>{isNationalCareer ? 'Selección' : `${career.div === 2 ? '2ª' : '1ª'} Div`}</span>
                         {activeInjury && (
                           <span className='text-[7.5px] font-black uppercase text-red-300 bg-red-500/20 px-1 rounded-sm shrink-0'>-1 {activeInjury.label}</span>
                         )}
                       </div>
-                      <p className='text-[8px] font-bold uppercase text-slate-300 truncate'>
+                      <p className='text-[8px] font-bold uppercase text-slate-300 leading-tight break-words'>
                         {comp?.name} · Tier {tier} · {team?.att}/{team?.opp}/{team?.def}
                       </p>
                     </div>
@@ -2156,7 +2156,7 @@ export const CareerView = ({
                             ? `Cierre de Mercado · Sem. ${careerCurrentWeek}`
                             : `Mercado Activo · Quedan ${marketWindow.weeksRemaining} sem.`}
                       </span>
-                      <p className='text-[9.5px] font-black uppercase italic text-white truncate'>
+                      <p className='text-[9.5px] font-black uppercase italic text-white leading-tight break-words'>
                         {marketNotice?.title || `${marketWindow.label} (${marketWindow.rangeLabel})`}
                       </p>
                     </div>
@@ -2182,10 +2182,10 @@ export const CareerView = ({
                       <Flame size={13} />
                     </div>
                     <div className='min-w-0'>
-                      <p className='text-[8px] font-black uppercase tracking-wider text-amber-300 truncate'>
+                      <p className='text-[8px] font-black uppercase tracking-wider text-amber-300 leading-tight break-words'>
                         Ultimátum Activo · {career.activeUltimatum.matchesLeft} {career.activeUltimatum.matchesLeft === 1 ? 'partido restante' : 'partidos restantes'}
                       </p>
-                      <p className='text-[10px] font-black italic text-white truncate'>
+                      <p className='text-[10px] font-black italic text-white leading-tight break-words'>
                         Meta: {career.activeUltimatum.pointsEarned}/{career.activeUltimatum.targetPoints} pts en Liga
                       </p>
                     </div>
@@ -2223,7 +2223,7 @@ export const CareerView = ({
                     </h3>
                   </div>
                   <p className='text-[9.5px] font-bold text-slate-300 leading-snug'>
-                    La directiva de {team?.name || 'tu club'} ha rescindido tu contrato en plena temporada. Revisa tu Buzón para firmar una oferta de rescate o cierra y archiva tu trayectoria.
+                    {team?.name || 'Tu club'} rescindió tu contrato. Revisa el Buzón para ofertas de rescate o archiva tu carrera.
                   </p>
                   <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                     <button
@@ -2273,31 +2273,31 @@ export const CareerView = ({
                             ? (isNationalCareer ? `Copa del Mundo ${season} Finalizada` : `Temporada ${season} Finalizada`)
                             : hasPendingEuropeanMatches
                               ? 'Liga Finalizada · Europa en Curso'
-                              : (isNationalCareer ? 'Mundial Finalizado · Ligas en Curso' : 'Liga Finalizada · Temporada Global en Curso')}
+                              : (isNationalCareer ? 'Mundial Finalizado · Ligas en Curso' : 'Liga Finalizada · Temporada en Curso')}
                     </h3>
                   </div>
                   <p className='text-[9.5px] font-bold text-slate-300 shortland:hidden'>
                     {career.fired
-                      ? 'La directiva ha rescindido tu contrato. Revisa tu Buzón de ofertas o el Balance Completo para firmar con tu próximo equipo.'
+                      ? 'Contrato rescindido. Revisa el Buzón o Balance Completo para cambiar de club.'
                         : isWcEliminatedEarly
                           ? (contractSigned
-                            ? `Continuidad confirmada con ${team?.name || 'tu selección'}. Avanza el calendario actual o inicia la próxima temporada.`
-                            : `Tu selección quedó eliminada del Mundial. Ya puedes abrir tu balance, explorar ofertas${isWorldCupSeason((season || 1) + 1) ? ', continuar al próximo ciclo' : ''} o cerrar la temporada sin esperar a la Semana 42.`)
+                            ? `Continuidad confirmada en ${team?.name || 'tu selección'}. Avanza a la próxima temporada.`
+                            : `Eliminado del Mundial. Revisa balance, ofertas${isWorldCupSeason((season || 1) + 1) ? ', sigue en el cargo' : ''} o cierra ciclo.`)
                           : !isGlobalSeasonOver
                             ? (isClPending || isUelPending
-                                ? 'Tienes un compromiso continental oficial pendiente en esta semana.'
+                                ? 'Compromiso continental pendiente esta semana.'
                                 : isClActiveForMe || isUelActiveForMe
-                                  ? `Tu liga doméstica concluyó. Avanza hasta tu próxima cita europea (${isClActiveForMe ? `UCL Sem. ${nextClWeek}` : `UEL Sem. ${nextUelWeek}`}).`
-                                  : `Calendario global en Semana ${displayCareerWeek}/42${!uelFinished ? ' · UEL Final Sem. 39' : ''}${!clTournamentFinished ? ' · UCL Final Sem. 41' : ''}.`)
+                                  ? `Liga concluida. Siguiente cita europea: ${isClActiveForMe ? `UCL Sem. ${nextClWeek}` : `UEL Sem. ${nextUelWeek}`}.`
+                                  : `Sem. ${displayCareerWeek}/42${!uelFinished ? ' · UEL Sem. 39' : ''}${!clTournamentFinished ? ' · UCL Sem. 41' : ''}.`)
                             : contractSigned
-                              ? 'Contrato firmado: el balance de esta temporada está cerrado.'
+                              ? 'Contrato firmado: balance de temporada cerrado.'
                               : isNationalCareer
                                 ? (onContinueWorldCup
-                                    ? 'El Mundial ha concluido. Continúa al mando de tu selección hacia el próximo Mundial, firma una oferta o finaliza tu ciclo para elegir un nuevo equipo.'
-                                    : `El Mundial ha concluido. La próxima Copa del Mundo se disputará en la Temporada ${getNextWorldCupSeason((season || 1) + 1)} (cada 4 temporadas). Firma una oferta de club o finaliza tu ciclo para elegir un nuevo equipo.`)
+                                    ? 'Mundial concluido. Sigue con tu selección, acepta una oferta o elige nuevo destino.'
+                                    : `Mundial concluido (próx. Temp. ${getNextWorldCupSeason((season || 1) + 1)}). Firma oferta o elige nuevo club.`)
                                 : reviewDone
-                                  ? 'El balance de esta temporada ya está resuelto.'
-                                  : 'Todas las competiciones y finales han concluido. Abre el Balance Completo o inicia la siguiente temporada.'}
+                                  ? 'Balance de temporada resuelto.'
+                                  : 'Temporada completada. Abre el Balance o inicia la siguiente temporada.'}
                   </p>
 
                   {isWcEliminatedEarly && (
@@ -2356,11 +2356,11 @@ export const CareerView = ({
                             <Globe size={14} />
                           </div>
                           <div className='min-w-0'>
-                            <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400 truncate'>
+                            <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400 leading-tight break-words'>
                               Temporada Global · Sem. {displayCareerWeek}/42 (J.{currentGlobalMd}/{maxLeagueRounds})
                             </p>
-                            <p className='text-[9.5px] font-bold text-slate-200 truncate'>
-                              Otras ligas europeas continúan en juego
+                            <p className='text-[9.5px] font-bold text-slate-200 leading-tight break-words'>
+                              Otras ligas continúan en juego
                             </p>
                           </div>
                         </div>
@@ -2370,8 +2370,8 @@ export const CareerView = ({
                       </div>
                       <p className='text-[8.5px] font-bold text-slate-300 leading-snug shortland:hidden'>
                         {isNationalCareer
-                          ? 'Las ligas europeas siguen su calendario oficial. Avanza semana a semana o simula las jornadas restantes.'
-                          : `Tu liga ha completado sus ${totalRoundsCount} jornadas. Avanza semana a semana para respetar las fechas de UEL y UCL o simula las jornadas restantes.`}
+                          ? 'Las ligas europeas siguen su calendario. Avanza semana a semana o simula el resto.'
+                          : `Liga completada (${totalRoundsCount} J.). Avanza por semanas o simula las jornadas restantes.`}
                       </p>
                       <div className='grid grid-cols-2 gap-1.5'>
                         <button
@@ -2395,17 +2395,17 @@ export const CareerView = ({
                     <div className='p-2.5 bg-slate-950/60 rounded-md border border-sky-400/35 space-y-2 text-left'>
                       <div className='flex items-center justify-between gap-2'>
                         <div className='min-w-0'>
-                          <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-300 truncate'>
+                          <p className='text-[8.5px] font-black uppercase tracking-widest text-sky-300 leading-tight break-words'>
                             Calendario Oficial · Semana {displayCareerWeek}/42
                           </p>
-                          <p className='text-[9.5px] font-bold text-slate-200 truncate'>
+                          <p className='text-[9.5px] font-bold text-slate-200 leading-tight break-words'>
                             {!uelFinished
-                              ? 'Pendiente: Gran Final UEFA Europa League (Sem. 39)'
+                              ? 'Pendiente: Final UEFA Europa League (Sem. 39)'
                               : !clTournamentFinished
-                                ? 'Pendiente: Gran Final UEFA Champions League (Sem. 41)'
+                                ? 'Pendiente: Final UEFA Champions League (Sem. 41)'
                                 : isWorldCupActive(allComps?.['C2'])
                                   ? 'Pendiente: Copa del Mundo en curso (Sem. 42)'
-                                  : 'Pendiente: Cierre Oficial de Temporada (Sem. 42)'}
+                                  : 'Pendiente: Cierre de Temporada (Sem. 42)'}
                           </p>
                         </div>
                       </div>
@@ -2421,12 +2421,12 @@ export const CareerView = ({
                   <div className='space-y-1.5'>
                     {isClDrawWeek && isClQualified && !clTournamentFinished && careerCurrentWeek < 40 && (
                       <div className='w-full bg-blue-950/60 text-blue-100 px-2.5 py-1.5 rounded-md text-[8.5px] font-black uppercase italic tracking-wider flex items-center justify-between gap-2 border border-blue-400/35'>
-                        <span className='flex items-center gap-1.5 truncate'>
+                        <span className='flex items-center gap-1.5 min-w-0 leading-tight break-words'>
                           <Calendar size={12} className='text-amber-300 shrink-0' />
-                          <span className='truncate'>
+                          <span className='leading-tight break-words'>
                             {careerCurrentWeek === 2
-                              ? 'Fecha Sorteo Fase de Grupos UEFA · Sem. 2'
-                              : 'Fecha Sorteo Octavos de Final UEFA · Sem. 20'}
+                              ? 'Sorteo Grupos UEFA · Sem. 2'
+                              : 'Sorteo Octavos UEFA · Sem. 20'}
                           </span>
                         </span>
                         <span className='text-[7.5px] font-black not-italic px-1.5 py-0.5 rounded-sm bg-blue-500/20 text-blue-200 border border-blue-400/30 shrink-0'>
@@ -2611,19 +2611,19 @@ export const CareerView = ({
                       <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300 block'>
                         Semana {displayCareerWeek} de 42 · {isNationalCareer ? 'Concentración Mundialista' : 'Pretemporada'}
                       </span>
-                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
+                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 leading-tight break-words'>
                         {isNationalCareer
                           ? (careerCurrentWeek === 2 ? 'Recta Final Pre-Mundial' : 'Concentración FIFA')
                           : (careerCurrentWeek === 2 ? 'Sorteo UEFA · Mercado' : 'Mercado de Verano')}
                       </h3>
-                      <p className='text-[8.5px] font-bold text-slate-300 mt-0.5 line-clamp-2 shortland:hidden'>
+                      <p className='text-[8.5px] font-bold text-slate-300 mt-0.5 leading-snug break-words shortland:hidden'>
                         {isNationalCareer
                           ? (careerCurrentWeek === 2
-                              ? 'Últimos ajustes tácticos con tu selección antes del debut en la Copa del Mundo (Semana 5).'
-                              : 'Concentración previa de selecciones rumbo al estreno mundialista en la Semana 5.')
+                              ? 'Últimos ajustes antes del debut en la Copa del Mundo (Sem. 5).'
+                              : 'Concentración de selecciones rumbo al debut mundialista (Sem. 5).')
                           : (careerCurrentWeek === 2
-                              ? 'Última semana de la ventana estival antes del debut en la Jornada 1 (Semana 3).'
-                              : 'Primera ventana anual de traspasos abierta. Puedes explorar ofertas o saltar directo al debut liguero.')}
+                              ? 'Cierre de ventana estival antes de la Jornada 1 (Sem. 3).'
+                              : 'Mercado de verano abierto. Explora ofertas o avanza al debut.')}
                       </p>
                     </div>
                     <div className='w-8 h-8 rounded-md bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0 border border-cyan-400/35'>
@@ -2667,9 +2667,9 @@ export const CareerView = ({
                   <div className='space-y-1'>
                     {!isNationalCareer && isClDrawWeek && isClQualified && !championsFinished && (
                       <div className='w-full bg-blue-950/60 text-blue-100 px-2.5 py-1 rounded-sm text-[8px] font-black uppercase italic tracking-wider flex items-center justify-between gap-2 border border-blue-400/35'>
-                        <span className='flex items-center gap-1.5 truncate'>
+                        <span className='flex items-center gap-1.5 min-w-0 leading-tight break-words'>
                           <Calendar size={11} className='text-amber-300 shrink-0' />
-                          Fecha Oficial Sorteo UCL · Sem. {careerCurrentWeek}
+                          Sorteo UCL · Sem. {careerCurrentWeek}
                         </span>
                         <span className='text-[7.5px] font-black not-italic text-blue-300 shrink-0'>Automático</span>
                       </div>
@@ -2696,7 +2696,7 @@ export const CareerView = ({
                   {isWcPending && (
                     <Panel className='p-2.5 border-cyan-500/40 border-l-2 border-l-cyan-400 bg-gradient-to-br from-slate-900/95 via-cyan-950/50 to-emerald-950/40 space-y-2'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[8.5px] font-black uppercase tracking-widest text-cyan-300 flex items-center gap-1.5 truncate'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-cyan-300 flex items-center gap-1.5 leading-tight break-words'>
                           <Globe size={12} className='text-cyan-400 shrink-0' /> Mundial · {wcInfo?.phaseLabel || 'Fase de Grupos'}
                         </p>
                         <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-cyan-900/60 text-cyan-200 border border-cyan-400/40 shrink-0'>
@@ -2794,7 +2794,7 @@ export const CareerView = ({
                       {activeInjury && (
                         <div className='bg-red-950/50 border border-red-500/40 rounded-md px-2 py-1 flex items-center gap-2'>
                           <AlertTriangle size={12} className='text-red-400 shrink-0' />
-                          <p className='text-[8px] font-bold text-red-200 truncate'>
+                          <p className='text-[8px] font-bold text-red-200 leading-tight break-words'>
                             <span className='text-white font-black uppercase'>Baja: -1 {activeInjury.label}</span> · Solo este partido
                           </p>
                         </div>
@@ -2809,12 +2809,12 @@ export const CareerView = ({
                             : 'bg-orange-950/45 border-orange-400/40 text-orange-200'
                         }`}>
                           {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
-                          <p className='text-[8px] font-bold truncate'>
+                          <p className='text-[8px] font-bold leading-tight break-words'>
                             {moraleMods.rerollAvailable
-                              ? 'Último Aliento listo · 1 reintento si fallas un dado en el partido'
+                              ? 'Último Aliento: 1 reintento si fallas un dado.'
                               : moraleMods.crisisDefPenalty > 0
-                              ? 'Crisis de Vestuario (Castigo B) · -1 DEF temporal hasta recuperar 20%'
-                              : 'Crisis de Vestuario · Base intacta, presión directiva (-3)'}
+                              ? 'Crisis Vestuario: -1 DEF hasta superar 20% moral.'
+                              : 'Crisis Vestuario: base intacta, -3 conf. directiva.'}
                           </p>
                         </div>
                       )}
@@ -2824,7 +2824,7 @@ export const CareerView = ({
                           <Dumbbell size={12} className='text-amber-400 shrink-0' />
                           <div className='min-w-0'>
                             <p className='text-[8px] font-black uppercase tracking-widest text-amber-300'>Entreno</p>
-                            <p className='text-[8.5px] font-bold text-slate-200 truncate'>
+                            <p className='text-[8.5px] font-bold text-slate-200 leading-tight break-words'>
                               {hasTrainedThisMatchday ? 'Sesión completada' : 'Intensidad 1D6 o PE'}
                             </p>
                           </div>
@@ -2874,7 +2874,7 @@ export const CareerView = ({
                   {isClPending && (
                     <Panel className='p-2.5 border-blue-500/40 border-l-2 border-l-blue-400 bg-gradient-to-br from-slate-900/95 via-blue-950/50 to-indigo-950/40 space-y-2'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[8.5px] font-black uppercase tracking-widest text-blue-400 flex items-center gap-1.5 truncate'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-blue-400 flex items-center gap-1.5 leading-tight break-words'>
                           <img src='/assets/aistudio/career-trophy-clean.png' alt='' aria-hidden='true' className='w-3.5 h-3.5 object-contain shrink-0 select-none' /> UCL · {clInfo?.phaseLabel || 'Fase Continental'}
                         </p>
                         <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-blue-900/60 text-blue-200 border border-blue-400/40 shrink-0'>
@@ -2938,10 +2938,10 @@ export const CareerView = ({
                             : 'bg-rose-950/50 border-rose-500/45 text-rose-200'
                         }`}>
                           {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
-                          <p className='text-[8px] font-bold truncate'>
+                          <p className='text-[8px] font-bold leading-tight break-words'>
                             {moraleMods.rerollAvailable
-                              ? 'Último Aliento listo · 1 reintento si fallas un dado en el partido'
-                              : 'Crisis de Vestuario (Castigo B) · -1 DEF temporal en este partido'}
+                              ? 'Último Aliento: 1 reintento si fallas un dado.'
+                              : 'Crisis Vestuario: -1 DEF temporal en este partido.'}
                           </p>
                         </div>
                       )}
@@ -2974,7 +2974,7 @@ export const CareerView = ({
                   {isUelPending && (
                     <Panel className='p-2.5 border-amber-500/40 border-l-2 border-l-amber-400 bg-gradient-to-br from-slate-900/95 via-amber-950/50 to-orange-950/40 space-y-2'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5 truncate'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5 leading-tight break-words'>
                           <Flame size={12} className='text-amber-400 shrink-0' /> UEL · {uelPhaseLabel(uelComp?.phase)}
                         </p>
                         <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-900/60 text-amber-200 border border-amber-400/40 shrink-0'>
@@ -3038,10 +3038,10 @@ export const CareerView = ({
                             : 'bg-rose-950/50 border-rose-500/45 text-rose-200'
                         }`}>
                           {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
-                          <p className='text-[8px] font-bold truncate'>
+                          <p className='text-[8px] font-bold leading-tight break-words'>
                             {moraleMods.rerollAvailable
-                              ? 'Último Aliento listo · 1 reintento si fallas un dado en el partido'
-                              : 'Crisis de Vestuario (Castigo B) · -1 DEF temporal en este partido'}
+                              ? 'Último Aliento: 1 reintento si fallas un dado.'
+                              : 'Crisis Vestuario: -1 DEF temporal en este partido.'}
                           </p>
                         </div>
                       )}
@@ -3074,7 +3074,7 @@ export const CareerView = ({
                   {isLeaguePending && (
                     <Panel className='p-2 sm:p-2.5 shortland:p-1.5 border-l-2 border-l-emerald-400 space-y-1.5 shortland:space-y-1'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400 truncate'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400 leading-tight break-words'>
                           Próximo partido · J.{(career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0)) + 1}/{totalRoundsCount}
                         </p>
                         <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-slate-800 text-slate-300 border border-white/10 shrink-0'>
@@ -3088,8 +3088,8 @@ export const CareerView = ({
                             <Lock size={11} />
                           </div>
                           <div className='text-left min-w-0'>
-                            <p className='text-[8px] font-black uppercase tracking-wider text-amber-300 truncate'>
-                              Liga en espera · Resuelve primero {isClPending ? 'Champions League' : 'Europa League'}
+                            <p className='text-[8px] font-black uppercase tracking-wider text-amber-300 leading-tight break-words'>
+                              Liga en espera · Resuelve {isClPending ? 'Champions League' : 'Europa League'}
                             </p>
                           </div>
                         </div>
@@ -3197,7 +3197,7 @@ export const CareerView = ({
                       {activeInjury && (
                         <div className='bg-red-950/50 border border-red-500/40 rounded-md px-2 py-1 flex items-center gap-2'>
                           <AlertTriangle size={12} className='text-red-400 shrink-0' />
-                          <p className='text-[8px] font-bold text-red-200 truncate'>
+                          <p className='text-[8px] font-bold text-red-200 leading-tight break-words'>
                             <span className='text-white font-black uppercase'>Baja: -1 {activeInjury.label}</span> · Solo este partido
                           </p>
                         </div>
@@ -3212,12 +3212,12 @@ export const CareerView = ({
                             : 'bg-orange-950/45 border-orange-400/40 text-orange-200'
                         }`}>
                           {moraleMods.rerollAvailable ? <Flame size={12} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
-                          <p className='text-[8px] font-bold truncate'>
+                          <p className='text-[8px] font-bold leading-tight break-words'>
                             {moraleMods.rerollAvailable
-                              ? 'Último Aliento listo · 1 reintento si fallas un dado en el partido'
+                              ? 'Último Aliento: 1 reintento si fallas un dado.'
                               : moraleMods.crisisDefPenalty > 0
-                              ? 'Crisis de Vestuario (Castigo B) · -1 DEF temporal hasta recuperar 20%'
-                              : 'Crisis de Vestuario · Base intacta, presión directiva (-3)'}
+                              ? 'Crisis Vestuario: -1 DEF hasta superar 20% moral.'
+                              : 'Crisis Vestuario: base intacta, -3 conf. directiva.'}
                           </p>
                         </div>
                       )}
@@ -3237,7 +3237,7 @@ export const CareerView = ({
                                 </span>
                               )}
                             </div>
-                            <p className='text-[8.5px] font-bold text-slate-200 truncate'>
+                            <p className='text-[8.5px] font-bold text-slate-200 leading-tight break-words'>
                               {hasTrainedThisMatchday ? 'Sesión completada' : 'Intensidad 1D6 o PE'}
                             </p>
                           </div>
@@ -3263,7 +3263,7 @@ export const CareerView = ({
                         <div className='space-y-1'>
                           <div className='w-full py-1.5 px-2 rounded-md bg-[#041109]/85 border border-cyan-400/35 text-cyan-200 text-center flex items-center justify-center gap-1.5 text-[8px] font-black uppercase tracking-wider'>
                             <Lock size={11} className='text-sky-400 shrink-0' />
-                            <span className='truncate'>Liga en Pausa · Resuelve antes tu partido continental</span>
+                            <span className='leading-tight break-words'>Liga en pausa · Resuelve partido continental</span>
                           </div>
                           <button
                             onClick={isClPending ? onPlayChampionsMatch : (onPlayUelMatch || onOpenUel)}
@@ -3308,13 +3308,13 @@ export const CareerView = ({
                   <p className='text-[9.5px] font-bold text-slate-300 max-w-md mx-auto shortland:hidden'>
                     {contractSigned
                       ? isNationalCareer
-                        ? `Continuidad confirmada al frente de ${team?.name || 'tu selección'}. Inicia la Temporada ${(seasonState?.season || 1) + 1} para disputar el sorteo del próximo Mundial.`
-                        : `Has completado el calendario oficial de la temporada y tu contrato ha quedado regularizado para la Temporada ${(seasonState?.season || 1) + 1}.`
+                        ? `Continuidad confirmada en ${team?.name || 'tu selección'}. Inicia Temp. ${(seasonState?.season || 1) + 1} para sortear el Mundial.`
+                        : `Temporada completada y contrato renovado para T.${(seasonState?.season || 1) + 1}.`
                       : isNationalCareer
-                        ? 'La Copa del Mundo ha concluido. Continúa con tu selección hacia la siguiente edición, revisa tus ofertas o finaliza tu etapa para elegir nuevo destino.'
+                        ? 'Mundial concluido. Sigue con tu selección, revisa ofertas o elige nuevo destino.'
                         : reviewDone
-                          ? `Has completado el calendario oficial de la temporada y tu contrato ha quedado regularizado para la Temporada ${(seasonState?.season || 1) + 1}.`
-                          : 'Has completado el calendario oficial de la temporada. Revisa la evaluación directiva y tramita tu renovación o nuevo club.'}
+                          ? `Temporada completada y contrato regularizado para T.${(seasonState?.season || 1) + 1}.`
+                          : 'Calendario completado. Revisa el balance directivo y define tu futuro.'}
                   </p>
                   {isNationalCareer && !contractSigned && onContinueWorldCup && (
                     <button
@@ -3356,15 +3356,15 @@ export const CareerView = ({
                   <p className='text-[9.5px] font-bold text-slate-300 max-w-md mx-auto shortland:hidden'>
                     {isNationalCareer
                       ? (!allLeaguesFinished
-                        ? 'La Copa del Mundo ha finalizado. Avanza el calendario hasta el cierre de las ligas para conocer el veredicto y nuevas ofertas.'
-                        : 'Avanza al cierre oficial de la Semana 42 para completar todas las competiciones.')
+                        ? 'Mundial concluido. Avanza hasta el cierre liguero para ver veredicto y ofertas.'
+                        : 'Avanza al cierre de Semana 42 para concluir la temporada.')
                       : (!allLeaguesFinished
-                        ? 'Has completado tu liga doméstica. Avanza o simula el resto de ligas respetando las finales europeas.'
+                        ? 'Liga finalizada. Avanza o simula las ligas restantes.'
                         : !uelFinished
-                          ? 'Falta por disputarse la Gran Final de la UEFA Europa League (Sem. 39).'
+                          ? 'Pendiente: Gran Final UEFA Europa League (Sem. 39).'
                           : !clTournamentFinished
-                            ? 'Falta por disputarse la Gran Final de la UEFA Champions League (Sem. 41).'
-                            : 'Avanza al cierre oficial de la Semana 42 para completar todas las competiciones.')}
+                            ? 'Pendiente: Gran Final UEFA Champions League (Sem. 41).'
+                            : 'Avanza al cierre oficial de Semana 42.')}
                   </p>
                   <div className='space-y-1.5'>
                     {!allLeaguesFinished && (onSimulateGlobalMatchday || onSimulateWorld) && (
@@ -3425,7 +3425,7 @@ export const CareerView = ({
                     </h3>
                   </div>
                   <p className='text-[9.5px] font-bold text-slate-300 max-w-md mx-auto shortland:hidden'>
-                    Has completado todos tus partidos oficiales asignados para esta fecha. Avanza al siguiente bloque del calendario para continuar.
+                    Partidos de la fecha completados. Avanza a la siguiente semana.
                   </p>
                   <button
                     data-sfx='action'
@@ -3453,7 +3453,7 @@ export const CareerView = ({
                               : isWcAlive
                                 ? `Calendario FIFA · Próximo Mundial Sem. ${nextWcWeek || 42}`
                                 : 'Selección Eliminada · Balance Desbloqueado')
-                            : 'Ventana de Gestión y Preparación Física'}
+                            : 'Ventana de Gestión y Entreno'}
                         </p>
                       </div>
                     </div>
@@ -3469,11 +3469,11 @@ export const CareerView = ({
                   <p className='text-[8.5px] font-bold text-slate-300 leading-snug shortland:hidden'>
                     {isNationalCareer
                       ? (wcInfo?.awaitingFinal
-                        ? 'Tu selección ya está en la Gran Final. Resuelve el duelo por el 3º Puesto para disputar el título.'
+                        ? 'Ya estás en la Gran Final. Resuelve el 3º Puesto para jugar por el título.'
                         : isWcAlive
-                          ? `Avanza directamente hasta tu próximo partido de Copa del Mundo en la Semana ${nextWcWeek || 42} mientras se resuelven las ligas.`
-                          : 'Tu selección quedó eliminada de esta Copa del Mundo. Puedes revisar tu balance, cerrar temporada o simular el calendario restante.')
-                      : 'Esta semana no hay jornada de liga para tu club debido al calendario europeo o parón de selecciones. Aprovecha para entrenar o simular la semana.'}
+                          ? `Avanza a tu próximo partido del Mundial en Sem. ${nextWcWeek || 42}.`
+                          : 'Mundial concluido para tu selección. Abre el balance o simula el cierre.')
+                      : 'Sin jornada liguera por copas europeas o parón FIFA. Entrena o avanza la semana.'}
                   </p>
 
                   <div className='grid grid-cols-2 gap-1.5'>
@@ -3552,7 +3552,7 @@ export const CareerView = ({
                             }`}>
                               {isCl ? 'UCL' : isUel ? 'UEL' : isWc ? 'Mundial' : 'Liga'}
                             </span>
-                            <span className='text-[8px] font-bold text-slate-400 truncate'>
+                            <span className='text-[8px] font-bold text-slate-400 leading-tight break-words'>
                               {match.competitionLabel}
                             </span>
                           </div>
@@ -3576,7 +3576,7 @@ export const CareerView = ({
                               size='xs'
                               isFlag={match.homeTeam?.isFlag}
                             />
-                            <span className={`text-[9.5px] font-black uppercase truncate ${match.isHome ? 'text-amber-300' : 'text-white'}`}>
+                            <span className={`text-[9.5px] font-black uppercase leading-tight break-words ${match.isHome ? 'text-amber-300' : 'text-white'}`}>
                               {match.homeTeam?.name}
                             </span>
                           </div>
@@ -3594,7 +3594,7 @@ export const CareerView = ({
                           </div>
 
                           <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
-                            <span className={`text-[9.5px] font-black uppercase truncate ${!match.isHome ? 'text-amber-300' : 'text-white'}`}>
+                            <span className={`text-[9.5px] font-black uppercase leading-tight break-words ${!match.isHome ? 'text-amber-300' : 'text-white'}`}>
                               {match.awayTeam?.name}
                             </span>
                             <Shield
@@ -3638,7 +3638,7 @@ export const CareerView = ({
                             }`}
                           >
                             <Flame size={10} className='shrink-0 text-amber-400' />
-                            <span className='truncate'>
+                            <span className='leading-tight break-words'>
                               {match.moraleRerollSavedGoal
                                 ? 'Último Aliento: ¡Gol de rescate!'
                                 : 'Dado Último Aliento lanzado (sin gol)'}
@@ -3772,7 +3772,7 @@ export const CareerView = ({
                                       </span>
                                       <div className='flex items-center gap-1.5 min-w-0'>
                                         <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                        <span className={`text-[9.5px] font-black uppercase italic truncate ${isMine ? 'text-amber-300' : 'text-white'}`}>{t.name}</span>
+                                        <span className={`text-[9.5px] font-black uppercase italic leading-tight break-words ${isMine ? 'text-amber-300' : 'text-white'}`}>{t.name}</span>
                                       </div>
                                       <span className='text-[9px] font-bold text-slate-300 tabular-nums text-center'>{t.p}</span>
                                       <span className={`text-[9px] font-bold tabular-nums text-center ${gd > 0 ? 'text-emerald-300' : gd < 0 ? 'text-rose-300' : 'text-slate-400'}`}>
@@ -3801,7 +3801,7 @@ export const CareerView = ({
                                     size='xs'
                                     isFlag={wcActiveTie.rivalTeam.isFlag ?? true}
                                   />
-                                  <span className='text-[9px] font-black uppercase italic text-white truncate'>
+                                  <span className='text-[9px] font-black uppercase italic text-white leading-tight break-words'>
                                     vs {getTeamCode(wcActiveTie.rivalTeam)}
                                   </span>
                                 </div>
@@ -3857,7 +3857,7 @@ export const CareerView = ({
                               </div>
                               {career.activeUltimatum && !career.fired && (
                                 <div className='flex items-center justify-between gap-1.5 pt-1 border-t border-amber-500/20 text-[8.5px] font-black text-amber-300'>
-                                  <span className='flex items-center gap-1 truncate'>
+                                  <span className='flex items-center gap-1 leading-tight break-words min-w-0'>
                                     <Flame size={10} className='shrink-0' /> Ultimátum: {career.activeUltimatum.pointsEarned}/{career.activeUltimatum.targetPoints} pts
                                   </span>
                                   <span className='shrink-0 text-slate-300'>
@@ -4317,7 +4317,7 @@ export const CareerView = ({
                       {/* Barra de Progreso y Valores */}
                       <div className='bg-black/45 rounded-sm p-2 border border-white/10 space-y-1.5'>
                         <div className='flex items-center justify-between text-[8.5px] font-bold gap-2'>
-                          <span className='text-slate-400 truncate'>{obj.detail}</span>
+                          <span className='text-slate-400 leading-tight break-words'>{obj.detail}</span>
                           <span className='text-amber-400 font-black tabular-nums shrink-0'>
                             {obj.currentValue} / {obj.targetValue}
                           </span>
@@ -4424,7 +4424,7 @@ export const CareerView = ({
             <Panel className='land:col-span-5 p-2.5 shortland:p-2 space-y-2 shortland:space-y-1.5'>
               <div className='flex items-center justify-between gap-2'>
                 <div className='min-w-0'>
-                  <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 truncate'>
+                  <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 leading-tight break-words'>
                     Pizarra Táctica · {totalTeamStrength} Pts Fuerza
                   </p>
                   <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>
@@ -4479,7 +4479,7 @@ export const CareerView = ({
                         {career.pe} PE Disponibles
                       </p>
                     </div>
-                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 truncate'>
+                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 leading-tight break-words'>
                       {team?.name} · Atributos ({totalTeamStrength} pts)
                     </h3>
                   </div>
@@ -4541,7 +4541,7 @@ export const CareerView = ({
                   return (
                     <div key={a.key} className='flex sm:flex-col items-center sm:items-stretch justify-between gap-2 bg-[#041109]/85 rounded-sm px-2.5 py-2 border border-white/10'>
                       <div className='flex sm:items-baseline sm:justify-between items-center gap-2 min-w-0'>
-                        <p className='text-[8px] font-black uppercase tracking-wider text-slate-300 truncate'>{a.label}</p>
+                        <p className='text-[8px] font-black uppercase tracking-wider text-slate-300 leading-tight break-words'>{a.label}</p>
                         <p className='text-sm font-black italic text-white tabular-nums shrink-0'>{val}<span className='text-[8.5px] text-slate-400 font-bold'>/{a.cap}</span></p>
                       </div>
                       <button
@@ -4637,7 +4637,7 @@ export const CareerView = ({
                 <Panel className='p-2.5 sm:p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
               <div className='flex items-center justify-between gap-2'>
                 <div className='min-w-0'>
-                  <p className={`text-[8.5px] font-black uppercase tracking-widest truncate ${isNationalCareer ? 'text-cyan-300' : 'text-amber-400'}`}>
+                  <p className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${isNationalCareer ? 'text-cyan-300' : 'text-amber-400'}`}>
                     {isNationalCareer
                       ? `${wcComp?.name || 'Copa del Mundo'} · Fechas Oficiales FIFA`
                       : `${comp?.name} · ${career.div === 2 ? '2ª División' : '1ª División'}`}
@@ -4795,7 +4795,7 @@ export const CareerView = ({
                                   <p className='text-[7.5px] font-black uppercase tracking-wider text-slate-400'>
                                     Semana {item.weekNum}
                                   </p>
-                                  <p className='text-[9.5px] font-black uppercase italic truncate'>
+                                  <p className='text-[9.5px] font-black uppercase italic leading-tight break-words'>
                                     {item.title}
                                   </p>
                                 </div>
@@ -4946,21 +4946,21 @@ export const CareerView = ({
                               }`}
                             >
                               <div className='flex items-center justify-between gap-1'>
-                                <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 truncate ${isWC ? 'text-cyan-300' : isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
+                                <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 leading-tight break-words ${isWC ? 'text-cyan-300' : isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
                                   {isWC ? (
                                     <>
                                       <Globe size={10} className='text-cyan-400 shrink-0' />
-                                      <span className='truncate'>Sem. {item.weekNum} · {item.shortLabel || 'Mundial'}</span>
+                                      <span className='leading-tight break-words'>Sem. {item.weekNum} · {item.shortLabel || 'Mundial'}</span>
                                     </>
                                   ) : isUCL ? (
                                     <>
                                       <Trophy size={10} className='text-yellow-400 shrink-0' />
-                                      <span className='truncate'>{item.shortLabel || 'Champions League'}</span>
+                                      <span className='leading-tight break-words'>{item.shortLabel || 'Champions League'}</span>
                                     </>
                                   ) : isUEL ? (
                                     <>
                                       <Flame size={10} className='text-amber-400 shrink-0' />
-                                      <span className='truncate'>{item.shortLabel || 'Europa League'}</span>
+                                      <span className='leading-tight break-words'>{item.shortLabel || 'Europa League'}</span>
                                     </>
                                   ) : (
                                     `Sem. ${item.weekNum} · J${item.matchday}`
@@ -5006,7 +5006,7 @@ export const CareerView = ({
                                     <p className='text-[7.5px] font-bold text-slate-400 uppercase'>
                                       {isWC ? 'Selección Rival' : isUCL ? 'Rival Champions' : isUEL ? 'Rival Europa League' : 'vs Rival'}
                                     </p>
-                                    <h5 className='text-[10.5px] font-black uppercase italic text-white truncate'>
+                                    <h5 className='text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>
                                       {item.rival?.name}
                                     </h5>
                                   </div>
@@ -5155,7 +5155,7 @@ export const CareerView = ({
                               <span className={`text-[9.5px] font-black tabular-nums ${rank <= 2 ? 'text-emerald-400' : 'text-slate-400'}`}>{rank}</span>
                               <div className='flex items-center gap-1.5 min-w-0'>
                                 <Shield color1={row.color1} color2={row.color2} initial={row.name} size='xs' isFlag={row.isFlag ?? true} />
-                                <span className={`text-[10px] font-black uppercase italic truncate ${isMine ? 'text-amber-300' : 'text-white'}`}>{row.name}</span>
+                                <span className={`text-[10px] font-black uppercase italic leading-tight break-words ${isMine ? 'text-amber-300' : 'text-white'}`}>{row.name}</span>
                               </div>
                               <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{row.p || 0}</span>
                               <span className='text-[9.5px] font-bold text-emerald-300 text-center tabular-nums'>{row.w || 0}</span>
@@ -5190,9 +5190,9 @@ export const CareerView = ({
                                 return (
                                   <div key={gt.id} className='flex items-center justify-between gap-1.5 text-[9px]'>
                                     <div className='flex items-center gap-1 min-w-0'>
-                                      <span className={`w-3 font-black tabular-nums ${gIdx < 2 ? 'text-emerald-400' : 'text-slate-500'}`}>{gIdx + 1}</span>
+                                      <span className={`w-3 font-black tabular-nums shrink-0 ${gIdx < 2 ? 'text-emerald-400' : 'text-slate-500'}`}>{gIdx + 1}</span>
                                       <Shield color1={gt.color1} color2={gt.color2} initial={gt.name} size='xs' isFlag={gt.isFlag ?? true} />
-                                      <span className={`truncate font-bold uppercase ${isMine ? 'text-amber-300' : 'text-slate-200'}`}>{gt.name}</span>
+                                      <span className={`leading-tight break-words font-bold uppercase ${isMine ? 'text-amber-300' : 'text-slate-200'}`}>{gt.name}</span>
                                     </div>
                                     <span className='font-black text-emerald-300 tabular-nums shrink-0'>{gt.pts || 0}</span>
                                   </div>
@@ -5266,7 +5266,7 @@ export const CareerView = ({
                       ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
                       : 'bg-black/35 border-white/10 text-slate-400'
                   }`}>
-                    <span className='truncate'>1ª Ventana · Verano</span>
+                    <span className='leading-tight break-words'>1ª Ventana · Verano</span>
                     <span className='font-black shrink-0'>Sem. {TRANSFER_WINDOWS.SUMMER.startWeek}-{TRANSFER_WINDOWS.SUMMER.endWeek}</span>
                   </div>
                   <div className={`px-2 py-1 rounded-sm border flex items-center justify-between gap-1 ${
@@ -5274,7 +5274,7 @@ export const CareerView = ({
                       ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
                       : 'bg-black/35 border-white/10 text-slate-400'
                   }`}>
-                    <span className='truncate'>2ª Ventana · Invierno</span>
+                    <span className='leading-tight break-words'>2ª Ventana · Invierno</span>
                     <span className='font-black shrink-0'>Sem. {TRANSFER_WINDOWS.WINTER.startWeek}-{TRANSFER_WINDOWS.WINTER.endWeek}</span>
                   </div>
                 </div>
@@ -5333,7 +5333,7 @@ export const CareerView = ({
                       isFlag={career.activeApplication.isFlag}
                     />
                     <div className='min-w-0 flex-grow'>
-                      <h4 className='text-xs font-black uppercase italic text-white truncate'>
+                      <h4 className='text-xs font-black uppercase italic text-white leading-tight break-words'>
                         {career.activeApplication.teamName}
                       </h4>
                       <p className='text-[8.5px] font-bold uppercase text-slate-400'>
@@ -5436,8 +5436,8 @@ export const CareerView = ({
                                   <div className='flex items-center gap-2 min-w-0'>
                                     <Shield color1={v.color1} color2={v.color2} initial={v.teamName} size='sm' isFlag={v.isFlag} />
                                     <div className='min-w-0'>
-                                      <h4 className='text-[11px] font-black uppercase italic text-white truncate'>{v.teamName}</h4>
-                                      <p className='text-[8.5px] font-bold uppercase text-slate-400 truncate'>
+                                      <h4 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>{v.teamName}</h4>
+                                      <p className='text-[8.5px] font-bold uppercase text-slate-400 leading-tight break-words'>
                                         {v.compName} · {v.div === 2 ? '2ª Div' : '1ª Div'} · Tier {v.tier} ({getTierDisplayName(v.tier, v.div)})
                                       </p>
                                     </div>
@@ -5472,8 +5472,8 @@ export const CareerView = ({
                                       </p>
                                       <div className='grid grid-cols-1 sm:grid-cols-2 gap-1'>
                                         {v.contractObjectives.map((obj, oi) => (
-                                          <div key={oi} className='text-[7.5px] font-bold text-slate-300 flex items-center justify-between bg-slate-900/70 px-1.5 py-0.5 rounded-xs'>
-                                            <span className='truncate mr-1 text-slate-200'>{obj.label}</span>
+                                          <div key={oi} className='text-[7.5px] font-bold text-slate-300 flex items-center justify-between gap-1 bg-slate-900/70 px-1.5 py-0.5 rounded-xs'>
+                                            <span className='leading-tight break-words text-slate-200'>{obj.label}</span>
                                             <span className='text-amber-400 font-black shrink-0'>{obj.targetValue}</span>
                                           </div>
                                         ))}
@@ -5609,8 +5609,8 @@ export const CareerView = ({
                               <div className='flex items-center gap-2 min-w-0'>
                                 <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='sm' isFlag={o.isFlag} />
                                 <div className='min-w-0'>
-                                  <h4 className='text-[11px] font-black uppercase italic text-white truncate'>{o.teamName}</h4>
-                                  <p className='text-[8.5px] font-bold uppercase text-slate-400 truncate'>
+                                  <h4 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>{o.teamName}</h4>
+                                  <p className='text-[8.5px] font-bold uppercase text-slate-400 leading-tight break-words'>
                                     {o.compName} · {o.div === 2 ? '2ª Div' : '1ª Div'} · Tier {o.tier}
                                   </p>
                                 </div>
@@ -5684,8 +5684,8 @@ export const CareerView = ({
                                   </p>
                                   <div className='grid grid-cols-1 sm:grid-cols-2 gap-1'>
                                     {o.contractObjectives.map((obj, oi) => (
-                                      <div key={oi} className='text-[7.5px] font-bold text-slate-300 flex items-center justify-between bg-slate-900/80 px-1.5 py-0.5 rounded-xs border border-white/5'>
-                                        <span className='truncate mr-1 text-slate-200'>{obj.label}</span>
+                                      <div key={oi} className='text-[7.5px] font-bold text-slate-300 flex items-center justify-between gap-1 bg-slate-900/80 px-1.5 py-0.5 rounded-xs border border-white/5'>
+                                        <span className='leading-tight break-words text-slate-200'>{obj.label}</span>
                                         <span className={`font-black shrink-0 ${isExpired ? 'text-slate-400' : 'text-amber-400'}`}>{obj.targetValue}</span>
                                       </div>
                                     ))}
@@ -5887,10 +5887,10 @@ export const CareerView = ({
                         <Megaphone size={15} className='text-amber-400' />
                       </div>
                       <div className='min-w-0'>
-                        <h2 className='text-sm sm:text-base font-black italic uppercase text-white truncate'>
+                        <h2 className='text-sm sm:text-base font-black italic uppercase text-white leading-tight break-words'>
                           Prensa y Primicias · {team?.name}
                         </h2>
-                        <p className='text-[8.5px] font-bold text-slate-400 uppercase tracking-widest truncate'>
+                        <p className='text-[8.5px] font-bold text-slate-400 uppercase tracking-widest leading-tight break-words'>
                           {isNationalCareer
                             ? `T${season} Sem. ${displayCareerWeek}/42 · ${wcComp?.name || 'Copa del Mundo'} · ${wcInfo?.phaseLabel || 'Fase de Grupos'}`
                             : `T${season} Sem. ${displayCareerWeek}/42 · ${comp?.name} · J${leaguePlayed}`}
@@ -5982,9 +5982,9 @@ export const CareerView = ({
                               <div className='space-y-1 pt-1 border-t border-white/10'>
                                 {item.dialogues.map((d, dIdx) => (
                                   <div key={dIdx} className='bg-[#041109]/85 rounded-xs px-2 py-1 border-l-2 border-amber-400/70'>
-                                    <p className='text-[8px] font-black uppercase text-amber-300 flex items-center gap-1'>
+                                    <p className='text-[8px] font-black uppercase text-amber-300 flex items-center flex-wrap gap-1'>
                                       <MessageCircle size={10} className='shrink-0' />
-                                      <span className='truncate'>{d.speaker}</span>
+                                      <span className='leading-tight break-words'>{d.speaker}</span>
                                       <span className='text-slate-400 font-bold'>· {d.role}</span>
                                     </p>
                                     <p className='text-[9px] italic font-semibold text-slate-100 leading-snug mt-0.5'>
@@ -5998,7 +5998,7 @@ export const CareerView = ({
                             {item.team && (
                               <div className='flex items-center gap-1.5 pt-0.5'>
                                 <div className='w-2.5 h-2.5 rounded-xs shrink-0' style={{ background: `linear-gradient(135deg, ${item.team.color1 || '#38bdf8'}, ${item.team.color2 || '#0284c7'})` }} />
-                                <span className='text-[8.5px] font-black text-slate-400 uppercase tracking-wider truncate'>{item.team.name}</span>
+                                <span className='text-[8.5px] font-black text-slate-400 uppercase tracking-wider leading-tight break-words'>{item.team.name}</span>
                               </div>
                             )}
                           </div>
@@ -6136,10 +6136,10 @@ export const CareerView = ({
                   <span className='px-1.5 py-0.5 rounded-xs bg-sky-500/20 text-sky-300 border border-sky-500/35 text-[8px] font-black uppercase tracking-wider'>
                     Candidatura Registrada
                   </span>
-                  <h3 className='text-sm sm:text-base font-black uppercase italic text-white truncate mt-0.5'>
+                  <h3 className='text-sm sm:text-base font-black uppercase italic text-white leading-tight break-words mt-0.5'>
                     {submissionModal.teamName}
                   </h3>
-                  <p className='text-[8.5px] font-bold text-slate-300 uppercase truncate'>
+                  <p className='text-[8.5px] font-bold text-slate-300 uppercase leading-tight break-words'>
                     {submissionModal.compName} · Tier {submissionModal.tier}
                   </p>
                 </div>
@@ -6331,17 +6331,17 @@ export const CareerSeasonReviewModal = ({
               </div>
             )}
             <div className='min-w-0'>
-              <p className={`text-[8.5px] font-black uppercase tracking-widest leading-none truncate ${isWc ? (isWcChampion ? 'text-amber-300' : 'text-cyan-300') : 'text-amber-400'}`}>
+              <p className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${isWc ? (isWcChampion ? 'text-amber-300' : 'text-cyan-300') : 'text-amber-400'}`}>
                 {isWc
                   ? `Copa del Mundo · Temporada ${review.season}`
                   : `Balance Temporada ${review.season}${(compName || review.compName) ? ` · ${compName || review.compName}` : ''}`}
               </p>
-              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate mt-0.5'>
+              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words mt-0.5'>
                 {isWc
                   ? `${review.teamName} — ${isWcChampion ? 'Campeón del Mundo' : isWcRunnerUp ? 'Subcampeón del Mundo' : wcPhaseText}`
                   : `${review.teamName} — ${review.position}º`}
               </h3>
-              <p className='text-[8.5px] font-bold uppercase text-slate-300 truncate shortland:hidden'>
+              <p className='text-[8.5px] font-bold uppercase text-slate-300 leading-tight break-words shortland:hidden'>
                 {isWc
                   ? `${review.performance} · ${review.wcEndedEarly ? 'Eliminación en Copa del Mundo' : 'Copa del Mundo'}`
                   : `${review.performance} · esperado ${review.expected}º`}
@@ -6516,15 +6516,15 @@ export const CareerSeasonReviewModal = ({
                       >
                         <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='sm' isFlag={o.isFlag} />
                         <div className='flex-grow min-w-0'>
-                          <div className='flex items-center gap-1'>
-                            <p className='text-[10px] font-black uppercase italic text-white truncate'>{o.teamName}</p>
+                          <div className='flex items-center gap-1 flex-wrap'>
+                            <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>{o.teamName}</p>
                             {o.isRescue && (
-                              <span className='text-[7px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30'>
+                              <span className='text-[7px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
                                 Rescate
                               </span>
                             )}
                           </div>
-                          <p className='text-[8px] font-bold uppercase text-slate-300 truncate'>
+                          <p className='text-[8px] font-bold uppercase text-slate-300 leading-tight break-words'>
                             {o.compName} · {o.compId === 'C2' ? 'Selección' : (o.div === 2 ? '2ª' : '1ª')} · T{o.tier}
                           </p>
                         </div>
@@ -6547,11 +6547,11 @@ export const CareerSeasonReviewModal = ({
               </div>
 
               <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain custom-scrollbar'>
-                <table className='w-full text-left border-collapse min-w-[440px]'>
+                <table className='w-full text-left border-collapse min-w-[490px]'>
                   <thead>
                     <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] font-black uppercase tracking-wider text-slate-300'>
                       <th className='sticky left-0 z-30 bg-[#092214] px-1.5 py-1.5 text-center w-[32px] min-w-[32px]'>#</th>
-                      <th className='sticky left-[32px] z-30 bg-[#092214] px-2 py-1.5 min-w-[136px] sm:min-w-[172px] border-r border-emerald-400/15'>Club</th>
+                      <th className='sticky left-[32px] z-30 bg-[#092214] px-2 py-1.5 min-w-[178px] sm:min-w-[205px] border-r border-emerald-400/15'>Club</th>
                       <th className='px-1.5 py-1.5 text-center w-[30px]'>PJ</th>
                       <th className='px-1.5 py-1.5 text-center w-[28px] text-emerald-300'>G</th>
                       <th className='px-1.5 py-1.5 text-center w-[28px]'>E</th>
@@ -6590,10 +6590,10 @@ export const CareerSeasonReviewModal = ({
                               </span>
                             </div>
                           </td>
-                          <td className={`sticky left-[32px] z-20 ${stickyBg} px-2 py-1.5 min-w-[136px] sm:min-w-[172px] border-r border-white/10`}>
+                          <td className={`sticky left-[32px] z-20 ${stickyBg} px-2 py-1.5 min-w-[178px] sm:min-w-[205px] border-r border-white/10`}>
                             <div className='flex items-center gap-1.5 min-w-0'>
                               {Shield && <Shield color1={row?.color1} color2={row?.color2} initial={row?.name} size='xs' isFlag={row?.isFlag} />}
-                              <span className={`text-[10px] font-black uppercase italic truncate max-w-[92px] sm:max-w-[130px] ${
+                              <span className={`text-[10px] font-black uppercase italic whitespace-nowrap leading-tight ${
                                 isUser ? 'text-amber-300' : rank === 1 ? 'text-yellow-200' : 'text-white'
                               }`}>
                                 {row?.name}
@@ -6830,7 +6830,7 @@ export const CareerMatchView = ({
               {matchState.careerMoraleRerollUsed ? 'Último Aliento usado' : 'Último Aliento (1x)'}
             </span>
           )}
-          <span className='text-[9.5px] font-black uppercase italic text-slate-300 tracking-wider hidden sm:inline truncate'>
+          <span className='text-[9.5px] font-black uppercase italic text-slate-300 tracking-wider hidden sm:inline leading-tight break-words'>
             {isChampions
               ? `${matchState.championsPhase ? clPhaseLabel(matchState.championsPhase) : 'Noche Europea'}${
                   matchState.isVuelta ? ' · Vuelta' : matchState.championsPhase === 'Final' ? ' · Final' : ' · Ida'
@@ -6861,7 +6861,7 @@ export const CareerMatchView = ({
           <div className='flex-1 flex items-center justify-end gap-2 text-right min-w-0'>
             <div className='min-w-0'>
               {matchState.phase === 'penalties' && PenaltyDots && <div className='flex justify-end mb-0.5'><PenaltyDots history={matchState.penalties?.historyH} /></div>}
-              <p className='text-xs sm:text-sm font-black uppercase italic truncate text-white drop-shadow-md'>{matchState.home?.name}</p>
+              <p className='text-xs sm:text-sm font-black uppercase italic leading-tight break-words text-white drop-shadow-md'>{matchState.home?.name}</p>
               <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm mt-0.5 tabular-nums'>{(matchState.home?.att ?? 3) + '/' + (matchState.home?.opp ?? 3) + '/' + (matchState.home?.def ?? 3)}</p>
             </div>
             <Shield color1={matchState.home?.color1} color2={matchState.home?.color2} initial={matchState.home?.name} size='sm' isFlag={matchState.home?.isFlag} />
@@ -6891,7 +6891,7 @@ export const CareerMatchView = ({
             <Shield color1={matchState.away?.color1} color2={matchState.away?.color2} initial={matchState.away?.name} size='sm' isFlag={matchState.away?.isFlag} />
             <div className='min-w-0'>
               {matchState.phase === 'penalties' && PenaltyDots && <div className='flex justify-start mb-0.5'><PenaltyDots history={matchState.penalties?.historyA} /></div>}
-              <p className='text-xs sm:text-sm font-black uppercase italic truncate text-white drop-shadow-md'>{matchState.away?.name}</p>
+              <p className='text-xs sm:text-sm font-black uppercase italic leading-tight break-words text-white drop-shadow-md'>{matchState.away?.name}</p>
               <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm mt-0.5 tabular-nums'>{(matchState.away?.att ?? 3) + '/' + (matchState.away?.opp ?? 3) + '/' + (matchState.away?.def ?? 3)}</p>
             </div>
           </div>

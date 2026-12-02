@@ -46,22 +46,22 @@ export const WELCOME_RULES_SECTIONS: RulesSection[] = [
   {
     id: 'que-es',
     number: '01',
-    title: '¿Qué es Dice Simulation?',
-    shortDesc: 'Simulador futbolístico 100% offline, ranuras y personalización.',
+    title: 'Dice Simulation',
+    shortDesc: 'Simulador 100% offline, 3 ranuras y editor.',
     icon: 'about',
     accentClass: 'text-emerald-300 border-emerald-400/35 bg-emerald-500/15',
     badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
     cards: [
       {
-        heading: 'Concepto del Juego',
-        body: 'Dice Simulation (SimulaciónHub - Dice Football) es un simulador estratégico de fútbol basado en dados (1D6), gestión de ligas y copas internacionales, y un completo Modo Carrera de Director Técnico (DT).'
+        heading: 'Concepto',
+        body: 'Simulador táctico de fútbol con dados (1D6), 8 ligas, copas internacionales y Modo Carrera DT.'
       },
       {
         heading: 'Características Clave',
         bullets: [
-          '100% Offline y Local: todas las simulaciones, tablas, calendarios, historial y palmarés se ejecutan y guardan automáticamente en tu dispositivo sin requerir Internet.',
-          '3 Ranuras de Guardado: mantén hasta 3 partidas independientes (Ranura 1, 2 y 3) desde el menú Cargar Partida.',
-          'Audio y Personalización: incluye reproductor de música de estadio, efectos de sonido (SFX) y un Editor de Equipos en Configuración para ajustar nombres, escudos, colores y atributos.'
+          '100% Offline: simulación, tablas, historial y palmarés locales sin conexión.',
+          '3 Ranuras: guarda hasta 3 partidas independientes en Cargar Partida.',
+          'Audio y Editor: música local, SFX y editor de clubes, escudos y atributos.'
         ]
       }
     ]
@@ -70,34 +70,34 @@ export const WELCOME_RULES_SECTIONS: RulesSection[] = [
     id: 'competiciones',
     number: '02',
     title: 'Competiciones y Calendario',
-    shortDesc: '8 ligas (1ª y 2ª Div.), Champions, Europa League, Mundial y 42 semanas.',
+    shortDesc: '8 ligas (1ª/2ª), Champions, UEL, Mundial y 42 semanas.',
     icon: 'competitions',
     accentClass: 'text-amber-300 border-amber-400/35 bg-amber-500/15',
     badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
     cards: [
       {
-        heading: '8 Ligas Nacionales (1ª y 2ª División)',
-        body: 'Cada país cuenta con 1ª y 2ª División (18 o 20 clubes según campeonato) a doble vuelta:',
+        heading: '8 Ligas Nacionales (1ª y 2ª Div.)',
+        body: 'Cada liga tiene 1ª y 2ª División (18 o 20 clubes) a doble vuelta:',
         bullets: [
-          'LaLiga (España), Premier League (Inglaterra), Serie A (Italia), Bundesliga (Alemania), Eredivisie (Países Bajos), Ligue 1 (Francia), Miscelánea (Portugal y otros) y Miscelánea B (Resto de Europa).',
-          'Ascensos y descensos: los 3 últimos de 1ª División descienden y los 3 primeros de 2ª División ascienden.',
-          'Desempate oficial: Puntos (PTS) → Diferencia de Goles (DG) → Goles a Favor (GF).'
+          'LaLiga, Premier, Serie A, Bundesliga, Eredivisie, Ligue 1, Miscelánea y Miscelánea B.',
+          'Ascenso/Descenso: descienden 3 últimos de 1ª y ascienden 3 primeros de 2ª.',
+          'Desempate: PTS → DG → GF.'
         ]
       },
       {
         heading: 'Copas Internacionales',
         bullets: [
-          'UEFA Champions League (32 clubes): clasifica el Top 4 de cada 1ª División. 8 grupos (A–H) y eliminatorias hasta la Final.',
-          'UEFA Europa League (24 clubes): eliminatoria pura desde Dieciseisavos (Ida y Vuelta) con 16 clubes (5º al 8º de LaLiga, Serie A, Premier y Bundesliga) más 8 repescados de Champions (3º de grupo) que entran en Octavos.',
-          'Copa del Mundo FIFA (32 selecciones): 8 grupos (A–H) con reglas continentales y fase eliminatoria. En Carrera DT también puedes dirigir selecciones.'
+          'Champions League (32 clubes): Top 4 de cada 1ª División; 8 grupos y eliminatorias.',
+          'Europa League (24 clubes): 16 clubes (5º–8º ES/IT/EN/DE) en Dieciseisavos + 8 terceros de Champions en Octavos.',
+          'Copa Mundial (32 selecciones): cada 4 temporadas (grupos A–H y llaves).'
         ]
       },
       {
-        heading: 'Calendario de 42 Semanas y Mercado',
+        heading: 'Calendario (42 Semanas)',
         rows: [
-          { label: 'Duración total', value: '42 semanas oficiales (Agosto a Mayo/Junio)' },
-          { label: 'Mercado de Verano', value: 'Semanas 1 y 2 (Pretemporada)', highlight: true },
-          { label: 'Mercado de Invierno', value: 'Semanas 21 a 24 (Mitad de curso)', highlight: true }
+          { label: 'Temporada completa', value: '42 semanas (Agosto – Junio)' },
+          { label: 'Mercado Verano', value: 'Semanas 1 y 2', highlight: true },
+          { label: 'Mercado Invierno', value: 'Semanas 21 a 24', highlight: true }
         ]
       }
     ]
@@ -106,30 +106,30 @@ export const WELCOME_RULES_SECTIONS: RulesSection[] = [
     id: 'motor-dados',
     number: '03',
     title: 'Motor de Dados (ATT · OPP · DEF)',
-    shortDesc: 'Cómo funcionan los atributos, los tiros con 1D6 y los penales.',
+    shortDesc: 'Atributos, resolución 1D6 y penales.',
     icon: 'dice',
     accentClass: 'text-cyan-300 border-cyan-400/35 bg-cyan-500/15',
     badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
     cards: [
       {
-        heading: 'Atributos de cada Equipo',
+        heading: 'Atributos del Club',
         rows: [
-          { label: 'OPP (Ocasiones · 1–5)', value: 'Número de oportunidades de gol generadas por partido.' },
-          { label: 'ATT (Ataque · 1–5)', value: 'Precisión para convertir una ocasión en tiro a puerta.' },
-          { label: 'DEF (Defensa · 1–4)', value: 'Capacidad del portero y zaga para atajar disparos.' }
+          { label: 'OPP (Ocasiones · 1–5)', value: 'Ocasiones de gol por partido.' },
+          { label: 'ATT (Ataque · 1–5)', value: 'Precisión para convertir ocasión en tiro.' },
+          { label: 'DEF (Defensa · 1–4)', value: 'Capacidad de portero y zaga para atajar.' }
         ]
       },
       {
-        heading: 'Resolución Jugada a Jugada (1D6)',
+        heading: 'Resolución (1D6)',
         bullets: [
-          '1. Por cada OPP del equipo atacante se lanza 1D6 de Ataque: si sale ≤ ATT, el jugador dispara a puerta; si sale > ATT, la ocasión se falla.',
-          '2. Si hubo disparo, el portero rival lanza 1D6 de Defensa: si sale ≤ DEF, realiza un paradón; si sale > DEF, es ¡GOL!'
+          '1. Por cada OPP se lanza 1D6: ≤ ATT es tiro a puerta; > ATT se falla.',
+          '2. Ante tiro, el portero lanza 1D6: ≤ DEF ataja; > DEF es ¡GOL!'
         ],
-        note: 'Ejemplo: con ATT 4 / OPP 3 / DEF 2 tienes 3 ocasiones; disparas sacando 1–4 y anotas si el portero rival saca mayor a su DEF.'
+        note: 'Ejemplo: ATT 4 / OPP 3 / DEF 2 = 3 ocasiones; tiras con 1–4 y marcas si el portero saca > su DEF.'
       },
       {
-        heading: 'Eliminatorias y Tanda de Penales',
-        body: 'En eliminatorias de Copa (Champions, Europa League o Mundial), si el marcador global termina empatado tras el duelo decisivo, se disputa una tanda de penales (5 lanzamientos por equipo y muerte súbita hasta desempatar).'
+        heading: 'Eliminatorias y Penales',
+        body: 'Si la serie termina empatada, se define por tanda de penales (5 tiros + muerte súbita).'
       }
     ]
   },
@@ -137,36 +137,33 @@ export const WELCOME_RULES_SECTIONS: RulesSection[] = [
     id: 'controles',
     number: '04',
     title: 'Pantallas y Controles',
-    shortDesc: 'Guía rápida de Bienvenida, Hub Central, Competiciones y Partido en Vivo.',
+    shortDesc: 'Inicio, Hub Central, Competiciones y En Vivo.',
     icon: 'controls',
     accentClass: 'text-sky-300 border-sky-400/35 bg-sky-500/15',
     badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-400/40',
     cards: [
       {
-        heading: 'Pantalla de Bienvenida',
+        heading: 'Bienvenida',
         bullets: [
-          'NUEVA PARTIDA (atajo Enter o Espacio): inicia una temporada desde la Semana 1 en una ranura libre o sobrescribe una existente.',
-          'CARGAR PARTIDA: abre tus 3 ranuras guardadas con temporada, semana y club de Carrera DT.',
-          'Configuración (arriba a la derecha): volumen de música/SFX y Editor de Atributos de Equipos.',
-          'Reproductor flotante (abajo a la derecha): Play/Pausa, cambiar pista o abrir la lista de canciones.'
+          'NUEVA PARTIDA (Enter/Espacio): inicia desde Semana 1 o sobrescribe ranura.',
+          'CARGAR PARTIDA: abre tus 3 ranuras guardadas.',
+          'Ajustes y Audio: volumen, playlist y editor de equipos.'
         ]
       },
       {
         heading: 'Hub Central',
         bullets: [
-          'Carrera DT: accede a tu oficina de técnico o inicia una carrera nueva.',
-          'Simular Semana X: resuelve todos los partidos de la semana en curso en todas las ligas y copas.',
-          'Ir a Sem. X / Próx. Partido: avanza semanas de descanso automáticamente hasta tu próximo encuentro.',
-          'Iniciar Temporada: al llegar a la semana 42, procesa ascensos, descensos y nuevas clasificaciones.',
-          'Accesos rápidos: Calendario (42 semanas), Historial/Palmarés, Reglas y tarjetas de Copas y 8 Ligas.'
+          'Carrera DT: gestiona tu club o inicia nueva trayectoria.',
+          'Simular Semana X: resuelve todos los torneos de la semana.',
+          'Próx. Partido: avanza semanas de descanso hasta tu duelo.',
+          'Fin de Temporada (Sem. 42): aplica ascensos, descensos y palmarés.'
         ]
       },
       {
-        heading: 'Vista de Competición y Partido en Vivo',
+        heading: 'Competición y Partido',
         bullets: [
-          'En Competición: navega entre Tabla (1ª/2ª Div.), Fechas, Result., Llaves (Copas), Club (seguir equipo), Prensa y Ajustes (Sorteo por Bombos).',
-          'En Partido en Vivo: pulsa "Lanzar Dado" turno a turno, revisa el "Minuto a Minuto", decide si usar "Último Aliento" (si tienes moral eufórica) y pulsa "Finalizar" al terminar.',
-          'Navegación Atrás: el botón superior Atrás y el gesto/botón físico de Android retroceden ordenadamente por modales y pantallas.'
+          'Pestañas: Tabla, Fechas, Resultados, Llaves, Club, Prensa y Ajustes.',
+          'En Vivo: lanza dado jugada a jugada, usa Último Aliento si está activo y finaliza.'
         ]
       }
     ]
@@ -174,29 +171,28 @@ export const WELCOME_RULES_SECTIONS: RulesSection[] = [
   {
     id: 'como-jugar',
     number: '05',
-    title: 'Cómo se Juega Paso a Paso',
-    shortDesc: 'Flujo completo para jugar en Simulador Global o Modo Carrera DT.',
+    title: 'Cómo Jugar',
+    shortDesc: 'Flujo del Simulador Global y Modo Carrera DT.',
     icon: 'howToPlay',
     accentClass: 'text-green-300 border-green-400/35 bg-green-500/15',
     badgeClass: 'bg-green-500/20 text-green-300 border-green-400/40',
     cards: [
       {
-        heading: 'Opción A · Simulador de Ligas y Copas',
+        heading: 'Simulador de Ligas y Copas',
         bullets: [
-          '1. Pulsa NUEVA PARTIDA en la pantalla de bienvenida.',
-          '2. En el Hub Central, entra en cualquier Liga o Copa para ver su tabla o marcar tu equipo en Club.',
-          '3. Para dirigir un duelo manualmente, pulsa Jugar en la jornada y lanza el dado ocasión por ocasión.',
-          '4. Usa Simular Semana X (o Ir a Sem. X) en el Hub para avanzar todo el calendario.',
-          '5. Al cerrar la Semana 42, pulsa Iniciar Temporada para aplicar ascensos, descensos y guardar campeones en el Palmarés.'
+          '1. Pulsa NUEVA PARTIDA y elige Simulación Técnica.',
+          '2. Sigue tu club desde la pestaña Club en cualquier torneo.',
+          '3. Juega duelos en vivo o avanza con Simular Semana.',
+          '4. En Semana 42 inicia la siguiente temporada.'
         ]
       },
       {
-        heading: 'Opción B · Modo Carrera DT',
+        heading: 'Modo Carrera DT',
         bullets: [
           '1. Entra en Carrera DT desde el Hub Central.',
-          '2. Escribe tu Nombre de Técnico, elige la Exigencia de Directiva y sortea tu club inicial en 2ª División (Tier 1).',
-          '3. Gestiona tus 5 pestañas: Partido (jugar/simular y entrenar), Plantilla (táctica y mejoras con PE), Torneos (tablas y copas), Mercado (ofertas y postulaciones) y Carrera (Directiva, Moral y Perfil de Leyenda).',
-          '4. Suma puntos, PE y Reputación semana a semana para ascender o recibir ofertas de grandes clubes y selecciones.'
+          '2. Elige nombre, exigencia directiva y sortea club inicial de 2ª Div.',
+          '3. Gestiona Partido, Plantilla, Torneos, Mercado y Carrera.',
+          '4. Gana puntos, PE y Reputación para fichar por grandes clubes o selecciones.'
         ]
       }
     ]
@@ -204,47 +200,47 @@ export const WELCOME_RULES_SECTIONS: RulesSection[] = [
   {
     id: 'sistemas-carrera',
     number: '06',
-    title: 'Sistemas del Modo Carrera DT',
-    shortDesc: 'PE, entrenamientos, moral (charlas de 1 P/E), directiva y mercado.',
+    title: 'Sistemas Carrera DT',
+    shortDesc: 'PE, entrenamientos, moral (1 P/E), directiva y mercado.',
     icon: 'careerSystems',
     accentClass: 'text-indigo-300 border-indigo-400/35 bg-indigo-500/15',
     badgeClass: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/40',
     cards: [
       {
-        heading: 'Puntos de Entrenamiento (PE / P/E) y Táctica',
+        heading: 'PE y Táctica',
         bullets: [
-          'Ganancia por partido: Victoria +3 PE, Empate +1 PE, Derrota 0 PE (además de entrenamientos y objetivos).',
-          'Mejoras permanentes hasta el tope 5/5/4: 1→2 (15 PE), 2→3 (35 PE), 3→4 (70 PE) y 4→5 (120 PE en ATT/OPP).',
-          'En Táctica puedes mover puntos entre ATT, OPP y DEF sin cambiar tu fuerza total.',
-          'Al cambiar de club, tu Reputación viaja contigo pero los PE acumulados se quedan en el club anterior.'
+          'Partidos: Victoria +3 PE, Empate +1 PE, Derrota 0 PE.',
+          'Mejoras (tope 5/5/4): 1→2 (15 PE), 2→3 (35 PE), 3→4 (70 PE), 4→5 (120 PE).',
+          'Táctica: redistribuye ATT/OPP/DEF sin cambiar fuerza total.',
+          'Al cambiar de club conservas tu Reputación; los PE quedan en el club anterior.'
         ]
       },
       {
-        heading: 'Entrenamiento Semanal (1D6) y Lesiones',
+        heading: 'Entrenamiento (1D6) y Lesiones',
         rows: [
-          { label: 'Dado 1 / Dado 2', value: '+2 PE (Sobresaliente) / +1 PE (Buen entreno)', highlight: true },
-          { label: 'Dado 3, 4 o 5', value: '0 PE · Sesión rutinaria sin incidencias' },
-          { label: 'Dado 6 (Lesión)', value: '-1 temporal en 1 atributo por 1 partido, o cancelable con Fisioterapia (12 / 20 / 30 PE) + Escudo de Inmunidad de 3 semanas.' }
+          { label: 'Dado 1 / 2', value: '+2 PE (Excelente) / +1 PE (Bueno)', highlight: true },
+          { label: 'Dado 3, 4 o 5', value: '0 PE · Sin incidencias' },
+          { label: 'Dado 6 (Lesión)', value: '-1 temporal (1 partido) o tratable con Fisio (12/20/30 PE) + inmunidad 3 sem.' }
         ]
       },
       {
-        heading: 'Moral del Vestuario y Charla (1 P/E)',
+        heading: 'Moral y Charla (1 P/E)',
         rows: [
-          { label: '80% – 100% · Eufórica', value: 'Activa Último Aliento: 1 reintento de dado fallado por partido.', highlight: true },
-          { label: '65% – 79% · Alta', value: '+2 puntos extra en Confianza de la Directiva.' },
-          { label: '40% – 64% · Estable', value: 'Estado neutro de partida (inicia en 60%).' },
-          { label: '20% – 39% · Tensa', value: 'Alerta interna sin bonos ni penalizaciones de campo.' },
-          { label: '0% – 19% · En Crisis', value: 'Castigo B: -1 DEF temporal en clubes grandes/fuertes (piso mínimo en 1) y -3 confianza directiva.' }
+          { label: '80–100% · Eufórica', value: 'Activa Último Aliento: 1 reintento de dado por partido.', highlight: true },
+          { label: '65–79% · Alta', value: '+2 Confianza de Directiva.' },
+          { label: '40–64% · Estable', value: 'Estado neutro (inicia en 60%).' },
+          { label: '20–39% · Tensa', value: 'Sin bonos ni penalizaciones.' },
+          { label: '0–19% · En Crisis', value: '-1 DEF temporal en clubes fuertes y -3 confianza directiva.' }
         ],
-        note: 'Charla de Vestuario (pestaña Carrera): cuesta 1 P/E, sube +14% la moral y tiene un enfriamiento de 5 partidos.'
+        note: 'Charla (pestaña Carrera): cuesta 1 P/E, +14% moral (espera de 5 partidos).'
       },
       {
-        heading: 'Directiva, Exigencia y Mercado',
+        heading: 'Directiva y Mercado',
         bullets: [
-          'Exigencia de Directiva: Comprensiva (0.70× penalización), Exigente (1.00×) o Implacable (1.35×).',
-          'Si la confianza cae a zona crítica, puedes recibir un Ultimátum; fallarlo o encadenar malas rachas provoca el Despido.',
-          'Bandas de Reputación: Desconocido (0–19) → Prometedor (20–39) → Consolidado (40–59) → Reconocido (60–69) → Élite Mundial (70–100).',
-          'Contratos de 3 temporadas; durante Sem. 1–2 y Sem. 21–24 puedes enviar 1 postulación activa en Mercado.'
+          'Exigencia: Comprensiva (0.70×), Exigente (1.00×) o Implacable (1.35×).',
+          'Baja confianza activa Ultimátum y luego posible Despido.',
+          'Reputación: Desconocido (0–19) a Élite Mundial (70–100).',
+          'Contratos de 3 temporadas; postulaciones en Sem. 1–2 y 21–24.'
         ]
       }
     ]
@@ -253,18 +249,18 @@ export const WELCOME_RULES_SECTIONS: RulesSection[] = [
     id: 'consejos',
     number: '07',
     title: 'Consejos Prácticos',
-    shortDesc: 'Recomendaciones tácticas para sacar ventaja en Liga, Copas y Carrera.',
+    shortDesc: 'Claves tácticas para Liga, Copas y Carrera.',
     icon: 'tips',
     accentClass: 'text-yellow-300 border-yellow-400/35 bg-yellow-500/15',
     badgeClass: 'bg-yellow-500/20 text-yellow-300 border-yellow-400/40',
     cards: [
       {
-        heading: '4 Claves para Dominar Dice Simulation',
+        heading: '4 Claves Tácticas',
         bullets: [
-          '1. Adapta tu táctica al rival: frente a defensas bajas sube OPP o ATT; de visita ante un gigante refuerza DEF hasta 4.',
-          '2. Reserva PE antes de cruces clave: ten margen para pagar Fisioterapia de Élite si entrenas antes de una eliminatoria europea o para usar una Charla de 1 P/E en momentos tensos.',
-          '3. Exprime la moral Eufórica (≥ 80%): el reintento de Último Aliento suele decidir partidos cerrados y finales.',
-          '4. Invierte tus PE antes de cambiar de club: recuerda que los PE no se transfieren cuando firmas por un nuevo equipo.'
+          '1. Ajusta al rival: ante defensa baja sube OPP/ATT; ante gigantes refuerza DEF a 4.',
+          '2. Guarda PE para Fisio o Charlas (1 P/E) antes de eliminatorias.',
+          '3. Mantén moral ≥ 80% para decidir finales con Último Aliento.',
+          '4. Gasta tus PE antes de cambiar de club.'
         ]
       }
     ]
@@ -352,11 +348,11 @@ export const WelcomeRulesModal: React.FC<WelcomeRulesModalProps> = ({ isOpen, on
                 <BookOpen size={16} />
               </div>
               <div className='min-w-0'>
-                <h2 id='welcome-rules-title' className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
-                  Manual y Reglas del Juego
+                <h2 id='welcome-rules-title' className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
+                  Manual y Reglas
                 </h2>
-                <p className='text-[9px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
-                  Selecciona un apartado para ver la explicación completa
+                <p className='text-[9px] font-bold uppercase tracking-wider text-emerald-300/85 leading-tight break-words'>
+                  Elige un apartado
                 </p>
               </div>
             </div>
@@ -391,11 +387,11 @@ export const WelcomeRulesModal: React.FC<WelcomeRulesModalProps> = ({ isOpen, on
                       <span className={`text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded-xs border tabular-nums shrink-0 ${section.badgeClass}`}>
                         {section.number}
                       </span>
-                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white group-hover:text-emerald-200 transition-colors truncate'>
+                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white group-hover:text-emerald-200 transition-colors leading-tight break-words'>
                         {section.title}
                       </h3>
                     </div>
-                    <p className='text-[10px] font-semibold text-slate-300/90 mt-0.5 line-clamp-2'>
+                    <p className='text-[10px] font-semibold text-slate-300/90 mt-0.5 leading-snug'>
                       {section.shortDesc}
                     </p>
                   </div>
@@ -458,7 +454,7 @@ export const WelcomeRulesModal: React.FC<WelcomeRulesModalProps> = ({ isOpen, on
                         Apartado {selectedSection.number}
                       </span>
                     </div>
-                    <h2 id='welcome-rules-detail-title' className='text-xs sm:text-sm font-black uppercase italic text-white truncate mt-0.5'>
+                    <h2 id='welcome-rules-detail-title' className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words mt-0.5'>
                       {selectedSection.title}
                     </h2>
                   </div>

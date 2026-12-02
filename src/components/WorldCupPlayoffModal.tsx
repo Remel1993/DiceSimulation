@@ -82,15 +82,15 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
               )}
             </div>
             <div className='min-w-0'>
-              <p className='text-[8.5px] font-black uppercase tracking-widest text-cyan-300 leading-none truncate'>
+              <p className='text-[8.5px] font-black uppercase tracking-widest text-cyan-300 leading-tight break-words'>
                 Temporada {playoff.season} · {playoff.regionLabel}
               </p>
-              <h2 className='text-xs sm:text-sm font-black uppercase italic text-white truncate mt-0.5'>
+              <h2 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words mt-0.5'>
                 {status === 'won'
-                  ? '¡Boleto al Mundial Conquistado!'
+                  ? '¡Boleto al Mundial!'
                   : status === 'lost'
-                    ? 'Sin Cupo para la Copa del Mundo'
-                    : 'Repechaje por el Último Cupo'}
+                    ? 'Sin Cupo al Mundial'
+                    : 'Repechaje Mundialista'}
               </h2>
             </div>
           </div>
@@ -113,19 +113,17 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
           >
             {status === 'won' ? (
               <span>
-                ¡Victoria épica! <strong className='text-emerald-300'>{userTeam?.name}</strong> supera el repechaje,
-                ocupa el lugar de <strong className='text-white'>{rivalTeam?.name}</strong> en el sorteo oficial y suma{' '}
-                <strong className='text-amber-300'>+2.0 de reputación</strong>.
+                ¡Clasificado! <strong className='text-emerald-300'>{userTeam?.name}</strong> entra al sorteo en lugar de{' '}
+                <strong className='text-white'>{rivalTeam?.name}</strong> (<strong className='text-amber-300'>+2.0 Rep</strong>).
               </span>
             ) : status === 'lost' ? (
               <span>
-                <strong className='text-amber-300'>{userTeam?.name}</strong> no logró clasificar entre las 32 selecciones de esta edición.
-                Puedes asumir el mando de una selección ya clasificada, dar el salto a un club o finalizar tu ciclo.
+                <strong className='text-amber-300'>{userTeam?.name}</strong> quedó fuera de los 32 cupos. Elige otra selección, un club o finaliza el ciclo.
               </span>
             ) : (
               <span>
-                Tras el sorteo de las 32 selecciones, <strong className='text-cyan-300'>{userTeam?.name}</strong> quedó fuera de los cupos directos.
-                Disputa el duelo decisivo ante <strong className='text-white'>{rivalTeam?.name}</strong> para entrar al Mundial.
+                <strong className='text-cyan-300'>{userTeam?.name}</strong> va a partido único ante{' '}
+                <strong className='text-white'>{rivalTeam?.name}</strong> por el último cupo al Mundial.
               </span>
             )}
           </div>
@@ -146,7 +144,7 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
                     />
                   )}
                   <div className='w-full min-w-0'>
-                    <p className='text-[11px] font-black uppercase italic text-white truncate'>
+                    <p className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>
                       {userTeam?.name}
                     </p>
                     <p className='text-[8px] font-bold text-cyan-300 uppercase tracking-wider'>
@@ -190,7 +188,7 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
                     />
                   )}
                   <div className='w-full min-w-0'>
-                    <p className='text-[11px] font-black uppercase italic text-white truncate'>
+                    <p className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>
                       {rivalTeam?.name}
                     </p>
                     <p className='text-[8px] font-bold text-amber-300 uppercase tracking-wider'>
@@ -224,11 +222,11 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
                       <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-300'>
                         Confirmar Nuevo Proyecto
                       </p>
-                      <h3 className='text-xs font-black uppercase italic text-white truncate'>
+                      <h3 className='text-xs font-black uppercase italic text-white leading-tight break-words'>
                         {selectedOffer.teamName}
                       </h3>
-                      <p className='text-[9px] font-bold text-slate-300 truncate'>
-                        {selectedOffer.compName} · {selectedOffer.compId === 'C2' ? 'Selección Nacional' : `${selectedOffer.div === 2 ? '2ª' : '1ª'} División`} · Tier {selectedOffer.tier}
+                      <p className='text-[9px] font-bold text-slate-300 leading-tight break-words'>
+                        {selectedOffer.compName} · {selectedOffer.compId === 'C2' ? 'Selección Nacional' : `${selectedOffer.div === 2 ? '2ª' : '1ª'} Div`} · Tier {selectedOffer.tier}
                       </p>
                     </div>
                   </div>
@@ -263,7 +261,7 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
                   {nationalOffers.length > 0 && (
                     <div className='space-y-1.5'>
                       <p className='text-[8.5px] font-black uppercase tracking-widest text-cyan-300 flex items-center gap-1.5'>
-                        <Globe size={11} /> Selecciones Clasificadas Buscando Técnico ({nationalOffers.length})
+                        <Globe size={11} /> Selecciones Clasificadas ({nationalOffers.length})
                       </p>
                       <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                         {nationalOffers.map((o, idx) => (
@@ -283,10 +281,10 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
                               />
                             )}
                             <div className='flex-1 min-w-0'>
-                              <p className='text-[10px] font-black uppercase italic text-white truncate'>
+                              <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>
                                 {o.teamName}
                               </p>
-                              <p className='text-[8px] font-bold text-cyan-300/90 truncate'>
+                              <p className='text-[8px] font-bold text-cyan-300/90 leading-tight break-words'>
                                 {o.standingStatus || 'Mundial · Selección'} · T{o.tier}
                               </p>
                             </div>
@@ -320,10 +318,10 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
                               />
                             )}
                             <div className='flex-1 min-w-0'>
-                              <p className='text-[10px] font-black uppercase italic text-white truncate'>
+                              <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>
                                 {o.teamName}
                               </p>
-                              <p className='text-[8px] font-bold text-slate-300 truncate'>
+                              <p className='text-[8px] font-bold text-slate-300 leading-tight break-words'>
                                 {o.compName} · {o.div === 2 ? '2ª' : '1ª'} · T{o.tier}
                               </p>
                             </div>
@@ -379,7 +377,7 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
               onClick={onExitToSelector}
               className='w-full bg-rose-950/75 hover:bg-rose-900/80 border border-rose-500/40 text-rose-100 py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 cursor-pointer'
             >
-              <RotateCcw size={13} /> Finalizar Ciclo · Volver al Selector
+              <RotateCcw size={13} /> Volver al Selector
             </button>
           )}
         </div>

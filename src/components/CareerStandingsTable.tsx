@@ -106,7 +106,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
         <div className='flex items-center gap-2 min-w-0'>
           <CompetitionLogo compId={compId} size={24} />
           <div className='min-w-0'>
-            <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight truncate'>
+            <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
               {comp?.name || 'Liga Nacional'}
             </h3>
             <p className='text-[9.5px] sm:text-[10px] font-semibold text-slate-300 flex items-center gap-1.5 flex-wrap'>
@@ -114,7 +114,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
               <span aria-hidden='true' className='text-slate-500'>·</span>
               <span className='tabular-nums'>
                 {effectiveView === 'previous'
-                  ? 'Temporada anterior'
+                  ? 'Temp. anterior'
                   : `Jornada ${Math.min(currentMatchday, totalRoundsCount || currentMatchday)}/${totalRoundsCount || 38}`}
               </span>
               <span aria-hidden='true' className='text-slate-500'>·</span>
@@ -156,8 +156,8 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
         <div className='grid grid-cols-2 sm:grid-cols-3 shortland:grid-cols-3 gap-1.5 sm:gap-2'>
           <div className='bg-[#041109]/80 rounded-sm px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-1.5'>
             <div className='min-w-0'>
-              <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide truncate'>Tu posición</p>
-              <p className={`text-[10px] sm:text-[11px] font-black uppercase truncate ${myZone.badgeClass}`}>
+              <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide leading-tight'>Tu posición</p>
+              <p className={`text-[10px] sm:text-[11px] font-black uppercase leading-tight break-words ${myZone.badgeClass}`}>
                 {myZone.shortLabel}
               </p>
             </div>
@@ -173,7 +173,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
 
           <div className='bg-[#041109]/80 rounded-sm px-2.5 py-1.5 shortland:px-2 shortland:py-1 border border-emerald-400/15 flex items-center justify-between gap-1.5'>
             <div className='min-w-0'>
-              <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide truncate'>Balance</p>
+              <p className='text-[8.5px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-wide leading-tight'>Balance</p>
               <p className='text-[10.5px] sm:text-xs font-black text-white tabular-nums whitespace-nowrap'>
                 <span className='text-emerald-300'>{myStats.won}V</span>
                 <span className='text-slate-500 mx-0.5'>·</span>
@@ -217,17 +217,17 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
         </span>
         <span className='flex items-center gap-1 text-sky-300/90'>
           <ArrowLeftRight size={10} className='shrink-0' />
-          <span>Desliza para DG · GF · GC · Racha</span>
+          <span>Desliza → DG · GF · GC · Racha</span>
         </span>
       </div>
 
       {/* Tabla completa: en móvil 390px muestra limpio # | Club | PJ | G | E | P | PTS sin cortes y desliza para DG · GF · GC · Últ. 5 */}
       <div className='bg-[#05140b] rounded-sm border border-emerald-400/20 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner relative'>
-        <table className='w-full text-left border-collapse min-w-[532px]'>
+        <table className='w-full text-left border-collapse min-w-[560px]'>
           <thead>
             <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>
               <th className='sticky left-0 z-30 bg-[#092214] px-1 py-2 shortland:py-1.5 text-center w-[42px] min-w-[42px]'>#</th>
-              <th className='sticky left-[42px] z-30 bg-[#092214] px-2 py-2 shortland:py-1.5 min-w-[126px] sm:min-w-[172px] border-r border-emerald-400/15'>Club</th>
+              <th className='sticky left-[42px] z-30 bg-[#092214] px-2 py-2 shortland:py-1.5 min-w-[152px] sm:min-w-[196px] border-r border-emerald-400/15'>Club</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[32px]'>PJ</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px] text-emerald-300'>G</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px]'>E</th>
@@ -273,10 +273,10 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
                     </div>
                   </td>
 
-                  <td className={`sticky left-[42px] z-20 ${stickyBg} px-2 py-1.5 sm:py-2 min-w-[126px] sm:min-w-[172px] border-r border-white/10`}>
+                  <td className={`sticky left-[42px] z-20 ${stickyBg} px-2 py-1.5 sm:py-2 min-w-[152px] sm:min-w-[196px] border-r border-white/10`}>
                     <div className='flex items-center gap-1.5 min-w-0'>
                       <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                      <span className={`text-[10px] sm:text-[10.5px] font-black uppercase italic truncate max-w-[78px] sm:max-w-[122px] ${
+                      <span className={`text-[10px] sm:text-[10.5px] font-black uppercase italic whitespace-nowrap leading-tight ${
                         isUser ? 'text-amber-300' : 'text-white'
                       }`}>
                         {t?.name}

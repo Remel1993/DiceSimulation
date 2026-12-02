@@ -242,7 +242,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
     if (result === 'W') {
       boardStatus = {
         label: 'Prestigio Europeo',
-        riskTag: 'Directiva Encantada ⭐',
+        riskTag: 'Directiva Encantada',
         colorText: 'text-blue-300',
         colorBg: 'bg-blue-500/20 border-blue-500/40',
         icon: Star
@@ -271,16 +271,16 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
     if (posAfter <= targetPos) {
       if (posAfter === 1) {
         boardStatus = {
-          label: 'Líder de la Competición 🏆',
-          riskTag: 'Directiva Encantada 🌟',
+          label: 'Líder de Liga',
+          riskTag: 'Directiva Encantada',
           colorText: 'text-emerald-300',
           colorBg: 'bg-emerald-500/25 border-emerald-500/50',
           icon: Sparkles
         };
       } else if (targetPos === 1) {
         boardStatus = {
-          label: `A ${diffToTarget} puesto${diffToTarget > 1 ? 's' : ''} de la cima`,
-          riskTag: 'Puesto Seguro ✅',
+          label: `A ${diffToTarget} de la cima`,
+          riskTag: 'Puesto Seguro',
           colorText: 'text-emerald-300',
           colorBg: 'bg-emerald-500/20 border-emerald-500/40',
           icon: CheckCircle
@@ -288,7 +288,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
       } else if (diffToExpected >= 4) {
         boardStatus = {
           label: 'Superando Expectativas',
-          riskTag: 'Directiva Encantada 🌟',
+          riskTag: 'Directiva Encantada',
           colorText: 'text-emerald-300',
           colorBg: 'bg-emerald-500/25 border-emerald-500/50',
           icon: Sparkles
@@ -296,7 +296,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
       } else {
         boardStatus = {
           label: `En Objetivo (Top ${targetPos})`,
-          riskTag: 'Puesto Seguro ✅',
+          riskTag: 'Puesto Seguro',
           colorText: 'text-emerald-300',
           colorBg: 'bg-emerald-500/20 border-emerald-500/40',
           icon: CheckCircle
@@ -305,8 +305,8 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
     } else {
       if (diffToTarget <= 2 && diffToExpected >= -2) {
         boardStatus = {
-          label: `A ${diffToTarget} puesto${diffToTarget > 1 ? 's' : ''} de meta`,
-          riskTag: 'Bajo Observación 👀',
+          label: `A ${diffToTarget} de meta`,
+          riskTag: 'Bajo Observación',
           colorText: 'text-amber-300',
           colorBg: 'bg-amber-500/20 border-amber-500/40',
           icon: Eye
@@ -314,7 +314,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
       } else if (diffToTarget <= 5 || diffToExpected >= -4) {
         boardStatus = {
           label: 'Fuera de Objetivos',
-          riskTag: 'Despido Probable ⚠️',
+          riskTag: 'Puesto en Riesgo',
           colorText: 'text-orange-400',
           colorBg: 'bg-orange-500/20 border-orange-500/40',
           icon: AlertTriangle
@@ -322,7 +322,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
       } else {
         boardStatus = {
           label: 'Zona Crítica',
-          riskTag: 'Ultimátum Directiva 🔥',
+          riskTag: 'Ultimátum',
           colorText: 'text-rose-400',
           colorBg: 'bg-rose-600/30 border-rose-500/60',
           icon: Flame
@@ -349,7 +349,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
               : feedback.isChampions
               ? 'Champions League'
               : (feedback.isEuropaLeague || feedback.isUel)
-              ? 'UEFA Europa League'
+              ? 'Europa League'
               : `Jornada ${feedback.matchday ?? ''}`}
           </span>
 
@@ -389,12 +389,12 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
             return (
               <div key={m.id} className={`${themeBorder} border rounded-sm p-2 shortland:p-1.5 space-y-1`}>
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1 min-w-0">
+                  <div className="flex items-center gap-1 flex-wrap min-w-0">
                     <span className={`text-[8px] font-black uppercase tracking-widest ${badgeBg}`}>
                       {m.compTitle}
                     </span>
                     {m.phaseOrDay && (
-                      <span className="text-[7.5px] font-bold text-slate-400 truncate">
+                      <span className="text-[7.5px] font-bold text-slate-400 leading-tight break-words">
                         · {m.phaseOrDay}
                       </span>
                     )}
@@ -410,8 +410,8 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
 
                 {/* Marcador fiel: Local vs Visitante */}
                 <div className="bg-black/45 rounded-sm px-2 py-1.5 border border-white/10 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1 min-w-0 flex-1">
-                    <span className={`text-[10.5px] font-black truncate ${m.isHome ? 'text-amber-300' : 'text-white'}`}>
+                  <div className="flex items-center gap-1 min-w-0 flex-1 flex-wrap">
+                    <span className={`text-[10.5px] font-black leading-tight break-words ${m.isHome ? 'text-amber-300' : 'text-white'}`}>
                       {m.homeName}
                     </span>
                     {m.isHome && (
@@ -431,35 +431,35 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-end gap-1 min-w-0 flex-1 text-right">
+                  <div className="flex items-center justify-end gap-1 min-w-0 flex-1 flex-wrap text-right">
                     {!m.isHome && (
                       <span className="text-[7px] font-bold text-amber-400/90 uppercase px-1 rounded-xs bg-amber-400/15 shrink-0">
                         Fuera
                       </span>
                     )}
-                    <span className={`text-[10.5px] font-black truncate ${!m.isHome ? 'text-amber-300' : 'text-white'}`}>
+                    <span className={`text-[10.5px] font-black leading-tight break-words ${!m.isHome ? 'text-amber-300' : 'text-white'}`}>
                       {m.awayName}
                     </span>
                   </div>
                 </div>
 
                 {/* Metadatos adicionales de liga o torneo */}
-                <div className="flex items-center justify-between text-[8.5px] text-slate-300 font-bold">
+                <div className="flex items-center justify-between gap-2 text-[8.5px] text-slate-300 font-bold">
                   {m.posAfter !== undefined ? (
-                    <p className="truncate">
-                      Puesto liga: <span className="text-white font-black">{m.posAfter}º</span>
+                    <p className="leading-tight break-words">
+                      Puesto: <span className="text-white font-black">{m.posAfter}º</span>
                       {m.posBefore !== undefined && m.posBefore !== m.posAfter && (
                         <span className={m.posBefore > m.posAfter ? ' text-emerald-400 font-black' : ' text-rose-400 font-black'}>
-                          {' '}({m.posBefore > m.posAfter ? '▲ sube desde' : '▼ cae desde'} {m.posBefore}º)
+                          {' '}({m.posBefore > m.posAfter ? '▲ de' : '▼ de'} {m.posBefore}º)
                         </span>
                       )}
                       {m.posBefore !== undefined && m.posBefore === m.posAfter && (
-                        <span className="text-sky-300"> (= mantiene)</span>
+                        <span className="text-sky-300"> (=)</span>
                       )}
                     </p>
                   ) : (
-                    <p className="text-slate-400 truncate">
-                      {m.compType === 'cl' ? '⭐ Champions League al día' : '🟠 Europa League al día'}
+                    <p className="text-slate-400 leading-tight break-words">
+                      {m.compType === 'cl' ? 'Champions al día' : 'Europa League al día'}
                     </p>
                   )}
 
@@ -494,7 +494,7 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
               ) : feedback.moraleRerollUsed ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-amber-500/15 text-amber-300 border border-amber-400/35">
                   <Flame className="w-2.5 h-2.5 shrink-0" />
-                  Dado Último Aliento lanzado (sin gol)
+                  Último Aliento (sin gol)
                 </span>
               ) : null}
               {feedback.moraleDelta !== undefined && feedback.moraleAfter !== undefined && (

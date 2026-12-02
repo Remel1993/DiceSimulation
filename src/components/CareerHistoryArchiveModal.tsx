@@ -110,16 +110,16 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
               <Trophy size={16} className='text-yellow-400' />
             </div>
             <div className='min-w-0'>
-              <div className='flex items-center gap-1.5'>
-                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
-                  Salón de la Fama & Historial
+              <div className='flex items-center gap-1.5 flex-wrap'>
+                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
+                  Salón de la Fama
                 </h3>
                 <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/35 shrink-0'>
                   {totalCareers} {totalCareers === 1 ? 'Carrera' : 'Carreras'}
                 </span>
               </div>
-              <p className='text-[8px] font-bold uppercase tracking-wider text-slate-400 truncate'>
-                Registro de proyectos finalizados y vitrina histórica
+              <p className='text-[8px] font-bold uppercase tracking-wider text-slate-400 leading-tight break-words'>
+                Proyectos finalizados y vitrina
               </p>
             </div>
           </div>
@@ -218,7 +218,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                     <div className='flex items-start justify-between gap-2'>
                       <div className='min-w-0'>
                         <div className='flex items-center gap-1.5 flex-wrap'>
-                          <h4 className='text-sm font-black uppercase italic text-white truncate'>
+                          <h4 className='text-sm font-black uppercase italic text-white leading-tight break-words'>
                             {c.manager || 'Mánager Legendario'}
                           </h4>
                           <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1'>
@@ -432,10 +432,10 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
             <div className='bg-[#041109]/80 rounded-sm p-4 text-center space-y-1.5 border border-white/10'>
               <Trophy size={24} className='text-slate-600 mx-auto' />
               <h4 className='text-xs font-black uppercase italic text-slate-300'>
-                {filterQuery ? 'No se encontraron carreras con ese filtro' : 'Aún no hay carreras en el historial'}
+                {filterQuery ? 'Sin resultados para ese filtro' : 'Historial vacío'}
               </h4>
               <p className='text-[10px] font-bold text-slate-400 max-w-sm mx-auto leading-snug'>
-                Cuando concluyas o archives un proyecto de mánager, se registrará aquí con todos sus títulos y logros.
+                Los proyectos finalizados o archivados se guardarán aquí.
               </p>
             </div>
           )}
