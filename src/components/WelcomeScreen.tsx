@@ -423,20 +423,20 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               aria-modal='true'
               aria-labelledby='load-slots-title'
               onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-lg max-h-[90dvh] bg-[#06180d] border border-emerald-400/35 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
+              className='w-full max-w-[340px] sm:max-w-[390px] shortland:max-w-[440px] max-h-[88dvh] shortland:max-h-[92dvh] bg-[#06180d] border border-emerald-400/35 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
             >
               {/* Modal Header */}
-              <div className='shrink-0 px-4 py-3 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
-                <div className='flex items-center gap-2.5 min-w-0'>
-                  <div className='w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0'>
-                    <FolderOpen size={16} />
+              <div className='shrink-0 px-3.5 py-2.5 shortland:py-2 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
+                <div className='flex items-center gap-2 min-w-0'>
+                  <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-md bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0'>
+                    <FolderOpen size={14} />
                   </div>
                   <div className='min-w-0'>
-                    <h2 id='load-slots-title' className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
+                    <h2 id='load-slots-title' className='text-xs sm:text-[13px] font-black uppercase italic text-white truncate leading-tight'>
                       Cargar Partida
                     </h2>
-                    <p className='text-[9px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
-                      Selecciona una ranura guardada ({occupiedCount}/3 ocupadas)
+                    <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
+                      Ranuras guardadas ({occupiedCount}/3 ocupadas)
                     </p>
                   </div>
                 </div>
@@ -448,14 +448,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     setShowLoadModal(false);
                   }}
                   aria-label='Cerrar cargar partida'
-                  className='p-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0'
+                  className='p-1 rounded-md bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0'
                 >
-                  <X size={16} />
+                  <X size={14} />
                 </button>
               </div>
 
               {/* 3 Save Slots List */}
-              <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3.5 sm:p-4 space-y-2.5'>
+              <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2.5 sm:p-3 space-y-2 shortland:space-y-1.5'>
                 {slotSummaries.map((slot) => {
                   const isConfirmingDelete = confirmDeleteSlotId === slot.slotId;
                   const isCurrentActive = activeSlotId === slot.slotId;
@@ -467,23 +467,23 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                         aria-disabled='true'
                         data-testid={`save-slot-${slot.slotId}`}
                         data-slot-empty='true'
-                        className='rounded-lg p-3.5 border border-white/10 bg-black/35 opacity-45 flex items-center justify-between gap-3 select-none'
+                        className='rounded-lg px-3 py-2.5 shortland:py-2 border border-white/10 bg-black/35 opacity-45 flex items-center justify-between gap-2.5 select-none'
                       >
-                        <div className='flex items-center gap-3 min-w-0'>
-                          <div className='w-10 h-10 rounded-lg bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-500 shrink-0'>
-                            <Lock size={16} />
+                        <div className='flex items-center gap-2.5 min-w-0'>
+                          <div className='w-8 h-8 shortland:w-7 shortland:h-7 rounded-md bg-slate-900/80 border border-white/10 flex items-center justify-center text-slate-500 shrink-0'>
+                            <Lock size={13} />
                           </div>
                           <div className='min-w-0'>
-                            <p className='text-xs font-black uppercase italic text-slate-300'>
+                            <p className='text-[11px] font-black uppercase italic text-slate-300 leading-tight'>
                               Ranura {slot.slotId} · Vacía
                             </p>
-                            <p className='text-[10px] font-bold text-slate-500'>
+                            <p className='text-[9.5px] font-bold text-slate-500'>
                               Sin partida guardada
                             </p>
                           </div>
                         </div>
-                        <span className='text-[9.5px] font-bold uppercase tracking-wider text-slate-500 shrink-0'>
-                          No disponible
+                        <span className='text-[8.5px] font-bold uppercase tracking-wider text-slate-500 shrink-0'>
+                          Vacía
                         </span>
                       </div>
                     );
@@ -494,14 +494,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       key={slot.slotId}
                       data-testid={`save-slot-${slot.slotId}`}
                       data-slot-empty='false'
-                      className={`rounded-lg p-3.5 border transition-all space-y-2.5 ${
+                      className={`rounded-lg px-3 py-2.5 shortland:py-2 border transition-all space-y-2 shortland:space-y-1.5 ${
                         isCurrentActive
                           ? 'bg-emerald-950/55 border-emerald-400/55'
                           : 'bg-black/40 border-emerald-400/25 hover:border-emerald-400/45'
                       }`}
                     >
-                      <div className='flex items-center justify-between gap-2.5'>
-                        <div className='flex items-center gap-2.5 min-w-0'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <div className='flex items-center gap-2 min-w-0'>
                           {slot.careerActive && slot.careerTeamName ? (
                             <div className='flex items-center gap-1.5 shrink-0'>
                               <Shield
@@ -525,28 +525,28 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                               })()}
                             </div>
                           ) : (
-                            <div className='w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-black text-xs shrink-0'>
+                            <div className='w-8 h-8 shortland:w-7 shortland:h-7 rounded-md bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-black text-[11px] shrink-0'>
                               {slot.slotId}
                             </div>
                           )}
 
                           <div className='min-w-0'>
-                            <div className='flex items-center gap-2'>
-                              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
+                            <div className='flex items-center gap-1.5'>
+                              <h3 className='text-[11px] sm:text-xs font-black uppercase italic text-white truncate leading-tight'>
                                 {slot.name}
                               </h3>
                               {isCurrentActive && (
-                                <span className='text-[9px] font-black uppercase text-emerald-300'>
+                                <span className='text-[8.5px] font-black uppercase text-emerald-300 shrink-0'>
                                   · Reciente
                                 </span>
                               )}
                             </div>
 
-                            <div className='mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-bold text-slate-300 tabular-nums'>
+                            <div className='mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[9.5px] font-bold text-slate-300 tabular-nums leading-tight'>
                               {slot.gameMode === 'worldcup' ? (
                                 <>
                                   <span className='inline-flex items-center gap-1 text-sky-300'>
-                                    <Globe size={11} />
+                                    <Globe size={10} />
                                     Copa del Mundo
                                   </span>
                                   <span aria-hidden='true' className='text-slate-500'>·</span>
@@ -561,7 +561,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                               ) : (
                                 <>
                                   <span className='inline-flex items-center gap-1 text-amber-300'>
-                                    <Calendar size={11} />
+                                    <Calendar size={10} />
                                     Temp. {slot.season} · Sem. {slot.currentWeek}/42
                                   </span>
                                   <span aria-hidden='true' className='text-slate-500'>·</span>
@@ -571,7 +571,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                                         src='/assets/aistudio/fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg'
                                         alt=''
                                         aria-hidden='true'
-                                        className='w-4 h-4 object-contain shrink-0 select-none'
+                                        className='w-3.5 h-3.5 object-contain shrink-0 select-none'
                                       />
                                       {slot.careerTeamName || 'Carrera DT'} ({slot.careerManager})
                                     </span>
@@ -583,7 +583,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                             </div>
 
                             {slot.updatedAt && (
-                              <p className='text-[9px] font-semibold text-slate-400 mt-0.5'>
+                              <p className='text-[8.5px] font-semibold text-slate-400 mt-0.5 leading-tight'>
                                 Guardado: {formatSavedDate(slot.updatedAt)}
                               </p>
                             )}
@@ -592,17 +592,19 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       </div>
 
                       {isConfirmingDelete ? (
-                        <div className='flex items-center justify-between gap-2 pt-2 border-t border-red-500/25'>
-                          <span className='text-[10px] font-bold text-red-300'>
+                        <div className='flex items-center justify-between gap-2 pt-1.5 border-t border-red-500/25 px-1.5'>
+                          <span className='text-[9.5px] font-bold text-red-300'>
                             ¿Eliminar Ranura {slot.slotId}?
                           </span>
-                          <div className='flex items-center gap-1.5'>
+                          <div className='flex items-center gap-2'>
                             <button
                               type='button'
                               onClick={() => setConfirmDeleteSlotId(null)}
-                              className='px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-black uppercase cursor-pointer'
+                              className='h-7 px-2.5 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-[#0f291d] hover:to-[#0a1d14] border-2 border-emerald-400/55 hover:border-emerald-300/85 text-slate-100 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center'
                             >
-                              Cancelar
+                              <span className='skew-x-[12deg] text-[9.5px] font-black italic uppercase tracking-wider'>
+                                Cancelar
+                              </span>
                             </button>
                             <button
                               type='button'
@@ -610,14 +612,16 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                                 onDeleteSlot(slot.slotId);
                                 setConfirmDeleteSlotId(null);
                               }}
-                              className='px-2.5 py-1.5 rounded-md bg-red-600 hover:bg-red-500 text-white text-[10px] font-black uppercase cursor-pointer'
+                              className='h-7 px-2.5 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 border-2 border-red-300/85 text-white shadow-[0_6px_14px_-5px_rgba(239,68,68,0.55)] active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center'
                             >
-                              Eliminar
+                              <span className='skew-x-[12deg] text-[9.5px] font-black italic uppercase tracking-wider'>
+                                Eliminar
+                              </span>
                             </button>
                           </div>
                         </div>
                       ) : (
-                        <div className='flex items-center gap-2 pt-1'>
+                        <div className='flex items-center gap-2.5 pt-0.5 px-1.5'>
                           <button
                             type='button'
                             data-sfx='action'
@@ -625,19 +629,28 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                               setShowLoadModal(false);
                               onLoadSlot(slot.slotId);
                             }}
-                            className='flex-1 py-2 px-3 rounded-md bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-[#041109] text-[10.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer'
+                            className='group relative flex-1 min-w-0 h-8 sm:h-9 shortland:h-8 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-emerald-600 via-emerald-500 to-green-600 hover:from-emerald-500 hover:to-green-500 border-2 border-emerald-300/85 shadow-[0_8px_18px_-6px_rgba(16,185,129,0.45)] active:scale-[0.98] transition-all cursor-pointer text-left px-3 flex items-center'
                           >
-                            <Play size={13} fill='currentColor' />
-                            <span>Cargar Ranura {slot.slotId}</span>
+                            <div className='skew-x-[12deg] flex items-center w-full min-w-0'>
+                              <div className='w-4 flex items-center justify-center shrink-0'>
+                                <Play size={12} fill='currentColor' className='text-white drop-shadow-sm group-hover:scale-110 transition-transform' />
+                              </div>
+                              <div className='h-3.5 w-[1.5px] bg-white/45 mx-2 shrink-0' aria-hidden='true' />
+                              <span className='text-[11px] sm:text-xs font-black italic uppercase tracking-wider text-white drop-shadow truncate'>
+                                Cargar Ranura {slot.slotId}
+                              </span>
+                            </div>
                           </button>
                           <button
                             type='button'
                             onClick={() => setConfirmDeleteSlotId(slot.slotId)}
                             aria-label={`Eliminar Ranura ${slot.slotId}`}
                             title={`Eliminar Ranura ${slot.slotId}`}
-                            className='p-2 rounded-md bg-red-950/50 hover:bg-red-900/70 border border-red-500/35 text-red-300 hover:text-white active:scale-95 transition-all cursor-pointer shrink-0'
+                            className='h-8 sm:h-9 shortland:h-8 px-2.5 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#180c0f]/95 to-[#120709]/95 hover:from-red-950/90 hover:to-red-900/90 border-2 border-red-400/50 hover:border-red-300/85 text-red-200 hover:text-white shadow-[0_8px_16px_-6px_rgba(0,0,0,0.8)] active:scale-[0.98] transition-all cursor-pointer shrink-0 flex items-center justify-center'
                           >
-                            <Trash2 size={14} />
+                            <span className='skew-x-[12deg] flex items-center justify-center'>
+                              <Trash2 size={13} />
+                            </span>
                           </button>
                         </div>
                       )}
@@ -646,8 +659,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 })}
               </div>
 
-              <div className='shrink-0 px-4 py-2.5 bg-[#041109] border-t border-white/10 text-center'>
-                <p className='text-[10px] font-semibold text-slate-400'>
+              <div className='shrink-0 px-3.5 py-2 bg-[#041109] border-t border-white/10 text-center'>
+                <p className='text-[9px] font-semibold text-slate-400'>
                   Para crear una partida nueva, usa <strong className='text-emerald-300'>Nueva Partida</strong> en la pantalla principal.
                 </p>
               </div>
@@ -677,18 +690,18 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               aria-labelledby='new-game-mode-title'
               data-testid='new-game-mode-modal'
               onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-md bg-[#06180d] border border-emerald-400/40 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden'
+              className='w-full max-w-[320px] sm:max-w-[355px] shortland:max-w-[545px] max-h-[90dvh] bg-[#06180d] border border-emerald-400/40 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
             >
-              <div className='px-4 py-3 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
-                <div className='flex items-center gap-2.5 min-w-0'>
-                  <div className='w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0'>
-                    <Trophy size={16} />
+              <div className='shrink-0 px-3.5 py-2.5 shortland:py-2 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
+                <div className='flex items-center gap-2 min-w-0'>
+                  <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-md bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0'>
+                    <Trophy size={14} />
                   </div>
                   <div className='min-w-0'>
-                    <h2 id='new-game-mode-title' className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
+                    <h2 id='new-game-mode-title' className='text-xs sm:text-[13px] font-black uppercase italic text-white truncate leading-tight'>
                       Nueva Partida
                     </h2>
-                    <p className='text-[9.5px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
+                    <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/85 truncate'>
                       Elige el modo de juego
                     </p>
                   </div>
@@ -698,69 +711,75 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   data-sfx='back'
                   onClick={() => setShowNewGameModeModal(false)}
                   aria-label='Cerrar selector de modo'
-                  className='p-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0'
+                  className='p-1 rounded-md bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0'
                 >
-                  <X size={16} />
+                  <X size={14} />
                 </button>
               </div>
 
-              <div className='p-3.5 sm:p-4 space-y-2.5'>
-                <button
-                  type='button'
-                  data-testid='mode-select-technical'
-                  data-sfx='action'
-                  onClick={() => handleSelectNewGameMode('technical')}
-                  className='w-full p-3.5 rounded-lg bg-gradient-to-r from-emerald-950/75 via-[#071f13] to-black/60 hover:from-emerald-900/80 hover:border-emerald-300/80 border border-emerald-400/45 text-left flex items-center justify-between gap-3 transition-all active:scale-[0.99] cursor-pointer group'
-                >
-                  <div className='flex items-center gap-3 min-w-0'>
-                    <div className='w-11 h-11 rounded-lg bg-emerald-500/20 border border-emerald-400/45 flex items-center justify-center text-emerald-300 shrink-0'>
-                      <Dices size={22} />
+              <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar'>
+                <div className='px-4 sm:px-5 pt-3 pb-2.5 shortland:px-5 shortland:pt-3 shortland:pb-2 grid grid-cols-1 shortland:grid-cols-2 gap-2.5 shortland:gap-4'>
+                  <button
+                    type='button'
+                    data-testid='mode-select-technical'
+                    data-sfx='action'
+                    onClick={() => handleSelectNewGameMode('technical')}
+                    className='group relative w-full min-h-[46px] py-2 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-emerald-600 via-emerald-500 to-green-600 hover:from-emerald-500 hover:to-green-500 border-2 border-emerald-300/85 shadow-[0_8px_20px_-6px_rgba(16,185,129,0.5)] active:scale-[0.98] transition-all cursor-pointer text-left px-3.5 shortland:px-3 flex items-center'
+                  >
+                    <div className='skew-x-[12deg] flex items-center w-full min-w-0'>
+                      <div className='w-5 flex items-center justify-center shrink-0'>
+                        <Dices size={17} className='text-white drop-shadow-sm group-hover:scale-110 transition-transform' />
+                      </div>
+                      <div className='h-6 w-[1.5px] bg-white/45 mx-2 shortland:mx-1.5 shrink-0' aria-hidden='true' />
+                      <div className='min-w-0 flex-1 pr-1'>
+                        <h3 className='text-xs sm:text-[13px] shortland:text-[11.5px] font-black italic uppercase tracking-wider shortland:tracking-wide text-white drop-shadow leading-tight truncate'>
+                          Simulación Técnica
+                        </h3>
+                        <p className='text-[8.5px] font-bold text-emerald-50/90 leading-snug mt-0.5 line-clamp-2'>
+                          8 Ligas, Copas y DT · Mundial cada 4 temp.
+                        </p>
+                      </div>
+                      <ChevronRight size={14} className='text-white shrink-0 group-hover:translate-x-0.5 transition-transform' />
                     </div>
-                    <div className='min-w-0'>
-                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white group-hover:text-emerald-200 transition-colors'>
-                        Simulación Técnica
-                      </h3>
-                      <p className='text-[10px] font-semibold text-slate-300 leading-snug mt-0.5'>
-                        8 Ligas, Champions, Europa League y Carrera DT. La Copa del Mundo se disputa cada 4 temporadas.
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight size={18} className='text-emerald-300 shrink-0 group-hover:translate-x-0.5 transition-transform' />
-                </button>
+                  </button>
 
-                <button
-                  type='button'
-                  data-testid='mode-select-worldcup'
-                  data-sfx='action'
-                  onClick={() => handleSelectNewGameMode('worldcup')}
-                  className='w-full p-3.5 rounded-lg bg-gradient-to-r from-sky-950/75 via-[#071926] to-black/60 hover:from-sky-900/80 hover:border-sky-300/80 border border-sky-400/45 text-left flex items-center justify-between gap-3 transition-all active:scale-[0.99] cursor-pointer group'
-                >
-                  <div className='flex items-center gap-3 min-w-0'>
-                    <div className='w-11 h-11 rounded-lg bg-sky-500/20 border border-sky-400/45 flex items-center justify-center text-sky-300 shrink-0'>
-                      <Globe size={22} />
+                  <button
+                    type='button'
+                    data-testid='mode-select-worldcup'
+                    data-sfx='action'
+                    onClick={() => handleSelectNewGameMode('worldcup')}
+                    className='group relative w-full min-h-[46px] py-2 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-[#0f291d] hover:to-[#0a1d14] border-2 border-emerald-400/55 hover:border-emerald-300/85 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.8)] active:scale-[0.98] transition-all cursor-pointer text-left px-3.5 shortland:px-3 flex items-center'
+                  >
+                    <div className='skew-x-[12deg] flex items-center w-full min-w-0'>
+                      <div className='w-5 flex items-center justify-center shrink-0'>
+                        <Globe size={17} className='text-slate-200 group-hover:text-emerald-300 transition-colors' />
+                      </div>
+                      <div className='h-6 w-[1.5px] bg-emerald-400/35 mx-2 shortland:mx-1.5 shrink-0' aria-hidden='true' />
+                      <div className='min-w-0 flex-1 pr-1'>
+                        <h3 className='text-xs sm:text-[13px] shortland:text-[11.5px] font-black italic uppercase tracking-wider shortland:tracking-wide text-slate-100 group-hover:text-white leading-tight truncate'>
+                          Copa del Mundo
+                        </h3>
+                        <p className='text-[8.5px] font-semibold text-slate-300 leading-snug mt-0.5 line-clamp-2'>
+                          32 selecciones · Grupos, llaves y Simular Todo.
+                        </p>
+                      </div>
+                      <ChevronRight size={14} className='text-emerald-300 shrink-0 group-hover:translate-x-0.5 transition-transform' />
                     </div>
-                    <div className='min-w-0'>
-                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white group-hover:text-sky-200 transition-colors'>
-                        Copa del Mundo
-                      </h3>
-                      <p className='text-[10px] font-semibold text-slate-300 leading-snug mt-0.5'>
-                        Torneo directo de 32 selecciones con fase de grupos, eliminatorias y botón Simular Todo.
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight size={18} className='text-sky-300 shrink-0 group-hover:translate-x-0.5 transition-transform' />
-                </button>
-              </div>
+                  </button>
+                </div>
 
-              <div className='px-4 pb-3.5'>
-                <button
-                  type='button'
-                  data-sfx='back'
-                  onClick={() => setShowNewGameModeModal(false)}
-                  className='w-full py-2 rounded-lg bg-slate-800/85 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-black uppercase italic cursor-pointer'
-                >
-                  Cancelar
-                </button>
+                <div className='px-4 sm:px-5 pb-3 shortland:pb-2.5 flex justify-center'>
+                  <button
+                    type='button'
+                    data-sfx='back'
+                    onClick={() => setShowNewGameModeModal(false)}
+                    className='w-full shortland:max-w-[200px] h-8 sm:h-9 shortland:h-8 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-[#0f291d] hover:to-[#0a1d14] border-2 border-emerald-400/45 hover:border-emerald-300/80 text-slate-100 shadow-[0_8px_18px_-8px_rgba(0,0,0,0.75)] active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center'
+                  >
+                    <span className='skew-x-[12deg] text-[10.5px] font-black italic uppercase tracking-wider'>
+                      Cancelar
+                    </span>
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>
@@ -790,18 +809,18 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               aria-modal='true'
               aria-labelledby='overwrite-slot-title'
               onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-md bg-[#06180d] border border-amber-400/45 rounded-xl shadow-2xl overflow-hidden'
+              className='w-full max-w-[330px] sm:max-w-[370px] shortland:max-w-[440px] max-h-[90dvh] bg-[#06180d] border border-amber-400/45 rounded-xl shadow-2xl flex flex-col overflow-hidden'
             >
-              <div className='px-4 py-3 bg-amber-950/45 border-b border-amber-400/25 flex items-center justify-between gap-2'>
-                <div className='flex items-center gap-2.5'>
-                  <div className='w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0'>
-                    <AlertTriangle size={16} />
+              <div className='shrink-0 px-3.5 py-2.5 shortland:py-2 bg-amber-950/45 border-b border-amber-400/25 flex items-center justify-between gap-2'>
+                <div className='flex items-center gap-2 min-w-0'>
+                  <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-md bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0'>
+                    <AlertTriangle size={14} />
                   </div>
-                  <div>
-                    <h2 id='overwrite-slot-title' className='text-xs sm:text-sm font-black uppercase italic text-white'>
+                  <div className='min-w-0'>
+                    <h2 id='overwrite-slot-title' className='text-xs sm:text-[13px] font-black uppercase italic text-white truncate leading-tight'>
                       Las 3 Ranuras Están Llenas
                     </h2>
-                    <p className='text-[9.5px] font-bold text-amber-200/90'>
+                    <p className='text-[8.5px] font-bold text-amber-200/90 truncate'>
                       Elige qué ranura reemplazar ({pendingNewGameMode === 'worldcup' ? 'Copa del Mundo' : 'Simulación Técnica'})
                     </p>
                   </div>
@@ -814,55 +833,61 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     setPendingNewGameMode(null);
                   }}
                   aria-label='Cancelar nueva partida'
-                  className='p-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white cursor-pointer'
+                  className='p-1 rounded-md bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white cursor-pointer shrink-0'
                 >
-                  <X size={15} />
+                  <X size={14} />
                 </button>
               </div>
 
-              <div className='p-3.5 space-y-2'>
-                {slotSummaries.map((slot) => (
+              <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar'>
+                <div className='px-4 sm:px-5 pt-3 pb-2 space-y-2 shortland:space-y-1.5'>
+                  {slotSummaries.map((slot) => (
+                    <button
+                      key={slot.slotId}
+                      type='button'
+                      data-sfx='action'
+                      onClick={() => {
+                        const modeToStart = pendingNewGameMode || 'technical';
+                        setShowOverwriteModal(false);
+                        setPendingNewGameMode(null);
+                        onStartNewGame(modeToStart, slot.slotId);
+                      }}
+                      className='w-full min-h-[42px] py-1.5 px-3.5 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-red-950/75 hover:to-red-900/60 border-2 border-emerald-400/45 hover:border-red-400/75 shadow-[0_8px_18px_-8px_rgba(0,0,0,0.8)] active:scale-[0.98] transition-all cursor-pointer text-left flex items-center'
+                    >
+                      <div className='skew-x-[12deg] flex items-center justify-between gap-2 w-full min-w-0'>
+                        <div className='min-w-0'>
+                          <p className='text-[11px] font-black uppercase italic tracking-wider text-white truncate leading-tight'>
+                            Reemplazar {slot.name}
+                          </p>
+                          <p className='text-[9px] font-bold text-slate-300 tabular-nums truncate'>
+                            {slot.gameMode === 'worldcup'
+                              ? `Copa del Mundo · ${slot.wcPhase === 'Terminado' ? 'Finalizado' : (slot.wcPhase || 'Grupos')}`
+                              : `Temp. ${slot.season} · Sem. ${slot.currentWeek}/42${slot.careerActive && slot.careerTeamName ? ` · ${slot.careerTeamName}` : ''}`}
+                          </p>
+                        </div>
+                        <span className='text-[9px] font-black italic uppercase text-amber-300 shrink-0'>
+                          Sobreescribir
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                <div className='px-4 sm:px-5 pb-3 shortland:pb-2.5 flex justify-center'>
                   <button
-                    key={slot.slotId}
                     type='button'
-                    data-sfx='action'
+                    data-sfx='back'
                     onClick={() => {
-                      const modeToStart = pendingNewGameMode || 'technical';
                       setShowOverwriteModal(false);
                       setPendingNewGameMode(null);
-                      onStartNewGame(modeToStart, slot.slotId);
                     }}
-                    className='w-full p-3 rounded-lg bg-black/40 hover:bg-red-950/40 border border-white/15 hover:border-red-400/50 text-left flex items-center justify-between gap-2 transition-all cursor-pointer'
+                    className='w-full shortland:max-w-[200px] h-8 sm:h-9 shortland:h-8 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-[#0f291d] hover:to-[#0a1d14] border-2 border-emerald-400/45 hover:border-emerald-300/80 text-slate-100 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center'
                   >
-                    <div className='min-w-0'>
-                      <p className='text-xs font-black uppercase italic text-white truncate'>
-                        Reemplazar {slot.name}
-                      </p>
-                      <p className='text-[10px] font-bold text-slate-400 tabular-nums truncate'>
-                        {slot.gameMode === 'worldcup'
-                          ? `Copa del Mundo · ${slot.wcPhase === 'Terminado' ? 'Finalizado' : (slot.wcPhase || 'Grupos')}`
-                          : `Temp. ${slot.season} · Sem. ${slot.currentWeek}/42${slot.careerActive && slot.careerTeamName ? ` · ${slot.careerTeamName}` : ''}`}
-                      </p>
-                    </div>
-                    <span className='text-[10px] font-black uppercase text-amber-300 shrink-0'>
-                      Sobreescribir
+                    <span className='skew-x-[12deg] text-[10.5px] font-black italic uppercase tracking-wider'>
+                      Cancelar
                     </span>
                   </button>
-                ))}
-              </div>
-
-              <div className='px-4 pb-3.5'>
-                <button
-                  type='button'
-                  data-sfx='back'
-                  onClick={() => {
-                    setShowOverwriteModal(false);
-                    setPendingNewGameMode(null);
-                  }}
-                  className='w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-black uppercase italic cursor-pointer'
-                >
-                  Cancelar
-                </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>
