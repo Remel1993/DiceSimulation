@@ -1668,7 +1668,7 @@ function DiceFootballApp() {
       });
       rollingRef.current = false;
       setRolling(false);
-    }, 800);
+    }, 760);
   };
 
   const handleUseMoraleReroll = () => {
@@ -1739,7 +1739,7 @@ function DiceFootballApp() {
       });
       rollingRef.current = false;
       setRolling(false);
-    }, 600);
+    }, 760);
   };
 
   const handleSkipMoraleReroll = () => {
@@ -10327,7 +10327,7 @@ function DiceFootballApp() {
 
           {/* CAMPO + DADO (IZQ) Y CRÓNICA EN VIVO (DER) */}
           <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
-            <div className='flex-1 min-h-[150px] land:h-full land:col-span-7 bg-[#2e7d32]/65 backdrop-blur-md rounded-lg border-2 border-slate-900/70 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] land:min-h-0 p-2.5 shortland:p-1.5'>
+            <div className='flex-1 min-h-[150px] land:h-full land:col-span-7 bg-[#2e7d32]/80 rounded-lg border-2 border-slate-900/70 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] land:min-h-0 p-2.5 shortland:p-1.5'>
               <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/20 -translate-y-1/2'></div>
               <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
               <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>

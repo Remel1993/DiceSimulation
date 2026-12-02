@@ -57,7 +57,7 @@ const DieFace: React.FC<{ face: 1 | 2 | 3 | 4 | 5 | 6; faceTransform: string }> 
         backfaceVisibility: 'hidden',
         WebkitBackfaceVisibility: 'hidden'
       }}
-      className='absolute inset-0 rounded-[16%] bg-gradient-to-br from-white via-[#f8fafc] to-[#dce4ee] border border-slate-300/95 shadow-[inset_0_2px_5px_rgba(255,255,255,0.95),inset_0_-3px_6px_rgba(15,23,42,0.22)] p-[16%] grid grid-cols-3 grid-rows-3 place-items-center'
+      className='absolute inset-0 rounded-[16%] bg-gradient-to-br from-white via-[#f8fafc] to-[#dce4ee] border border-slate-300/95 shadow-[inset_0_1px_3px_rgba(255,255,255,0.9),inset_0_-2px_4px_rgba(15,23,42,0.18)] p-[16%] grid grid-cols-3 grid-rows-3 place-items-center'
     >
       {Array.from({ length: 9 }).map((_, idx) => {
         const r = Math.floor(idx / 3);
@@ -69,8 +69,8 @@ const DieFace: React.FC<{ face: 1 | 2 | 3 | 4 | 5 | 6; faceTransform: string }> 
             key={idx}
             className={
               face === 1
-                ? 'w-[78%] h-[78%] rounded-full bg-gradient-to-b from-rose-500 to-red-700 shadow-[inset_0_1px_2px_rgba(255,255,255,0.35),0_1px_1px_rgba(255,255,255,0.85)]'
-                : 'w-[68%] h-[68%] rounded-full bg-gradient-to-b from-slate-800 to-slate-950 shadow-[inset_0_1px_1px_rgba(255,255,255,0.22),0_1px_1px_rgba(255,255,255,0.75)]'
+                ? 'w-[78%] h-[78%] rounded-full bg-gradient-to-b from-rose-500 to-red-700'
+                : 'w-[68%] h-[68%] rounded-full bg-slate-900'
             }
           />
         );
@@ -78,6 +78,8 @@ const DieFace: React.FC<{ face: 1 | 2 | 3 | 4 | 5 | 6; faceTransform: string }> 
     </div>
   );
 };
+
+const INITIAL_DIE_ANGLE: DieRotation = { rx: -16, ry: 22 };
 
 export const LiveDice3D: React.FC<LiveDice3DProps> = ({
   value,
@@ -87,22 +89,23 @@ export const LiveDice3D: React.FC<LiveDice3DProps> = ({
 }) => {
   const safeValue = normalizeDieValue(value);
   const hasRolled = rollSeq > 0;
-  const lastRollSeqRef = useRef<number>(rollSeq);
-  const [angle, setAngle] = useState<DieRotation>(() => ({ rx: -16, ry: 22 }));
+  const [rollState, setRollState] = useState<{ seq: number; angle: DieRotation }>(() => ({
+    seq: rollSeq,
+    angle: rollSeq > 0 ? computeNextDieAngle(INITIAL_DIE_ANGLE, safeValue, rollSeq) : INITIAL_DIE_ANGLE
+  }));
+
+  if (rollSeq !== rollState.seq) {
+    setRollState({
+      seq: rollSeq,
+      angle: rollSeq === 0
+        ? INITIAL_DIE_ANGLE
+        : computeNextDieAngle(rollState.angle, safeValue, rollSeq)
+    });
+  }
+
+  const angle = rollState.angle;
   const [impactTick, setImpactTick] = useState(0);
   const wasRollingRef = useRef(rolling);
-
-  useEffect(() => {
-    if (rollSeq === 0) {
-      lastRollSeqRef.current = 0;
-      setAngle({ rx: -16, ry: 22 });
-      return;
-    }
-    if (rollSeq !== lastRollSeqRef.current) {
-      lastRollSeqRef.current = rollSeq;
-      setAngle((prev) => computeNextDieAngle(prev, safeValue, rollSeq));
-    }
-  }, [rollSeq, safeValue]);
 
   useEffect(() => {
     if (wasRollingRef.current && !rolling && hasRolled) {
@@ -125,7 +128,7 @@ export const LiveDice3D: React.FC<LiveDice3DProps> = ({
       {/* Escenario 3D con perspectiva */}
       <div
         className='relative flex items-center justify-center w-[76px] h-[74px] shortland:w-[60px] shortland:h-[58px]'
-        style={{ perspective: '420px' }}
+        style={{ perspective: '460px' }}
       >
         {/* Sombra dinámica en el césped */}
         <motion.div
@@ -141,7 +144,7 @@ export const LiveDice3D: React.FC<LiveDice3DProps> = ({
           }
           transition={
             rolling
-              ? { duration: 0.74, times: [0, 0.34, 0.64, 0.82, 1], ease: 'easeInOut' }
+              ? { duration: 0.7, times: [0, 0.34, 0.64, 0.82, 1], ease: 'easeInOut' }
               : { duration: 0.2 }
           }
           className='absolute bottom-1 w-12 h-3.5 shortland:w-10 shortland:h-2.5 rounded-full bg-black/75 blur-[3px] pointer-events-none'
@@ -159,35 +162,31 @@ export const LiveDice3D: React.FC<LiveDice3DProps> = ({
           />
         )}
 
-        {/* Trayectoria vertical (salto + rebote) */}
+        {/* Trayectoria vertical (sin scale para no romper ni frenar preserve-3d en GPU móvil) */}
         <motion.div
           animate={
             rolling
-              ? {
-                  y: [0, -28, 3, -9, 0],
-                  scale: [1, 1.15, 0.94, 1.04, 1]
-                }
-              : { y: 0, scale: 1 }
+              ? { y: [0, -24, 2, -7, 0] }
+              : { y: 0 }
           }
           transition={
             rolling
-              ? { duration: 0.74, times: [0, 0.34, 0.64, 0.82, 1], ease: [0.22, 1, 0.36, 1] }
+              ? { duration: 0.7, times: [0, 0.34, 0.64, 0.82, 1], ease: [0.22, 0.82, 0.36, 1] }
               : { duration: 0.2 }
           }
           className='relative flex items-center justify-center'
-          style={{ transformStyle: 'preserve-3d' }}
+          style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
         >
-          {/* Cubo 3D con las 6 caras reales */}
+          {/* Cubo 3D con las 6 caras reales y giro en 3 ejes */}
           <div
             data-testid='live-dice-cube'
             style={{
               width: 'var(--die-size)',
               height: 'var(--die-size)',
               transformStyle: 'preserve-3d',
-              transform: `rotateX(${angle.rx}deg) rotateY(${angle.ry}deg)`,
-              transition: hasRolled
-                ? 'transform 720ms cubic-bezier(0.18, 0.96, 0.32, 1)'
-                : 'transform 300ms ease-out'
+              willChange: 'transform',
+              transform: `rotateX(${angle.rx}deg) rotateY(${angle.ry}deg) rotateZ(${rollSeq * 360}deg)`,
+              transition: 'transform 700ms cubic-bezier(0.22, 0.82, 0.36, 1)'
             }}
             className='relative'
           >

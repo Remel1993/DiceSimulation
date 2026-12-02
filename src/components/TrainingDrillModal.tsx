@@ -390,8 +390,8 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                   ) : (
                     <>
                       <motion.div
-                        animate={rolling ? { scale: [1, 1.18, 0.95, 1.1, 1], rotate: [0, 90, 180, 270, 360] } : { scale: 1, rotate: 0 }}
-                        transition={rolling ? { repeat: Infinity, duration: 0.35 } : { duration: 0.25 }}
+                        animate={rolling ? { scale: [1, 1.12, 1], rotate: [0, 360] } : { scale: 1, rotate: 0 }}
+                        transition={rolling ? { repeat: Infinity, duration: 0.45, ease: 'linear' } : { duration: 0.2 }}
                         className={`w-14 h-14 rounded-sm flex items-center justify-center border-2 border-white/40 p-2 shadow-xl ${
                           rolling
                             ? 'bg-gradient-to-br from-amber-400 to-yellow-500 text-slate-950'
