@@ -148,16 +148,16 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className='fixed inset-0 z-[60] bg-[#020a05]/94 flex items-center justify-center p-1 sm:p-3 shortland:p-1'
+      className='fixed inset-0 z-[60] bg-[#030c06]/58 flex items-center justify-center p-1 sm:p-3 shortland:p-1'
     >
       <div
         role='dialog'
         aria-modal='true'
         aria-label={`Finalización ${activeComp?.name || 'Competición'}`}
-        className='w-full max-w-5xl h-[96dvh] sm:h-[92dvh] shortland:h-[97dvh] bg-[#06180d]/98 border border-amber-400/35 rounded-md shadow-[0_24px_70px_rgba(0,0,0,0.92)] flex flex-col overflow-hidden'
+        className='w-full max-w-5xl h-[96dvh] sm:h-[92dvh] shortland:h-[97dvh] bg-[#06180d]/82 sim-modal-shell border border-amber-400/35 rounded-md shadow-[0_24px_70px_rgba(0,0,0,0.92)] flex flex-col overflow-hidden'
       >
         {/* HEADER COMPACTO EN UNA SOLA FILA */}
-        <div className='shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-3.5 py-2 shortland:px-2.5 shortland:py-1 bg-[#0b2817] border-b border-emerald-400/20'>
+        <div className='shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-3.5 py-2 shortland:px-2.5 shortland:py-1 bg-[#0b2817]/72 border-b border-emerald-400/20'>
           <div className='flex items-center gap-2 min-w-0'>
             <button
               type='button'

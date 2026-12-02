@@ -161,6 +161,7 @@ import {
 import careerStadiumBg from '@/assets/images/career_stadium_bg_1796057909034.jpg';
 
 const appBackgroundBg = '/backgrounds/soccer-ball-grass.webp';
+const modalAndGenericStadiumBg = '/assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg';
 
 function isAutostartRequested(): boolean {
   if (typeof window === 'undefined') return false;
@@ -12484,9 +12485,9 @@ function DiceFootballApp() {
           {/* Global Hub/Competition Background (context-aware per tournament so each stage feels alive) */}
           {(() => {
             const activeBgUrl = view === 'competition' && activeCompId === 'C1'
-              ? `/backgrounds/champions-stadium.svg`
+              ? modalAndGenericStadiumBg
               : view === 'competition' && activeCompId === 'C2'
-                ? `/backgrounds/worldcup-stadium.svg`
+                ? modalAndGenericStadiumBg
                 : view === 'competition' && activeCompId === 'C3'
                   ? `/backgrounds/welcome-stadium.jpg`
                   : appBackgroundBg;
@@ -12496,7 +12497,7 @@ function DiceFootballApp() {
                   isCareerActive ? 'opacity-0' : 'opacity-100'
                 }`}
                 style={{
-                  backgroundImage: `url(${activeBgUrl}), url('/backgrounds/career-pitch.svg')`
+                  backgroundImage: `url(${activeBgUrl}), url('${modalAndGenericStadiumBg}')`
                 }}
               />
             );
@@ -12508,7 +12509,7 @@ function DiceFootballApp() {
               isCareerActive ? 'opacity-100' : 'opacity-0'
             }`}
             style={{
-              backgroundImage: `url(${careerStadiumBg}), url('/backgrounds/career-pitch.svg')`
+              backgroundImage: `url(${careerStadiumBg}), url('${modalAndGenericStadiumBg}')`
             }}
           />
 
@@ -12889,9 +12890,6 @@ function DiceFootballApp() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.12 }}
-            role='dialog'
-            aria-modal='true'
-            aria-labelledby='exit-confirm-title'
             className='fixed inset-0 z-[160] flex items-center justify-center p-4 bg-black/55'
             onClick={() => setShowExitConfirmModal(false)}
           >
@@ -12900,6 +12898,9 @@ function DiceFootballApp() {
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.97, y: 8, opacity: 0 }}
               transition={{ duration: 0.12 }}
+              role='dialog'
+              aria-modal='true'
+              aria-labelledby='exit-confirm-title'
               onClick={(e) => e.stopPropagation()}
               className='w-full max-w-sm bg-[#06180d]/84 sim-modal-shell rounded-md border border-sky-400/35 shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden relative'
             >
