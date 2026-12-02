@@ -3442,7 +3442,7 @@ export const CareerView = ({
                         <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>
                           Semana {careerCurrentWeek} de 42
                         </p>
-                        <p className='text-[9.5px] font-bold text-slate-200 truncate'>
+                        <p className='text-[9.5px] font-bold text-slate-200 leading-snug'>
                           {isNationalCareer
                             ? (wcInfo?.awaitingFinal
                               ? '¡Clasificado a la Gran Final! · Sem. 42'
@@ -3472,7 +3472,7 @@ export const CareerView = ({
                       : 'Esta semana no hay jornada de liga para tu club debido al calendario europeo o parón de selecciones. Aprovecha para entrenar o simular la semana.'}
                   </p>
 
-                  <div className='grid grid-cols-3 gap-1.5'>
+                  <div className='grid grid-cols-2 gap-1.5'>
                     <button
                       data-sfx='action'
                       onClick={
@@ -3480,44 +3480,44 @@ export const CareerView = ({
                           ? (onAdvanceToNextWcMatch || onSimulateAllRemainingLeagues || onSimulateMatch)
                           : onSimulateMatch
                       }
-                      className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 border border-blue-400/30 cursor-pointer'
+                      className='col-span-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-400/30 cursor-pointer'
                     >
-                      <FastForward size={12} className='shrink-0' />
-                      <span className='truncate'>
+                      <FastForward size={13} className='shrink-0' />
+                      <span>
                         {isNationalCareer
                           ? (wcInfo?.awaitingFinal
-                            ? 'Ir a Final'
+                            ? 'Ir a la Gran Final'
                             : isWcAlive
-                              ? `Próx. Part. (S.${nextWcWeek || 42})`
+                              ? `Próximo Partido · Sem. ${nextWcWeek || 42}`
                               : careerCurrentWeek >= 42
-                                ? 'Cerrar S.42'
+                                ? 'Cerrar Semana 42'
                                 : careerCurrentWeek === 41
-                                  ? 'Ir a S.42'
-                                  : 'Ir al Cierre')
-                          : 'Avanzar'}
+                                  ? 'Ir a Semana 42'
+                                  : 'Ir al Cierre de Temporada')
+                          : 'Avanzar Semana'}
                       </span>
                     </button>
                     {isWcEliminated ? (
                       <button
                         onClick={onOpenReview}
-                        className='bg-cyan-950/75 hover:bg-cyan-900/75 text-cyan-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-cyan-400/40 cursor-pointer'
+                        className='bg-cyan-950/75 hover:bg-cyan-900/75 text-cyan-100 py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-cyan-400/40 cursor-pointer'
                       >
-                        <Award size={12} /> Ver balance
+                        <Award size={12} className='shrink-0' /> <span>Ver balance</span>
                       </button>
                     ) : (
                       <button
                         onClick={() => setShowDrillModal(true)}
                         disabled={hasTrainedThisMatchday}
-                        className='bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-35 disabled:pointer-events-none text-amber-300 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/40 cursor-pointer'
+                        className='bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-35 disabled:pointer-events-none text-amber-300 py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/40 cursor-pointer'
                       >
-                        <Dices size={12} /> {hasTrainedThisMatchday ? 'Entreno Hecho' : 'Entreno 1D6'}
+                        <Dices size={12} className='shrink-0' /> <span>{hasTrainedThisMatchday ? 'Entreno Hecho' : 'Entreno 1D6'}</span>
                       </button>
                     )}
                     <button
                       onClick={() => setTab('jobs')}
-                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
+                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                     >
-                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> Empleo
+                      <img src='/assets/aistudio/market-briefcase-clean.png' alt='' aria-hidden='true' className='w-4 h-4 object-contain shrink-0 select-none' /> <span>Empleo</span>
                     </button>
                   </div>
                 </Panel>

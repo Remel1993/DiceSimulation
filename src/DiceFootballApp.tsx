@@ -11026,35 +11026,13 @@ function DiceFootballApp() {
                         )}
 
                         {!isLeague && (
-                          <div className='flex gap-1.5'>
-                            {activeCompId === 'C2' || activeComp.isWorldCup ? (
-                              <>
-                                <button
-                                  data-sfx='action'
-                                  onClick={() => processCupRound(null)}
-                                  disabled={cupAutoSim}
-                                  className='flex-1 bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1 disabled:opacity-40'
-                                >
-                                  <Dices size={12} className='text-slate-300' /> Simular
-                                </button>
-                                <button
-                                  data-sfx='action'
-                                  onClick={() => setCupAutoSim(v => !v)}
-                                  className={'flex-1 py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1 border ' + (cupAutoSim ? 'bg-red-900/80 border-red-500/40 text-red-200' : 'bg-slate-800/90 hover:bg-slate-700/90 border-white/15 text-slate-200')}
-                                >
-                                  {cupAutoSim ? (<><X size={12}/> Parar</>) : (<><Wand2 size={12} className='text-slate-300' /> Todo</>)}
-                                </button>
-                              </>
-                            ) : (
-                              <button
-                                data-sfx='action'
-                                onClick={() => processCupRound(null)}
-                                className='w-full bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'
-                              >
-                                <Dices size={13} className='text-slate-300' /> Simular {activeComp.phase === 'groups' ? 'Jornada' : 'Ronda'}
-                              </button>
-                            )}
-                          </div>
+                          <button
+                            data-sfx='action'
+                            onClick={() => processCupRound(null)}
+                            className='w-full bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'
+                          >
+                            <Dices size={13} className='text-slate-300' /> Simular {activeComp.phase === 'groups' ? 'Jornada' : 'Ronda'}
+                          </button>
                         )}
                       </div>
                     </div>
