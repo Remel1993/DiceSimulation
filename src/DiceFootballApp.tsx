@@ -181,15 +181,15 @@ import {
   type CustomClubConfig
 } from '@/lib/customClubCrests';
 
-import careerStadiumBg from '@/assets/images/career_stadium_bg_1796057909034.jpg';
-import championsStadiumLandscapeBg from '@/assets/images/champions_bg_landscape_1796278991377.jpg';
-import championsStadiumPortraitBg from '@/assets/images/champions_bg_vertical_1796278990781.jpg';
-import europaStadiumLandscapeBg from '@/assets/images/europa_bg_landscape_1796279232285.jpg';
-import europaStadiumPortraitBg from '@/assets/images/europa_bg_vertical_1796279231939.jpg';
-import hubStadiumLandscapeBg from '@/assets/images/hub_bg_landscape_1796279747328.jpg';
-import hubStadiumPortraitBg from '@/assets/images/hub_bg_vertical_1796279747831.jpg';
-import worldcupStadiumLandscapeBg from '@/assets/images/worldcup_bg_landscape_1796280194809.jpg';
-import worldcupStadiumPortraitBg from '@/assets/images/worldcup_bg_vertical_1796280194605.jpg';
+import careerStadiumBg from '@/assets/images/career_stadium_bg_1796057909034.webp';
+import championsStadiumLandscapeBg from '@/assets/images/champions_bg_landscape_1796278991377.webp';
+import championsStadiumPortraitBg from '@/assets/images/champions_bg_vertical_1796278990781.webp';
+import europaStadiumLandscapeBg from '@/assets/images/europa_bg_landscape_1796279232285.webp';
+import europaStadiumPortraitBg from '@/assets/images/europa_bg_vertical_1796279231939.webp';
+import hubStadiumLandscapeBg from '@/assets/images/hub_bg_landscape_1796279747328.webp';
+import hubStadiumPortraitBg from '@/assets/images/hub_bg_vertical_1796279747831.webp';
+import worldcupStadiumLandscapeBg from '@/assets/images/worldcup_bg_landscape_1796280194809.webp';
+import worldcupStadiumPortraitBg from '@/assets/images/worldcup_bg_vertical_1796280194605.webp';
 
 const modalAndGenericStadiumBg = '/assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg';
 
@@ -9686,8 +9686,21 @@ function DiceFootballApp() {
         />
       ) : (
         <>
-          {/* Global Hub/Competition Background (context-aware per tournament so each stage feels alive) */}
-          {(() => {
+          {/* Global Stage Background: render only the active stage + single matching orientation */}
+          {isCareerActive ? (
+            <div
+              className='fixed inset-0 z-0 pointer-events-none overflow-hidden [contain:strict]'
+              aria-hidden='true'
+            >
+              <img
+                src={careerStadiumBg}
+                alt=''
+                decoding='async'
+                referrerPolicy='no-referrer'
+                className='w-full h-full object-cover object-center'
+              />
+            </div>
+          ) : (() => {
             const isChampionsBg = view === 'competition' && activeCompId === 'C1';
             const isEuropaBg = view === 'competition' && activeCompId === 'C3';
             const isWorldCupBg = view === 'competition' && activeCompId === 'C2';
@@ -9718,47 +9731,32 @@ function DiceFootballApp() {
 
               return (
                 <div
-                  className={`fixed inset-0 z-0 transition-opacity duration-200 pointer-events-none overflow-hidden ${
-                    isCareerActive ? 'opacity-0' : 'opacity-100'
-                  }`}
+                  className='fixed inset-0 z-0 pointer-events-none overflow-hidden [contain:strict]'
+                  aria-hidden='true'
                 >
-                  <img
-                    src={portraitSrc}
-                    alt={altText}
-                    referrerPolicy='no-referrer'
-                    className='w-full h-full object-cover object-center portrait:block landscape:hidden'
-                  />
-                  <img
-                    src={landscapeSrc}
-                    alt={altText}
-                    referrerPolicy='no-referrer'
-                    className='w-full h-full object-cover object-center portrait:hidden landscape:block'
-                  />
+                  <picture className='block w-full h-full'>
+                    <source media='(orientation: portrait)' srcSet={portraitSrc} />
+                    <img
+                      src={landscapeSrc}
+                      alt={altText}
+                      decoding='async'
+                      referrerPolicy='no-referrer'
+                      className='w-full h-full object-cover object-center'
+                    />
+                  </picture>
                 </div>
               );
             }
 
             return (
               <div
-                className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-200 pointer-events-none ${
-                  isCareerActive ? 'opacity-0' : 'opacity-100'
-                }`}
+                className='fixed inset-0 bg-cover bg-center bg-no-repeat z-0 pointer-events-none [contain:strict]'
                 style={{
                   backgroundImage: `url('${modalAndGenericStadiumBg}')`
                 }}
               />
             );
           })()}
-
-          {/* Career Mode Dedicated Stadium Background */}
-          <div
-            className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-200 pointer-events-none ${
-              isCareerActive ? 'opacity-100' : 'opacity-0'
-            }`}
-            style={{
-              backgroundImage: `url(${careerStadiumBg}), url('${modalAndGenericStadiumBg}')`
-            }}
-          />
 
           {/* Ultra-light Stadium Edge Scrim (keeps full pitch/stadium crisp and clearly visible without GPU blur) */}
           <div

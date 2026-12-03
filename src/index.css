@@ -111,8 +111,8 @@ a,
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]),
 a.cursor-pointer {
-  transition-property: transform, filter, box-shadow, border-color, background-color, color;
-  transition-duration: 90ms;
+  transition-property: transform, border-color, background-color, color, opacity;
+  transition-duration: 85ms;
   transition-timing-function: var(--ease-snappy);
 }
 
@@ -269,7 +269,7 @@ select,
 }
 
 .sim-view-enter {
-  animation: simPanelEnter 110ms var(--ease-snappy) both;
+  animation: simPanelEnter 85ms var(--ease-snappy) both;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -329,12 +329,12 @@ body[data-career-active="true"] .career-music-modal {
   background-color: rgba(2, 14, 7, 0.42);
 }
 
-/* Sub-window / modal dialog shells with their own dedicated stadium background */
-.career-glass-ui [role="dialog"]:not(.fixed.inset-0),
-.career-glass-ui .fixed.inset-0 > [class*="bg-[#06180d]"],
-.career-glass-ui .fixed.inset-0 > [class*="from-slate-900"],
-.career-glass-ui .fixed.inset-0 .sim-modal-shell,
-body[data-career-active="true"] .career-music-modal [role="dialog"] {
+/* Sub-window / modal dialog shells with their own dedicated stadium background (skip when ModalBackgroundLayer is mounted to avoid double paint) */
+.career-glass-ui [role="dialog"]:not(.fixed.inset-0):not(:has(> [data-modal-bg="true"])),
+.career-glass-ui .fixed.inset-0 > [class*="bg-[#06180d]"]:not(:has(> [data-modal-bg="true"])),
+.career-glass-ui .fixed.inset-0 > [class*="from-slate-900"]:not(:has(> [data-modal-bg="true"])),
+.career-glass-ui .fixed.inset-0 .sim-modal-shell:not(:has(> [data-modal-bg="true"])),
+body[data-career-active="true"] .career-music-modal [role="dialog"]:not(:has(> [data-modal-bg="true"])) {
   background-color: #04140a;
   background-image:
     linear-gradient(165deg, rgba(4, 20, 10, 0.46) 0%, rgba(2, 12, 6, 0.58) 55%, rgba(3, 18, 9, 0.52) 100%),
@@ -402,9 +402,9 @@ body[data-career-active="true"] .career-music-modal [class*="from-[#092418]"] {
   background-color: rgba(5, 30, 15, 0.58);
 }
 
-/* Global Modal Dedicated Stadium Background (for Hub, Welcome, Competitions, Archive, Rules) */
-[role="dialog"]:not(.fixed.inset-0),
-.fixed.inset-0 .sim-modal-shell {
+/* Global Modal Dedicated Stadium Background (skip when ModalBackgroundLayer is mounted to avoid double paint) */
+[role="dialog"]:not(.fixed.inset-0):not(:has(> [data-modal-bg="true"])),
+.fixed.inset-0 .sim-modal-shell:not(:has(> [data-modal-bg="true"])) {
   background-color: #04140a;
   background-image:
     linear-gradient(165deg, rgba(4, 20, 10, 0.48) 0%, rgba(2, 12, 6, 0.62) 55%, rgba(3, 18, 9, 0.54) 100%),

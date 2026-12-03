@@ -1,17 +1,17 @@
 import React from 'react';
 
-import careerMarketLandscapeBg from '@/assets/images/career_market_bg_landscape_1796282225083.jpg';
-import careerMarketPortraitBg from '@/assets/images/career_market_bg_vertical_1796282224262.jpg';
-import careerTabLandscapeBg from '@/assets/images/career_tab_bg_landscape_1796282224825.jpg';
-import dismissalLandscapeBg from '@/assets/images/dismissal_bg_landscape_1796280989378.jpg';
-import injuryLandscapeBg from '@/assets/images/injury_bg_landscape_1796280992093.jpg';
-import jobSavedLandscapeBg from '@/assets/images/job_saved_bg_landscape_1796281450062.jpg';
-import jobSavedPortraitBg from '@/assets/images/job_saved_bg_vertical_1796281450533.jpg';
-import marketPortraitBg from '@/assets/images/market_bg_vertical_1796280992446.jpg';
-import pressLandscapeBg from '@/assets/images/press_bg_landscape_1796280990917.jpg';
-import squadLandscapeBg from '@/assets/images/squad_bg_landscape_1796282223614.jpg';
-import trainingLandscapeBg from '@/assets/images/training_bg_landscape_1796282225880.jpg';
-import ultimatumLandscapeBg from '@/assets/images/ultimatum_bg_landscape_1796280991441.jpg';
+import careerMarketLandscapeBg from '@/assets/images/career_market_bg_landscape_1796282225083.webp';
+import careerMarketPortraitBg from '@/assets/images/career_market_bg_vertical_1796282224262.webp';
+import careerTabLandscapeBg from '@/assets/images/career_tab_bg_landscape_1796282224825.webp';
+import dismissalLandscapeBg from '@/assets/images/dismissal_bg_landscape_1796280989378.webp';
+import injuryLandscapeBg from '@/assets/images/injury_bg_landscape_1796280992093.webp';
+import jobSavedLandscapeBg from '@/assets/images/job_saved_bg_landscape_1796281450062.webp';
+import jobSavedPortraitBg from '@/assets/images/job_saved_bg_vertical_1796281450533.webp';
+import marketPortraitBg from '@/assets/images/market_bg_vertical_1796280992446.webp';
+import pressLandscapeBg from '@/assets/images/press_bg_landscape_1796280990917.webp';
+import squadLandscapeBg from '@/assets/images/squad_bg_landscape_1796282223614.webp';
+import trainingLandscapeBg from '@/assets/images/training_bg_landscape_1796282225880.webp';
+import ultimatumLandscapeBg from '@/assets/images/ultimatum_bg_landscape_1796280991441.webp';
 
 const ultimatumPortraitBg = '/assets/aistudio/cc38667d76f9082774ba264a90a4b464_cad816dc.jpg';
 const injuryPortraitBg = '/assets/aistudio/001a3dcff32abd32a498ab082dc59c9c_3c0620e0.jpg';
@@ -93,21 +93,22 @@ export const ModalBackgroundLayer: React.FC<{ kind: ModalBgKind }> = ({ kind }) 
   const cfg = MODAL_BG_MAP[kind];
   return (
     <div
+      data-modal-bg='true'
       aria-hidden='true'
-      className='absolute inset-0 z-0 pointer-events-none overflow-hidden select-none'
+      className='absolute inset-0 z-0 pointer-events-none overflow-hidden select-none [contain:strict]'
     >
-      <img
-        src={cfg.portrait}
-        alt=''
-        referrerPolicy='no-referrer'
-        className='w-full h-full object-cover object-center portrait:block landscape:hidden'
-      />
-      <img
-        src={cfg.landscape}
-        alt=''
-        referrerPolicy='no-referrer'
-        className='w-full h-full object-cover object-center portrait:hidden landscape:block'
-      />
+      <picture className='block w-full h-full'>
+        {cfg.portrait !== cfg.landscape && (
+          <source media='(orientation: portrait)' srcSet={cfg.portrait} />
+        )}
+        <img
+          src={cfg.landscape}
+          alt=''
+          decoding='async'
+          referrerPolicy='no-referrer'
+          className='w-full h-full object-cover object-center'
+        />
+      </picture>
       <div className={`absolute inset-0 ${cfg.scrimClass}`} />
     </div>
   );
