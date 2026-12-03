@@ -271,7 +271,10 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                       <span>{wcBadgeText}</span>
                     </span>
                   ) : (
-                    review.clResult && <p className='text-[9.5px] font-black uppercase italic text-blue-300'>{review.clResult}</p>
+                    <>
+                      {review.clResult && <p className='text-[9.5px] font-black uppercase italic text-blue-300'>{review.clResult}</p>}
+                      {review.ncResult && <p className='text-[9.5px] font-black uppercase italic text-teal-300'>{review.ncResult}</p>}
+                    </>
                   )}
                   {review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-blue-400'>Clasificado Champions</p>}
                   {review.uelQualified && !review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-amber-400'>Clasificado Europa League</p>}

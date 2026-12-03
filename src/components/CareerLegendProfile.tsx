@@ -79,7 +79,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
   const winRate = matches > 0 ? ((wins / matches) * 100).toFixed(1) : '0.0';
 
   // Trofeos
-  const trophies = career.trophies || { leagues: 0, champions: 0, uel: 0, promotions: 0 };
+  const trophies = career.trophies || { leagues: 0, champions: 0, uel: 0, nationalCups: 0, promotions: 0 };
 
   // Historial cronológico de temporadas (más reciente arriba)
   const history = career.seasonHistory || [];
@@ -196,11 +196,16 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         </div>
 
         {/* VITRINA DE TROFEOS */}
-        <div className="mt-2 pt-2 border-t border-white/10 grid grid-cols-4 gap-1.5 text-center">
+        <div className="mt-2 pt-2 border-t border-white/10 grid grid-cols-5 gap-1.5 text-center">
           <div className="bg-black/35 rounded-sm p-1.5 border border-white/10">
             <FmLeagueTrophyIcon size={15} className="text-amber-300 mx-auto mb-0.5" />
             <p className="text-sm font-black italic text-white tabular-nums leading-none">{trophies.leagues || 0}</p>
             <p className="text-[7.5px] font-black uppercase tracking-wider text-slate-400 mt-0.5">Ligas</p>
+          </div>
+          <div className="bg-black/35 rounded-sm p-1.5 border border-white/10">
+            <Trophy size={13} className="text-teal-300 mx-auto mb-0.5" />
+            <p className="text-sm font-black italic text-teal-200 tabular-nums leading-none">{trophies.nationalCups || 0}</p>
+            <p className="text-[7.5px] font-black uppercase tracking-wider text-slate-400 mt-0.5">Copas</p>
           </div>
           <div className="bg-black/35 rounded-sm p-1.5 border border-white/10">
             <Award size={13} className="text-blue-400 mx-auto mb-0.5" />
@@ -273,7 +278,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
                         {h.teamName}
                       </h4>
                       <p className="text-[8.5px] font-bold text-slate-400 leading-tight break-words">
-                        {h.compName || 'Liga'} · {h.div === 2 ? '2ª División' : '1ª División'}
+                        {h.compName || 'Liga'} · {h.div === 3 ? '3ª División' : h.div === 2 ? '2ª División' : '1ª División'}
                       </p>
                     </div>
 
@@ -302,6 +307,11 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
                     {h.clResult && (
                       <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center gap-1">
                         <Award size={9} /> {h.clResult}
+                      </span>
+                    )}
+                    {h.ncResult && (
+                      <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-teal-500/20 text-teal-300 border border-teal-500/30 flex items-center gap-1">
+                        <Trophy size={9} /> {h.ncResult}
                       </span>
                     )}
                     {h.objectivesMet >= 2 && (

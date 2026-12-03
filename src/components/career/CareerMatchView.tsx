@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { clPhaseLabel, uelPhaseLabel, wcPhaseLabel } from '@/lib/career';
+import { getNationalCupConfig, ncPhaseLabel } from '@/lib/nationalCups';
 import { LiveDice3D } from '@/components/ui/LiveDice3D';
 import {
   FmTrophyLaurelIcon,
@@ -39,6 +40,8 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
   const isChampions = matchState.isChampions || matchState.careerChampionsMatch;
   const isEuropaLeague = matchState.isEuropaLeague || matchState.careerUelMatch;
   const isWorldCup = matchState.isWorldCup || matchState.careerWcMatch;
+  const isNationalCup = Boolean(matchState.isNationalCup || matchState.careerNcMatch || matchState.isNc);
+  const ncCupConfig = isNationalCup ? getNationalCupConfig(matchState.ncCompId) : null;
   const pendingMoraleReroll = matchState.pendingMoraleReroll || null;
 
   return (
@@ -64,9 +67,11 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
               ? 'bg-blue-900/70 text-white border border-blue-400/35'
               : isEuropaLeague
                 ? 'bg-amber-900/70 text-amber-100 border border-amber-400/35'
-                : isWorldCup
-                  ? 'bg-cyan-900/70 text-cyan-100 border border-cyan-400/35'
-                  : 'bg-red-900/70 text-white border border-red-500/35'
+                : isNationalCup
+                  ? 'bg-teal-900/75 text-teal-100 border border-teal-400/35'
+                  : isWorldCup
+                    ? 'bg-cyan-900/70 text-cyan-100 border border-cyan-400/35'
+                    : 'bg-red-900/70 text-white border border-red-500/35'
           }`}>
             {isChampions ? (
               <>
@@ -77,6 +82,11 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
               <>
                 <FmFlameIcon size={12} className='text-amber-300' />
                 <span>UEFA Europa League</span>
+              </>
+            ) : isNationalCup ? (
+              <>
+                <FmTrophyLaurelIcon size={12} className='text-teal-200' />
+                <span>{ncCupConfig?.name || matchState.ncCompName || 'Copa Nacional'}</span>
               </>
             ) : isWorldCup ? (
               <>
@@ -109,9 +119,11 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
                 ? `${matchState.uelPhase ? uelPhaseLabel(matchState.uelPhase) : 'Europa League'}${
                     matchState.isVuelta ? ' · Vuelta' : matchState.uelPhase === 'Final' ? ' · Final' : ' · Ida'
                   }`
-                : isWorldCup
-                  ? wcPhaseLabel(matchState.wcPhase || 'groups')
-                  : 'Jornada de Liga'}
+                : isNationalCup
+                  ? `${ncPhaseLabel(matchState.ncPhase || 'PrimeraRonda')} · Partido Único`
+                  : isWorldCup
+                    ? wcPhaseLabel(matchState.wcPhase || 'groups')
+                    : 'Jornada de Liga'}
           </span>
         </div>
         <MusicTriggerButton compact />
@@ -123,9 +135,11 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
           ? 'bg-gradient-to-br from-blue-950/55 via-slate-900/58 to-indigo-950/55 border-blue-500/40 shadow-blue-500/10'
           : isEuropaLeague
             ? 'bg-gradient-to-br from-amber-950/55 via-slate-900/58 to-orange-950/55 border-amber-500/40 shadow-amber-500/10'
-            : isWorldCup
-              ? 'bg-gradient-to-br from-cyan-950/55 via-slate-900/58 to-emerald-950/55 border-cyan-500/40 shadow-cyan-500/10'
-              : 'cn-stadium-panel border-sky-400/20'
+            : isNationalCup
+              ? 'bg-gradient-to-br from-teal-950/55 via-slate-900/58 to-emerald-950/55 border-teal-500/40 shadow-teal-500/10'
+              : isWorldCup
+                ? 'bg-gradient-to-br from-cyan-950/55 via-slate-900/58 to-emerald-950/55 border-cyan-500/40 shadow-cyan-500/10'
+                : 'cn-stadium-panel border-sky-400/20'
       }`}>
         <div className='flex items-center'>
           <div className='flex-1 flex items-center justify-end gap-2 text-right min-w-0'>

@@ -22,12 +22,14 @@ import {
 } from '../lib/career';
 import {
   isChampionsWeek, isEuropaLeagueWeek, getNextChampionsWeek, getNextEuropaLeagueWeek,
+  isNationalCupWeek, isNationalCupMatchWeek, getNextNationalCupMatchWeek, getNextNationalCupWeek,
   isChampionsDrawWeek, isChampionsMatchWeek, isEuropaLeagueDrawWeek, isEuropaLeagueMatchWeek,
   getNextChampionsMatchWeek, getNextEuropaLeagueMatchWeek, getExpectedCupMatchdayForWeek, getLatestExpectedCupMatchdayUpToWeek,
   getLeagueMatchdayForWeek, getSemanaCalendario, getNextWorldCupWeek,
   isWorldCupSeason, getNextWorldCupSeason,
   isTransferMarketOpen, getTransferMarketWindow, getTransferMarketNotice
 } from '../lib/seasonCalendar';
+import { NATIONAL_CUP_MATCH_WEEKS, NATIONAL_CUP_PHASES, ncPhaseLabel } from '../lib/nationalCups';
 import { sortStandings } from '../lib/leagueEngine';
 import {
   FmMatchBallIcon,
@@ -143,6 +145,12 @@ export interface CareerViewProps {
   clComp?: any;
   onPlayChampionsMatch?: () => void;
   onSimulateChampionsMatch?: () => void;
+  ncId?: string | null;
+  ncInfo?: any;
+  ncComp?: any;
+  onOpenNc?: (() => void) | null;
+  onPlayNcMatch?: (() => void) | null;
+  onSimulateNcMatch?: (() => void) | null;
   wcInfo?: any;
   wcComp?: any;
   onPlayWcMatch?: (() => void) | null;
@@ -176,6 +184,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   onAdvanceOfficeWeek, onDecideLaterAppOffer, onRejectAppResolution, onDismissAppResolutionModal,
   allComps, schedule, clComp, onPlayChampionsMatch,
   onSimulateChampionsMatch,
+  ncId = null, ncInfo = null, ncComp = null, onOpenNc = null, onPlayNcMatch = null, onSimulateNcMatch = null,
   wcInfo = null, wcComp = null, onPlayWcMatch = null, onSimulateWcMatch = null, onAdvanceToNextWcMatch = null,
   onFinishWorldCup = null, onContinueWorldCup = null,
   onDeleteCareer, onArchiveAndResetCareer,
@@ -188,7 +197,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const isNationalCareer = career.compId === 'C2';
   const [internalTab, setInternalTab] = useState<'main' | 'squad' | 'competitions' | 'market' | 'career'>('main');
   const [rightPanelTab, setRightPanelTab] = useState<'table' | 'board' | 'news'>('table');
-  const [compSubTab, setCompSubTab] = useState<'table' | 'calendar' | 'cl' | 'uel' | 'wc' | 'wcBracket'>('table');
+  const [compSubTab, setCompSubTab] = useState<'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'wc' | 'wcBracket'>('table');
   const [internalMarketSubTab, setInternalMarketSubTab] = useState<'jobs' | 'inbox'>('jobs');
   const [careerSubTab, setCareerSubTab] = useState<'objectives' | 'legend'>('objectives');
   const marketSubTab = externalMarketSubTab !== undefined ? externalMarketSubTab : internalMarketSubTab;
@@ -330,11 +339,20 @@ export const CareerView: React.FC<CareerViewProps> = ({
     if (
       (compSubTab === 'cl' && !isClQualified) ||
       (compSubTab === 'uel' && !isUelQualified) ||
+      (compSubTab === 'nc' && (isNationalCareer || (!ncComp && !ncInfo))) ||
       ((compSubTab === 'wc' || compSubTab === 'wcBracket') && !isNationalCareer)
     ) {
       setCompSubTab('table');
     }
-  }, [compSubTab, isClQualified, isUelQualified, isNationalCareer]);
+  }, [compSubTab, isClQualified, isUelQualified, isNationalCareer, ncComp, ncInfo]);
+
+  const ncPhaseText = (ncComp?.phase === 'Terminado' || ncComp?.showWinner)
+    ? 'Finalizada'
+    : ncComp?.phase === 'Final'
+      ? 'FINAL'
+      : ncComp?.phase
+        ? ncPhaseLabel(ncComp.phase)
+        : null;
 
   const uelPhaseText = (uelComp?.phase === 'Terminado' || uelComp?.showWinner)
     ? 'Finalizada'
@@ -510,13 +528,31 @@ export const CareerView: React.FC<CareerViewProps> = ({
   );
   const nextWcWeek = getNextWorldCupWeek(careerCurrentWeek);
 
+  const ncFinished = isCupTournamentFinished(ncComp) || Boolean(ncInfo?.champion);
+  const isNcAlive = !isNationalCareer && Boolean(ncComp && ncInfo && !ncInfo.notQualified && ncInfo.alive && !ncInfo.eliminated && !ncFinished);
+  const isNcDate = !isNationalCareer && !ncFinished && Boolean(ncComp) && isCupDateActiveForWeek({
+    compId: ncId || 'NC1',
+    currentWeek: careerCurrentWeek,
+    comp: ncComp,
+    allComps
+  });
+  const hasNcThisWeek = Boolean(currentWeekCalendar?.fixtures?.some((f: any) => f.competicion === 'COPA_NACIONAL' && f.esPartido));
+  const expNcMd = ncId ? (getExpectedCupMatchdayForWeek(ncId, careerCurrentWeek) ?? 99) : 99;
+  const latestExpNcMd = ncId ? getLatestExpectedCupMatchdayUpToWeek(ncId, careerCurrentWeek) : 0;
+  const ncMd = ncComp?.matchday || 0;
+  const isNcPending = !isNationalCareer && careerCurrentWeek <= 42 && isNcAlive && !ncInfo?.hasByeThisRound && Boolean(ncInfo?.roundMatch) && (
+    (hasNcThisWeek && ncMd < expNcMd) ||
+    ncMd < latestExpNcMd
+  );
+  const nextNcWeek = getNextNationalCupMatchWeek(careerCurrentWeek) || getNextNationalCupWeek(careerCurrentWeek);
+
   const hasPendingEuropeanMatch = isClPending || isUelPending;
 
   const expLeagueMd = getLeagueMatchdayForWeek(careerCurrentWeek);
   const careerLeagueMd = (career.div === 3 ? comp?.matchday3 : career.div === 2 ? comp?.matchday2 : comp?.matchday) || 0;
   const isLeaguePending = !isNationalCareer && careerCurrentWeek >= 3 && careerCurrentWeek <= 40 && hasLeagueThisWeek && !divisionFinished && Boolean(nextFixture) && (careerLeagueMd < (expLeagueMd ?? (careerLeagueMd + 1)));
 
-  const totalPendingMatchesThisWeek = (isClPending ? 1 : 0) + (isUelPending ? 1 : 0) + (isLeaguePending ? 1 : 0) + (isWcPending ? 1 : 0);
+  const totalPendingMatchesThisWeek = (isClPending ? 1 : 0) + (isUelPending ? 1 : 0) + (isNcPending ? 1 : 0) + (isLeaguePending ? 1 : 0) + (isWcPending ? 1 : 0);
 
   // Generador de rumores dinámicos de mercado (usado dentro de Mercado -> Empleo)
   const dynamicRumors = useMemo(() => generateRumors(allComps || {}, career), [allComps, career]);
@@ -552,12 +588,13 @@ export const CareerView: React.FC<CareerViewProps> = ({
     const loss = l.filter((x: any) => x.result === 'L').length;
     const clMatches = l.filter((x: any) => x.isChampions).length;
     const uelMatches = l.filter((x: any) => x.isEuropaLeague || x.isUel).length;
+    const ncMatches = l.filter((x: any) => x.isNationalCup || x.isNc).length;
     const wcMatches = l.filter((x: any) => x.isWorldCup).length;
-    const leagueMatches = l.filter((x: any) => !x.isChampions && !x.isEuropaLeague && !x.isUel && !x.isWorldCup).length;
+    const leagueMatches = l.filter((x: any) => !x.isChampions && !x.isEuropaLeague && !x.isUel && !x.isNationalCup && !x.isNc && !x.isWorldCup).length;
     const pending = isNationalCareer
       ? computeWcPendingMatchesCount({ wcMatchesPlayed: wcMatches, wcComp, wcInfo, wcFinished })
       : Math.max(0, totalRoundsCount - leagueMatches);
-    return { wins: w, draws: d, losses: loss, pending, clMatches, uelMatches, wcMatches, leagueMatches };
+    return { wins: w, draws: d, losses: loss, pending, clMatches, uelMatches, ncMatches, wcMatches, leagueMatches };
   }, [career.seasonLog, totalRoundsCount, isNationalCareer, wcComp, wcInfo, wcFinished]);
 
   // Últimos partidos disputados por el mánager (de Liga, Mundial, Champions o Europa League)
@@ -572,11 +609,13 @@ export const CareerView: React.FC<CareerViewProps> = ({
     const allTeams = (career.div === 3 ? comp?.teams3 : career.div === 2 ? comp?.teams2 : comp?.teams) || [];
     const clTeams = clComp?.teams || [];
     const uelTeams = uelComp?.teams || [];
+    const ncTeams = ncComp?.teams || [];
     const wcTeams = wcComp?.teams || allComps?.['C2']?.teams || [];
 
     return entries.map((entry, idx) => {
       const isChampions = Boolean(entry.isChampions);
       const isEuropaLeague = Boolean(entry.isEuropaLeague || entry.isUel);
+      const isNationalCup = Boolean(entry.isNationalCup || entry.isNc);
       const isWorldCup = Boolean(entry.isWorldCup);
       let rivalTeam: any = null;
       let aggregateInfo: any = null;
@@ -699,6 +738,13 @@ export const CareerView: React.FC<CareerViewProps> = ({
             };
           }
         }
+      } else if (isNationalCup) {
+        const entryNcTeams = (entry.ncCompId && allComps?.[entry.ncCompId]?.teams) || ncTeams;
+        rivalTeam = entryNcTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
+          name: entry.rival?.name || entry.rival || 'Rival Copa Nacional',
+          color1: '#0f766e',
+          color2: '#14b8a6'
+        };
       } else if (isWorldCup) {
         rivalTeam = wcTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
           name: entry.rival?.name || entry.rival || 'Selección Rival',
@@ -728,6 +774,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
         ? `UEFA Champions League · ${clPhaseLabel(entry.phase || 'groups')}`
         : isEuropaLeague
         ? `UEFA Europa League · ${uelPhaseLabel(entry.phase || 'Dieciseisavos')}`
+        : isNationalCup
+        ? `${entry.compName || ncComp?.name || 'Copa Nacional'} · ${ncPhaseLabel(entry.phase || 'PrimeraRonda')}`
         : isWorldCup
         ? `Copa del Mundo · ${wcPhaseLabel(entry.phase || 'groups')}`
         : `${comp?.name || 'Liga'} · Jornada ${entry.matchday}`;
@@ -745,6 +793,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
         competitionLabel,
         isChampions,
         isEuropaLeague,
+        isNationalCup,
         isWorldCup,
         rivalTeam,
         isHome,
@@ -757,7 +806,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
         moraleRerollSavedGoal
       };
     });
-  }, [career.seasonLog, comp, clComp, uelComp, wcComp, allComps, team, career.div, career.lastSimulationFeedback]);
+  }, [career.seasonLog, comp, clComp, uelComp, ncComp, wcComp, allComps, team, career.div, career.lastSimulationFeedback]);
 
   const lastPlayedMatchOverall = lastPlayedMatchesOverall[0] || null;
 
@@ -775,14 +824,18 @@ export const CareerView: React.FC<CareerViewProps> = ({
     const allTeams = (career.div === 3 ? comp?.teams3 : career.div === 2 ? comp?.teams2 : comp?.teams) || [];
     const clTeams = clComp?.teams || [];
     const uelTeams = uelComp?.teams || [];
+    const ncTeams = ncComp?.teams || [];
     const logMap = new Map();
     const clLogList: any[] = [];
     const uelLogList: any[] = [];
+    const ncLogList: any[] = [];
     (career.seasonLog || []).forEach((l: any) => {
       if (l.isChampions) {
         clLogList.push(l);
       } else if (l.isEuropaLeague || l.isUel) {
         uelLogList.push(l);
+      } else if (l.isNationalCup || l.isNc) {
+        ncLogList.push(l);
       } else if (!l.isWorldCup) {
         logMap.set(l.matchday, l);
       }
@@ -1138,6 +1191,89 @@ export const CareerView: React.FC<CareerViewProps> = ({
           peEarned: isPlayed ? (result === 'W' ? 2 : result === 'D' ? 1 : 0) : null
         });
       }
+
+      // Si coincide con semana de Copa Nacional (NC1..NC8)
+      const ncRoundIdx = (NATIONAL_CUP_MATCH_WEEKS as readonly number[]).indexOf(w);
+      if (ncRoundIdx !== -1 && ncComp && !ncInfo?.notQualified) {
+        const ncPhaseName = NATIONAL_CUP_PHASES[ncRoundIdx] || 'PrimeraRonda';
+        const ncBracket = ncComp.bracket || {};
+        const myNcTeam = ncInfo?.teamMember || (team?.name ? ncTeams.find((t: any) => t.name === team.name) : null);
+        const byeIds: number[] = Array.isArray(ncBracket.byeTeamIds) ? ncBracket.byeTeamIds : [];
+        const isByeRound = ncPhaseName === 'PrimeraRonda' && Boolean(myNcTeam && byeIds.includes(myNcTeam.id));
+        const playedNcMatch = ncLogList.find((nl: any) =>
+          nl.phase === ncPhaseName || (nl.matchday && String(nl.matchday).includes(ncPhaseLabel(ncPhaseName)))
+        );
+        const bracketList = Array.isArray(ncBracket[ncPhaseName])
+          ? ncBracket[ncPhaseName]
+          : (ncBracket[ncPhaseName] ? [ncBracket[ncPhaseName]] : []);
+        const bracketMatch = myNcTeam
+          ? bracketList.find((m: any) => m && (m.hId === myNcTeam.id || m.aId === myNcTeam.id))
+          : null;
+
+        let isPlayed = false;
+        let isEliminated = false;
+        let isProbable = false;
+        let ncIsHome = true;
+        let ncRival: any = { name: 'Por Determinar (según cuadro)', color1: '#0f766e', color2: '#14b8a6' };
+        let ncResult: string | null = null;
+        let ncScoreText: string | null = null;
+
+        if (isByeRound) {
+          ncRival = { name: 'Exento 1ª Ronda', color1: '#0f766e', color2: '#14b8a6' };
+        } else if (playedNcMatch) {
+          isPlayed = true;
+          ncResult = playedNcMatch.result;
+          ncScoreText = `${playedNcMatch.gf ?? playedNcMatch.scoreH ?? 0} - ${playedNcMatch.ga ?? playedNcMatch.scoreA ?? 0}`;
+          ncIsHome = playedNcMatch.isHome !== undefined ? playedNcMatch.isHome : true;
+          ncRival = ncTeams.find((t: any) => t.name === playedNcMatch.rival) || {
+            name: playedNcMatch.rival || 'Rival Copa Nacional',
+            color1: '#0f766e',
+            color2: '#14b8a6'
+          };
+        } else if (bracketMatch && myNcTeam) {
+          ncIsHome = bracketMatch.hId === myNcTeam.id;
+          const rId = ncIsHome ? bracketMatch.aId : bracketMatch.hId;
+          ncRival = ncTeams.find((t: any) => t.id === rId) || {
+            name: 'Rival Copa Nacional',
+            color1: '#0f766e',
+            color2: '#14b8a6'
+          };
+          if (bracketMatch.sh !== null && bracketMatch.sh !== undefined && bracketMatch.sa !== null && bracketMatch.sa !== undefined) {
+            isPlayed = true;
+            const myS = ncIsHome ? bracketMatch.sh : bracketMatch.sa;
+            const rS = ncIsHome ? bracketMatch.sa : bracketMatch.sh;
+            ncScoreText = `${myS} - ${rS}`;
+            ncResult = myS > rS ? 'W' : myS < rS ? 'L' : 'D';
+          }
+        } else if (ncInfo?.eliminated) {
+          isEliminated = true;
+        } else {
+          isProbable = true;
+        }
+
+        allWeeksList.push({
+          weekNum: w,
+          type: 'match',
+          isSpecial: false,
+          isChampions: false,
+          isEuropaLeague: false,
+          isNationalCup: true,
+          isNcBye: isByeRound,
+          clPhaseLabel: ncPhaseLabel(ncPhaseName),
+          shortLabel: `${ncComp.shortName || 'Copa'} · ${ncPhaseLabel(ncPhaseName)}`,
+          matchday: `NC-${ncRoundIdx + 1}`,
+          isHome: ncIsHome,
+          rival: ncRival,
+          played: isPlayed,
+          isEliminated,
+          isProbable,
+          eliminatedPhase: ncInfo?.eliminatedPhase || null,
+          result: ncResult,
+          scoreText: ncScoreText,
+          repEarned: playedNcMatch ? playedNcMatch.rep : null,
+          peEarned: playedNcMatch ? playedNcMatch.pe : null
+        });
+      }
     }
 
     const monthsResult: any[] = [];
@@ -1156,10 +1292,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
     }
 
     return monthsResult;
-  }, [isNationalCareer, wcComp, wcBracketData, schedule, comp, clComp, uelComp, career, career.div, career.teamId, career.seasonLog, totalRoundsCount, isClQualified, isUelQualified, uelInfo, team]);
+  }, [isNationalCareer, wcComp, wcBracketData, schedule, comp, clComp, uelComp, ncComp, ncInfo, career, career.div, career.teamId, career.seasonLog, totalRoundsCount, isClQualified, isUelQualified, uelInfo, team]);
 
   useEffect(() => {
-    if (isNationalCareer && ['LIGA', 'CHAMPIONS', 'EUROPA'].includes(calendarFilter)) {
+    if (isNationalCareer && ['LIGA', 'COPA', 'CHAMPIONS', 'EUROPA'].includes(calendarFilter)) {
       setCalendarFilter('TODOS');
     } else if (!isNationalCareer && ['GRUPOS', 'ELIMINATORIAS'].includes(calendarFilter)) {
       setCalendarFilter('TODOS');
@@ -1175,13 +1311,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
           if (item.isSpecial) return false;
           if (calendarFilter === 'GRUPOS') return item.isWorldCup && item.wcCategory === 'GRUPOS';
           if (calendarFilter === 'ELIMINATORIAS') return item.isWorldCup && item.wcCategory === 'ELIMINATORIAS';
-          if (calendarFilter === 'LIGA') return !item.isChampions && !item.isEuropaLeague && !item.isWorldCup;
+          if (calendarFilter === 'LIGA') return !item.isChampions && !item.isEuropaLeague && !item.isNationalCup && !item.isWorldCup;
+          if (calendarFilter === 'COPA') return Boolean(item.isNationalCup);
           if (calendarFilter === 'CHAMPIONS') return item.isChampions;
           if (calendarFilter === 'EUROPA') return item.isEuropaLeague;
           if (calendarFilter === 'VICTORIA') return item.result === 'W';
           if (calendarFilter === 'EMPATE') return item.result === 'D';
           if (calendarFilter === 'DERROTA') return item.result === 'L';
-          if (calendarFilter === 'PENDIENTE') return !item.played && !item.isEliminated;
+          if (calendarFilter === 'PENDIENTE') return !item.played && !item.isEliminated && !item.isNcBye;
           return true;
         })
       }))
@@ -1273,7 +1410,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
     }
   }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned, isWcEliminated, careerGameMode]);
 
-  const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isWorldCup), [log]);
+  const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isNationalCup && !l.isNc && !l.isWorldCup), [log]);
   const wcOnlyLog = useMemo(() => log.filter((l: any) => l.isWorldCup), [log]);
   const wcModalStats = useMemo(
     () => (isNationalCareer && team ? computeWorldCupTeamMatchStats({ team, wcComp, seasonLog: log }) : null),
@@ -1365,7 +1502,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
   // Diagnóstico de candidaturas rechazadas
   const badStreakCount = career.badStreak || 0;
-  const hasTitles = (career.trophies?.leagues || 0) > 0 || (career.trophies?.champions || 0) > 0 || (career.trophies?.uel || 0) > 0 || (career.trophies?.promotions || 0) > 0;
+  const hasTitles = (career.trophies?.leagues || 0) > 0 || (career.trophies?.nationalCups || 0) > 0 || (career.trophies?.champions || 0) > 0 || (career.trophies?.uel || 0) > 0 || (career.trophies?.promotions || 0) > 0;
   const rejectionDiagnostic = useMemo(() => {
     return getRejectionReason({
       requiredRep: 50,
@@ -1928,11 +2065,11 @@ export const CareerView: React.FC<CareerViewProps> = ({
                             ? `Continuidad confirmada en ${team?.name || 'tu selección'}. Avanza a la próxima temporada.`
                             : `Eliminado del Mundial. Revisa balance, ofertas${isWorldCupSeason((season || 1) + 1) ? ', sigue en el cargo' : ''} o cierra ciclo.`)
                           : !isGlobalSeasonOver
-                            ? (isClPending || isUelPending
-                                ? 'Compromiso continental pendiente esta semana.'
-                                : isClActiveForMe || isUelActiveForMe
-                                  ? `Liga concluida. Siguiente cita europea: ${isClActiveForMe ? `UCL Sem. ${nextClWeek}` : `UEL Sem. ${nextUelWeek}`}.`
-                                  : `Sem. ${displayCareerWeek}/42${!uelFinished ? ' · UEL Sem. 39' : ''}${!clTournamentFinished ? ' · UCL Sem. 41' : ''}.`)
+                            ? (isClPending || isUelPending || isNcPending
+                                ? 'Compromiso de copa pendiente esta semana.'
+                                : isClActiveForMe || isUelActiveForMe || isNcAlive
+                                  ? `Liga concluida. Siguiente cita: ${isNcAlive ? `Copa Sem. ${nextNcWeek}` : isClActiveForMe ? `UCL Sem. ${nextClWeek}` : `UEL Sem. ${nextUelWeek}`}.`
+                                  : `Sem. ${displayCareerWeek}/42${!ncFinished ? ' · Copa Sem. 38' : ''}${!uelFinished ? ' · UEL Sem. 39' : ''}${!clTournamentFinished ? ' · UCL Sem. 41' : ''}.`)
                             : contractSigned
                               ? 'Contrato firmado: balance de temporada cerrado.'
                               : isNationalCareer
@@ -2034,8 +2171,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     </div>
                   )}
 
-                  {/* Avance semanal tras concluir ligas mientras queden finales europeas o cierre semanal (p. ej. Semana 40 -> 41 Gran Final UCL, Semana 42 cierre) */}
-                  {allLeaguesFinished && !isGlobalSeasonOver && !isClPending && !isUelPending && careerCurrentWeek <= 42 && (onSimulateGlobalMatchday || onSimulateWorld) && (
+                  {/* Avance semanal tras concluir ligas mientras queden finales europeas, copa o cierre semanal */}
+                  {allLeaguesFinished && !isGlobalSeasonOver && !isClPending && !isUelPending && !isNcPending && careerCurrentWeek <= 42 && (onSimulateGlobalMatchday || onSimulateWorld) && (
                     <div className='p-2.5 bg-slate-950/60 rounded-md border border-sky-400/35 space-y-2 text-left'>
                       <div className='flex items-center justify-between gap-2'>
                         <div className='min-w-0'>
@@ -2043,13 +2180,15 @@ export const CareerView: React.FC<CareerViewProps> = ({
                             Calendario Oficial · Semana {displayCareerWeek}/42
                           </p>
                           <p className='text-[9.5px] font-bold text-slate-200 leading-tight break-words'>
-                            {!uelFinished
-                              ? 'Pendiente: Final UEFA Europa League (Sem. 39)'
-                              : !clTournamentFinished
-                                ? 'Pendiente: Final UEFA Champions League (Sem. 41)'
-                                : isWorldCupActive(allComps?.['C2'])
-                                  ? 'Pendiente: Copa del Mundo en curso (Sem. 42)'
-                                  : 'Pendiente: Cierre de Temporada (Sem. 42)'}
+                            {!ncFinished
+                              ? `Pendiente: Final ${ncComp?.name || 'Copa Nacional'} (Sem. 38)`
+                              : !uelFinished
+                                ? 'Pendiente: Final UEFA Europa League (Sem. 39)'
+                                : !clTournamentFinished
+                                  ? 'Pendiente: Final UEFA Champions League (Sem. 41)'
+                                  : isWorldCupActive(allComps?.['C2'])
+                                    ? 'Pendiente: Copa del Mundo en curso (Sem. 42)'
+                                    : 'Pendiente: Cierre de Temporada (Sem. 42)'}
                           </p>
                         </div>
                       </div>
@@ -2186,6 +2325,55 @@ export const CareerView: React.FC<CareerViewProps> = ({
                               <span>Ver Hub UEL {uelFinished ? '(Finalizada)' : ''}</span>
                             </button>
                           </div>
+                        )}
+                      </div>
+                    )}
+
+                    {!isNationalCareer && (ncComp || ncInfo) && !ncInfo?.notQualified && (
+                      <div>
+                        {!ncFinished && isNcPending && careerCurrentWeek <= 42 && ncInfo?.alive ? (
+                          <div className='space-y-1.5'>
+                            <div className='grid grid-cols-2 gap-1.5'>
+                              <button
+                                onClick={() => {
+                                  if (onPlayNcMatch) {
+                                    onPlayNcMatch();
+                                  } else {
+                                    setCompSubTab('nc');
+                                    setTab('competitions');
+                                  }
+                                }}
+                                className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cn-primary-cta active:scale-95 cursor-pointer'
+                              >
+                                <FmMatchBallIcon size={15} className='text-emerald-300' />
+                                <span>Jugar {ncComp?.shortName || 'Copa'}</span>
+                              </button>
+                              {onSimulateNcMatch && (
+                                <button
+                                  data-sfx='action'
+                                  onClick={onSimulateNcMatch}
+                                  className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-slate-800 hover:bg-slate-700 text-teal-200 border-teal-500/35 active:scale-95 shadow-md cursor-pointer'
+                                >
+                                  <Dices size={13} className='text-teal-300' />
+                                  <span>Simular Copa</span>
+                                </button>
+                              )}
+                            </div>
+                            <button
+                              onClick={() => { setCompSubTab('nc'); setTab('competitions'); }}
+                              className='w-full py-1.5 rounded-md text-[8.5px] font-black uppercase tracking-wider bg-teal-950/45 hover:bg-teal-900/55 text-teal-200 border border-teal-500/25 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                            >
+                              <Trophy size={13} className='text-teal-300' /> Ver Cuadro de Copa Nacional
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => { setCompSubTab('nc'); setTab('competitions'); }}
+                            className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 border border-teal-500/25 cursor-pointer'
+                          >
+                            <Trophy size={13} className='text-teal-300' />
+                            <span>Ver Copa Nacional {ncFinished ? '(Finalizada)' : ''}</span>
+                          </button>
                         )}
                       </div>
                     )}
@@ -2721,6 +2909,157 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     </Panel>
                   )}
 
+                  {/* COMPROMISO DE COPA NACIONAL (si está pendiente esta semana) */}
+                  {isNcPending && (
+                    <Panel className='p-2.5 border-teal-500/45 border-l-2 border-l-teal-400 bg-gradient-to-br from-slate-900/95 via-teal-950/50 to-emerald-950/40 space-y-2'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-teal-300 flex items-center gap-1.5 leading-tight break-words min-w-0'>
+                          <Trophy size={13} className='text-teal-300 shrink-0' /> {ncComp?.shortName || ncInfo?.compName || 'Copa Nacional'} · {ncPhaseLabel(ncComp?.phase || ncInfo?.phase)}
+                        </p>
+                        <div className='flex items-center gap-1 shrink-0'>
+                          {ncInfo?.rivalTeam && renderH2HButton(
+                            ncInfo.rivalTeam,
+                            `${ncComp?.name || 'Copa Nacional'} · ${ncPhaseLabel(ncComp?.phase || ncInfo?.phase)}`,
+                            ncInfo?.isHome !== false
+                          )}
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-teal-900/60 text-teal-200 border border-teal-400/40 shrink-0'>
+                            Sem. {displayCareerWeek}/42
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:px-1.5 shortland:py-1 border border-teal-500/25 space-y-1'>
+                        <div className='flex items-center justify-between gap-1.5 shortland:gap-1'>
+                          <div className='flex items-center gap-1.5 shortland:gap-1 min-w-0 flex-1'>
+                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
+                            <div className='min-w-0 flex-1'>
+                              <p
+                                title={team?.name}
+                                aria-label={team?.name}
+                                className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-white leading-none'
+                              >
+                                {getTeamCode(team)}
+                              </p>
+                              <p className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[7.5px] font-black uppercase leading-tight tabular-nums ${activeInjury ? 'text-rose-300' : 'text-teal-300'}`}>
+                                <span className='shrink-0'>{ncInfo?.isHome === false ? 'Visitante' : 'Local'}</span>
+                                <span className='shrink-0'>{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}</span>
+                              </p>
+                            </div>
+                          </div>
+                          <span className='text-[11px] sm:text-xs font-black italic text-teal-200 px-1.5 py-0.5 bg-teal-950/80 rounded-sm border border-teal-400/30 shrink-0'>VS</span>
+                          <div className='flex items-center justify-end gap-1.5 shortland:gap-1 min-w-0 flex-1 text-right'>
+                            <div className='min-w-0 flex-1'>
+                              <p
+                                title={ncInfo?.rivalTeam?.name || ncInfo?.rivalName || 'Rival Copa'}
+                                aria-label={ncInfo?.rivalTeam?.name || ncInfo?.rivalName || 'Rival Copa'}
+                                className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-teal-200 leading-none'
+                              >
+                                {getTeamCode(ncInfo?.rivalTeam || ncInfo?.rivalName || 'Rival')}
+                              </p>
+                              {ncInfo?.rivalTeam && (
+                                <p className='mt-0.5 flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0 text-[7.5px] font-bold uppercase text-slate-300 leading-tight tabular-nums'>
+                                  <span className='shrink-0'>{ncInfo?.isHome === false ? 'Local' : 'Visitante'}{ncInfo.rivalTeam.originDiv ? ` · ${ncInfo.rivalTeam.originDiv}ª Div` : ''}</span>
+                                  <span className='shrink-0'>{ncInfo.rivalTeam.att}/{ncInfo.rivalTeam.opp}/{ncInfo.rivalTeam.def} (F.{strengthOf(ncInfo.rivalTeam)})</span>
+                                </p>
+                              )}
+                            </div>
+                            <Shield
+                              color1={ncInfo?.rivalTeam?.color1 || '#0f766e'}
+                              color2={ncInfo?.rivalTeam?.color2 || '#14b8a6'}
+                              initial={ncInfo?.rivalTeam?.name || ncInfo?.rivalName || 'Rival'}
+                              size='sm'
+                              isFlag={ncInfo?.rivalTeam?.isFlag}
+                            />
+                          </div>
+                        </div>
+                        <p className='text-[8px] font-bold text-slate-300 text-center pt-1 border-t border-white/5'>
+                          Eliminatoria a Partido Único · {ncPhaseLabel(ncComp?.phase || ncInfo?.phase)}
+                        </p>
+                      </div>
+
+                      {!isLeaguePending && !isClPending && !isUelPending && (
+                        <div className='bg-[#041109]/70 rounded-md p-1.5 border border-emerald-400/20 space-y-1'>
+                          <div className='flex items-center justify-between px-0.5'>
+                            <span className='text-[7.5px] font-black uppercase tracking-widest text-cyan-300'>Táctica Rápida</span>
+                            <button
+                              onClick={() => setTab('squad')}
+                              className='text-[7.5px] font-bold text-amber-300/90 hover:text-amber-200 uppercase cursor-pointer'
+                            >
+                              Plantilla & PE →
+                            </button>
+                          </div>
+                          <div className='flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar'>
+                            {options.map(o => {
+                              const active = sameDist(career.tactic || base, o);
+                              return (
+                                <button
+                                  key={`ncqt-${o.att}-${o.opp}-${o.def}`}
+                                  onClick={() => onSetTactic(o)}
+                                  className={`px-2 py-0.5 rounded-sm border text-[9px] font-black italic tabular-nums shrink-0 whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
+                                    active
+                                      ? 'bg-[#082c2c] text-cyan-200 border-cyan-400/55'
+                                      : 'bg-[#082012]/85 hover:bg-[#0e311d] text-slate-200 border-emerald-400/20'
+                                  }`}
+                                >
+                                  {o.att}-{o.opp}-{o.def}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {moraleMods.crisisDefPenalty > 0 && (
+                        <div className='rounded-md px-2 py-1 flex items-center gap-2 border bg-rose-950/50 border-rose-500/45 text-rose-200'>
+                          <AlertTriangle size={12} className='text-rose-300 shrink-0' />
+                          <p className='text-[8px] font-bold leading-tight break-words'>
+                            Crisis Vestuario: -1 DEF temporal en este partido.
+                          </p>
+                        </div>
+                      )}
+
+                      <div className='grid grid-cols-3 gap-1.5'>
+                        <button
+                          onClick={onPlayNcMatch || (() => { setCompSubTab('nc'); setTab('competitions'); })}
+                          className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                        >
+                          <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar Copa
+                        </button>
+                        <button
+                          data-sfx='action'
+                          onClick={onSimulateNcMatch || undefined}
+                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
+                        >
+                          <FastForward size={12} className='text-teal-300' /> Simular
+                        </button>
+                        <button
+                          onClick={() => { setCompSubTab('nc'); setTab('competitions'); }}
+                          className='bg-teal-950/60 hover:bg-teal-900/60 text-teal-200 hover:text-teal-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-teal-500/35 cursor-pointer'
+                        >
+                          <Trophy size={12} className='text-teal-300' /> Cuadro
+                        </button>
+                      </div>
+                    </Panel>
+                  )}
+
+                  {!isNationalCareer && careerCurrentWeek === 6 && ncInfo?.hasByeThisRound && !ncFinished && (
+                    <div className='rounded-md px-2.5 py-1.5 border border-teal-400/35 bg-teal-950/45 flex items-center justify-between gap-2'>
+                      <div className='flex items-center gap-2 min-w-0'>
+                        <Trophy size={13} className='text-teal-300 shrink-0' />
+                        <p className='text-[8.5px] font-bold text-teal-100 leading-tight break-words'>
+                          <span className='font-black uppercase text-teal-300'>Exento en 1ª Ronda ({ncComp?.shortName || 'Copa'})</span> · Debutas directo en 1/16 (Sem. 12).
+                        </p>
+                      </div>
+                      <button
+                        type='button'
+                        onClick={() => { setCompSubTab('nc'); setTab('competitions'); }}
+                        className='px-2 py-0.5 rounded-xs bg-teal-500/20 hover:bg-teal-500/30 text-teal-200 border border-teal-400/40 text-[7.5px] font-black uppercase shrink-0 cursor-pointer'
+                      >
+                        Ver Copa
+                      </button>
+                    </div>
+                  )}
+
                   {/* PARTIDO DE LIGA REGULAR (si está pendiente esta semana) */}
                   {isLeaguePending && (
                     <Panel className='p-2 sm:p-2.5 shortland:p-1.5 border-l-2 border-l-emerald-400 space-y-1.5 shortland:space-y-1'>
@@ -3193,6 +3532,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     const isDraw = match.result === 'D';
                     const isCl = Boolean(match.isChampions);
                     const isUel = Boolean(match.isEuropaLeague);
+                    const isNc = Boolean(match.isNationalCup || match.isNc);
                     const isWc = Boolean(match.isWorldCup);
 
                     return (
@@ -3204,11 +3544,13 @@ export const CareerView: React.FC<CareerViewProps> = ({
                                 ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
                                 : isUel
                                 ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
+                                : isNc
+                                ? 'bg-teal-500/20 text-teal-300 border-teal-500/40'
                                 : isWc
                                 ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                                 : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                             }`}>
-                              {isCl ? 'UCL' : isUel ? 'UEL' : isWc ? 'Mundial' : 'Liga'}
+                              {isCl ? 'UCL' : isUel ? 'UEL' : isNc ? 'Copa' : isWc ? 'Mundial' : 'Liga'}
                             </span>
                             <span className='text-[8px] font-bold text-slate-400 leading-tight break-words'>
                               {match.competitionLabel}
@@ -3764,6 +4106,16 @@ export const CareerView: React.FC<CareerViewProps> = ({
               clPhaseText={clPhaseText}
               isUelQualified={isUelQualified}
               uelPhaseText={uelPhaseText}
+              ncId={ncId}
+              ncInfo={ncInfo}
+              ncComp={ncComp}
+              ncPhaseText={ncPhaseText}
+              allComps={allComps}
+              onOpenNc={onOpenNc}
+              onPlayNcMatch={onPlayNcMatch}
+              onSimulateNcMatch={onSimulateNcMatch}
+              isNcDate={isNcDate}
+              nextNcWeek={nextNcWeek}
               comp={comp}
               career={career}
               calendarMonths={calendarMonths}

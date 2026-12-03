@@ -12,6 +12,9 @@ import {
   Clock
 } from 'lucide-react';
 import { sortStandings } from '@/lib/leagueEngine';
+import { NATIONAL_CUP_LIST, NATIONAL_CUP_PHASES, getNationalCupConfig, ncPhaseLabel } from '@/lib/nationalCups';
+import { resolveKnockoutMatchWinnerId } from '@/lib/cupResolution';
+import { getTeamCode } from '@/lib/teamCodes';
 import { formatGoalDiff } from '@/lib/careerStandingsView';
 import { getCareerCalendarItemKey } from '@/lib/calendarNavigation';
 import {
@@ -31,8 +34,8 @@ import { Panel } from './CareerSharedUI';
 
 export interface CareerCompetitionsTabProps {
   isNationalCareer: boolean;
-  compSubTab: 'table' | 'calendar' | 'cl' | 'uel' | 'wc' | 'wcBracket';
-  setCompSubTab: (sub: 'table' | 'calendar' | 'cl' | 'uel' | 'wc' | 'wcBracket') => void;
+  compSubTab: 'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'wc' | 'wcBracket';
+  setCompSubTab: (sub: 'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'wc' | 'wcBracket') => void;
   wcInfo: any;
   wcBracketData: any;
   wcComp: any;
@@ -44,6 +47,16 @@ export interface CareerCompetitionsTabProps {
   clPhaseText: string | null;
   isUelQualified: boolean;
   uelPhaseText: string | null;
+  ncId?: string | null;
+  ncInfo?: any;
+  ncComp?: any;
+  ncPhaseText?: string | null;
+  allComps?: Record<string, any>;
+  onOpenNc?: (() => void) | null;
+  onPlayNcMatch?: (() => void) | null;
+  onSimulateNcMatch?: (() => void) | null;
+  isNcDate?: boolean;
+  nextNcWeek?: number | null;
   comp: any;
   career: any;
   calendarMonths: any[];
@@ -58,6 +71,7 @@ export interface CareerCompetitionsTabProps {
     pending: number;
     clMatches: number;
     uelMatches: number;
+    ncMatches?: number;
     wcMatches: number;
     leagueMatches: number;
   };
@@ -110,6 +124,16 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
   clPhaseText,
   isUelQualified,
   uelPhaseText,
+  ncId = null,
+  ncInfo = null,
+  ncComp = null,
+  ncPhaseText = null,
+  allComps = undefined,
+  onOpenNc = null,
+  onPlayNcMatch = null,
+  onSimulateNcMatch = null,
+  isNcDate = false,
+  nextNcWeek = null,
   comp,
   career,
   calendarMonths,
@@ -145,7 +169,32 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
   standings,
   currentMatchday,
   ui
-}) => (
+}) => {
+  const [selectedNcBrowserId, setSelectedNcBrowserId] = React.useState<string>(() => ncId || 'NC1');
+  const browsedNcComp = allComps?.[selectedNcBrowserId] || (selectedNcBrowserId === ncId ? ncComp : null);
+  const [selectedNcPhase, setSelectedNcPhase] = React.useState<string>(() => browsedNcComp?.phase || 'PrimeraRonda');
+
+  React.useEffect(() => {
+    if (ncId) setSelectedNcBrowserId(ncId);
+  }, [ncId]);
+
+  React.useEffect(() => {
+    const activePhase = browsedNcComp?.phase;
+    if (activePhase && activePhase !== 'Terminado') {
+      setSelectedNcPhase(activePhase);
+    } else if (activePhase === 'Terminado') {
+      setSelectedNcPhase('Final');
+    }
+  }, [selectedNcBrowserId, browsedNcComp?.phase]);
+
+  const activeNcCfg = getNationalCupConfig(selectedNcBrowserId);
+  const ncTeamsList: any[] = Array.isArray(browsedNcComp?.teams) ? browsedNcComp.teams : [];
+  const ncByeIds: number[] = Array.isArray(browsedNcComp?.bracket?.byeTeamIds) ? browsedNcComp.bracket.byeTeamIds : [];
+  const ncPhaseMatches: any[] = Array.isArray(browsedNcComp?.bracket?.[selectedNcPhase])
+    ? browsedNcComp.bracket[selectedNcPhase]
+    : (browsedNcComp?.bracket?.[selectedNcPhase] ? [browsedNcComp.bracket[selectedNcPhase]] : []);
+
+  return (
   <div className='space-y-2.5 shortland:space-y-1.5'>
     <div className='flex items-center gap-1 p-1 shortland:p-0.5 bg-[#041109]/90 rounded-md border border-emerald-400/20 overflow-x-auto no-scrollbar'>
       {isNationalCareer ? (
@@ -193,6 +242,18 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
       >
         <Calendar size={12} /> Calendario
       </button>
+      {!isNationalCareer && (ncComp || ncInfo) && (
+        <button
+          onClick={() => setCompSubTab('nc')}
+          className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
+            compSubTab === 'nc'
+              ? 'bg-[#072924] text-teal-100 border-teal-400/50 shadow-sm'
+              : 'text-teal-300 border-transparent hover:bg-teal-500/10'
+          }`}
+        >
+          <Trophy size={12} className='text-teal-300' /> {ncComp?.shortName || ncInfo?.compName || 'Copa'} {ncPhaseText ? `· ${ncPhaseText}` : ''}
+        </button>
+      )}
       {isClQualified && (
         <button
           onClick={() => setCompSubTab('cl')}
@@ -252,6 +313,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
             : [
                 { key: 'TODOS', label: 'Todos', count: log.length + matchCounts.pending, color: 'bg-slate-800 text-slate-200 border-white/10' },
                 { key: 'LIGA', label: 'Liga', count: matchCounts.leagueMatches || totalRoundsCount, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' },
+                { key: 'COPA', label: 'Copa Nac.', count: matchCounts.ncMatches || 0, color: 'bg-teal-950/60 text-teal-300 border-teal-500/30' },
                 { key: 'CHAMPIONS', label: 'Champions', count: matchCounts.clMatches || 0, color: 'bg-blue-950/60 text-blue-300 border-blue-500/30' },
                 ...((isUelQualified || (matchCounts.uelMatches || 0) > 0) ? [{ key: 'EUROPA', label: 'Europa League', count: matchCounts.uelMatches || 0, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' }] : []),
                 { key: 'VICTORIA', label: 'Victorias', count: matchCounts.wins, color: 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30' },
@@ -313,7 +375,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                     className={`px-1.5 py-0.5 rounded-xs border text-[8px] font-black uppercase tabular-nums shrink-0 flex items-center gap-1 cursor-pointer hover:brightness-110 transition-all ${rColor}`}
                     title={`${rp.rival?.name || 'Rival'} (${rp.scoreText || ''})`}
                   >
-                    <span>{rp.isWorldCup ? (rp.shortLabel || 'WC') : rp.isChampions ? 'UCL' : rp.isEuropaLeague ? 'UEL' : `J${rp.matchday}`}</span>
+                    <span>{rp.isWorldCup ? (rp.shortLabel || 'WC') : rp.isNationalCup ? 'Copa' : rp.isChampions ? 'UCL' : rp.isEuropaLeague ? 'UEL' : `J${rp.matchday}`}</span>
                     <span className='text-white'>{rp.scoreText}</span>
                   </button>
                 );
@@ -407,10 +469,38 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                     const isUCL = !!item.isChampions;
                     const isUEL = !!item.isEuropaLeague;
                     const isWC = !!item.isWorldCup;
+                    const isNC = !!item.isNationalCup;
                     const isContinental = isUCL || isUEL;
-                    const isSpecialTournament = isContinental || isWC;
+                    const isSpecialTournament = isContinental || isWC || isNC;
                     const isEliminated = isSpecialTournament && item.isEliminated;
-                    const isProbable = isSpecialTournament && item.isProbable && !item.played;
+                    const isProbable = isSpecialTournament && item.isProbable && !item.played && !item.isNcBye;
+
+                    if (isNC && item.isNcBye) {
+                      return (
+                        <div
+                          key={itemKey}
+                          ref={(el) => { calendarItemRefs.current[itemKey] = el; }}
+                          data-calendar-item-key={itemKey}
+                          className='rounded-sm p-2 border border-teal-400/35 bg-gradient-to-br from-teal-950/35 to-[#041109] space-y-1'
+                        >
+                          <div className='flex items-center justify-between gap-1'>
+                            <span className='text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 text-teal-300'>
+                              <Trophy size={10} className='text-teal-300 shrink-0' />
+                              Sem. {item.weekNum} · {item.shortLabel || 'Copa Nacional'}
+                            </span>
+                            <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-teal-500/20 text-teal-200 border border-teal-400/35'>
+                              Exento
+                            </span>
+                          </div>
+                          <div>
+                            <p className='text-[7.5px] font-bold text-slate-400 uppercase'>Copa Nacional · Clasificación directa</p>
+                            <h5 className='text-[10px] font-black italic text-teal-100'>
+                              Exento en 1ª Ronda → 1/16 de Final (Sem. 12)
+                            </h5>
+                          </div>
+                        </div>
+                      );
+                    }
 
                     if (isEliminated) {
                       return (
@@ -423,7 +513,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                           <div className='flex items-center justify-between'>
                             <span className='text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 text-slate-400'>
                               {isWC ? <Globe size={10} className='text-slate-500' /> : isUEL ? <Flame size={10} className='text-slate-500' /> : <Trophy size={10} className='text-slate-500' />}
-                              {isWC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUEL ? 'Europa League' : 'Champions League'))}
+                              {isWC || isNC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUEL ? 'Europa League' : 'Champions League'))}
                             </span>
                             <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-red-500/15 text-red-400 border border-red-500/25'>
                               Eliminado
@@ -432,7 +522,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                           <div className='flex items-center justify-between gap-2'>
                             <div>
                               <p className='text-[7.5px] font-bold text-slate-500 uppercase'>
-                                {isWC ? 'Fase Mundialista' : 'Semana Continental'}
+                                {isWC ? 'Fase Mundialista' : isNC ? 'Copa Nacional' : 'Semana Continental'}
                               </p>
                               <h5 className='text-[10.5px] font-bold italic text-slate-400'>
                                 {item.eliminatedPhase ? `Eliminado en ${item.eliminatedPhase}` : 'Sin participación'}
@@ -455,22 +545,26 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                           className={`rounded-sm p-2 border space-y-1 ${
                             isWC
                               ? 'border-cyan-500/25 bg-gradient-to-br from-cyan-950/20 to-[#041109]'
-                              : isUEL
-                                ? 'border-amber-500/25 bg-gradient-to-br from-amber-950/20 to-[#041109]'
-                                : 'border-blue-500/25 bg-gradient-to-br from-blue-950/20 to-[#041109]'
+                              : isNC
+                                ? 'border-teal-500/25 bg-gradient-to-br from-teal-950/20 to-[#041109]'
+                                : isUEL
+                                  ? 'border-amber-500/25 bg-gradient-to-br from-amber-950/20 to-[#041109]'
+                                  : 'border-blue-500/25 bg-gradient-to-br from-blue-950/20 to-[#041109]'
                           }`}
                         >
                           <div className='flex items-center justify-between'>
-                            <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 ${isWC ? 'text-cyan-300' : isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
-                              {isWC ? <Globe size={10} className='text-cyan-400' /> : isUEL ? <Flame size={10} className='text-amber-400' /> : <Trophy size={10} className='text-yellow-400' />}
-                              {isWC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUEL ? 'Europa League' : 'Champions League'))}
+                            <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 ${isWC ? 'text-cyan-300' : isNC ? 'text-teal-300' : isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
+                              {isWC ? <Globe size={10} className='text-cyan-400' /> : isNC ? <Trophy size={10} className='text-teal-300' /> : isUEL ? <Flame size={10} className='text-amber-400' /> : <Trophy size={10} className='text-yellow-400' />}
+                              {isWC || isNC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUEL ? 'Europa League' : 'Champions League'))}
                             </span>
                             <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${
                               isWC
                                 ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25'
-                                : isUEL
-                                  ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
-                                  : 'bg-blue-500/10 text-blue-300 border-blue-500/25'
+                                : isNC
+                                  ? 'bg-teal-500/10 text-teal-300 border-teal-500/25'
+                                  : isUEL
+                                    ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
+                                    : 'bg-blue-500/10 text-blue-300 border-blue-500/25'
                             }`}>
                               Fecha Probable
                             </span>
@@ -478,7 +572,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                           <div className='flex items-center justify-between gap-2'>
                             <div>
                               <p className='text-[7.5px] font-bold text-slate-400 uppercase'>
-                                {isWC ? 'Ronda Mundialista' : 'Ronda Continental'}
+                                {isWC ? 'Ronda Mundialista' : isNC ? 'Ronda Copera' : 'Ronda Continental'}
                               </p>
                               <h5 className='text-[10.5px] font-bold italic text-slate-300'>
                                 Sujeto a Clasificación
@@ -487,9 +581,11 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                             <span className={`text-[7.5px] font-bold uppercase px-1.5 py-0.5 rounded-xs border ${
                               isWC
                                 ? 'text-cyan-300 bg-cyan-500/10 border-cyan-500/25'
-                                : isUEL
-                                  ? 'text-amber-400 bg-amber-500/10 border-amber-500/25'
-                                  : 'text-blue-400 bg-blue-500/10 border-blue-500/25'
+                                : isNC
+                                  ? 'text-teal-300 bg-teal-500/10 border-teal-500/25'
+                                  : isUEL
+                                    ? 'text-amber-400 bg-amber-500/10 border-amber-500/25'
+                                    : 'text-blue-400 bg-blue-500/10 border-blue-500/25'
                             }`}>
                               Pendiente
                             </span>
@@ -518,6 +614,14 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                                 ? 'bg-gradient-to-br from-cyan-950/40 to-[#041109] border-slate-700/50'
                                 : 'bg-gradient-to-br from-cyan-950/40 via-red-950/30 to-[#041109] border-red-500/40'
                               : 'bg-gradient-to-br from-cyan-950/40 to-[#041109] border-cyan-500/30'
+                            : isNC
+                              ? item.played
+                                ? isW
+                                  ? 'bg-gradient-to-br from-teal-950/40 via-emerald-950/30 to-[#041109] border-emerald-500/40'
+                                  : isD
+                                  ? 'bg-gradient-to-br from-teal-950/40 to-[#041109] border-slate-700/50'
+                                  : 'bg-gradient-to-br from-teal-950/40 via-red-950/30 to-[#041109] border-red-500/40'
+                                : 'bg-gradient-to-br from-teal-950/40 to-[#041109] border-teal-500/35'
                             : isUCL
                               ? item.played
                                 ? isW
@@ -544,11 +648,16 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                         }`}
                       >
                         <div className='flex items-center justify-between gap-1'>
-                          <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 leading-tight break-words ${isWC ? 'text-cyan-300' : isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
+                          <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 leading-tight break-words ${isWC ? 'text-cyan-300' : isNC ? 'text-teal-300' : isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
                             {isWC ? (
                               <>
                                 <Globe size={10} className='text-cyan-400 shrink-0' />
                                 <span className='leading-tight break-words'>Sem. {item.weekNum} · {item.shortLabel || 'Mundial'}</span>
+                              </>
+                            ) : isNC ? (
+                              <>
+                                <Trophy size={10} className='text-teal-300 shrink-0' />
+                                <span className='leading-tight break-words'>Sem. {item.weekNum} · {item.shortLabel || 'Copa Nacional'}</span>
                               </>
                             ) : isUCL ? (
                               <>
@@ -578,15 +687,17 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                             <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
                               isWC
                                 ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                                : isUCL
-                                  ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
-                                  : isUEL
-                                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                    : item.isHome
-                                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                      : 'bg-slate-800 text-slate-300 border border-white/10'
+                                : isNC
+                                  ? 'bg-teal-500/20 text-teal-200 border border-teal-400/40'
+                                  : isUCL
+                                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                                    : isUEL
+                                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                      : item.isHome
+                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                        : 'bg-slate-800 text-slate-300 border border-white/10'
                             }`}>
-                              {isWC ? 'Mundial' : isContinental ? 'Continental' : item.isHome ? 'Casa' : 'Fuera'}
+                              {isWC ? 'Mundial' : isNC ? (item.isHome ? 'Copa · Casa' : 'Copa · Fuera') : isContinental ? 'Continental' : item.isHome ? 'Casa' : 'Fuera'}
                             </span>
                           </div>
                         </div>
@@ -602,7 +713,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                             />
                             <div className='min-w-0'>
                               <p className='text-[7.5px] font-bold text-slate-400 uppercase'>
-                                {isWC ? 'Selección Rival' : isUCL ? 'Rival Champions' : isUEL ? 'Rival Europa League' : 'vs Rival'}
+                                {isWC ? 'Selección Rival' : isNC ? 'Rival Copa Nacional' : isUCL ? 'Rival Champions' : isUEL ? 'Rival Europa League' : 'vs Rival'}
                               </p>
                               <h5 className='text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>
                                 {item.rival?.name}
@@ -632,9 +743,11 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                               <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
                                 isWC
                                   ? 'bg-cyan-900/60 text-cyan-300 border border-cyan-500/30'
-                                  : isUCL
-                                    ? 'bg-blue-900/60 text-blue-300 border border-blue-500/30'
-                                    : 'bg-slate-800/80 text-sky-300 border border-sky-500/25'
+                                  : isNC
+                                    ? 'bg-teal-900/60 text-teal-200 border border-teal-500/35'
+                                    : isUCL
+                                      ? 'bg-blue-900/60 text-blue-300 border border-blue-500/30'
+                                      : 'bg-slate-800/80 text-sky-300 border border-sky-500/25'
                               }`}>
                                 Por disputar
                               </span>
@@ -659,6 +772,272 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
           })}
         </div>
       </Panel>
+    )}
+
+    {compSubTab === 'nc' && !isNationalCareer && (
+      <div className='space-y-2.5'>
+        {(ncComp || ncInfo) && (
+          <Panel className='p-2.5 sm:p-3 border-teal-500/40 bg-gradient-to-br from-teal-950/35 via-[#06180d]/95 to-emerald-950/35 space-y-2.5'>
+            <div className='flex items-center justify-between gap-2 flex-wrap'>
+              <div className='flex items-center gap-2 min-w-0'>
+                <div className='w-8 h-8 rounded-sm bg-teal-500/20 text-teal-300 border border-teal-400/40 flex items-center justify-center shrink-0'>
+                  <Trophy size={16} />
+                </div>
+                <div className='min-w-0'>
+                  <p className='text-[8px] font-black uppercase tracking-widest text-teal-300'>
+                    Copa Nacional · {ncComp?.country || ncInfo?.country || 'Torneo del K.O.'}
+                  </p>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
+                    {ncComp?.name || ncInfo?.compName || 'Copa Nacional'}
+                  </h3>
+                </div>
+              </div>
+              <div className='flex items-center gap-1.5 shrink-0'>
+                <span className='px-2 py-0.5 rounded-sm bg-teal-500/15 border border-teal-400/35 text-teal-200 text-[8px] font-black uppercase'>
+                  {ncPhaseLabel(ncComp?.phase || ncInfo?.phase)}
+                </span>
+                {onOpenNc && (
+                  <button
+                    type='button'
+                    onClick={onOpenNc}
+                    className='px-2 py-1 rounded-sm bg-slate-800/80 hover:bg-slate-700 text-teal-200 border border-teal-400/35 text-[8px] font-black uppercase tracking-wider active:scale-95 transition-all cursor-pointer'
+                  >
+                    Ver Hub Copa →
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {ncInfo?.champion ? (
+              <div className='p-2.5 rounded-md bg-gradient-to-r from-amber-500/20 via-teal-500/15 to-amber-500/20 border border-amber-400/45 text-center space-y-1'>
+                <p className='text-[10px] font-black uppercase italic text-amber-300'>
+                  🏆 ¡Campeón de {ncComp?.name || 'Copa Nacional'}!
+                </p>
+                <p className='text-[8.5px] font-bold text-slate-200'>
+                  {team?.name} levantó el trofeo copero esta temporada.
+                </p>
+              </div>
+            ) : ncInfo?.hasByeThisRound ? (
+              <div className='p-2.5 rounded-md bg-teal-950/55 border border-teal-400/35 flex items-center justify-between gap-2'>
+                <div className='min-w-0'>
+                  <p className='text-[9.5px] font-black uppercase italic text-teal-200'>
+                    Exento en 1ª Ronda
+                  </p>
+                  <p className='text-[8px] font-bold text-slate-300'>
+                    Tu club debutará directamente en Dieciseisavos de Final (Semana 12).
+                  </p>
+                </div>
+                <span className='px-2 py-0.5 rounded-sm bg-teal-500/20 text-teal-200 border border-teal-400/40 text-[8px] font-black uppercase shrink-0'>
+                  Sem. 12
+                </span>
+              </div>
+            ) : ncInfo?.alive && ncInfo?.roundMatch ? (
+              <div className='bg-black/40 rounded-md p-2.5 border border-teal-500/30 space-y-2'>
+                <div className='flex items-center justify-between gap-2 text-[8px] font-black uppercase tracking-wider text-teal-300'>
+                  <span>Tu Eliminatoria · {ncPhaseLabel(ncInfo.phase)}</span>
+                  <span className='text-slate-300'>
+                    {isNcDate ? `Fecha Activa · Sem. ${careerCurrentWeek}` : nextNcWeek ? `Próxima Cita · Sem. ${nextNcWeek}` : 'Partido Único'}
+                  </span>
+                </div>
+                <div className='flex items-center justify-between gap-2'>
+                  <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                    <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='xs' isFlag={team?.isFlag} />
+                    <div className='min-w-0'>
+                      <p className='text-[10px] font-black uppercase italic text-white truncate'>{getTeamCode(team)} · {team?.name}</p>
+                      <p className='text-[7.5px] font-bold text-teal-300 uppercase'>{ncInfo.isHome ? 'Local' : 'Visitante'}</p>
+                    </div>
+                  </div>
+                  <span className='text-[10px] font-black italic text-teal-200 px-1.5 py-0.5 bg-teal-950/70 rounded-sm border border-teal-400/30 shrink-0'>VS</span>
+                  <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
+                    <div className='min-w-0'>
+                      <p className='text-[10px] font-black uppercase italic text-slate-100 truncate'>{ncInfo.rivalTeam?.name || 'Rival Copa'}</p>
+                      <p className='text-[7.5px] font-bold text-slate-400 uppercase'>
+                        {ncInfo.isHome ? 'Visitante' : 'Local'}{ncInfo.rivalTeam?.originDiv ? ` · ${ncInfo.rivalTeam.originDiv}ª Div` : ''}
+                      </p>
+                    </div>
+                    <Shield color1={ncInfo.rivalTeam?.color1} color2={ncInfo.rivalTeam?.color2} initial={ncInfo.rivalTeam?.name} size='xs' isFlag={ncInfo.rivalTeam?.isFlag} />
+                  </div>
+                </div>
+                {isNcDate && (onPlayNcMatch || onSimulateNcMatch) && (
+                  <div className='grid grid-cols-2 gap-1.5 pt-1 border-t border-white/10'>
+                    {onPlayNcMatch && (
+                      <button
+                        type='button'
+                        onClick={onPlayNcMatch}
+                        className='cn-primary-cta py-1.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+                      >
+                        Jugar Copa
+                      </button>
+                    )}
+                    {onSimulateNcMatch && (
+                      <button
+                        type='button'
+                        data-sfx='action'
+                        onClick={onSimulateNcMatch}
+                        className='bg-slate-800 hover:bg-slate-700 text-teal-200 border border-teal-400/35 py-1.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+                      >
+                        Simular Copa
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className='p-2 rounded-md bg-black/35 border border-white/10 flex items-center justify-between gap-2'>
+                <span className='text-[9px] font-bold text-slate-300'>
+                  {ncInfo?.eliminated ? `Participación concluida en ${ncInfo.eliminatedPhase || 'Copa Nacional'}.` : 'Sin cruce activo en esta ronda.'}
+                </span>
+                <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-rose-500/15 text-rose-300 border border-rose-500/30 shrink-0'>
+                  {ncInfo?.runnerUp ? 'Subcampeón' : 'Eliminado'}
+                </span>
+              </div>
+            )}
+          </Panel>
+        )}
+
+        <Panel className='p-2.5 sm:p-3 space-y-2.5'>
+          <div className='flex items-center justify-between gap-2 flex-wrap'>
+            <div>
+              <p className='text-[8px] font-black uppercase tracking-widest text-teal-300'>Todas las Ligas (Incl. Misceláneas)</p>
+              <h4 className='text-xs font-black uppercase italic text-white'>Cuadro de Copas Nacionales</h4>
+            </div>
+            {activeNcCfg && (
+              <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-sm bg-teal-500/15 text-teal-200 border border-teal-400/35'>
+                {activeNcCfg.country} · {ncTeamsList.length} clubes
+              </span>
+            )}
+          </div>
+
+          <div className='grid grid-cols-2 sm:grid-cols-4 gap-1'>
+            {NATIONAL_CUP_LIST.map((cfg) => {
+              const isSelected = cfg.id === selectedNcBrowserId;
+              const isMyCup = cfg.id === ncId;
+              return (
+                <button
+                  key={cfg.id}
+                  type='button'
+                  onClick={() => setSelectedNcBrowserId(cfg.id)}
+                  className={`px-2 py-1.5 rounded-sm border text-left transition-all active:scale-95 cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#072924] border-teal-400/55 text-teal-100 shadow-sm'
+                      : 'bg-black/35 border-white/10 text-slate-300 hover:bg-white/5'
+                  }`}
+                >
+                  <div className='flex items-center justify-between gap-1'>
+                    <span className='text-[7.5px] font-black uppercase text-teal-300'>{cfg.tag}</span>
+                    {isMyCup && (
+                      <span className='text-[6.5px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-400/35'>Tuya</span>
+                    )}
+                  </div>
+                  <p className='text-[9px] font-black uppercase italic truncate leading-tight mt-0.5'>{cfg.shortName}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className='flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5'>
+            {NATIONAL_CUP_PHASES.filter(p => p !== 'Terminado').map((phaseKey) => {
+              const matchesArr = Array.isArray(browsedNcComp?.bracket?.[phaseKey]) ? browsedNcComp.bracket[phaseKey] : [];
+              if (phaseKey === 'PrimeraRonda' && matchesArr.length === 0) return null;
+              const active = selectedNcPhase === phaseKey;
+              return (
+                <button
+                  key={phaseKey}
+                  type='button'
+                  onClick={() => setSelectedNcPhase(phaseKey)}
+                  className={`px-2 py-1 rounded-sm text-[8px] font-black uppercase tracking-wider shrink-0 border transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[#072924] text-teal-100 border-teal-400/50'
+                      : 'bg-black/35 text-slate-300 border-white/10 hover:bg-white/5'
+                  }`}
+                >
+                  {ncPhaseLabel(phaseKey)} ({matchesArr.length})
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedNcPhase === 'PrimeraRonda' && ncByeIds.length > 0 && (
+            <div className='bg-teal-950/35 border border-teal-500/25 rounded-sm p-2 space-y-1'>
+              <p className='text-[7.5px] font-black uppercase tracking-wider text-teal-300'>
+                Exentos directos a Dieciseisavos ({ncByeIds.length})
+              </p>
+              <div className='flex flex-wrap gap-1'>
+                {ncByeIds.map((bId) => {
+                  const bt = ncTeamsList.find(t => t.id === bId);
+                  if (!bt) return null;
+                  const isMine = team?.name && bt.name === team.name;
+                  return (
+                    <span
+                      key={bId}
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border text-[8px] font-black uppercase ${
+                        isMine
+                          ? 'bg-amber-500/20 text-amber-200 border-amber-400/45'
+                          : 'bg-black/40 text-slate-200 border-white/10'
+                      }`}
+                    >
+                      <Shield color1={bt.color1} color2={bt.color2} initial={bt.name} size='xs' />
+                      <span>{bt.name}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {ncPhaseMatches.length > 0 ? (
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[42dvh] overflow-y-auto custom-scrollbar pr-0.5'>
+              {ncPhaseMatches.map((m: any, mIdx: number) => {
+                const h = ncTeamsList.find(t => t.id === m.hId);
+                const a = ncTeamsList.find(t => t.id === m.aId);
+                const hasScore = m.sh !== null && m.sh !== undefined && m.sa !== null && m.sa !== undefined;
+                const wId = hasScore ? resolveKnockoutMatchWinnerId(m, false) : null;
+                const hMine = Boolean(team?.name && h?.name === team.name);
+                const aMine = Boolean(team?.name && a?.name === team.name);
+                return (
+                  <div
+                    key={m.id || mIdx}
+                    className={`rounded-sm p-2 border space-y-1 ${
+                      hMine || aMine
+                        ? 'bg-teal-950/45 border-amber-400/45'
+                        : 'bg-black/35 border-white/10'
+                    }`}
+                  >
+                    <div className='flex items-center justify-between gap-2 text-[9px]'>
+                      <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                        <Shield color1={h?.color1} color2={h?.color2} initial={h?.name || '?'} size='xs' />
+                        <span className={`truncate font-black uppercase italic ${hMine ? 'text-amber-300' : wId === m.hId ? 'text-emerald-300' : 'text-slate-100'}`}>
+                          {h?.name || 'Por definir'}
+                        </span>
+                        {h?.originDiv && <span className='text-[7px] font-bold text-slate-400 shrink-0'>{h.originDiv}ª</span>}
+                      </div>
+                      <span className='font-black italic tabular-nums text-white px-1.5 py-0.5 rounded-xs bg-black/55 border border-white/10 shrink-0'>
+                        {hasScore ? `${m.sh}-${m.sa}` : 'vs'}
+                      </span>
+                      <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
+                        {a?.originDiv && <span className='text-[7px] font-bold text-slate-400 shrink-0'>{a.originDiv}ª</span>}
+                        <span className={`truncate font-black uppercase italic ${aMine ? 'text-amber-300' : wId === m.aId ? 'text-emerald-300' : 'text-slate-100'}`}>
+                          {a?.name || 'Por definir'}
+                        </span>
+                        <Shield color1={a?.color1} color2={a?.color2} initial={a?.name || '?'} size='xs' />
+                      </div>
+                    </div>
+                    {hasScore && m.penH !== null && m.penH !== undefined && (
+                      <p className='text-[7.5px] font-black text-center text-teal-300 uppercase'>
+                        Penaltis: {m.penH} - {m.penA}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className='p-3 rounded-sm bg-black/30 border border-white/10 text-center text-[9px] font-bold text-slate-400'>
+              Cruces pendientes de definir en esta ronda.
+            </div>
+          )}
+        </Panel>
+      </div>
     )}
 
     {compSubTab === 'cl' && isClQualified && (
@@ -826,4 +1205,5 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
       )
     )}
   </div>
-);
+  );
+};
