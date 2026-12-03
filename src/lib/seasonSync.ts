@@ -1,11 +1,13 @@
 import {
   CHAMPIONS_MATCH_WEEKS,
   EUROPA_LEAGUE_MATCH_WEEKS,
+  NATIONAL_CUP_MATCH_WEEKS,
   getCompetitionWeekStatus,
   getLatestExpectedCupMatchdayUpToWeek,
   getLeagueMatchdayForWeek,
   isChampionsMatchWeek,
   isEuropaLeagueMatchWeek,
+  isNationalCupMatchWeek,
   isWorldCupMatchWeek,
   isWorldCupSeason,
   getNextWorldCupSeason
@@ -79,6 +81,13 @@ export const isGlobalSeasonComplete = ({
   if (!isCupTournamentFinished(comps?.C1)) return false;
   if (!isCupTournamentFinished(comps?.C3)) return false;
   if (isWorldCupActive(comps?.C2)) return false;
+  if (comps && typeof comps === 'object') {
+    for (const [id, c] of Object.entries(comps)) {
+      if ((id.startsWith('NC') || c?.isNationalCup) && !isCupTournamentFinished(c)) {
+        return false;
+      }
+    }
+  }
   return wk >= 42;
 };
 
@@ -89,7 +98,7 @@ export const isCupDateActiveForWeek = ({
   allComps,
   seasonNumber
 }: {
-  compId: 'C1' | 'C3' | 'C2';
+  compId: string;
   currentWeek: number;
   comp?: any;
   allComps?: Record<string, any>;
@@ -107,6 +116,12 @@ export const isCupDateActiveForWeek = ({
 
   const targetComp = comp ?? allComps?.[compId];
   if (isCupTournamentFinished(targetComp)) return false;
+
+  if (compId.startsWith('NC') || targetComp?.isNationalCup) {
+    const latestExp = getLatestExpectedCupMatchdayUpToWeek(compId, wk);
+    const md = targetComp?.matchday || 0;
+    return (latestExp > 0 && md < latestExp) || (isNationalCupMatchWeek(wk) && md < latestExp);
+  }
 
   if (compId === 'C1') {
     const latestExp = getLatestExpectedCupMatchdayUpToWeek('C1', wk);
@@ -197,28 +212,35 @@ export const canAutoOpenCareerEndSeasonModals = ({
 };
 
 export interface PostRemainingLeaguesPlan {
-  /** If defined, remaining leagues & cups only advance up to targetLeagueMatchdayForStop (before stopWeek) so user plays stopWeek's European match */
+  /** If defined, remaining leagues & cups only advance up to targetLeagueMatchdayForStop (before stopWeek) so user plays stopWeek's European/Cup match */
   stopWeek: number | null;
   targetLeagueMatchday: number;
   targetCupWeekCeiling: number;
   nextCurrentWeek: number;
+  targetWeek: number;
   nextGlobalMatchday: number;
 }
 
 export const computePostRemainingLeaguesPlan = ({
   currentWeek,
   comps,
-  careerActive,
-  careerPlaysCl,
-  careerPlaysUel,
-  careerPlaysWc = false
+  careerActive = false,
+  careerPlaysCl = false,
+  careerPlaysUel = false,
+  careerPlaysWc = false,
+  careerPlaysNc = false,
+  careerNcId = null,
+  maxWeeks = 42
 }: {
   currentWeek: number;
   comps: Record<string, any>;
-  careerActive: boolean;
-  careerPlaysCl: boolean;
-  careerPlaysUel: boolean;
+  careerActive?: boolean;
+  careerPlaysCl?: boolean;
+  careerPlaysUel?: boolean;
   careerPlaysWc?: boolean;
+  careerPlaysNc?: boolean;
+  careerNcId?: string | null;
+  maxWeeks?: number;
 }): PostRemainingLeaguesPlan => {
   const curWk = Math.max(1, Number(currentWeek) || 1);
   const c1 = comps?.C1;
@@ -257,30 +279,57 @@ export const computePostRemainingLeaguesPlan = ({
         earliestUserEuroWeek = earliestUserEuroWeek === null ? w : Math.min(earliestUserEuroWeek, w);
       }
     }
+    if (careerPlaysNc && careerNcId) {
+      const nc = comps?.[careerNcId];
+      if (nc && !isCupTournamentFinished(nc)) {
+        const ncMd = nc?.matchday || 0;
+        const w = NATIONAL_CUP_MATCH_WEEKS.find(
+          (wk) => wk >= curWk && wk <= 40 && ncMd < getLatestExpectedCupMatchdayUpToWeek(careerNcId, wk)
+        );
+        if (w !== undefined) {
+          earliestUserEuroWeek = earliestUserEuroWeek === null ? w : Math.min(earliestUserEuroWeek, w);
+        }
+      }
+    }
+  } else if (comps && typeof comps === 'object') {
+    for (const [id, nc] of Object.entries(comps)) {
+      if ((id.startsWith('NC') || nc?.isNationalCup) && !isCupTournamentFinished(nc)) {
+        const ncMd = nc?.matchday || 0;
+        const w = NATIONAL_CUP_MATCH_WEEKS.find(
+          (wk) => wk >= curWk && wk <= 40 && ncMd < getLatestExpectedCupMatchdayUpToWeek(id, wk)
+        );
+        if (w !== undefined) {
+          earliestUserEuroWeek = earliestUserEuroWeek === null ? w : Math.min(earliestUserEuroWeek, w);
+        }
+      }
+    }
   }
 
   if (earliestUserEuroWeek !== null) {
-    const leagueMdAtStop = getLeagueMatchdayForWeek(earliestUserEuroWeek) ?? 38;
+    const clampedStopWeek = Math.min(maxWeeks, Math.max(curWk, earliestUserEuroWeek));
+    const leagueMdAtStop = getLeagueMatchdayForWeek(clampedStopWeek) ?? 38;
     const preStopLeagueMd = Math.max(0, leagueMdAtStop - 1);
     return {
       stopWeek: earliestUserEuroWeek,
       targetLeagueMatchday: preStopLeagueMd,
-      targetCupWeekCeiling: Math.max(1, earliestUserEuroWeek - 1),
-      nextCurrentWeek: Math.max(curWk, earliestUserEuroWeek),
+      targetCupWeekCeiling: Math.max(1, clampedStopWeek - 1),
+      nextCurrentWeek: clampedStopWeek,
+      targetWeek: clampedStopWeek,
       nextGlobalMatchday: leagueMdAtStop
     };
   }
 
-  // No unplayed career European fixture inside Weeks [curWk..40]:
-  // Finish all domestic leagues (Week 40 = J38) and resolve cups up to Week 40 (including Week 39 UEL Final if not user-played),
+  // No unplayed career European/Cup fixture inside Weeks [curWk..40]:
+  // Finish all domestic leagues (Week 40 = J38) and resolve cups up to Week 40 (including Week 38 NC Final & Week 39 UEL Final if not user-played),
   // landing on Week 41 for UCL Final / WC Semis (or Week 42 if both are already concluded/past Semis).
   const wcHasW41 = isWorldCupActive(c2) && (c2?.matchday || 0) < 6;
-  const nextWeekAfterLeagues = (c1Finished && !wcHasW41) ? Math.max(curWk, 42) : Math.max(curWk, 41);
+  const nextWeekAfterLeagues = Math.min(maxWeeks, (c1Finished && !wcHasW41) ? Math.max(curWk, 42) : Math.max(curWk, 41));
   return {
     stopWeek: null,
     targetLeagueMatchday: 38,
-    targetCupWeekCeiling: 40,
+    targetCupWeekCeiling: Math.min(maxWeeks, 40),
     nextCurrentWeek: nextWeekAfterLeagues,
+    targetWeek: nextWeekAfterLeagues,
     nextGlobalMatchday: 38
   };
 };
@@ -290,7 +339,7 @@ export const computeNextWeekAfterCupRound = ({
   currentWeek,
   nextCupMatchday
 }: {
-  cupId: 'C1' | 'C3' | 'C2';
+  cupId: string;
   currentWeek: number;
   nextCupMatchday: number;
 }): { nextWeek: number; nextGlobalMatchday: number | null; shouldAdvanceWeek: boolean } => {

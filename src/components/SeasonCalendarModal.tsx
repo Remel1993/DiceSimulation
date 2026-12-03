@@ -105,6 +105,12 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
           bg: 'bg-amber-950/70 border-amber-500/40 text-amber-300',
           icon: <CompetitionLogo compId="C3" size={13} showBackground={false} />
         };
+      case 'COPA_NACIONAL':
+        return {
+          label: 'Copa Nacional',
+          bg: 'bg-rose-950/70 border-rose-500/40 text-rose-300',
+          icon: <Trophy size={11} className="text-rose-300" />
+        };
       case 'MUNDIAL':
         return {
           label: 'Copa Mundial',

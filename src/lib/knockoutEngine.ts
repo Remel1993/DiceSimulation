@@ -4,6 +4,7 @@ import { getAuthenticTeamStats } from '@/lib/teamStats';
 import { extractChampionsRepescados } from '@/lib/championsSanitizer';
 import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool } from '@/lib/worldCup';
 import { isLeagueFinished, buildStandingsSnapshot, sortStandings } from '@/lib/leagueEngine';
+import { NATIONAL_CUP_CONFIGS, NATIONAL_CUP_IDS, buildNationalCupFromLeague } from '@/lib/nationalCups';
 
 // Genera los 24 clubes y el cuadro de eliminatoria directa para la UEFA Europa League
 // Formato de eliminatoria directa:
@@ -863,12 +864,21 @@ export const getDefaultComps = () => {
   const c1Data = getAutoFillData('C1', leagues);
   const c2Data = getAutoFillData('C2', leagues);
   const c3Data = buildUELKnockout(leagues);
+  const nationalCups: Record<string, any> = {};
+  NATIONAL_CUP_IDS.forEach((ncId) => {
+    const cfg = NATIONAL_CUP_CONFIGS[ncId];
+    const cup = buildNationalCupFromLeague(leagues[cfg.leagueId], ncId, null, 1);
+    if (cup) {
+      nationalCups[ncId] = cup;
+    }
+  });
 
   return {
     ...leagues,
     'C1': { id: 'C1', type: 'cup', name: 'Champions League', ...c1Data, disqualified: false },
     'C2': { id: 'C2', type: 'cup', name: 'Copa del Mundo', ...c2Data, isWorldCup: true, disqualified: false },
-    'C3': { id: 'C3', type: 'cup', name: 'UEFA Europa League', ...c3Data, disqualified: false }
+    'C3': { id: 'C3', type: 'cup', name: 'UEFA Europa League', ...c3Data, disqualified: false },
+    ...nationalCups
   };
 };
 

@@ -28,6 +28,7 @@ import {
   isGlobalSeasonComplete,
   isWorldCupActive
 } from '@/lib/seasonSync';
+import { getNationalCupsOverview } from '@/lib/nationalCupsOverview';
 import { divTotalRounds, leagueTotalRounds, leagueSeasonOver, leagueProgressLabel, sortStandings } from '@/lib/leagueEngine';
 import {
   extractWeeklyKeyEvents,
@@ -51,12 +52,16 @@ export const HubView = ({
   onOpenCareer,
   onOpenCareerMarket,
   onOpenSeasonCalendar,
+  onOpenNationalCups,
   milestoneToast,
   onDismissMilestoneToast,
   careerDivisionFinished = false,
   careerPlaysCl = false,
   careerPlaysUel = false,
+  careerPlaysNc = false,
   careerPlaysWc = false,
+  careerNcId = null,
+  weeklyQueue = null,
   onOpenWelcome
 }: any) => {
   const globalMatchday = seasonState?.globalMatchday || 1;
@@ -117,6 +122,16 @@ export const HubView = ({
     nextWeek: nextWcWeek,
     seasonNumber
   });
+  const ncOverview = useMemo(
+    () =>
+      getNationalCupsOverview({
+        comps,
+        currentWeek,
+        careerActive: Boolean(career?.active && !career?.fired),
+        careerNcId
+      }),
+    [comps, currentWeek, career?.active, career?.fired, careerNcId]
+  );
   const marketWindow = useMemo(() => getTransferMarketWindow(currentWeek), [currentWeek]);
   const hasWorldCupActive = isWcSeason && isWorldCupActive(comps?.['C2']);
   const nextPlayableWeek = useMemo(() => findNextPlayableWeek(currentWeek, {
@@ -124,11 +139,12 @@ export const HubView = ({
     careerDivisionFinished: Boolean(careerDivisionFinished),
     careerPlaysCl: Boolean(careerPlaysCl),
     careerPlaysUel: Boolean(careerPlaysUel),
+    careerPlaysNc: Boolean(careerPlaysNc),
     careerPlaysWc: Boolean(careerPlaysWc),
     hasWorldCupActive,
     seasonNumber
-  }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, careerPlaysWc, hasWorldCupActive, seasonNumber]);
-  const isCareerSeasonDoneForClub = Boolean(career?.active && careerDivisionFinished && !careerPlaysCl && !careerPlaysUel && !careerPlaysWc);
+  }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, careerPlaysNc, careerPlaysWc, hasWorldCupActive, seasonNumber]);
+  const isCareerSeasonDoneForClub = Boolean(career?.active && careerDivisionFinished && !careerPlaysCl && !careerPlaysUel && !careerPlaysNc && !careerPlaysWc);
   const isGlobalSeasonOver = isGlobalSeasonComplete({
     currentWeek: rawCurrentWeek,
     comps,
@@ -290,6 +306,40 @@ export const HubView = ({
         </span>
       );
     }
+    if (fix.competicion === 'COPA_NACIONAL') {
+      const expMd = getExpectedCupMatchdayForWeek('NC1', currentWeek);
+      if (ncOverview.finishedCount === ncOverview.items.length) {
+        return (
+          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
+            <Check size={8} className='text-teal-400' /> Jugado
+          </span>
+        );
+      }
+      if (expMd !== null) {
+        const doneCount = ncOverview.items.filter(
+          (item) => item.isFinished || (item.comp?.matchday || 0) >= expMd
+        ).length;
+        if (doneCount === ncOverview.items.length) {
+          return (
+            <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
+              <Check size={8} className='text-teal-400' /> Jugado
+            </span>
+          );
+        }
+        if (doneCount > 0) {
+          return (
+            <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-teal-500/25 text-teal-200 border border-teal-400/45 whitespace-nowrap tabular-nums'>
+              En Juego ({doneCount}/{ncOverview.items.length})
+            </span>
+          );
+        }
+      }
+      return (
+        <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-400/35 whitespace-nowrap'>
+          Esta Semana
+        </span>
+      );
+    }
     if (fix.competicion === 'MUNDIAL' || fix.competicion === 'SELECCIONES') {
       const c2 = comps?.['C2'];
       if (isCupTournamentFinished(c2)) {
@@ -323,6 +373,14 @@ export const HubView = ({
 
   const renderWeeklyActionsAndNotice = (variant: 'aside' | 'portrait') => {
     const isAside = variant === 'aside';
+    const hasMultiStepWeek = Boolean(weeklyQueue && weeklyQueue.totalPendingCount > 1 && weeklyQueue.nextShortLabel);
+    const simButtonLabel = hasMultiStepWeek
+      ? (isAside
+          ? `Sim. ${weeklyQueue.nextShortLabel} · S.${currentWeek}`
+          : `Simular ${weeklyQueue.nextLabel} · S.${currentWeek} (1/${weeklyQueue.totalPendingCount})`)
+      : (weeklyQueue?.totalPendingCount === 1 && weeklyQueue.nextShortLabel
+          ? (isAside ? `Sim. ${weeklyQueue.nextShortLabel} · S.${currentWeek}` : `Simular ${weeklyQueue.nextLabel} · S.${currentWeek}`)
+          : (isAside ? `Simular S.${currentWeek}` : `Simular Semana ${currentWeek}`));
     return (
       <>
         {!isGlobalSeasonOver ? (
@@ -330,6 +388,7 @@ export const HubView = ({
             <button
               data-sfx='action'
               onClick={onSimulateWeek}
+              title={hasMultiStepWeek ? `Siguiente en S.${currentWeek}: ${weeklyQueue.pendingLabels.join(' → ')}` : undefined}
               className={
                 isAside
                   ? 'cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
@@ -338,9 +397,14 @@ export const HubView = ({
             >
               <Dices size={isAside ? 13 : 14} className='text-emerald-300 stroke-[2.5] shrink-0' />
               <span className={isAside ? 'leading-tight text-left break-words' : 'leading-tight text-center break-words'}>
-                {isAside ? `Simular S.${currentWeek}` : `Simular Semana ${currentWeek}`}
+                {simButtonLabel}
               </span>
             </button>
+            {hasMultiStepWeek && (
+              <p className='text-[7.5px] font-bold uppercase tracking-wider text-emerald-200/85 px-0.5 text-center land:text-left leading-tight tabular-nums'>
+                Paso a paso ({weeklyQueue.totalPendingCount} pend.): {weeklyQueue.pendingLabels.join(' · ')}
+              </p>
+            )}
             {onSimulateUntilNextMatch && (
               <button
                 data-sfx='action'
@@ -690,6 +754,8 @@ export const HubView = ({
                           ? 'bg-blue-950/50 border-blue-400/35 text-blue-100'
                           : fix.competicion === 'EUROPA_LEAGUE'
                           ? 'bg-amber-950/50 border-amber-400/35 text-amber-100'
+                          : fix.competicion === 'COPA_NACIONAL'
+                          ? 'bg-rose-950/50 border-rose-400/35 text-rose-100'
                           : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES')
                           ? 'bg-cyan-950/50 border-cyan-400/35 text-cyan-100'
                           : 'bg-emerald-950/55 border-emerald-400/30 text-emerald-100'
@@ -702,6 +768,8 @@ export const HubView = ({
                               ? 'UCL'
                               : fix.competicion === 'EUROPA_LEAGUE'
                               ? 'UEL'
+                              : fix.competicion === 'COPA_NACIONAL'
+                              ? 'Copa'
                               : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES')
                               ? 'FIFA'
                               : 'Liga'}
@@ -765,7 +833,7 @@ export const HubView = ({
 
           {/* COLUMNA DERECHA: COPAS INTERNACIONALES + PANORAMA EUROPEO + RIEL DE 8 LIGAS */}
           <div className='land:col-span-7 land:h-full flex flex-col gap-1.5 min-h-0 overflow-hidden'>
-            <div className='shrink-0 fm-panel rounded-lg p-1.5 grid grid-cols-3 gap-1.5'>
+            <div className='shrink-0 fm-panel rounded-lg p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5'>
               <button
                 onClick={() => { 
                   setActiveCompId('C1'); setCompView('main'); setView('competition'); 
@@ -842,6 +910,34 @@ export const HubView = ({
                         : 'bg-cyan-500/25 text-cyan-300 border-cyan-400/30'
                   }`}>
                     {wcBadge.label}
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type='button'
+                data-testid='hub-copas-button'
+                onClick={() => onOpenNationalCups?.()}
+                className='p-1.5 bg-gradient-to-r from-teal-950/58 to-[#06180d]/52 rounded-md border border-teal-400/45 hover:border-teal-300/85 active:scale-[0.98] transition-colors duration-150 flex items-center gap-1.5 text-left group cursor-pointer min-w-0'
+                title='Ver progreso de las 8 Copas Nacionales'
+              >
+                <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-teal-500/20 border border-teal-400/45 flex items-center justify-center shadow-sm shrink-0 text-teal-200'>
+                  <Trophy size={15} />
+                </div>
+                <div className='min-w-0 flex-1'>
+                  <h4 className='text-[9.5px] sm:text-[10px] font-black uppercase italic text-white leading-tight break-words'>
+                    Copas
+                  </h4>
+                  <span className={`text-[8px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 tabular-nums ${
+                    ncOverview.finishedCount === ncOverview.items.length
+                      ? 'bg-slate-700/60 text-slate-200 border-white/15'
+                      : career?.active && careerPlaysNc
+                        ? 'bg-teal-500/30 text-teal-100 border-teal-300/55'
+                        : ncOverview.pendingThisWeekCount > 0
+                          ? 'bg-rose-500/25 text-rose-200 border-rose-400/40'
+                          : 'bg-teal-950/65 text-teal-200/90 border-teal-400/35'
+                  }`}>
+                    {ncOverview.badgeLabel}
                   </span>
                 </div>
               </button>

@@ -1,7 +1,7 @@
 // 42-week season calendar
 export type Slot = "FINDE" | "MITAD" | "UNICO";
 
-export type Competicion = "LIGA" | "CHAMPIONS" | "EUROPA_LEAGUE" | "MUNDIAL";
+export type Competicion = "LIGA" | "CHAMPIONS" | "EUROPA_LEAGUE" | "COPA_NACIONAL" | "MUNDIAL";
 
 export interface Fixture {
   id: string;
@@ -122,6 +122,15 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         leagueMatchday: 4,
         title: "Liga · Jornada 4",
         desc: "Cuarta fecha de liga."
+      },
+      {
+        id: "w6-nc-r1",
+        competicion: "COPA_NACIONAL",
+        ronda: "1ª Ronda",
+        slot: "MITAD",
+        esPartido: true,
+        title: "Copa Nacional · 1ª Ronda",
+        desc: "Estreno copero a partido único con los clubes de 2ª y 3ª División."
       }
     ]
   },
@@ -275,6 +284,15 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         leagueMatchday: 10,
         title: "Liga · Jornada 10",
         desc: "Décima fecha de liga."
+      },
+      {
+        id: "w12-nc-r32",
+        competicion: "COPA_NACIONAL",
+        ronda: "Dieciseisavos de Final",
+        slot: "MITAD",
+        esPartido: true,
+        title: "Copa Nacional · Dieciseisavos de Final",
+        desc: "Entrada de los clubes de Primera División en duelo directo a partido único."
       }
     ]
   },
@@ -453,6 +471,15 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         leagueMatchday: 17,
         title: "Liga · Jornada 17",
         desc: "Decimoséptima fecha de liga."
+      },
+      {
+        id: "w19-nc-r16",
+        competicion: "COPA_NACIONAL",
+        ronda: "Octavos de Final",
+        slot: "MITAD",
+        esPartido: true,
+        title: "Copa Nacional · Octavos de Final",
+        desc: "Eliminatoria a partido único por el pase a cuartos de final coperos."
       }
     ]
   },
@@ -641,6 +668,15 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         leagueMatchday: 24,
         title: "Liga · Jornada 24",
         desc: "Vigésimo cuarta fecha de liga."
+      },
+      {
+        id: "w26-nc-qf",
+        competicion: "COPA_NACIONAL",
+        ronda: "Cuartos de Final",
+        slot: "MITAD",
+        esPartido: true,
+        title: "Copa Nacional · Cuartos de Final",
+        desc: "Los 8 mejores clubes del torneo doméstico buscan las semifinales."
       }
     ]
   },
@@ -831,6 +867,15 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         leagueMatchday: 31,
         title: "Liga · Jornada 31",
         desc: "Trigésimo primera fecha de liga."
+      },
+      {
+        id: "w33-nc-sf",
+        competicion: "COPA_NACIONAL",
+        ronda: "Semifinales",
+        slot: "MITAD",
+        esPartido: true,
+        title: "Copa Nacional · Semifinales",
+        desc: "Semifinal a partido único por un puesto en la gran final de copa."
       }
     ]
   },
@@ -960,6 +1005,15 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         leagueMatchday: 36,
         title: "Liga · Jornada 36",
         desc: "Trigésimo sexta fecha de liga."
+      },
+      {
+        id: "w38-nc-final",
+        competicion: "COPA_NACIONAL",
+        ronda: "Gran Final",
+        slot: "UNICO",
+        esPartido: true,
+        title: "Copa Nacional · Gran Final",
+        desc: "Partido definitivo por el trofeo de la Copa Nacional doméstica."
       }
     ]
   },
@@ -1206,6 +1260,40 @@ export const getNextWorldCupMatchWeek = (currentWeek: number): number | null => 
   return next || (currentWeek >= 42 ? null : 42);
 };
 
+// Semanas oficiales con fechas de Copas Nacionales (NC1..NC8: 6 rondas a partido único)
+export const NATIONAL_CUP_MATCH_WEEKS = [6, 12, 19, 26, 33, 38];
+export const NATIONAL_CUP_CALENDAR_WEEKS = [6, 12, 19, 26, 33, 38];
+
+export const isNationalCupWeek = (weekIndex: number): boolean => {
+  return NATIONAL_CUP_CALENDAR_WEEKS.includes(weekIndex);
+};
+
+export const isNationalCupMatchWeek = (weekIndex: number): boolean => {
+  return NATIONAL_CUP_MATCH_WEEKS.includes(weekIndex);
+};
+
+export const getNextNationalCupWeek = (currentWeek: number): number | null => {
+  const next = NATIONAL_CUP_CALENDAR_WEEKS.find(w => w > currentWeek);
+  return next || (currentWeek >= 38 ? null : 38);
+};
+
+export const getNextNationalCupMatchWeek = (currentWeek: number): number | null => {
+  const next = NATIONAL_CUP_MATCH_WEEKS.find(w => w >= currentWeek);
+  return next || (currentWeek >= 38 ? null : 38);
+};
+
+export const getNcRoundName = (roundIndex: number): string => {
+  switch (roundIndex) {
+    case 1: return "1ª Ronda";
+    case 2: return "Dieciseisavos de Final";
+    case 3: return "Octavos de Final";
+    case 4: return "Cuartos de Final";
+    case 5: return "Semifinales";
+    case 6: return "Gran Final";
+    default: return "Copa Nacional";
+  }
+};
+
 export const getWcRoundName = (roundIndex: number): string => {
   switch (roundIndex) {
     case 1: return "Fase de Grupos (J1)";
@@ -1274,6 +1362,12 @@ export const getExpectedCupMatchdayForWeek = (compId: string, week: number): num
     };
     return wcMap[week] ?? null;
   }
+  if (compId.startsWith('NC')) {
+    const ncMap: Record<number, number> = {
+      6: 1, 12: 2, 19: 3, 26: 4, 33: 5, 38: 6
+    };
+    return ncMap[week] ?? null;
+  }
   return null;
 };
 
@@ -1316,6 +1410,15 @@ export const getLatestExpectedCupMatchdayUpToWeek = (compId: string, week: numbe
     if (week < 42) return 6;
     return 8;
   }
+  if (compId.startsWith('NC')) {
+    if (week < 6) return 0;
+    if (week < 12) return 1;
+    if (week < 19) return 2;
+    if (week < 26) return 3;
+    if (week < 33) return 4;
+    if (week < 38) return 5;
+    return 6;
+  }
   return 0;
 };
 
@@ -1330,7 +1433,7 @@ export interface CompetitionWeekStatus {
   scheduledRoundName: string;
   currentWeek: number;
   targetWeek: number | null;
-  compType: 'league' | 'champions' | 'europa' | 'worldcup';
+  compType: 'league' | 'champions' | 'europa' | 'worldcup' | 'nationalcup';
 }
 
 export interface CompetitionWeekStatusOptions {
@@ -1349,9 +1452,10 @@ export const getCompetitionWeekStatus = (
   const actualComp = (typeof comp === 'string' && allComps) ? (allComps[comp] || { id: comp }) : (comp || {});
   const compId = typeof comp === 'string' ? comp : (actualComp?.id || '');
   const isLeague = actualComp?.type === 'league' || compId?.startsWith('L');
+  const isNC = compId?.startsWith('NC') || Boolean(actualComp?.isNationalCup);
   const isWC = compId === 'C2' || Boolean(actualComp?.isWorldCup) || actualComp?.name?.toLowerCase().includes('mundial') || actualComp?.name?.toLowerCase().includes('world cup');
   const isCL = compId === 'C1' || actualComp?.name?.toLowerCase().includes('champions');
-  const isUEL = compId === 'C3' || actualComp?.name?.toLowerCase().includes('europa');
+  const isUEL = compId === 'C3' || (!isNC && actualComp?.name?.toLowerCase().includes('europa'));
 
   if (isLeague) {
     const teams = targetDiv === 3 ? (actualComp?.teams3 || []) : targetDiv === 2 ? (actualComp?.teams2 || []) : (actualComp?.teams || []);
@@ -1722,6 +1826,85 @@ export const getCompetitionWeekStatus = (
     };
   }
 
+  if (isNC) {
+    const ncFinal = Array.isArray(actualComp?.bracket?.Final) ? actualComp.bracket.Final[0] : actualComp?.bracket?.Final;
+    const isFinished =
+      actualComp?.phase === 'Terminado' ||
+      Boolean(actualComp?.showWinner) ||
+      Boolean(
+        ncFinal &&
+        ncFinal.sh !== null &&
+        ncFinal.sh !== undefined &&
+        (ncFinal.sh !== ncFinal.sa ||
+          (ncFinal.penH !== null && ncFinal.penH !== undefined && ncFinal.penA !== null && ncFinal.penA !== undefined && ncFinal.penH !== ncFinal.penA))
+      );
+    if (isFinished) {
+      return {
+        isScheduledThisWeek: false,
+        canPlayOrSimulate: false,
+        reason: 'SEASON_COMPLETED',
+        title: `${actualComp?.name || 'Copa Nacional'} Concluida`,
+        badge: '🏆 COPA CONCLUIDA',
+        badgeColor: 'slate',
+        message: 'La Copa Nacional ha coronado a su campeón.',
+        scheduledRoundName: 'Final Concluida',
+        currentWeek,
+        targetWeek: null,
+        compType: 'nationalcup'
+      };
+    }
+
+    const roundIndex = (actualComp?.matchday || 0) + 1;
+    const targetWeek = NATIONAL_CUP_MATCH_WEEKS[roundIndex - 1] || 38;
+    const roundName = getNcRoundName(roundIndex);
+
+    if (currentWeek === targetWeek) {
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `${actualComp?.name || 'Copa Nacional'} · ${roundName}`,
+        badge: '🟢 FECHA COPERA OFICIAL',
+        badgeColor: 'emerald',
+        message: `Esta Semana ${currentWeek} está reservada en el calendario para disputar la ronda ${roundName} de ${actualComp?.name || 'la Copa Nacional'}.`,
+        scheduledRoundName: roundName,
+        currentWeek,
+        targetWeek,
+        compType: 'nationalcup'
+      };
+    }
+
+    if (currentWeek > targetWeek) {
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `${actualComp?.name || 'Copa Nacional'} · ${roundName} (Pendiente)`,
+        badge: `🟡 RONDA ATRASADA · SEM. ${targetWeek}`,
+        badgeColor: 'amber',
+        message: `La ronda ${roundName} estaba programada para la Semana ${targetWeek} y sigue pendiente en la Semana ${currentWeek}. Juégala o simúlala para sincronizar el calendario copero.`,
+        scheduledRoundName: roundName,
+        currentWeek,
+        targetWeek,
+        compType: 'nationalcup'
+      };
+    }
+
+    return {
+      isScheduledThisWeek: false,
+      canPlayOrSimulate: false,
+      reason: 'OFF_WEEK',
+      title: 'Semana sin partidos de Copa Nacional',
+      badge: `⏸️ PRÓXIMA FECHA COPA: SEMANA ${targetWeek}`,
+      badgeColor: 'blue',
+      message: `No hay partidos de ${actualComp?.name || 'Copa Nacional'} en la Semana ${currentWeek}. La siguiente ronda (${roundName}) se disputará en la Semana ${targetWeek}.`,
+      scheduledRoundName: roundName,
+      currentWeek,
+      targetWeek,
+      compType: 'nationalcup'
+    };
+  }
+
   return {
     isScheduledThisWeek: true,
     canPlayOrSimulate: true,
@@ -1890,6 +2073,7 @@ export interface NextMatchLookupInput {
   careerDivisionFinished?: boolean;
   careerPlaysCl?: boolean;
   careerPlaysUel?: boolean;
+  careerPlaysNc?: boolean;
   careerPlaysWc?: boolean;
   hasWorldCupActive?: boolean;
   seasonNumber?: number;
@@ -1909,8 +2093,9 @@ export const findNextPlayableWeek = (
       const hasLeague = !opts.careerDivisionFinished && fixtures.some(f => f.competicion === 'LIGA' && f.esPartido);
       const hasCl = Boolean(opts.careerPlaysCl) && fixtures.some(f => f.competicion === 'CHAMPIONS' && f.esPartido);
       const hasUel = Boolean(opts.careerPlaysUel) && fixtures.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido);
+      const hasNc = Boolean(opts.careerPlaysNc) && fixtures.some(f => f.competicion === 'COPA_NACIONAL' && f.esPartido);
       const hasWc = wcAllowed && Boolean(opts.careerPlaysWc) && fixtures.some(f => f.competicion === 'MUNDIAL' && f.esPartido);
-      if (hasLeague || hasCl || hasUel || hasWc) return wk;
+      if (hasLeague || hasCl || hasUel || hasNc || hasWc) return wk;
     } else {
       const hasAnyMatch = fixtures.some(f => {
         if (!f.esPartido) return false;

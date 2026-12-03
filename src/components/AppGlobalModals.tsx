@@ -12,6 +12,8 @@ import { SimulationInjuryAlertModal } from './SimulationInjuryAlertModal';
 import { CareerUltimatumModal } from './CareerUltimatumModal';
 import { CareerDismissalModal } from './CareerDismissalModal';
 import { SeasonCalendarModal } from './SeasonCalendarModal';
+import { NationalCupsModal } from './NationalCupsModal';
+import { NationalCupId } from '@/lib/nationalCups';
 
 export interface AppGlobalModalsProps {
   view: string;
@@ -45,6 +47,10 @@ export interface AppGlobalModalsProps {
   setCareerMarketSubTab: React.Dispatch<React.SetStateAction<'jobs' | 'inbox'>>;
   isSeasonCalendarOpen: boolean;
   setIsSeasonCalendarOpen: (open: boolean) => void;
+  isNationalCupsOpen: boolean;
+  setIsNationalCupsOpen: (open: boolean) => void;
+  careerNcId?: string | null;
+  onOpenNationalCup?: (cupId: NationalCupId) => void;
   showExitConfirmModal: boolean;
   setShowExitConfirmModal: (open: boolean) => void;
   confirmExitApp: () => void;
@@ -84,6 +90,10 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
   setCareerMarketSubTab,
   isSeasonCalendarOpen,
   setIsSeasonCalendarOpen,
+  isNationalCupsOpen,
+  setIsNationalCupsOpen,
+  careerNcId,
+  onOpenNationalCup,
   showExitConfirmModal,
   setShowExitConfirmModal,
   confirmExitApp,
@@ -200,6 +210,22 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
             onClose={() => setIsSeasonCalendarOpen(false)}
             currentWeek={seasonState?.currentWeek || 1}
             seasonNumber={seasonState?.season || 1}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {isNationalCupsOpen && (
+          <NationalCupsModal
+            isOpen={isNationalCupsOpen}
+            onClose={() => setIsNationalCupsOpen(false)}
+            comps={comps}
+            currentWeek={seasonState?.currentWeek || 1}
+            seasonNumber={seasonState?.season || 1}
+            careerActive={Boolean(career?.active && !career?.fired)}
+            careerNcId={careerNcId}
+            careerTeamName={careerTeam?.name || null}
+            careerTeamId={career?.teamId ?? null}
+            onOpenCup={onOpenNationalCup}
           />
         )}
       </AnimatePresence>

@@ -60,7 +60,7 @@ import { OfflineIndicator } from '@/components/PWAControls';
 import { MusicTriggerButton } from '@/components/MusicPlayer';
 
 import { 
-  isChampionsMatchWeek, isEuropaLeagueMatchWeek, getSemanaCalendario, 
+  isChampionsMatchWeek, isEuropaLeagueMatchWeek, isNationalCupWeek, isNationalCupMatchWeek, getSemanaCalendario, 
   getTotalCalendarWeeks, isChampionsWeek, getNextChampionsWeek, 
   isEuropaLeagueWeek, getNextEuropaLeagueWeek,
   isWorldCupMatchWeek, getNextWorldCupWeek,
@@ -91,6 +91,15 @@ import {
 } from '@/lib/cupResolution';
 import { sanitizeChampionsBracket, syncChampionsRepescadosToUEL, sanitizeEuropaLeagueTeams } from '@/lib/championsSanitizer';
 import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool, buildWorldCupPlayoffState, replaceTeamInWorldCupDraw, resolveWorldCupMatchForTeam } from '@/lib/worldCup';
+import {
+  NATIONAL_CUP_IDS,
+  NATIONAL_CUP_CONFIGS,
+  getNationalCupIdForLeague,
+  ncPhaseLabel,
+  buildNationalCupFromLeague,
+  resolveNationalCupMatchForTeam,
+  orderCupPairUnderdogHost
+} from '@/lib/nationalCups';
 import { getCountryCode, getCountryFlagUrl, inferCountryRegion } from '@/lib/countries';
 import { PRESETS, PRESETS_2, findDerby } from '@/lib/presets';
 import { 
@@ -101,7 +110,7 @@ import {
   clProgressRep, uelProgressRep, uelPhaseLabel, clPhaseLabel, wcPhaseLabel, buildOffers, buildWorldCupNonQualifiedOffers,
   evaluateApplication, fireChance, simMatchGoals, simPenaltyShootout,
   CL_PHASE_ORDER, UEL_PHASE_ORDER, roll1D6, getChampionsMatchKey,
-  getEuropaLeagueMatchKey, repForMatch, peForResult,
+  getEuropaLeagueMatchKey, getNationalCupMatchKey, repForMatch, peForResult,
   getClSpots, normalizeCareerStats, accumulateCareerStats, resolveCareerApplicationAndOffers,
   resolveCupSummaryForTeam, computeCareerSeasonEndSummary, resolveSignedForSeasonOnOffer,
   shouldInterceptNewSeasonForCareerBalance, shouldEndWorldCupCareerCycle, evaluateMidSeasonDismissal,
@@ -406,7 +415,7 @@ function DiceFootballApp() {
     let careerQualifiedUELName: string | null = null;
 
     // Resolver copas pendientes para coronar y archivar a sus campeones antes del cambio de año
-    const { cl, uel, c2 } = resolvePendingCupsForClosure(baseComps, {
+    const { cl, uel, c2, finishedNcEntries, ncComps } = resolvePendingCupsForClosure(baseComps, {
       autoFillEuropeanIfMissing: false,
       resolveWc: true,
       skipWcIfUserInFinal: false
@@ -450,6 +459,10 @@ function DiceFootballApp() {
     if (c2 && !c2.inactiveForSeason && c2.teams?.length > 0) {
       appendCupTitleAndArchive(c2, 'C2', c2.name || 'Copa del Mundo');
     }
+    (finishedNcEntries || []).forEach(({ ncId, nc }) => {
+      const cfg = NATIONAL_CUP_CONFIGS[ncId as keyof typeof NATIONAL_CUP_CONFIGS];
+      appendCupTitleAndArchive(nc, ncId, nc?.name || cfg?.name || 'Copa Nacional');
+    });
 
     // 1. Garantizar que TODAS las 8 ligas queden 100% terminadas usando el motor compartido
     const finishedLeaguesState: any = { ...baseComps };
@@ -538,6 +551,7 @@ function DiceFootballApp() {
       cl,
       uel,
       c2,
+      ncComps,
       finishedLeaguesState,
       seasonTitles,
       newArchiveEntries,
@@ -554,12 +568,15 @@ function DiceFootballApp() {
       cl,
       uel,
       c2,
+      ncComps,
       finishedLeaguesState,
       seasonTitles,
       newArchiveEntries,
       careerQualifiedCLName,
       careerQualifiedUELName
     } = snapshot;
+    const endSeasonNcId = career?.compId && career.compId !== 'C2' ? getNationalCupIdForLeague(career.compId) : null;
+    const endSeasonNcComp = endSeasonNcId ? (ncComps?.[endSeasonNcId] || comps[endSeasonNcId] || null) : null;
 
     // Sólo en Modo Carrera: si se pulsa "Iniciar Nueva Temporada" directamente antes de ver/procesar el Balance,
     // cerramos las competiciones del curso actual y abrimos primero el Balance de Temporada.
@@ -580,12 +597,14 @@ function DiceFootballApp() {
       }
       const finalCompsSnapshot: Record<string, any> = {
         ...finishedLeaguesState,
+        ...(ncComps || {}),
         ...(cl ? { C1: cl } : {}),
         ...(uel ? { C3: uel } : {}),
         ...(c2 ? { C2: c2 } : {})
       };
       const finalClSummary = resolveCupSummaryForTeam(cl, careerTeam?.name, 'C1');
       const finalUelSummary = resolveCupSummaryForTeam(uel, careerTeam?.name, 'C3');
+      const finalNcSummary = endSeasonNcComp ? resolveNationalCupMatchForTeam(endSeasonNcComp, careerTeam?.name, career.teamId) : null;
       const finalWcSummary = resolveCupSummaryForTeam(c2, careerTeam?.name, 'C2');
       setPendingNewSeasonAfterReview(true);
       setSeasonState(s => ({
@@ -598,6 +617,7 @@ function DiceFootballApp() {
         compsOverride: finalCompsSnapshot,
         clInfoOverride: finalClSummary,
         uelInfoOverride: finalUelSummary,
+        ncInfoOverride: finalNcSummary,
         wcInfoOverride: finalWcSummary,
         commitComps: true
       });
@@ -627,6 +647,9 @@ function DiceFootballApp() {
     const finalUelSummary = needsCareerSeasonSummary
       ? resolveCupSummaryForTeam(uel, careerTeam?.name, 'C3')
       : null;
+    const finalNcSummary = (needsCareerSeasonSummary && endSeasonNcComp)
+      ? resolveNationalCupMatchForTeam(endSeasonNcComp, careerTeam?.name, career.teamId)
+      : null;
     const finalWcSummary = needsCareerSeasonSummary
       ? resolveCupSummaryForTeam(c2, careerTeam?.name, 'C2')
       : null;
@@ -634,10 +657,11 @@ function DiceFootballApp() {
       ? computeCareerSeasonEndSummary({
           career,
           careerTeam,
-          comps: { ...finishedLeaguesState, C1: cl, C3: uel, ...(c2 ? { C2: c2 } : {}) },
+          comps: { ...finishedLeaguesState, ...(ncComps || {}), C1: cl, C3: uel, ...(c2 ? { C2: c2 } : {}) },
           season: seasonNow,
           clInfo: finalClSummary,
           uelInfo: finalUelSummary,
+          ncInfo: finalNcSummary,
           wcInfo: finalWcSummary
         })
       : null;
@@ -855,9 +879,31 @@ function DiceFootballApp() {
         }
       });
 
+      // Reconstruir Copas Nacionales (NC1..NC8) desde sus ligas actualizadas preservando palmarés
+      const careerNcClubName = (career?.active && !shouldArchiveAndExitCareer && !willArchiveFiredCareer && career.compId !== 'C2')
+        ? (careerTeam?.name || null)
+        : null;
+      NATIONAL_CUP_IDS.forEach((ncId) => {
+        const cfg = NATIONAL_CUP_CONFIGS[ncId];
+        const leagueForNc = precomputedLeaguesById[cfg.leagueId] || next[cfg.leagueId];
+        const prevNcHist = prev[ncId]?.championsHistory || [];
+        const builtNc = buildNationalCupFromLeague(
+          leagueForNc,
+          ncId,
+          cfg.leagueId === career?.compId ? careerNcClubName : null,
+          seasonNow + 1
+        );
+        if (builtNc) {
+          next[ncId] = {
+            ...builtNc,
+            championsHistory: prevNcHist
+          };
+        }
+      });
+
       const withOverrides = applyTeamOverridesToComps(next, teamOverrides);
 
-      // Preservar mejoras permanentes con PE del club activo en Liga, C1 y C3
+      // Preservar mejoras permanentes con PE del club activo en Liga, C1, C3 y Copa Nacional
       if (career?.active && !shouldArchiveAndExitCareer && !willArchiveFiredCareer && career.compId !== 'C2' && careerTeam?.name) {
         const clubName = careerTeam.name;
         const upgradedClubStats = {
@@ -892,6 +938,12 @@ function DiceFootballApp() {
           withOverrides['C3'] = {
             ...withOverrides['C3'],
             teams: syncClubStats(withOverrides['C3'].teams)
+          };
+        }
+        if (endSeasonNcId && withOverrides[endSeasonNcId]?.teams) {
+          withOverrides[endSeasonNcId] = {
+            ...withOverrides[endSeasonNcId],
+            teams: syncClubStats(withOverrides[endSeasonNcId].teams)
           };
         }
       }
@@ -1059,6 +1111,7 @@ function DiceFootballApp() {
           leagues: (c.trophies?.leagues || 0) + (summaryApplied ? seasonEndSummary!.trophyDeltas.leagues : 0),
           champions: (c.trophies?.champions || 0) + (summaryApplied ? seasonEndSummary!.trophyDeltas.champions : 0),
           uel: (c.trophies?.uel || 0) + (summaryApplied ? seasonEndSummary!.trophyDeltas.uel : 0),
+          nationalCups: (c.trophies?.nationalCups || 0) + (summaryApplied ? (seasonEndSummary!.trophyDeltas.nationalCups || 0) : 0),
           promotions: (c.trophies?.promotions || 0) + (
             summaryApplied
               ? (wonPromotion || seasonEndSummary!.trophyDeltas.promotions > 0 ? 1 : 0)
@@ -1071,6 +1124,7 @@ function DiceFootballApp() {
         trainedMatchKey: null,
         trainedClMatchKey: null,
         trainedUelMatchKey: null,
+        trainedNcMatchKey: null,
         trainedWeek: null,
         lastTrainingResult: null,
         medicalImmunityWeeks: 0,
@@ -1313,10 +1367,12 @@ function DiceFootballApp() {
       const isCareerInCup =
         (activeCompId === 'C1' && matchesCupTeam(comps['C1'], home)) ||
         (activeCompId === 'C3' && matchesCupTeam(comps['C3'], home)) ||
+        (activeCompId?.startsWith('NC') && matchesCupTeam(comps[activeCompId], home)) ||
         (activeCompId === 'C2' && career.compId === 'C2');
       const isCareerAwayInCup =
         (activeCompId === 'C1' && matchesCupTeam(comps['C1'], away)) ||
         (activeCompId === 'C3' && matchesCupTeam(comps['C3'], away)) ||
+        (activeCompId?.startsWith('NC') && matchesCupTeam(comps[activeCompId], away)) ||
         (activeCompId === 'C2' && career.compId === 'C2');
       const isCareerHome = (home.name === careerTeam.name) && (isCareerClubInLeague || isCareerInCup);
       const isCareerAway = (away.name === careerTeam.name) && (isCareerClubInLeague || isCareerAwayInCup);
@@ -1327,10 +1383,26 @@ function DiceFootballApp() {
           opp: Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1),
           def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
         };
-        const injuryScope = activeCompId === 'C1' ? 'C1' : activeCompId === 'C3' ? 'C3' : activeCompId === 'C2' ? 'C2' : 'league';
-        const scopeKey = activeCompId === 'C1' ? clMatchKey : activeCompId === 'C3' ? uelMatchKey : activeCompId === 'C2' ? wcMatchKey : leagueMatchKey;
+        const injuryScope = activeCompId === 'C1'
+          ? 'C1'
+          : activeCompId === 'C3'
+            ? 'C3'
+            : activeCompId === 'C2'
+              ? 'C2'
+              : activeCompId?.startsWith('NC')
+                ? 'NC'
+                : 'league';
+        const scopeKey = activeCompId === 'C1'
+          ? clMatchKey
+          : activeCompId === 'C3'
+            ? uelMatchKey
+            : activeCompId === 'C2'
+              ? wcMatchKey
+              : activeCompId?.startsWith('NC')
+                ? ncMatchKey
+                : leagueMatchKey;
         const injury = (
-          (isCareerClubInLeague || activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') &&
+          (isCareerClubInLeague || activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2' || activeCompId?.startsWith('NC')) &&
           isInjuryValidForScope(career.activeInjury, {
             scope: injuryScope,
             matchKey: scopeKey,
@@ -1842,11 +1914,37 @@ function DiceFootballApp() {
       next['C2'] = c2;
     }
 
+    const finishedNcEntries: Array<{ ncId: string; nc: any; winner: any }> = [];
+    const ncComps: Record<string, any> = {};
+    NATIONAL_CUP_IDS.forEach((ncId) => {
+      const cfg = NATIONAL_CUP_CONFIGS[ncId];
+      let nc = next[ncId];
+      if ((!nc || !nc.teams || nc.teams.length === 0) && next[cfg.leagueId]) {
+        nc = buildNationalCupFromLeague(next[cfg.leagueId], ncId, null, seasonState.season || 1);
+        if (nc) next[ncId] = nc;
+      }
+      if (nc && nc.teams?.length > 0 && !isCupTournamentFinished(nc)) {
+        nc = simulateEntireCupToFinish(nc, ncId);
+        next[ncId] = nc;
+      }
+      if (nc) {
+        ncComps[ncId] = nc;
+      }
+      if (nc && isCupTournamentFinished(nc)) {
+        const resolved = resolveCupFinalWinnerTeam(nc);
+        if (resolved) {
+          finishedNcEntries.push({ ncId, nc, winner: resolved });
+        }
+      }
+    });
+
     return {
       comps: next,
       cl,
       uel,
       c2,
+      ncComps,
+      finishedNcEntries,
       clWinner,
       finishedClComp,
       uelWinner,
@@ -1970,6 +2068,7 @@ function DiceFootballApp() {
     categoryLabel: string;
     isChampions?: boolean;
     isUel?: boolean;
+    isNationalCup?: boolean;
     isWorldCup?: boolean;
   } | null>(null);
 
@@ -2105,11 +2204,14 @@ function DiceFootballApp() {
   const competitionMatchKeys = useMemo(() => {
     const cl = comps['C1'];
     const uel = comps['C3'];
+    const activeNcId = career.compId && career.compId !== 'C2' ? getNationalCupIdForLeague(career.compId) : null;
+    const nc = activeNcId ? comps[activeNcId] : null;
     const wc = comps['C2'];
     const currentSeason = seasonState.season || career.clSeason || career.uelSeason || 1;
     const currentWk = seasonState.currentWeek || 1;
     const isClWk = isChampionsWeek(currentWk);
     const isUelWk = isEuropaLeagueWeek(currentWk);
+    const isNcWk = isNationalCupWeek(currentWk);
     const isWcWk = isWorldCupMatchWeek(currentWk);
 
     const c1Member = careerTeam?.name ? (cl?.teams || []).find((t: any) => t.name === careerTeam.name) : null;
@@ -2127,12 +2229,18 @@ function DiceFootballApp() {
         : false
     ));
 
+    const ncRes = (nc && careerTeam?.name) ? resolveNationalCupMatchForTeam(nc, careerTeam.name, career.teamId) : null;
+    const isNcAlive = Boolean(ncRes?.alive && !ncRes?.hasByeThisRound && !ncRes?.champion && !isCupTournamentFinished(nc));
+
     const leagueKey = `league-${currentSeason}-${career.div || 1}-${careerMd}`;
     const clKey = cl?.teams?.length && cl.phase && cl.phase !== 'Terminado'
       ? getChampionsMatchKey(currentSeason, cl.phase || 'groups', cl.matchday || 0)
       : null;
     const uelKey = uel?.teams?.length && uel.phase && uel.phase !== 'Terminado'
       ? getEuropaLeagueMatchKey(currentSeason, uel.phase || 'Dieciseisavos', uel.matchday || 0)
+      : null;
+    const ncKey = activeNcId && nc?.teams?.length && nc.phase && nc.phase !== 'Terminado'
+      ? getNationalCupMatchKey(currentSeason, activeNcId, nc.phase || 'PrimeraRonda', nc.matchday || 0)
       : null;
     const wcKey = wc?.teams?.length && wc.phase && wc.phase !== 'Terminado'
       ? `wc-${currentSeason}-${wc.phase || 'groups'}-${wc.matchday || 0}`
@@ -2145,6 +2253,8 @@ function DiceFootballApp() {
       activeKey = clKey;
     } else if (isC3Alive && (isUelWk || seasonState.phase === 'europa') && uelKey) {
       activeKey = uelKey;
+    } else if (isNcAlive && isNcWk && ncKey) {
+      activeKey = ncKey;
     } else if (career.compId === 'C2') {
       activeKey = `wc-info-${currentSeason}-${wc?.phase || 'groups'}-${wc?.matchday || 0}`;
     }
@@ -2154,11 +2264,12 @@ function DiceFootballApp() {
       leagueMatchKey: leagueKey,
       clMatchKey: clKey,
       uelMatchKey: uelKey,
+      ncMatchKey: ncKey,
       wcMatchKey: wcKey
     };
-  }, [seasonState.phase, seasonState.season, seasonState.currentWeek, comps, career.compId, career.div, career.clSeason, career.uelSeason, careerMd, careerTeam?.name]);
+  }, [seasonState.phase, seasonState.season, seasonState.currentWeek, comps, career.compId, career.div, career.teamId, career.clSeason, career.uelSeason, careerMd, careerTeam?.name]);
 
-  const { currentMatchKey, leagueMatchKey, clMatchKey, uelMatchKey, wcMatchKey } = competitionMatchKeys;
+  const { currentMatchKey, leagueMatchKey, clMatchKey, uelMatchKey, ncMatchKey, wcMatchKey } = competitionMatchKeys;
 
   // RESTAURACIÓN Y PROTECCIÓN DE ESTADÍSTICAS DEL EQUIPO (Estadísticas originales + mejoras de P/E)
   useEffect(() => {
@@ -2175,16 +2286,19 @@ function DiceFootballApp() {
       leagueMatchKey,
       clMatchKey,
       uelMatchKey,
+      ncMatchKey,
       wcMatchKey,
       careerMd
     });
 
     const statsDiffer = (t: any) => t && (t.att !== base.att || t.opp !== base.opp || t.def !== base.def);
+    const activeNcIdForSync = career.compId !== 'C2' ? getNationalCupIdForLeague(career.compId) : null;
     const c1Member = career.compId !== 'C2' ? comps['C1']?.teams?.find((t: any) => t.name === careerTeam.name) : null;
     const c3Member = career.compId !== 'C2' ? comps['C3']?.teams?.find((t: any) => t.name === careerTeam.name) : null;
+    const ncMember = activeNcIdForSync ? comps[activeNcIdForSync]?.teams?.find((t: any) => t.name === careerTeam.name) : null;
 
-    // Si las stats en comps (Liga, C1 o C3) difieren de base (mejoras de PE), sincronizar comps
-    if (statsDiffer(careerTeam) || statsDiffer(c1Member) || statsDiffer(c3Member)) {
+    // Si las stats en comps (Liga, C1, C3 o Copa Nacional) difieren de base (mejoras de PE), sincronizar comps
+    if (statsDiffer(careerTeam) || statsDiffer(c1Member) || statsDiffer(c3Member) || statsDiffer(ncMember)) {
       setComps(prev => {
         const next = { ...prev };
         let changed = false;
@@ -2203,7 +2317,7 @@ function DiceFootballApp() {
         }
 
         if (career.compId !== 'C2') {
-          ['C1', 'C3'].forEach(cupId => {
+          (['C1', 'C3', ...(activeNcIdForSync ? [activeNcIdForSync] : [])]).forEach(cupId => {
             const cup = prev[cupId];
             if (cup?.teams?.some((t: any) => t.name === careerTeam.name && statsDiffer(t))) {
               next[cupId] = {
@@ -2225,6 +2339,7 @@ function DiceFootballApp() {
           leagueMatchKey,
           clMatchKey,
           uelMatchKey,
+          ncMatchKey,
           wcMatchKey,
           careerMd
         });
@@ -2236,7 +2351,7 @@ function DiceFootballApp() {
         };
       });
     }
-  }, [career.active, career.teamId, career.compId, career.div, careerMd, careerTeam, career.fired, leagueMatchKey, clMatchKey, uelMatchKey, wcMatchKey, comps]);
+  }, [career.active, career.teamId, career.compId, career.div, careerMd, careerTeam, career.fired, leagueMatchKey, clMatchKey, uelMatchKey, ncMatchKey, wcMatchKey, comps]);
 
   // Garantizar ofertas de rescate activas si el mánager está despedido y no tiene ofertas en su buzón
   useEffect(() => {
@@ -2326,6 +2441,7 @@ function DiceFootballApp() {
       trainedLeagueMatchKey: null,
       trainedClMatchKey: null,
       trainedUelMatchKey: null,
+      trainedNcMatchKey: null,
       trainedWcMatchKey: null,
       morale: MORALE_DEFAULT,
       moraleTalkCooldown: 0,
@@ -2369,12 +2485,25 @@ function DiceFootballApp() {
       const comp = restored[targetCompId];
       if (!comp || !Array.isArray(comp[divKey])) return restored;
       const replacedTeams = comp[divKey].map((t: any) => (t?.id === baseSlot.id ? foundedClub : t));
+      const updatedLeague = {
+        ...comp,
+        [divKey]: replacedTeams
+      };
+      const ncIdForCustom = getNationalCupIdForLeague(targetCompId);
+      const updatedNc = ncIdForCustom
+        ? buildNationalCupFromLeague(updatedLeague, ncIdForCustom, foundedClub.name, seasonState.season || 1)
+        : null;
       return {
         ...restored,
-        [targetCompId]: {
-          ...comp,
-          [divKey]: replacedTeams
-        }
+        [targetCompId]: updatedLeague,
+        ...(ncIdForCustom && updatedNc
+          ? {
+              [ncIdForCustom]: {
+                ...updatedNc,
+                championsHistory: restored[ncIdForCustom]?.championsHistory || []
+              }
+            }
+          : {})
       };
     });
 
@@ -2409,6 +2538,7 @@ function DiceFootballApp() {
       trainedLeagueMatchKey: null,
       trainedClMatchKey: null,
       trainedUelMatchKey: null,
+      trainedNcMatchKey: null,
       trainedWcMatchKey: null,
       morale: MORALE_DEFAULT,
       moraleTalkCooldown: 0,
@@ -2511,8 +2641,9 @@ function DiceFootballApp() {
     const isClKey = currentMatchKey.startsWith('cl-');
     const isUelKey = currentMatchKey.startsWith('uel-');
     const isWcKey = currentMatchKey.startsWith('wc-');
-    const isLeagueKey = !isClKey && !isUelKey && !isWcKey;
-    const injuryScope = isClKey ? 'C1' : isUelKey ? 'C3' : isWcKey ? 'C2' : 'league';
+    const isNcKey = currentMatchKey.startsWith('nc-');
+    const isLeagueKey = !isClKey && !isUelKey && !isWcKey && !isNcKey;
+    const injuryScope = isClKey ? 'C1' : isUelKey ? 'C3' : isWcKey ? 'C2' : isNcKey ? 'NC' : 'league';
 
     const drillFeedback = {
       simulated: false,
@@ -2607,17 +2738,20 @@ function DiceFootballApp() {
     const currentWk = seasonState.currentWeek || 1;
     const expClMd = getExpectedCupMatchdayForWeek('C1', currentWk) ?? 99;
     const expUelMd = getExpectedCupMatchdayForWeek('C3', currentWk) ?? 99;
+    const expNcMd = careerNcId ? (getExpectedCupMatchdayForWeek(careerNcId, currentWk) ?? 99) : 99;
     const isCareerAliveInC1 = Boolean(careerClInfo?.alive && !careerClInfo?.champion && !comps['C1']?.showWinner && comps['C1']?.phase !== 'Terminado');
     const isCareerAliveInC3 = Boolean(careerUelInfo?.alive && !careerUelInfo?.champion && !comps['C3']?.showWinner && comps['C3']?.phase !== 'Terminado');
     const weekData = getSemanaCalendario(currentWk);
     const hasChampions = Boolean(weekData?.fixtures?.some(f => f.competicion === 'CHAMPIONS' && f.esPartido));
     const hasEuropa = Boolean(weekData?.fixtures?.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido));
+    const hasNc = Boolean(weekData?.fixtures?.some(f => f.competicion === 'COPA_NACIONAL' && f.esPartido));
     const isClGroupsFinished = Boolean(!comps['C1'] || comps['C1'].phase !== 'groups' || (comps['C1'].matchday || 0) >= 6);
     const uelPhase = comps['C3']?.phase || 'Dieciseisavos';
     const isUelReady = uelPhase === 'Dieciseisavos' || isClGroupsFinished;
 
     const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
     const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
+    const latestExpNc = careerNcId ? getLatestExpectedCupMatchdayUpToWeek(careerNcId, currentWk) : 0;
 
     const userPendingCl = isCareerAliveInC1 && (
       (hasChampions && ((comps['C1']?.matchday || 0) < expClMd)) ||
@@ -2627,6 +2761,13 @@ function DiceFootballApp() {
       (hasEuropa && ((comps['C3']?.matchday || 0) < expUelMd)) ||
       ((comps['C3']?.matchday || 0) < latestExpUel)
     );
+    const userPendingNc = Boolean(
+      isCareerAliveInNc &&
+      careerNcId &&
+      !careerNcInfo?.hasByeThisRound &&
+      careerNcInfo?.roundMatch &&
+      ((hasNc && ((ncComp?.matchday || 0) < expNcMd)) || ((ncComp?.matchday || 0) < latestExpNc))
+    );
 
     if (userPendingCl) {
       startCareerChampionsMatch();
@@ -2634,6 +2775,10 @@ function DiceFootballApp() {
     }
     if (userPendingUel) {
       startCareerUelMatch();
+      return;
+    }
+    if (userPendingNc) {
+      startCareerNcMatch();
       return;
     }
 
@@ -2761,23 +2906,27 @@ function DiceFootballApp() {
     const currentWk = seasonState.currentWeek || 1;
     const hasChampions = isChampionsMatchWeek(currentWk);
     const hasEuropa = isEuropaLeagueMatchWeek(currentWk);
+    const hasNcWeek = isNationalCupMatchWeek(currentWk);
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const targetLeagueMd = expLeagueMd ?? (careerMd + 1);
 
-    // Simular copas europeas hasta la semana actual (poniéndolas al día si quedaron atrás y protegiendo partidos activos del usuario)
+    // Simular copas europeas y nacionales hasta la semana actual (poniéndolas al día si quedaron atrás y protegiendo partidos activos del usuario)
     const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
     const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
+    const latestExpNc = careerNcId ? getLatestExpectedCupMatchdayUpToWeek(careerNcId, currentWk) : 0;
 
     const isCareerAliveInC1 = Boolean(careerClInfo?.alive && !careerClInfo?.champion && !comps['C1']?.showWinner && comps['C1']?.phase !== 'Terminado');
     const isCareerAliveInC3 = Boolean(careerUelInfo?.alive && !careerUelInfo?.champion && !comps['C3']?.showWinner && comps['C3']?.phase !== 'Terminado');
+    const hasPlayableUserNcMatch = Boolean(isCareerAliveInNc && !careerNcInfo?.hasByeThisRound && careerNcInfo?.roundMatch);
 
     const c1CurMd = comps['C1']?.matchday || 0;
     const c3CurMd = comps['C3']?.matchday || 0;
+    const ncCurMd = (careerNcId ? comps[careerNcId]?.matchday : 0) || 0;
     const isClGroupsDoneNow = Boolean(!comps['C1'] || comps['C1'].phase !== 'groups' || c1CurMd >= 6);
     const uelPhaseNow = comps['C3']?.phase || 'Dieciseisavos';
     const isUelReadyNow = uelPhaseNow === 'Dieciseisavos' || isClGroupsDoneNow;
 
-    // Construir snapshot síncrono completo (liga del usuario + resto de ligas + copas europeas)
+    // Construir snapshot síncrono completo (liga del usuario + resto de ligas + copas europeas y nacionales)
     // para que evaluación de directiva/ultimátum/despido use exactamente el mismo estado que CareerMode.
     const nextCompsSnapshot: Record<string, any> = (() => {
       const next: Record<string, any> = { ...comps };
@@ -2883,13 +3032,36 @@ function DiceFootballApp() {
         }
       }
 
+      // 3b. Copas Nacionales NC1..NC8 hasta currentWk (sin saltar eliminatoria activa del usuario)
+      NATIONAL_CUP_IDS.forEach((ncId) => {
+        const expNcForCup = getLatestExpectedCupMatchdayUpToWeek(ncId, currentWk);
+        if (expNcForCup <= 0 && !hasNcWeek) return;
+        const cfg = NATIONAL_CUP_CONFIGS[ncId];
+        let nc = next[ncId];
+        if ((!nc || !nc.teams || nc.teams.length === 0) && next[cfg.leagueId]) {
+          nc = buildNationalCupFromLeague(next[cfg.leagueId], ncId, null, seasonState.season || 1);
+          if (nc) next[ncId] = nc;
+        }
+        const blockUserNc = ncId === careerNcId && hasPlayableUserNcMatch;
+        if (!blockUserNc && nc && nc.teams?.length > 0 && !isCupTournamentFinished(nc) && (nc.matchday || 0) < expNcForCup) {
+          let guard = 0;
+          while ((nc.matchday || 0) < expNcForCup && !isCupTournamentFinished(nc) && guard++ < 10) {
+            const prevMd = nc.matchday;
+            nc = simulateSingleCupStage(nc, ncId);
+            if (nc.matchday === prevMd) break;
+          }
+          next[ncId] = nc;
+        }
+      });
+
       return next;
     })();
 
     const userPendingClThisWeek = isCareerAliveInC1 && (c1CurMd < latestExpCl);
     const userPendingUelThisWeek = isCareerAliveInC3 && isUelReadyNow && (c3CurMd < latestExpUel);
+    const userPendingNcThisWeek = hasPlayableUserNcMatch && (ncCurMd < latestExpNc);
 
-    if (advanceSeasonWeek && !userPendingClThisWeek && !userPendingUelThisWeek) {
+    if (advanceSeasonWeek && !userPendingClThisWeek && !userPendingUelThisWeek && !userPendingNcThisWeek) {
       const nextWk = Math.min(43, currentWk + 1);
       const nextGlobalMd = getLeagueMatchdayForWeek(nextWk) || (expLeagueMd ? Math.min(38, expLeagueMd + 1) : Math.min(38, globalMatchday));
       setSeasonState(s => ({
@@ -3178,6 +3350,10 @@ function DiceFootballApp() {
       finishCareerUelMatch(matchState.scoreH, matchState.scoreA, matchState.penalties, null, null, 0, null, false, manualMoraleInfo);
       return;
     }
+    if (matchState.careerNcMatch) {
+      finishCareerNcMatch(matchState.scoreH, matchState.scoreA, matchState.penalties, null, null, 0, null, false, manualMoraleInfo);
+      return;
+    }
     if (matchState.careerWcMatch) {
       finishCareerWcMatch(matchState.scoreH, matchState.scoreA, matchState.penalties, null, null, 0, null, false, manualMoraleInfo);
       return;
@@ -3240,7 +3416,7 @@ function DiceFootballApp() {
   // Manejador de la decisión del usuario en el Modal de Alerta Médica de Simulación
   const handleSimulationInjuryChoice = (option: 'accept_injury' | 'physio_elite') => {
     if (!simulationInjuryAlert) return;
-    const { affectedAttr, attrLabel, physioCost, isChampions, isUel, isWorldCup } = simulationInjuryAlert;
+    const { affectedAttr, attrLabel, physioCost, isChampions, isUel, isNationalCup, isWorldCup } = simulationInjuryAlert;
 
     let trainingFeedback: any = null;
     let extraPeGained = 0;
@@ -3263,6 +3439,8 @@ function DiceFootballApp() {
         executeCareerChampionsSimulatedMatch(affectedAttr, trainingFeedback, 0, 3, true);
       } else if (isUel) {
         executeCareerUelSimulatedMatch(affectedAttr, trainingFeedback, 0, 3, true);
+      } else if (isNationalCup) {
+        executeCareerNcSimulatedMatch(affectedAttr, trainingFeedback, 0, 3, true);
       } else if (isWorldCup) {
         executeCareerWcSimulatedMatch(affectedAttr, trainingFeedback, 0, 3, true);
       } else {
@@ -3287,6 +3465,8 @@ function DiceFootballApp() {
         executeCareerChampionsSimulatedMatch(null, trainingFeedback, extraPeGained, 3, true);
       } else if (isUel) {
         executeCareerUelSimulatedMatch(null, trainingFeedback, extraPeGained, 3, true);
+      } else if (isNationalCup) {
+        executeCareerNcSimulatedMatch(null, trainingFeedback, extraPeGained, 3, true);
       } else if (isWorldCup) {
         executeCareerWcSimulatedMatch(null, trainingFeedback, extraPeGained, 3, true);
       } else {
@@ -3302,16 +3482,19 @@ function DiceFootballApp() {
     const weekData = getSemanaCalendario(currentWk, currentSeasonNum);
     const hasChampions = weekData?.fixtures?.some(f => f.competicion === 'CHAMPIONS' && f.esPartido);
     const hasEuropa = weekData?.fixtures?.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido);
+    const hasNc = weekData?.fixtures?.some(f => f.competicion === 'COPA_NACIONAL' && f.esPartido);
     const hasWorldCup = weekData?.fixtures?.some(f => f.competicion === 'MUNDIAL' && f.esPartido);
     const hasLeague = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
     const expClMd = getExpectedCupMatchdayForWeek('C1', currentWk);
     const expUelMd = getExpectedCupMatchdayForWeek('C3', currentWk);
+    const expNcMd = careerNcId ? getExpectedCupMatchdayForWeek(careerNcId, currentWk) : null;
     const expWcMd = isWorldCupSeason(currentSeasonNum) ? getExpectedCupMatchdayForWeek('C2', currentWk) : null;
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const isCareerAliveInC1 = Boolean(careerClInfo?.alive && !careerClInfo?.champion && !comps['C1']?.showWinner && comps['C1']?.phase !== 'Terminado');
     const isCareerAliveInC3 = Boolean(careerUelInfo?.alive && !careerUelInfo?.champion && !comps['C3']?.showWinner && comps['C3']?.phase !== 'Terminado');
     const userPendingCl = hasChampions && isCareerAliveInC1 && ((comps['C1']?.matchday || 0) < (expClMd ?? 99)) && currentWk <= 42;
     const userPendingUel = hasEuropa && isCareerAliveInC3 && ((comps['C3']?.matchday || 0) < (expUelMd ?? 99)) && currentWk <= 42;
+    const userPendingNc = Boolean(hasNc && isCareerAliveInNc && careerNcId && !careerNcInfo?.hasByeThisRound && careerNcInfo?.roundMatch && ((ncComp?.matchday || 0) < (expNcMd ?? 99)) && currentWk <= 42);
     const userPendingWc = hasWorldCup && isCareerAliveInC2 && ((comps['C2']?.matchday || 0) < (expWcMd ?? 99)) && currentWk <= 42;
     const isLeaguePlayableNow = Boolean(
       career.compId !== 'C2' &&
@@ -3325,8 +3508,8 @@ function DiceFootballApp() {
       careerMd < (expLeagueMd ?? (careerMd + 1))
     );
 
-    // Si confluyen compromisos europeos, mundialistas o la semana no corresponde a liga pendiente, delegar a simulateSeasonWeek
-    if (userPendingCl || userPendingUel || userPendingWc || !isLeaguePlayableNow) {
+    // Si confluyen compromisos europeos, de copa nacional, mundialistas o la semana no corresponde a liga pendiente, delegar a simulateSeasonWeek
+    if (userPendingCl || userPendingUel || userPendingNc || userPendingWc || !isLeaguePlayableNow) {
       simulateSeasonWeek();
       return;
     }
@@ -3465,11 +3648,13 @@ function DiceFootballApp() {
 
     const hasChampions = weekData?.fixtures?.some(f => f.competicion === 'CHAMPIONS' && f.esPartido);
     const hasEuropa = weekData?.fixtures?.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido);
+    const hasNc = weekData?.fixtures?.some(f => f.competicion === 'COPA_NACIONAL' && f.esPartido);
     const hasWorldCup = wcAllowedThisSeason && weekData?.fixtures?.some(f => f.competicion === 'MUNDIAL' && f.esPartido);
     const hasLeague = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
 
     const expClMd = getExpectedCupMatchdayForWeek('C1', currentWk);
     const expUelMd = getExpectedCupMatchdayForWeek('C3', currentWk);
+    const expNcMd = careerNcId ? getExpectedCupMatchdayForWeek(careerNcId, currentWk) : null;
     const expWcMd = wcAllowedThisSeason ? getExpectedCupMatchdayForWeek('C2', currentWk) : null;
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
 
@@ -3481,6 +3666,7 @@ function DiceFootballApp() {
 
     const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
     const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
+    const latestExpNc = careerNcId ? getLatestExpectedCupMatchdayUpToWeek(careerNcId, currentWk) : 0;
     const latestExpWc = wcAllowedThisSeason ? getLatestExpectedCupMatchdayUpToWeek('C2', currentWk) : 0;
 
     const userPendingCl = isCareerAliveInC1 && currentWk <= 42 && (
@@ -3490,6 +3676,14 @@ function DiceFootballApp() {
     const userPendingUel = isCareerAliveInC3 && isUelReady && currentWk <= 42 && (
       (hasEuropa && ((comps['C3']?.matchday || 0) < (expUelMd ?? 99))) ||
       ((comps['C3']?.matchday || 0) < latestExpUel)
+    );
+    const userPendingNc = Boolean(
+      isCareerAliveInNc &&
+      careerNcId &&
+      currentWk <= 42 &&
+      !careerNcInfo?.hasByeThisRound &&
+      careerNcInfo?.roundMatch &&
+      ((hasNc && ((ncComp?.matchday || 0) < (expNcMd ?? 99))) || ((ncComp?.matchday || 0) < latestExpNc))
     );
     const userPendingWc = isCareerAliveInC2 && currentWk <= 42 && (
       (hasWorldCup && ((comps['C2']?.matchday || 0) < (expWcMd ?? 99))) ||
@@ -3517,9 +3711,11 @@ function DiceFootballApp() {
     let leagueMatchFeedback: any = null;
     let clMatchFeedback: any = null;
     let uelMatchFeedback: any = null;
+    let ncMatchFeedback: any = null;
     let wcMatchFeedback: any = null;
     let userClMatchOverride: any = null;
     let userUelMatchOverride: any = null;
+    let userNcMatchOverride: any = null;
     let userWcMatchOverride: any = null;
     let totalSimPe = 0;
     let totalSimRep = 0;
@@ -3537,7 +3733,7 @@ function DiceFootballApp() {
       myGa: number;
       myStrength: number;
       rivalStrength: number;
-      competitionType: 'league' | 'champions' | 'europa' | 'worldcup';
+      competitionType: 'league' | 'champions' | 'europa' | 'nationalcup' | 'worldcup';
     }> = [];
     let weekMoraleRerollUsed = false;
     let weekMoraleRerollSavedGoal = false;
@@ -4090,12 +4286,145 @@ function DiceFootballApp() {
       };
     }
 
+    // 3c. Partido de Copa Nacional del mánager (si hay ronda activa esta semana)
+    if (userPendingNc && careerNcId && ncComp && careerNcInfo?.teamMember && careerNcInfo?.rivalTeam) {
+      const careerNcTeam = careerNcInfo.teamMember;
+      const ncRival = careerNcInfo.rivalTeam;
+      const baseNcStats = {
+        att: Math.max(career.baseDist?.att || 1, careerTeam?.att || careerNcTeam.att || 1),
+        opp: Math.max(career.baseDist?.opp || 1, careerTeam?.opp || careerNcTeam.opp || 1),
+        def: Math.max(career.baseDist?.def || 1, careerTeam?.def || careerNcTeam.def || 1)
+      };
+      const ncTactic = career.tactic ? { ...career.tactic } : { ...baseNcStats };
+      const ncInjury = isInjuryValidForScope(career.activeInjury, { scope: 'NC', matchKey: ncMatchKey }) ? career.activeInjury : null;
+      if (ncInjury?.attr) {
+        ncTactic[ncInjury.attr] = Math.max(1, (ncTactic[ncInjury.attr] || baseNcStats[ncInjury.attr] || 1) - (ncInjury.penalty || 1));
+      }
+      const ncMoraleMods = resolveCareerMoraleMatchModifiers({
+        morale: career.morale,
+        tier: career.tier,
+        baseDist: baseNcStats
+      });
+      if (ncMoraleMods.crisisDefPenalty > 0) {
+        ncTactic.def = Math.max(1, (ncTactic.def || 1) - ncMoraleMods.crisisDefPenalty);
+      }
+      const myNcResolved = { ...careerNcTeam, att: ncTactic.att, opp: ncTactic.opp, def: ncTactic.def };
+      const isNcHome = Boolean(careerNcInfo.isHome ?? true);
+      const ncHTeam = isNcHome ? myNcResolved : ncRival;
+      const ncATeam = isNcHome ? ncRival : myNcResolved;
+      const { sh: ncSh, sa: ncSa, moraleRerollUsed: ncRerollUsed, moraleRerollSavedGoal: ncRerollSaved } = simMatchGoalsWithMorale({
+        oppH: ncHTeam?.opp,
+        attH: ncHTeam?.att,
+        defA: ncATeam?.def,
+        oppA: ncATeam?.opp,
+        attA: ncATeam?.att,
+        defH: ncHTeam?.def,
+        userSide: isNcHome ? 'H' : 'A',
+        rerollAvailable: ncMoraleMods.rerollAvailable
+      });
+      if (ncRerollUsed) weekMoraleRerollUsed = true;
+      if (ncRerollSaved) weekMoraleRerollSavedGoal = true;
+
+      let ncPenH: number | null = null;
+      let ncPenA: number | null = null;
+      const ncPhaseNow = ncComp.phase || 'PrimeraRonda';
+      if (ncSh === ncSa) {
+        const penRes = simPenaltyShootout(ncHTeam?.att || 1, ncATeam?.def || 1, ncATeam?.att || 1, ncHTeam?.def || 1);
+        ncPenH = penRes.scoreH;
+        ncPenA = penRes.scoreA;
+      }
+
+      const ncOutcome = resolveCareerCupMatchOutcome({
+        competitionType: 'nationalcup',
+        phase: ncPhaseNow,
+        isHome: isNcHome,
+        scoreH: ncSh,
+        scoreA: ncSa,
+        penalties: ncPenH !== null && ncPenA !== null ? { scoreH: ncPenH, scoreA: ncPenA } : null
+      });
+      const myNcGf = ncOutcome.myGf;
+      const myNcGa = ncOutcome.myGa;
+      const ncRes = ncOutcome.rewardResult;
+      weekMoraleMatchInputs.push({
+        result: ncRes,
+        isHome: isNcHome,
+        myGf: myNcGf,
+        myGa: myNcGa,
+        myStrength: baseNcStats.att + baseNcStats.opp + baseNcStats.def,
+        rivalStrength: (ncRival?.att || 0) + (ncRival?.opp || 0) + (ncRival?.def || 0),
+        competitionType: 'nationalcup'
+      });
+      const ncPe = ncOutcome.matchPeGained;
+      const ncRep = ncOutcome.repGained;
+
+      userNcMatchOverride = {
+        homeId: ncHTeam.id,
+        awayId: ncATeam.id,
+        sh: ncSh,
+        sa: ncSa,
+        penH: ncPenH,
+        penA: ncPenA
+      };
+
+      totalSimPe += ncPe;
+      totalSimRep += ncRep;
+      matchesCount += 1;
+      goalsForCount += myNcGf;
+      goalsAgainstCount += myNcGa;
+      if (ncRes === 'W') winsCount += 1;
+      else if (ncRes === 'D') drawsCount += 1;
+      else lossesCount += 1;
+
+      newLogs.push({
+        matchday: `${ncComp.shortName || 'Copa'} - ${ncPhaseLabel(ncPhaseNow)}`,
+        rival: ncRival.name,
+        homeName: ncHTeam.name,
+        awayName: ncATeam.name,
+        scoreH: ncSh,
+        scoreA: ncSa,
+        penH: ncPenH,
+        penA: ncPenA,
+        isHome: isNcHome,
+        gf: myNcGf,
+        ga: myNcGa,
+        result: ncRes,
+        rep: ncRep,
+        pe: ncPe,
+        phase: ncPhaseNow,
+        isNationalCup: true,
+        isNc: true,
+        ncCompId: careerNcId,
+        compName: ncComp.name || 'Copa Nacional',
+        moraleRerollUsed: Boolean(ncRerollUsed),
+        moraleRerollSavedGoal: Boolean(ncRerollSaved)
+      });
+
+      ncMatchFeedback = {
+        rivalName: ncRival.name,
+        homeName: ncHTeam.name,
+        awayName: ncATeam.name,
+        scoreH: ncSh,
+        scoreA: ncSa,
+        penH: ncPenH,
+        penA: ncPenA,
+        isHome: isNcHome,
+        myGf: myNcGf,
+        myGa: myNcGa,
+        result: ncRes,
+        phase: ncPhaseLabel(ncPhaseNow),
+        compName: ncComp.name || 'Copa Nacional',
+        peGained: ncPe,
+        repGained: ncRep
+      };
+    }
+
     let clWinnerToArchive: any = null;
     let uelWinnerToArchive: any = null;
     let wcWinnerToArchive: any = null;
     let finishedClComp: any = null;
     let finishedUelComp: any = null;
     let finishedWcComp: any = null;
+    const ncArchiveList: Array<{ ncId: string; nc: any; winner: any }> = [];
 
     const prevBoardStateForWeek = (career?.active && !career?.fired && careerTeam)
       ? (() => {
@@ -4271,6 +4600,35 @@ function DiceFootballApp() {
         }
       }
 
+      // 2d. Copas Nacionales (NC1..NC8) sincronizadas hasta currentWk
+      NATIONAL_CUP_IDS.forEach((ncId) => {
+        const expNc = getLatestExpectedCupMatchdayUpToWeek(ncId, currentWk);
+        if (expNc <= 0 && !hasNc) return;
+        const cfg = NATIONAL_CUP_CONFIGS[ncId];
+        let nc = next[ncId];
+        if ((!nc || !nc.teams || nc.teams.length === 0) && next[cfg.leagueId]) {
+          nc = buildNationalCupFromLeague(next[cfg.leagueId], ncId, null, currentSeasonNum);
+          if (nc) next[ncId] = nc;
+        }
+        if (nc && nc.teams?.length > 0 && !isCupTournamentFinished(nc) && expNc > 0 && (nc.matchday || 0) < expNc) {
+          let guard = 0;
+          let ncOverride = ncId === careerNcId ? userNcMatchOverride : null;
+          while ((nc.matchday || 0) < expNc && !isCupTournamentFinished(nc) && guard++ < 10) {
+            const prevMd = nc.matchday;
+            nc = simulateSingleCupStage(nc, ncId, null, ncOverride);
+            ncOverride = null;
+            if (nc.matchday === prevMd) break;
+          }
+          if (isCupTournamentFinished(nc)) {
+            const resolvedNcWinner = resolveCupFinalWinnerTeam(nc);
+            if (resolvedNcWinner) {
+              ncArchiveList.push({ ncId, nc, winner: resolvedNcWinner });
+            }
+          }
+          next[ncId] = nc;
+        }
+      });
+
       // 3. Si alcanzamos o superamos la semana 42 (Cierre de Temporada), resolver cualquier liga o copa pendiente con el motor unificado
       if (currentWk >= 42) {
         LEAGUE_IDS.forEach(id => {
@@ -4297,6 +4655,11 @@ function DiceFootballApp() {
           wcWinnerToArchive = closedCups.wcWinner;
           finishedWcComp = closedCups.finishedWcComp;
         }
+        (closedCups.finishedNcEntries || []).forEach((entry) => {
+          if (!ncArchiveList.some((x) => x.ncId === entry.ncId)) {
+            ncArchiveList.push(entry);
+          }
+        });
       }
 
       return next;
@@ -4383,7 +4746,8 @@ function DiceFootballApp() {
         });
 
         const freshWeekMorale = computeWeekMorale(c.morale ?? MORALE_DEFAULT, c.tier || 1);
-        const isSimultaneous = Boolean(leagueMatchFeedback && (clMatchFeedback || uelMatchFeedback || wcMatchFeedback));
+        const simMatchesCount = [leagueMatchFeedback, clMatchFeedback, uelMatchFeedback, ncMatchFeedback, wcMatchFeedback].filter(Boolean).length;
+        const isSimultaneous = simMatchesCount >= 2;
         const simFeedback = {
           isSimultaneous,
           matchday: currentWk,
@@ -4391,11 +4755,13 @@ function DiceFootballApp() {
           leagueMatch: leagueMatchFeedback || undefined,
           clMatch: clMatchFeedback || undefined,
           uelMatch: uelMatchFeedback || undefined,
+          ncMatch: ncMatchFeedback || undefined,
           wcMatch: wcMatchFeedback || undefined,
           isChampions: !leagueMatchFeedback && Boolean(clMatchFeedback),
           isEuropaLeague: !leagueMatchFeedback && Boolean(uelMatchFeedback),
-          isWorldCup: !leagueMatchFeedback && !clMatchFeedback && !uelMatchFeedback && Boolean(wcMatchFeedback),
-          phaseLabel: clMatchFeedback?.phase || uelMatchFeedback?.phase || wcMatchFeedback?.phase,
+          isNationalCup: !leagueMatchFeedback && !clMatchFeedback && !uelMatchFeedback && Boolean(ncMatchFeedback),
+          isWorldCup: !leagueMatchFeedback && !clMatchFeedback && !uelMatchFeedback && !ncMatchFeedback && Boolean(wcMatchFeedback),
+          phaseLabel: clMatchFeedback?.phase || uelMatchFeedback?.phase || ncMatchFeedback?.phase || wcMatchFeedback?.phase,
           posBefore: leagueMatchFeedback ? leagueMatchFeedback.posBefore : undefined,
           posAfter: leagueMatchFeedback ? leagueMatchFeedback.posAfter : undefined,
           expectedPos: expPos,
@@ -4407,18 +4773,20 @@ function DiceFootballApp() {
           moraleReason: freshWeekMorale.reason,
           moraleRerollUsed: weekMoraleRerollUsed,
           moraleRerollSavedGoal: weekMoraleRerollSavedGoal,
-          rivalName: leagueMatchFeedback ? leagueMatchFeedback.rivalName : (clMatchFeedback ? clMatchFeedback.rivalName : (uelMatchFeedback ? uelMatchFeedback.rivalName : wcMatchFeedback?.rivalName)),
-          myGf: leagueMatchFeedback ? leagueMatchFeedback.myGf : (clMatchFeedback ? clMatchFeedback.myGf : (uelMatchFeedback ? uelMatchFeedback.myGf : wcMatchFeedback?.myGf)),
-          myGa: leagueMatchFeedback ? leagueMatchFeedback.myGa : (clMatchFeedback ? clMatchFeedback.myGa : (uelMatchFeedback ? uelMatchFeedback.myGa : wcMatchFeedback?.myGa)),
-          result: leagueMatchFeedback ? leagueMatchFeedback.result : (clMatchFeedback ? clMatchFeedback.result : (uelMatchFeedback ? uelMatchFeedback.result : wcMatchFeedback?.result)),
+          rivalName: leagueMatchFeedback ? leagueMatchFeedback.rivalName : (clMatchFeedback ? clMatchFeedback.rivalName : (uelMatchFeedback ? uelMatchFeedback.rivalName : (ncMatchFeedback ? ncMatchFeedback.rivalName : wcMatchFeedback?.rivalName))),
+          myGf: leagueMatchFeedback ? leagueMatchFeedback.myGf : (clMatchFeedback ? clMatchFeedback.myGf : (uelMatchFeedback ? uelMatchFeedback.myGf : (ncMatchFeedback ? ncMatchFeedback.myGf : wcMatchFeedback?.myGf))),
+          myGa: leagueMatchFeedback ? leagueMatchFeedback.myGa : (clMatchFeedback ? clMatchFeedback.myGa : (uelMatchFeedback ? uelMatchFeedback.myGa : (ncMatchFeedback ? ncMatchFeedback.myGa : wcMatchFeedback?.myGa))),
+          result: leagueMatchFeedback ? leagueMatchFeedback.result : (clMatchFeedback ? clMatchFeedback.result : (uelMatchFeedback ? uelMatchFeedback.result : (ncMatchFeedback ? ncMatchFeedback.result : wcMatchFeedback?.result))),
           summary: isSimultaneous
-            ? `Semana ${currentWk} resuelta simultáneamente: ${leagueMatchFeedback ? 'Liga Regular (' + (leagueMatchFeedback.result === 'W' ? 'Victoria' : leagueMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${clMatchFeedback ? '+ Champions League (' + (clMatchFeedback.result === 'W' ? 'Victoria' : clMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${uelMatchFeedback ? '+ Europa League (' + (uelMatchFeedback.result === 'W' ? 'Victoria' : leagueMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''}.`
+            ? `Semana ${currentWk} resuelta simultáneamente: ${leagueMatchFeedback ? 'Liga Regular (' + (leagueMatchFeedback.result === 'W' ? 'Victoria' : leagueMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${clMatchFeedback ? '+ Champions League (' + (clMatchFeedback.result === 'W' ? 'Victoria' : clMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${uelMatchFeedback ? '+ Europa League (' + (uelMatchFeedback.result === 'W' ? 'Victoria' : uelMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''} ${ncMatchFeedback ? `+ ${ncMatchFeedback.compName} (` + (ncMatchFeedback.result === 'W' ? 'Victoria' : ncMatchFeedback.result === 'D' ? 'Empate' : 'Derrota') + ')' : ''}.`
             : leagueMatchFeedback
             ? `Jornada de Liga ${careerMd + 1} resuelta: ${leagueMatchFeedback.result === 'W' ? 'Victoria' : leagueMatchFeedback.result === 'D' ? 'Empate' : 'Derrota'} ${leagueMatchFeedback.myGf}-${leagueMatchFeedback.myGa} ante ${leagueMatchFeedback.rivalName}.`
             : clMatchFeedback
             ? `Champions League (${clMatchFeedback.phase}): ${clMatchFeedback.result === 'W' ? 'Victoria' : clMatchFeedback.result === 'D' ? 'Empate' : 'Derrota'} ${clMatchFeedback.myGf}-${clMatchFeedback.myGa} ante ${clMatchFeedback.rivalName}.`
             : uelMatchFeedback
             ? `Europa League (${uelMatchFeedback.phase}): ${uelMatchFeedback.result === 'W' ? 'Victoria' : uelMatchFeedback.result === 'D' ? 'Empate' : 'Derrota'} ${uelMatchFeedback.myGf}-${uelMatchFeedback.myGa} ante ${uelMatchFeedback.rivalName}.`
+            : ncMatchFeedback
+            ? `${ncMatchFeedback.compName} (${ncMatchFeedback.phase}): ${ncMatchFeedback.result === 'W' ? 'Victoria' : ncMatchFeedback.result === 'D' ? 'Empate' : 'Derrota'} ${ncMatchFeedback.myGf}-${ncMatchFeedback.myGa} ante ${ncMatchFeedback.rivalName}.`
             : wcMatchFeedback
             ? `Copa del Mundo (${wcMatchFeedback.phase}): ${wcMatchFeedback.result === 'W' ? 'Victoria' : wcMatchFeedback.result === 'D' ? 'Empate' : 'Derrota'} ${wcMatchFeedback.myGf}-${wcMatchFeedback.myGa} ante ${wcMatchFeedback.rivalName}.`
             : `Semana ${currentWk} simulada con éxito.`
@@ -4441,11 +4809,13 @@ function DiceFootballApp() {
             if (userPendingLeague) nextInj = clearActiveInjuryForScope(nextInj, 'league');
             if (userPendingCl) nextInj = clearActiveInjuryForScope(nextInj, 'C1');
             if (userPendingUel) nextInj = clearActiveInjuryForScope(nextInj, 'C3');
+            if (userPendingNc) nextInj = clearActiveInjuryForScope(nextInj, 'NC');
             if (userPendingWc) nextInj = clearActiveInjuryForScope(nextInj, 'C2');
             return shouldKeepActiveInjury(nextInj, {
               leagueMatchKey,
               clMatchKey,
               uelMatchKey,
+              ncMatchKey,
               wcMatchKey,
               careerMd
             }) ? nextInj : null;
@@ -4460,6 +4830,9 @@ function DiceFootballApp() {
             }
             if (userPendingUel && uelMatchKey) {
               nextTrained = markTrainedForMatchKey({ ...c, ...nextTrained }, uelMatchKey, careerMd);
+            }
+            if (userPendingNc && ncMatchKey) {
+              nextTrained = markTrainedForMatchKey({ ...c, ...nextTrained }, ncMatchKey, careerMd);
             }
             if (userPendingWc && wcMatchKey) {
               nextTrained = markTrainedForMatchKey({ ...c, ...nextTrained }, wcMatchKey, careerMd);
@@ -4540,6 +4913,20 @@ function DiceFootballApp() {
                 rivalPen: uelMatchFeedback.penH != null && uelMatchFeedback.penA != null ? (uelMatchFeedback.isHome ? uelMatchFeedback.penA : uelMatchFeedback.penH) : null
               });
             }
+            if (ncMatchFeedback && myName && ncMatchFeedback.rivalName) {
+              nextH2h = recordH2HMatch(nextH2h, {
+                teamName: myName,
+                rivalName: ncMatchFeedback.rivalName,
+                myGf: ncMatchFeedback.myGf,
+                myGa: ncMatchFeedback.myGa,
+                isHome: ncMatchFeedback.isHome,
+                season: sNum,
+                competition: ncMatchFeedback.compName || 'Copa Nacional',
+                phase: ncMatchFeedback.phase,
+                myPen: ncMatchFeedback.penH != null && ncMatchFeedback.penA != null ? (ncMatchFeedback.isHome ? ncMatchFeedback.penH : ncMatchFeedback.penA) : null,
+                rivalPen: ncMatchFeedback.penH != null && ncMatchFeedback.penA != null ? (ncMatchFeedback.isHome ? ncMatchFeedback.penA : ncMatchFeedback.penH) : null
+              });
+            }
             if (wcMatchFeedback && myName && wcMatchFeedback.rivalName) {
               nextH2h = recordH2HMatch(nextH2h, {
                 teamName: myName,
@@ -4600,6 +4987,9 @@ function DiceFootballApp() {
     if (wcWinnerToArchive && finishedWcComp) {
       archiveCompetition('C2', 1, wcWinnerToArchive, finishedWcComp, true);
     }
+    ncArchiveList.forEach(({ ncId, nc, winner }) => {
+      archiveCompetition(ncId, 1, winner, nc, true);
+    });
 
     const postC2 = nextCompsSnapshot['C2'];
     const waitingUserWcFinalAfterWeek = Boolean(
@@ -4651,6 +5041,7 @@ function DiceFootballApp() {
       careerDivisionFinished: Boolean(careerDivisionFinished),
       careerPlaysCl: isCareerAliveInC1,
       careerPlaysUel: isCareerAliveInC3,
+      careerPlaysNc: isCareerAliveInNc,
       careerPlaysWc: isCareerAliveInC2,
       hasWorldCupActive: hasWcActive,
       seasonNumber: currentSeasonNum
@@ -4731,6 +5122,7 @@ function DiceFootballApp() {
       careerDivisionFinished &&
       !isCareerAliveInC1 &&
       !isCareerAliveInC3 &&
+      !isCareerAliveInNc &&
       !hasWcActive &&
       currentWk < 43
     ) {
@@ -4759,6 +5151,9 @@ function DiceFootballApp() {
       if (closedCups.wcWinner && closedCups.finishedWcComp) {
         archiveCompetition('C2', 1, closedCups.wcWinner, closedCups.finishedWcComp, true);
       }
+      (closedCups.finishedNcEntries || []).forEach(({ ncId, nc, winner }) => {
+        archiveCompetition(ncId, 1, winner, nc, true);
+      });
       setMilestoneToast(null);
       setSeasonState(s => ({
         ...s,
@@ -4778,6 +5173,7 @@ function DiceFootballApp() {
     const currentWk = seasonState.currentWeek || 1;
     const careerAliveC1 = Boolean(career?.active && careerClInfo?.alive && !careerClInfo?.champion && !isCupTournamentFinished(comps['C1']));
     const careerAliveC3 = Boolean(career?.active && careerUelInfo?.alive && !careerUelInfo?.champion && !isCupTournamentFinished(comps['C3']));
+    const careerAliveNc = Boolean(career?.active && careerNcId && careerNcInfo?.alive && !careerNcInfo?.champion && !isCupTournamentFinished(ncComp));
     const careerAliveC2 = Boolean(career?.active && career.compId === 'C2' && careerWcInfo?.alive && !careerWcInfo?.champion && !isCupTournamentFinished(comps['C2']));
 
     const plan = computePostRemainingLeaguesPlan({
@@ -4786,6 +5182,8 @@ function DiceFootballApp() {
       careerActive: Boolean(career?.active),
       careerPlaysCl: careerAliveC1,
       careerPlaysUel: careerAliveC3,
+      careerPlaysNc: careerAliveNc,
+      careerNcId: careerNcId || undefined,
       careerPlaysWc: careerAliveC2
     });
 
@@ -4795,6 +5193,7 @@ function DiceFootballApp() {
     let finishedUelComp: any = null;
     let wcWinnerToArchive: any = null;
     let finishedWcComp: any = null;
+    const ncWinnersToArchive: Array<{ ncId: string; nc: any; winner: any }> = [];
 
     const baseComps = compsRef.current || comps;
     const next: Record<string, any> = { ...baseComps };
@@ -4879,6 +5278,36 @@ function DiceFootballApp() {
       next['C3'] = c3;
     }
 
+    NATIONAL_CUP_IDS.forEach((ncId) => {
+      const ceilingExpNc = getLatestExpectedCupMatchdayUpToWeek(ncId, plan.targetCupWeekCeiling);
+      const cfg = NATIONAL_CUP_CONFIGS[ncId];
+      let nc = next[ncId];
+      if (ceilingExpNc > 0 && (!nc || !nc.teams || nc.teams.length === 0) && next[cfg.leagueId]) {
+        nc = buildNationalCupFromLeague(next[cfg.leagueId], ncId, null, currentSeasonNum);
+        if (nc) {
+          next[ncId] = nc;
+          changed = true;
+        }
+      }
+      const skipUserNc = careerAliveNc && ncId === careerNcId;
+      if (!skipUserNc && nc && nc.teams && nc.teams.length > 0 && !isCupTournamentFinished(nc) && (nc.matchday || 0) < ceilingExpNc) {
+        let guard = 0;
+        while ((nc.matchday || 0) < ceilingExpNc && !isCupTournamentFinished(nc) && guard++ < 10) {
+          const prevMd = nc.matchday;
+          nc = simulateSingleCupStage(nc, ncId);
+          if (nc.matchday === prevMd) break;
+          changed = true;
+        }
+        if (isCupTournamentFinished(nc)) {
+          const resolvedNcWinner = resolveCupFinalWinnerTeam(nc);
+          if (resolvedNcWinner) {
+            ncWinnersToArchive.push({ ncId, nc, winner: resolvedNcWinner });
+          }
+        }
+        next[ncId] = nc;
+      }
+    });
+
     let c2 = next['C2'];
     if (wcAllowedThisSeason && ceilingExpWc > 0 && (!c2 || !c2.teams || c2.teams.length === 0)) {
       const autoWc = getAutoFillData('C2', next);
@@ -4919,6 +5348,9 @@ function DiceFootballApp() {
     if (wcWinnerToArchive && finishedWcComp) {
       archiveCompetition('C2', 1, wcWinnerToArchive, finishedWcComp, true);
     }
+    ncWinnersToArchive.forEach(({ ncId, nc, winner }) => {
+      archiveCompetition(ncId, 1, winner, nc, true);
+    });
 
     setSeasonState(s => ({
       ...s,
@@ -5167,7 +5599,29 @@ function DiceFootballApp() {
     !isCupTournamentFinished(comps['C2'])
   );
 
-  // Guardián reactivo: garantiza sincronización absoluta de competiciones europeas (C1, C3) y Copa del Mundo (C2)
+  // Copa Nacional ('NC1'..'NC8') vinculada a la liga del club del mánager
+  const careerNcId = useMemo(() => {
+    if (!career?.active || career.compId === 'C2') return null;
+    return getNationalCupIdForLeague(career.compId);
+  }, [career?.active, career?.compId]);
+
+  const ncComp = careerNcId ? comps[careerNcId] : null;
+
+  const careerNcInfo = useMemo(() => {
+    if (!careerNcId || !ncComp || !careerTeam?.name) return null;
+    return resolveNationalCupMatchForTeam(ncComp, careerTeam.name, career.teamId);
+  }, [careerNcId, ncComp, careerTeam?.name, career?.teamId]);
+
+  const isCareerAliveInNc = Boolean(
+    career?.active &&
+    !career?.fired &&
+    careerNcId &&
+    careerNcInfo?.alive &&
+    !careerNcInfo?.champion &&
+    !isCupTournamentFinished(ncComp)
+  );
+
+  // Guardián reactivo: garantiza sincronización absoluta de competiciones europeas (C1, C3), copas nacionales (NC1..NC8) y Copa del Mundo (C2)
   // con el equipo que el mánager entrena en todo momento
   useEffect(() => {
     if (!career.active || !careerTeam?.name) return;
@@ -5208,6 +5662,26 @@ function DiceFootballApp() {
         }
       }
 
+      // Sincronizar Copas Nacionales (NC1..NC8)
+      NATIONAL_CUP_IDS.forEach((ncId) => {
+        if (next[ncId]?.teams?.length) {
+          const ncMember = ncId === careerNcId
+            ? next[ncId].teams.find((t: any) => t.name === careerTeam.name)
+            : null;
+          const targetNcId = ncMember ? ncMember.id : null;
+          const targetNcName = ncMember ? ncMember.name : null;
+          if (next[ncId].careerTeamId !== targetNcId || next[ncId].careerTeamName !== targetNcName || next[ncId].userTeamId !== targetNcId) {
+            next[ncId] = {
+              ...next[ncId],
+              careerTeamId: targetNcId,
+              careerTeamName: targetNcName,
+              userTeamId: targetNcId
+            };
+            modified = true;
+          }
+        }
+      });
+
       // Sincronizar C2 (Copa del Mundo) si entrena selección nacional
       if (career.compId === 'C2' && next['C2']?.teams?.length) {
         const wcMember =
@@ -5238,7 +5712,7 @@ function DiceFootballApp() {
         uelQualified: inC3
       }));
     }
-  }, [career.active, careerTeam?.name, comps['C1']?.teams, comps['C2']?.teams, comps['C3']?.teams]);
+  }, [career.active, careerTeam?.name, careerNcId, comps['C1']?.teams, comps['C2']?.teams, comps['C3']?.teams]);
 
   // Inicializa o sortea la Champions League sin alterar ni terminar las ligas en juego.
   // En Modo Carrera el sorteo es automático y no manipulable si ya existen grupos definidos.
@@ -5823,6 +6297,57 @@ function DiceFootballApp() {
       }
     }
 
+    // Sincronizar Copas Nacionales (NC1..NC8) hasta currentWk (protegiendo el cruce activo del usuario si no tiene bye)
+    const currentSeasonForClSync = seasonState.season || 1;
+    const ncWinnersToArchiveInCl: Array<{ ncId: string; nc: any; winner: any }> = [];
+    setComps(prev => {
+      const next = { ...prev };
+      let ncChanged = false;
+      NATIONAL_CUP_IDS.forEach((ncId) => {
+        const latestExpNc = getLatestExpectedCupMatchdayUpToWeek(ncId, currentWk);
+        const cfg = NATIONAL_CUP_CONFIGS[ncId];
+        let nc = compsRef.current[ncId] || next[ncId];
+        if (latestExpNc > 0 && (!nc || !nc.teams || nc.teams.length === 0) && next[cfg.leagueId]) {
+          nc = buildNationalCupFromLeague(next[cfg.leagueId], ncId, null, currentSeasonForClSync);
+          if (nc) ncChanged = true;
+        }
+        const ncSummary = (nc && careerTeam?.name && ncId === careerNcId)
+          ? resolveNationalCupMatchForTeam(nc, careerTeam.name, career.teamId)
+          : null;
+        const skipUserNc = Boolean(
+          ncSummary?.alive &&
+          !ncSummary?.hasByeThisRound &&
+          ncSummary?.roundMatch &&
+          !ncSummary?.champion &&
+          !isCupTournamentFinished(nc)
+        );
+        if (!skipUserNc && nc && nc.teams?.length > 0 && !isCupTournamentFinished(nc) && (nc.matchday || 0) < latestExpNc) {
+          let guard = 0;
+          while ((nc.matchday || 0) < latestExpNc && !isCupTournamentFinished(nc) && guard++ < 10) {
+            const prevMd = nc.matchday;
+            nc = simulateSingleCupStage(nc, ncId);
+            if (nc.matchday === prevMd) break;
+            ncChanged = true;
+          }
+          if (isCupTournamentFinished(nc)) {
+            const resolvedNcWinner = resolveCupFinalWinnerTeam(nc);
+            if (resolvedNcWinner) {
+              ncWinnersToArchiveInCl.push({ ncId, nc, winner: resolvedNcWinner });
+            }
+          }
+        }
+        if (nc && nc !== next[ncId]) {
+          compsRef.current = { ...compsRef.current, [ncId]: nc };
+          next[ncId] = nc;
+          ncChanged = true;
+        }
+      });
+      return ncChanged ? next : prev;
+    });
+    ncWinnersToArchiveInCl.forEach(({ ncId, nc, winner }) => {
+      archiveCompetition(ncId, 1, winner, nc, true);
+    });
+
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
     const userLeagueComp = postCompsAfterCl[career.compId] || comps[career.compId];
@@ -5832,9 +6357,22 @@ function DiceFootballApp() {
     const isStillAliveInClAfter = Boolean(postClSummary?.alive && !postClSummary?.champion && !isCupTournamentFinished(postC1));
     const userStillBehindInCl = isStillAliveInClAfter && c1AfterMatchMd < latestExpCl && postC1?.phase !== 'Final' && postC1?.phase !== 'Terminado';
     const userPendingUelThisWeek = isCareerAliveInC3 && ((resolvedPostC3?.phase || 'Dieciseisavos') === 'Dieciseisavos' || isClDoneAfter) && ((resolvedPostC3?.matchday || 0) < latestExpUel);
+    const latestExpNcForUser = careerNcId ? getLatestExpectedCupMatchdayUpToWeek(careerNcId, currentWk) : 0;
+    const postNcComp = careerNcId ? (compsRef.current[careerNcId] || postCompsAfterCl[careerNcId]) : null;
+    const postNcSummary = (postNcComp && careerTeam?.name)
+      ? resolveNationalCupMatchForTeam(postNcComp, careerTeam.name, career.teamId)
+      : null;
+    const userPendingNcThisWeek = Boolean(
+      postNcSummary?.alive &&
+      !postNcSummary?.hasByeThisRound &&
+      postNcSummary?.roundMatch &&
+      !postNcSummary?.champion &&
+      !isCupTournamentFinished(postNcComp) &&
+      ((postNcComp?.matchday || 0) < latestExpNcForUser)
+    );
 
     // Si ya no queda partido pendiente para esta semana, avanzar la semana del calendario y sincronizar el resto de ligas
-    if (!userPendingLeagueThisWeek && !userStillBehindInCl && !userPendingUelThisWeek) {
+    if (!userPendingLeagueThisWeek && !userStillBehindInCl && !userPendingUelThisWeek && !userPendingNcThisWeek) {
       if (hasLeagueThisWeek && expLeagueMd !== null) {
         setComps(prev => {
           const next = { ...prev };
@@ -7195,6 +7733,57 @@ function DiceFootballApp() {
       }
     }
 
+    // Sincronizar Copas Nacionales (NC1..NC8) hasta currentWk (protegiendo el cruce activo del usuario si no tiene bye)
+    const currentSeasonForUelSync = seasonState.season || 1;
+    const ncWinnersToArchiveInUel: Array<{ ncId: string; nc: any; winner: any }> = [];
+    setComps(prev => {
+      const next = { ...prev };
+      let ncChanged = false;
+      NATIONAL_CUP_IDS.forEach((ncId) => {
+        const latestExpNc = getLatestExpectedCupMatchdayUpToWeek(ncId, currentWk);
+        const cfg = NATIONAL_CUP_CONFIGS[ncId];
+        let nc = compsRef.current[ncId] || next[ncId];
+        if (latestExpNc > 0 && (!nc || !nc.teams || nc.teams.length === 0) && next[cfg.leagueId]) {
+          nc = buildNationalCupFromLeague(next[cfg.leagueId], ncId, null, currentSeasonForUelSync);
+          if (nc) ncChanged = true;
+        }
+        const ncSummary = (nc && careerTeam?.name && ncId === careerNcId)
+          ? resolveNationalCupMatchForTeam(nc, careerTeam.name, career.teamId)
+          : null;
+        const skipUserNc = Boolean(
+          ncSummary?.alive &&
+          !ncSummary?.hasByeThisRound &&
+          ncSummary?.roundMatch &&
+          !ncSummary?.champion &&
+          !isCupTournamentFinished(nc)
+        );
+        if (!skipUserNc && nc && nc.teams?.length > 0 && !isCupTournamentFinished(nc) && (nc.matchday || 0) < latestExpNc) {
+          let guard = 0;
+          while ((nc.matchday || 0) < latestExpNc && !isCupTournamentFinished(nc) && guard++ < 10) {
+            const prevMd = nc.matchday;
+            nc = simulateSingleCupStage(nc, ncId);
+            if (nc.matchday === prevMd) break;
+            ncChanged = true;
+          }
+          if (isCupTournamentFinished(nc)) {
+            const resolvedNcWinner = resolveCupFinalWinnerTeam(nc);
+            if (resolvedNcWinner) {
+              ncWinnersToArchiveInUel.push({ ncId, nc, winner: resolvedNcWinner });
+            }
+          }
+        }
+        if (nc && nc !== next[ncId]) {
+          compsRef.current = { ...compsRef.current, [ncId]: nc };
+          next[ncId] = nc;
+          ncChanged = true;
+        }
+      });
+      return ncChanged ? next : prev;
+    });
+    ncWinnersToArchiveInUel.forEach(({ ncId, nc, winner }) => {
+      archiveCompetition(ncId, 1, winner, nc, true);
+    });
+
     const postC1AfterSync = compsRef.current['C1'] || postC1BeforeSync;
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
@@ -7205,9 +7794,22 @@ function DiceFootballApp() {
     const postUelSummaryAfter = resolveCupSummaryForTeam(postC3, careerTeam?.name, 'C3');
     const isStillAliveInUelAfter = Boolean(postUelSummaryAfter?.alive && !postUelSummaryAfter?.champion && !isCupTournamentFinished(postC3));
     const userStillBehindInUel = isStillAliveInUelAfter && c3AfterMatchMd < latestExpUel && postC3?.phase !== 'Final' && postC3?.phase !== 'Terminado';
+    const latestExpNcForUser = careerNcId ? getLatestExpectedCupMatchdayUpToWeek(careerNcId, currentWk) : 0;
+    const postNcComp = careerNcId ? (compsRef.current[careerNcId] || postCompsAfterUel[careerNcId]) : null;
+    const postNcSummary = (postNcComp && careerTeam?.name)
+      ? resolveNationalCupMatchForTeam(postNcComp, careerTeam.name, career.teamId)
+      : null;
+    const userPendingNcThisWeek = Boolean(
+      postNcSummary?.alive &&
+      !postNcSummary?.hasByeThisRound &&
+      postNcSummary?.roundMatch &&
+      !postNcSummary?.champion &&
+      !isCupTournamentFinished(postNcComp) &&
+      ((postNcComp?.matchday || 0) < latestExpNcForUser)
+    );
 
     // Si ya no queda partido pendiente para esta semana, avanzar la semana del calendario y sincronizar el resto de ligas
-    if (!userPendingLeagueThisWeek && !userPendingClThisWeek && !userStillBehindInUel) {
+    if (!userPendingLeagueThisWeek && !userPendingClThisWeek && !userStillBehindInUel && !userPendingNcThisWeek) {
       if (hasLeagueThisWeek && expLeagueMd !== null) {
         setComps(prev => {
           const next = { ...prev };
@@ -7492,12 +8094,743 @@ function DiceFootballApp() {
     executeCareerUelSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim, uelComp);
   };
 
+  /* ===================== COPA NACIONAL EN MODO CARRERA ===================== */
+  const ensureCareerNcComp = (baseComps: Record<string, any>) => {
+    if (!careerNcId) return null;
+    let cup = baseComps[careerNcId];
+    if (!cup?.teams?.length) {
+      const cfg = NATIONAL_CUP_CONFIGS[careerNcId];
+      if (cfg && baseComps[cfg.leagueId]) {
+        const built = buildNationalCupFromLeague(
+          baseComps[cfg.leagueId],
+          careerNcId,
+          careerTeam?.name || null,
+          seasonState.season || 1
+        );
+        if (built) {
+          cup = built;
+          compsRef.current = { ...baseComps, [careerNcId]: built };
+          setComps(prev => ({ ...prev, [careerNcId]: built }));
+        }
+      }
+    }
+    return cup || null;
+  };
+
+  const startCareerNcMatch = () => {
+    if (!careerNcId || !careerTeam) return;
+    const ncCompNow = ensureCareerNcComp(compsRef.current);
+    if (!ncCompNow?.teams?.length) return;
+
+    const ncRes = resolveNationalCupMatchForTeam(ncCompNow, careerTeam.name, career.teamId);
+    if (!ncRes || ncRes.hasByeThisRound || !ncRes.roundMatch || !ncRes.teamMember || !ncRes.rivalTeam) return;
+
+    const phase = ncCompNow.phase || 'PrimeraRonda';
+    const baseTeamStats = {
+      att: Math.max(career.baseDist?.att || 1, careerTeam.att || 1),
+      opp: Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1),
+      def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
+    };
+    const tactic = career.tactic ? { ...career.tactic } : { ...baseTeamStats };
+    let myFinalStats = { ...tactic };
+    if (isInjuryValidForScope(career.activeInjury, { scope: 'NC', matchKey: ncMatchKey })) {
+      const attr = career.activeInjury.attr as 'att' | 'opp' | 'def';
+      if (attr) myFinalStats[attr] = Math.max(1, (myFinalStats[attr] || 1) - 1);
+    }
+    const ncMoraleMods = resolveCareerMoraleMatchModifiers({
+      morale: career.morale,
+      tier: career.tier,
+      baseDist: baseTeamStats
+    });
+    if (ncMoraleMods.crisisDefPenalty > 0) {
+      myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - ncMoraleMods.crisisDefPenalty);
+    }
+
+    const match = ncRes.roundMatch;
+    const isHome = Boolean(ncRes.isHome);
+    const rawHome = ncCompNow.teams.find((t: any) => t.id === match.hId) || (isHome ? ncRes.teamMember : ncRes.rivalTeam);
+    const rawAway = ncCompNow.teams.find((t: any) => t.id === match.aId) || (!isHome ? ncRes.teamMember : ncRes.rivalTeam);
+
+    const myTeamResolved = {
+      ...(isHome ? rawHome : rawAway),
+      ...myFinalStats,
+      name: careerTeam.name,
+      color1: careerTeam.color1,
+      color2: careerTeam.color2,
+      isFlag: careerTeam.isFlag
+    };
+
+    const home = isHome ? myTeamResolved : rawHome;
+    const away = isHome ? rawAway : myTeamResolved;
+
+    setMatchState(null);
+    setMatchState({
+      home,
+      away,
+      scoreH: 0,
+      scoreA: 0,
+      oppH: home.opp,
+      oppA: away.opp,
+      turn: 'H',
+      phase: 'att',
+      lastDie: null,
+      logs: [
+        `🏆 ${ncCompNow.name || 'Copa Nacional'} · ${ncPhaseLabel(phase)}: ${home.name} vs ${away.name}.`,
+        ...(ncMoraleMods.rerollAvailable ? ['🔥 Vestuario eufórico: Último Aliento disponible (1 reintento)'] : []),
+        ...(ncMoraleMods.crisisDefPenalty > 0 ? ['⚠️ Vestuario en crisis (Castigo B): -1 Defensa temporal en este partido'] : [])
+      ],
+      penalties: null,
+      finished: false,
+      careerMatch: true,
+      careerNcMatch: true,
+      isKnockout: true,
+      isVuelta: false,
+      aggregate: null,
+      isNationalCup: true,
+      ncCompId: careerNcId,
+      ncCompName: ncCompNow.name || 'Copa Nacional',
+      ncPhase: phase,
+      userSide: isHome ? 'H' : 'A',
+      careerMoraleRerollAvailable: ncMoraleMods.rerollAvailable,
+      careerMoraleRerollUsed: false,
+      careerMoraleCrisisDefPenalty: ncMoraleMods.crisisDefPenalty,
+      pendingMoraleReroll: null
+    });
+    setView('careerMatch');
+  };
+
+  const finishCareerNcMatch = (
+    scoreH: number,
+    scoreA: number,
+    penalties: any = null,
+    simulatedTeams: { home: any; away: any } | null = null,
+    trainingFeedback: any = null,
+    extraTrainingPe: number = 0,
+    nextImmunityWeeks: number | null = null,
+    injuryOccurredInSim: boolean = false,
+    moraleSimInfo: { moraleRerollUsed?: boolean; moraleRerollSavedGoal?: boolean } | null = null,
+    ncCompOverride: any = null
+  ) => {
+    const ncCompNow = ncCompOverride || (careerNcId ? (compsRef.current[careerNcId] || comps[careerNcId]) : null);
+    if (!careerNcId || !ncCompNow || !careerTeam) {
+      setMatchState(null);
+      setView('career');
+      return;
+    }
+
+    const careerNcTeam =
+      ncCompNow.teams.find((t: any) => t.name === careerTeam.name) ||
+      ncCompNow.teams.find((t: any) => t.originTeamId === career.teamId || t.id === career.teamId);
+
+    const activeHome = simulatedTeams?.home || matchState?.home;
+    const activeAway = simulatedTeams?.away || matchState?.away;
+    const isHome = activeHome?.id === careerNcTeam?.id || activeHome?.name === careerTeam.name;
+    const rivalName = isHome ? activeAway?.name : activeHome?.name;
+    const currentPhase = ncCompNow.phase || 'PrimeraRonda';
+
+    // 1. Procesar la ronda en la Copa Nacional activa
+    processCupRound(
+      {
+        home: activeHome,
+        away: activeAway,
+        scoreH,
+        scoreA,
+        penalties
+      },
+      careerNcId,
+      false,
+      ncCompNow
+    );
+
+    // 2. Recompensas por partido de Copa Nacional
+    const ncOutcome = resolveCareerCupMatchOutcome({
+      competitionType: 'nationalcup',
+      phase: currentPhase,
+      isHome,
+      scoreH,
+      scoreA,
+      penalties
+    });
+    const { myGf, myGa, rewardResult: result, matchPeGained, repGained, isChampion: isNcWinner, shootoutWon, shootoutLost, myPen, rivalPen } = ncOutcome;
+    const totalPeGained = Math.max(0, matchPeGained + extraTrainingPe);
+
+    setCareer(c => {
+      const cleanBase = {
+        att: Math.max(c.baseDist?.att || 1, careerTeam.att || 1),
+        opp: Math.max(c.baseDist?.opp || 1, careerTeam.opp || 1),
+        def: Math.max(c.baseDist?.def || 1, careerTeam.def || 1)
+      };
+      const newRep = Math.max(0, Math.min(100, Math.round(((c.reputation || 10) + repGained) * 10) / 10));
+      const newStats = accumulateCareerStats(c.stats, {
+        matches: 1,
+        wins: result === 'W' ? 1 : 0,
+        draws: result === 'D' ? 1 : 0,
+        losses: result === 'L' ? 1 : 0,
+        gf: myGf,
+        ga: myGa
+      });
+
+      const injuryHappened = injuryOccurredInSim || isInjuryValidForScope(c.activeInjury, { scope: 'NC', matchKey: ncMatchKey });
+      const resolvedImmunity = nextImmunityWeeks !== null && nextImmunityWeeks !== undefined
+        ? nextImmunityWeeks
+        : injuryHappened
+        ? 3
+        : Math.max(0, (c.medicalImmunityWeeks || 0) - 1);
+
+      const rivalTeamObj = isHome ? activeAway : activeHome;
+      const myStrength = cleanBase.att + cleanBase.opp + cleanBase.def;
+      const rivalStrength = (rivalTeamObj?.att || 0) + (rivalTeamObj?.opp || 0) + (rivalTeamObj?.def || 0);
+      const moraleUpdate = computePostMatchMoraleUpdate({
+        currentMorale: c.morale ?? MORALE_DEFAULT,
+        tier: c.tier || 1,
+        result,
+        isHome,
+        myGf,
+        myGa,
+        myStrength,
+        rivalStrength,
+        competitionType: 'nationalcup'
+      });
+
+      const cupTitle = ncCompNow.name || 'Copa Nacional';
+      const cupShort = ncCompNow.shortName || 'Copa';
+
+      return {
+        ...c,
+        pe: Math.max(0, (c.pe || 0) + totalPeGained),
+        reputation: newRep,
+        activeInjury: clearActiveInjuryForScope(c.activeInjury, 'NC'),
+        medicalImmunityWeeks: resolvedImmunity,
+        ...markTrainedForMatchKey(c, ncMatchKey || currentMatchKey, careerMd),
+        baseDist: cleanBase,
+        tactic: cleanBase,
+        morale: moraleUpdate.nextMorale,
+        moraleTalkCooldown: Math.max(0, (c.moraleTalkCooldown || 0) - 1),
+        lastMoraleEvent: {
+          delta: moraleUpdate.delta,
+          reason: moraleUpdate.reason,
+          source: 'match'
+        },
+        stats: newStats,
+        h2h: rivalName
+          ? recordH2HMatch(c.h2h, {
+              teamName: careerTeam.name,
+              rivalName,
+              myGf,
+              myGa,
+              isHome,
+              season: seasonState.season || 1,
+              competition: cupTitle,
+              phase: ncPhaseLabel(currentPhase),
+              myPen: penalties?.scoreH != null && penalties?.scoreA != null ? myPen : null,
+              rivalPen: penalties?.scoreH != null && penalties?.scoreA != null ? rivalPen : null
+            })
+          : c.h2h,
+        lastSimulationFeedback: {
+          matchday: (ncCompNow.matchday || 0) + 1,
+          isNationalCup: true,
+          ncCompId: careerNcId,
+          compName: cupTitle,
+          phaseLabel: ncPhaseLabel(currentPhase),
+          rivalName: rivalName || 'Rival de Copa',
+          homeName: activeHome?.name || 'Local',
+          awayName: activeAway?.name || 'Visitante',
+          scoreH,
+          scoreA,
+          penH: penalties?.scoreH ?? null,
+          penA: penalties?.scoreA ?? null,
+          isHome,
+          myGf,
+          myGa,
+          result,
+          peGained: totalPeGained,
+          matchPeGained,
+          trainingPeGained: extraTrainingPe,
+          trainingFeedback,
+          repGained,
+          moraleDelta: moraleUpdate.delta,
+          moraleAfter: moraleUpdate.nextMorale,
+          moraleReason: moraleUpdate.reason,
+          moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
+          moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+          headline: `🏆 ${cupTitle} · ${ncPhaseLabel(currentPhase)}`,
+          ncMatch: {
+            rivalName: rivalName || 'Rival de Copa',
+            homeName: activeHome?.name || 'Local',
+            awayName: activeAway?.name || 'Visitante',
+            scoreH,
+            scoreA,
+            penH: penalties?.scoreH ?? null,
+            penA: penalties?.scoreA ?? null,
+            isHome,
+            myGf,
+            myGa,
+            result,
+            phase: ncPhaseLabel(currentPhase),
+            compName: cupTitle,
+            peGained: totalPeGained,
+            repGained
+          },
+          summary: isNcWinner
+            ? `🏆 ¡CAMPEÓN DE ${cupTitle.toUpperCase()}! Derrotas a ${rivalName} en la Gran Final${shootoutWon ? ` en penaltis (${myPen}-${rivalPen})` : ''}. Ganancia total: +${totalPeGained} PE y +${repGained} reputación.`
+            : shootoutWon
+            ? `¡Clasificación copera en penaltis (${myPen}-${rivalPen}) tras el ${myGf}-${myGa} contra ${rivalName}! Sumas +${totalPeGained} PE y +${repGained} reputación.`
+            : shootoutLost
+            ? `Eliminado en la tanda de penaltis (${myPen}-${rivalPen}) tras el ${myGf}-${myGa} contra ${rivalName} (${repGained} reputación).`
+            : result === 'W'
+            ? `¡Victoria en ${cupTitle}! ${myGf}-${myGa} contra ${rivalName}. Sumas +${totalPeGained} PE y +${repGained} reputación.`
+            : result === 'D'
+            ? `Empate ${myGf}-${myGa} contra ${rivalName} en ${cupTitle}. Sumas +${totalPeGained} PE y +${repGained} reputación.`
+            : `Derrota ${myGf}-${myGa} contra ${rivalName} en ${cupTitle} (${repGained} reputación).`
+        },
+        seasonLog: [
+          {
+            matchday: `${cupShort} - ${ncPhaseLabel(currentPhase)}`,
+            isNationalCup: true,
+            isNc: true,
+            ncCompId: careerNcId,
+            compName: cupTitle,
+            phase: currentPhase,
+            rival: rivalName,
+            homeName: activeHome?.name,
+            awayName: activeAway?.name,
+            scoreH,
+            scoreA,
+            penH: penalties?.scoreH ?? null,
+            penA: penalties?.scoreA ?? null,
+            isHome,
+            gf: myGf,
+            ga: myGa,
+            result,
+            rep: repGained,
+            pe: totalPeGained,
+            moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
+            moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal ?? matchState?.careerMoraleRerollSavedGoal)
+          },
+          ...(c.seasonLog || [])
+        ].slice(0, 60)
+      };
+    });
+
+    const currentWk = seasonState.currentWeek || 1;
+    const currentSeasonNow = seasonState.season || 1;
+    const weekData = getSemanaCalendario(currentWk);
+    const hasChampions = weekData?.fixtures?.some(f => f.competicion === 'CHAMPIONS' && f.esPartido);
+    const hasEuropa = weekData?.fixtures?.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido);
+    const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
+    const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
+    const latestExpNc = getLatestExpectedCupMatchdayUpToWeek(careerNcId, currentWk);
+
+    const postCompsAfterNc = compsRef.current;
+    const postC1BeforeSync = postCompsAfterNc['C1'];
+    const postC3BeforeSync = postCompsAfterNc['C3'];
+    const postNc = postCompsAfterNc[careerNcId] || ncCompNow;
+    const ncAfterMatchMd = postNc?.matchday ?? ((ncCompNow.matchday || 0) + 1);
+
+    const postClSummary = resolveCupSummaryForTeam(postC1BeforeSync, careerTeam?.name, 'C1');
+    const isCareerAliveInC1Now = Boolean(postClSummary?.alive && !postClSummary?.champion && !isCupTournamentFinished(postC1BeforeSync));
+
+    let clWinnerToArchive: any = null;
+    let finishedClComp: any = null;
+    let uelWinnerToArchive: any = null;
+    let finishedUelComp: any = null;
+    const siblingNcToArchive: Array<{ ncId: string; nc: any; winner: any }> = [];
+
+    if (hasChampions || latestExpCl > (postC1BeforeSync?.matchday || 0) || hasEuropa || latestExpUel > (postC3BeforeSync?.matchday || 0) || NATIONAL_CUP_IDS.some(id => id !== careerNcId)) {
+      setComps(prev => {
+        const next = { ...prev };
+        let changed = false;
+
+        // Sincronizar copas nacionales hermanas (distintas de careerNcId)
+        NATIONAL_CUP_IDS.forEach((ncId) => {
+          if (ncId === careerNcId) return;
+          const expSibNc = getLatestExpectedCupMatchdayUpToWeek(ncId, currentWk);
+          const cfg = NATIONAL_CUP_CONFIGS[ncId];
+          let sibNc = compsRef.current[ncId] || next[ncId];
+          if (expSibNc > 0 && (!sibNc || !sibNc.teams || sibNc.teams.length === 0) && next[cfg.leagueId]) {
+            sibNc = buildNationalCupFromLeague(next[cfg.leagueId], ncId, null, currentSeasonNow);
+            if (sibNc) changed = true;
+          }
+          if (sibNc && sibNc.teams?.length > 0 && !isCupTournamentFinished(sibNc) && (sibNc.matchday || 0) < expSibNc) {
+            let guard = 0;
+            while ((sibNc.matchday || 0) < expSibNc && !isCupTournamentFinished(sibNc) && guard++ < 10) {
+              const prevMd = sibNc.matchday;
+              sibNc = simulateSingleCupStage(sibNc, ncId);
+              if (sibNc.matchday === prevMd) break;
+              changed = true;
+            }
+            if (isCupTournamentFinished(sibNc)) {
+              const w = resolveCupFinalWinnerTeam(sibNc);
+              if (w) siblingNcToArchive.push({ ncId, nc: sibNc, winner: w });
+            }
+          }
+          if (sibNc && sibNc !== next[ncId]) {
+            compsRef.current = { ...compsRef.current, [ncId]: sibNc };
+            next[ncId] = sibNc;
+            changed = true;
+          }
+        });
+
+        // Sincronizar Champions League hasta currentWk (si el usuario no participa activamente en ella)
+        let c1 = next['C1'];
+        if ((!c1 || !c1.teams || c1.teams.length === 0) && latestExpCl > 0) {
+          const autoData = getAutoFillData('C1', next);
+          if (autoData) {
+            c1 = { ...next['C1'], ...autoData, id: 'C1', name: 'Champions League', type: 'cup' };
+            changed = true;
+          }
+        }
+        if (!isCareerAliveInC1Now && c1 && c1.teams && c1.teams.length > 0 && !isCupTournamentFinished(c1) && (c1.matchday || 0) < latestExpCl) {
+          let guard = 0;
+          while ((c1.matchday || 0) < latestExpCl && !isCupTournamentFinished(c1) && guard++ < 20) {
+            const prevMd = c1.matchday;
+            c1 = simulateSingleCupStage(c1, 'C1');
+            if (c1.matchday === prevMd) break;
+            changed = true;
+          }
+          if (isCupTournamentFinished(c1)) {
+            const resolvedClWinner = resolveCupFinalWinnerTeam(c1);
+            if (resolvedClWinner) {
+              clWinnerToArchive = resolvedClWinner;
+              finishedClComp = c1;
+            }
+          }
+        }
+        if (c1 && c1 !== next['C1']) {
+          compsRef.current = { ...compsRef.current, C1: c1 };
+          next['C1'] = c1;
+          changed = true;
+        }
+
+        // Sincronizar Europa League hasta currentWk (si el usuario no participa activamente en ella)
+        let c3 = next['C3'];
+        if ((!c3 || !c3.teams || c3.teams.length === 0) && latestExpUel > 0) {
+          const autoData = getAutoFillData('C3', next);
+          if (autoData) {
+            c3 = { ...next['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
+            changed = true;
+          }
+        }
+        const isClDoneNow = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
+        if (isClDoneNow && c1 && Array.isArray(c1.groups) && c3) {
+          const syncedC3 = syncChampionsRepescadosToUEL(c1, c3);
+          if (syncedC3 !== c3) {
+            c3 = syncedC3;
+            changed = true;
+          }
+        }
+        const uelSummaryNow = resolveCupSummaryForTeam(c3, careerTeam?.name, 'C3');
+        const isCareerAliveInC3Now = Boolean(uelSummaryNow?.alive && !uelSummaryNow?.champion && !isCupTournamentFinished(c3));
+        const canSimUel = !c3 || c3.phase === 'Dieciseisavos' || isClDoneNow;
+        if (!isCareerAliveInC3Now && canSimUel && c3 && c3.teams && c3.teams.length > 0 && !isCupTournamentFinished(c3) && (c3.matchday || 0) < latestExpUel) {
+          let guard = 0;
+          while ((c3.matchday || 0) < latestExpUel && !isCupTournamentFinished(c3) && guard++ < 20) {
+            const prevMd = c3.matchday;
+            c3 = simulateSingleCupStage(c3, 'C3', c1);
+            if (c3.matchday === prevMd) break;
+            changed = true;
+          }
+          if (isCupTournamentFinished(c3)) {
+            const resolvedUelWinner = resolveCupFinalWinnerTeam(c3);
+            if (resolvedUelWinner) {
+              uelWinnerToArchive = resolvedUelWinner;
+              finishedUelComp = c3;
+            }
+          }
+        }
+        if (c3 && c3 !== next['C3']) {
+          compsRef.current = { ...compsRef.current, C3: c3 };
+          next['C3'] = c3;
+          changed = true;
+        }
+
+        return changed ? next : prev;
+      });
+
+      if (clWinnerToArchive && finishedClComp) {
+        archiveCompetition('C1', 1, clWinnerToArchive, finishedClComp, true);
+      }
+      if (uelWinnerToArchive && finishedUelComp) {
+        archiveCompetition('C3', 1, uelWinnerToArchive, finishedUelComp, true);
+      }
+      siblingNcToArchive.forEach(({ ncId, nc, winner }) => {
+        archiveCompetition(ncId, 1, winner, nc, true);
+      });
+    }
+
+    const postC1AfterSync = compsRef.current['C1'] || postC1BeforeSync;
+    const postC3AfterSync = compsRef.current['C3'] || postC3BeforeSync;
+    const isClDoneAfter = !postC1AfterSync || postC1AfterSync.phase !== 'groups' || (postC1AfterSync.matchday || 0) >= 6;
+    const postUelSummaryAfter = resolveCupSummaryForTeam(postC3AfterSync, careerTeam?.name, 'C3');
+    const isCareerAliveInC3After = Boolean(postUelSummaryAfter?.alive && !postUelSummaryAfter?.champion && !isCupTournamentFinished(postC3AfterSync));
+
+    const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
+    const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
+    const userLeagueComp = postCompsAfterNc[career.compId] || comps[career.compId];
+    const careerMdNow = (career.div === 3 ? userLeagueComp?.matchday3 : career.div === 2 ? userLeagueComp?.matchday2 : userLeagueComp?.matchday) || 0;
+    const userPendingLeagueThisWeek = hasLeagueThisWeek && !careerDivisionFinished && (careerMdNow < (expLeagueMd ?? (careerMdNow + 1)));
+    const userPendingClThisWeek = isCareerAliveInC1Now && ((postC1AfterSync?.matchday || 0) < latestExpCl);
+    const userPendingUelThisWeek = isCareerAliveInC3After && ((postC3AfterSync?.phase || 'Dieciseisavos') === 'Dieciseisavos' || isClDoneAfter) && ((postC3AfterSync?.matchday || 0) < latestExpUel);
+
+    const postNcSummaryAfter = resolveNationalCupMatchForTeam(postNc, careerTeam?.name, career.teamId);
+    const isStillAliveInNcAfter = Boolean(postNcSummaryAfter?.alive && !postNcSummaryAfter?.champion && !isCupTournamentFinished(postNc));
+    const userStillBehindInNc = Boolean(
+      isStillAliveInNcAfter &&
+      !postNcSummaryAfter?.hasByeThisRound &&
+      postNcSummaryAfter?.roundMatch &&
+      ncAfterMatchMd < latestExpNc &&
+      postNc?.phase !== 'Final' &&
+      postNc?.phase !== 'Terminado'
+    );
+
+    // Si ya no queda partido pendiente para esta semana, avanzar la semana del calendario y sincronizar el resto de ligas
+    if (!userPendingLeagueThisWeek && !userPendingClThisWeek && !userPendingUelThisWeek && !userStillBehindInNc) {
+      if (hasLeagueThisWeek && expLeagueMd !== null) {
+        setComps(prev => {
+          const next = { ...prev };
+          let changed = false;
+          LEAGUE_IDS.forEach(compId => {
+            const comp = next[compId];
+            if (!comp || comp.type !== 'league') return;
+            let upd = { ...comp };
+            let touched = false;
+            const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, targetDiv: 1 | 2 | 3) => {
+              let guard = 0;
+              const isUserDivision = career?.active && career.compId === compId && career.div === targetDiv;
+              if (isUserDivision && !careerDivisionFinished && ((upd[mdKey] || 0) < expLeagueMd)) return;
+              const total = divTotalRounds(upd[teamsKey]);
+              while ((upd[mdKey] || 0) < expLeagueMd && (upd[mdKey] || 0) < total && guard++ < 40) {
+                const prevMd = upd[mdKey] || 0;
+                const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, targetDiv);
+                if (!res || res.nextMatchday === prevMd) break;
+                touched = true;
+                upd = {
+                  ...upd,
+                  [teamsKey]: res.updatedTeams,
+                  [mdKey]: res.nextMatchday,
+                  [histKey]: res.newHistory,
+                  [winKey]: res.isFinished ? true : upd[winKey]
+                };
+                if (res.isFinished) break;
+              }
+            };
+            runDiv('teams', 'matchday', 'history', 'showWinner', 1);
+            runDiv('teams2', 'matchday2', 'history2', 'showWinner2', 2);
+            runDiv('teams3', 'matchday3', 'history3', 'showWinner3', 3);
+            if (touched) {
+              if (leagueSeasonOver(upd)) {
+                upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
+                upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
+                upd.previousStandings3 = buildStandingsSnapshot(upd.teams3) || upd.previousStandings3 || null;
+              }
+              next[compId] = upd;
+              changed = true;
+            }
+          });
+          return changed ? next : prev;
+        });
+      }
+
+      const nextWk = Math.min(43, currentWk + 1);
+      const nextGlobalMd = getLeagueMatchdayForWeek(nextWk) || (expLeagueMd ? Math.min(38, expLeagueMd + 1) : Math.min(38, globalMatchday));
+      setSeasonState(s => ({
+        ...s,
+        currentWeek: nextWk,
+        globalMatchday: nextGlobalMd
+      }));
+      notifyWeekEntry(nextWk);
+    }
+
+    setMatchState(null);
+    if (view === 'careerMatch') {
+      setView('career');
+    }
+  };
+
+  const executeCareerNcSimulatedMatch = (
+    injuryAttr: 'att' | 'opp' | 'def' | null,
+    trainingFeedback: any,
+    extraTrainingPe: number,
+    nextImmunityWeeks: number | null,
+    injuryOccurredInSim: boolean,
+    ncCompOverride: any = null
+  ) => {
+    if (!careerNcId || !careerTeam) return;
+    const ncCompNow = ncCompOverride || ensureCareerNcComp(compsRef.current);
+    if (!ncCompNow?.teams?.length) return;
+
+    const ncRes = resolveNationalCupMatchForTeam(ncCompNow, careerTeam.name, career.teamId);
+    if (!ncRes || ncRes.hasByeThisRound || !ncRes.roundMatch || !ncRes.teamMember || !ncRes.rivalTeam) return;
+
+    const baseTeamStats = {
+      att: Math.max(career.baseDist?.att || 1, careerTeam.att || 1),
+      opp: Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1),
+      def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
+    };
+    const tactic = career.tactic ? { ...career.tactic } : { ...baseTeamStats };
+    let myFinalStats = { ...tactic };
+    if (injuryAttr) {
+      myFinalStats[injuryAttr] = Math.max(1, (myFinalStats[injuryAttr] || baseTeamStats[injuryAttr] || 1) - 1);
+    }
+    const ncMoraleMods = resolveCareerMoraleMatchModifiers({
+      morale: career.morale,
+      tier: career.tier,
+      baseDist: baseTeamStats
+    });
+    if (ncMoraleMods.crisisDefPenalty > 0) {
+      myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - ncMoraleMods.crisisDefPenalty);
+    }
+
+    const match = ncRes.roundMatch;
+    const isHome = Boolean(ncRes.isHome);
+    const rawHome = ncCompNow.teams.find((t: any) => t.id === match.hId) || (isHome ? ncRes.teamMember : ncRes.rivalTeam);
+    const rawAway = ncCompNow.teams.find((t: any) => t.id === match.aId) || (!isHome ? ncRes.teamMember : ncRes.rivalTeam);
+
+    const myTeamResolved = {
+      ...(isHome ? rawHome : rawAway),
+      ...myFinalStats,
+      name: careerTeam.name,
+      color1: careerTeam.color1,
+      color2: careerTeam.color2,
+      isFlag: careerTeam.isFlag
+    };
+
+    const home = isHome ? myTeamResolved : rawHome;
+    const away = isHome ? rawAway : myTeamResolved;
+    if (!home || !away) return;
+
+    const { sh: simH, sa: simA, moraleRerollUsed, moraleRerollSavedGoal } = simMatchGoalsWithMorale({
+      oppH: home.opp,
+      attH: home.att,
+      defA: away.def,
+      oppA: away.opp,
+      attA: away.att,
+      defH: home.def,
+      userSide: isHome ? 'H' : 'A',
+      rerollAvailable: ncMoraleMods.rerollAvailable
+    });
+
+    let penalties: any = null;
+    if (simH === simA) {
+      penalties = simPenaltyShootout(home.att, away.def, away.att, home.def);
+    }
+
+    finishCareerNcMatch(simH, simA, penalties, { home, away }, trainingFeedback, extraTrainingPe, nextImmunityWeeks, injuryOccurredInSim, {
+      moraleRerollUsed,
+      moraleRerollSavedGoal
+    }, ncCompNow);
+  };
+
+  const simulateCareerNcMatch = () => {
+    if (!careerNcId || !careerTeam) return;
+    const ncCompNow = ensureCareerNcComp(compsRef.current);
+    if (!ncCompNow?.teams?.length) return;
+
+    let trainingFeedback: any = null;
+    let newImmunityWeeks = career.medicalImmunityWeeks || 0;
+    let extraTrainingPe = 0;
+    let injuryOccurredInSim = false;
+    let injuryAttr: 'att' | 'opp' | 'def' | null = null;
+
+    if (!hasTrainedForMatchKey(career, ncMatchKey || currentMatchKey, careerMd)) {
+      const die = roll1D6();
+      if (die === 1) {
+        extraTrainingPe = 2;
+        trainingFeedback = {
+          simulated: true,
+          die: 1,
+          peGained: 2,
+          injuryOccurred: false,
+          immunityPrevented: false,
+          message: `¡Gran sesión copera previa a ${ncCompNow.name || 'Copa'}! +2 PE ganados.`
+        };
+      } else if (die === 2) {
+        extraTrainingPe = 1;
+        trainingFeedback = {
+          simulated: true,
+          die: 2,
+          peGained: 1,
+          injuryOccurred: false,
+          immunityPrevented: false,
+          message: `¡Buen entrenamiento de Copa! +1 PE ganado.`
+        };
+      } else if (die >= 3 && die <= 5) {
+        trainingFeedback = {
+          simulated: true,
+          die,
+          peGained: 0,
+          injuryOccurred: false,
+          immunityPrevented: false,
+          message: `Preparación de ${ncCompNow.name || 'Copa Nacional'} sin incidencias.`
+        };
+      } else if (die === 6) {
+        const base = {
+          att: Math.max(career.baseDist?.att || 1, careerTeam.att || 1),
+          opp: Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1),
+          def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
+        };
+        const tactic = career.tactic ? { ...career.tactic } : { ...base };
+        const attrs: Array<'att' | 'opp' | 'def'> = ['att', 'opp', 'def'].filter(a => (tactic[a] || 1) > 1) as any;
+        const affected: 'att' | 'opp' | 'def' = attrs.length > 0 ? attrs[Math.floor(Math.random() * attrs.length)] : 'att';
+        const attrLabels = { att: 'Ataque (ATT)', opp: 'Ocasiones (OPP)', def: 'Defensa (DEF)' };
+
+        if (newImmunityWeeks > 0) {
+          trainingFeedback = {
+            simulated: true,
+            die: 6,
+            peGained: 0,
+            injuryOccurred: true,
+            immunityPrevented: true,
+            message: `🛡️ ¡Inmunidad Médica activa (${newImmunityWeeks} sem.) evitó la sobrecarga en ${attrLabels[affected]}!`
+          };
+        } else if (view !== 'career') {
+          trainingFeedback = {
+            simulated: true,
+            die: 6,
+            peGained: 0,
+            peCost: 0,
+            physioPaid: false,
+            injuryOccurred: true,
+            immunityPrevented: false,
+            statLost: attrLabels[affected],
+            newImmunityWeeks: 3,
+            message: `Baja médica: -1 ${attrLabels[affected]} en este cruce de Copa (+3 sem. Inmunidad Médica tras el choque).`
+          };
+          injuryAttr = affected;
+          injuryOccurredInSim = true;
+          newImmunityWeeks = 3;
+        } else {
+          setSimulationInjuryAlert({
+            affectedAttr: affected,
+            attrLabel: attrLabels[affected],
+            die: 6,
+            physioCost: career.div === 3 ? 8 : career.div === 2 ? 12 : 20,
+            categoryLabel: ncCompNow.name || 'Copa Nacional',
+            isChampions: false,
+            isUel: false,
+            isNationalCup: true
+          });
+          return;
+        }
+      }
+    } else if (career.lastTrainingResult) {
+      trainingFeedback = career.lastTrainingResult;
+      if (isInjuryValidForScope(career.activeInjury, { scope: 'NC', matchKey: ncMatchKey })) {
+        injuryAttr = career.activeInjury.attr;
+        injuryOccurredInSim = true;
+      }
+    }
+
+    executeCareerNcSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim, ncCompNow);
+  };
+
   // Balance de temporada: objetivos, reputación, PE, contrato y mercado de entrenadores
   const buildCareerReviewSummary = (
     compsOverride?: Record<string, any>,
     clInfoOverride?: any,
     uelInfoOverride?: any,
-    wcInfoOverride?: any
+    wcInfoOverride?: any,
+    ncInfoOverride?: any
   ) => {
     if (!careerTeam) return null;
     const season = seasonState.season || 1;
@@ -7508,6 +8841,7 @@ function DiceFootballApp() {
       season,
       clInfo: clInfoOverride !== undefined ? clInfoOverride : careerClInfo,
       uelInfo: uelInfoOverride !== undefined ? uelInfoOverride : careerUelInfo,
+      ncInfo: ncInfoOverride !== undefined ? ncInfoOverride : careerNcInfo,
       wcInfo: wcInfoOverride !== undefined ? wcInfoOverride : careerWcInfo
     });
   };
@@ -7555,10 +8889,11 @@ function DiceFootballApp() {
       resolvedComps,
       opts?.clInfoOverride,
       opts?.uelInfoOverride,
-      opts?.wcInfoOverride
+      opts?.wcInfoOverride,
+      opts?.ncInfoOverride
     );
     if (!summary) return;
-    const { review, resolvedTeam, isChampionsWinner, isUelWinner, isWorldCupWinner, seasonHistoryEntry, trophyDeltas } = summary;
+    const { review, resolvedTeam, isChampionsWinner, isUelWinner, isNationalCupWinner, isWorldCupWinner, seasonHistoryEntry, trophyDeltas } = summary;
 
     if (!alreadyProcessed && review.fired && (career.originalTeamStats || careerTeam)) {
       resolvedComps = restoreClubOriginalStatsInComps(resolvedComps, career.originalTeamStats, careerTeam?.name);
@@ -7618,6 +8953,7 @@ function DiceFootballApp() {
           leagues: (c.trophies?.leagues || 0) + trophyDeltas.leagues,
           champions: (c.trophies?.champions || 0) + trophyDeltas.champions,
           uel: (c.trophies?.uel || 0) + trophyDeltas.uel,
+          nationalCups: (c.trophies?.nationalCups || 0) + (trophyDeltas.nationalCups || 0),
           promotions: (c.trophies?.promotions || 0) + trophyDeltas.promotions,
           worldCup: (c.trophies?.worldCup || 0) + (trophyDeltas.worldCup || 0)
         },
@@ -7662,6 +8998,21 @@ function DiceFootballApp() {
         registerTitle({
           compId: 'C3',
           compName: 'UEFA Europa League',
+          type: 'cup',
+          div: 1,
+          winner: {
+            name: resolvedTeam.name,
+            color1: resolvedTeam.color1,
+            color2: resolvedTeam.color2,
+            isFlag: resolvedTeam.isFlag
+          },
+          season: review.season
+        });
+      }
+      if (isNationalCupWinner && resolvedTeam && careerNcId) {
+        registerTitle({
+          compId: careerNcId,
+          compName: NATIONAL_CUP_CONFIGS[careerNcId]?.name || resolvedComps[careerNcId]?.name || 'Copa Nacional',
           type: 'cup',
           div: 1,
           winner: {
@@ -7730,6 +9081,22 @@ function DiceFootballApp() {
           userTeamId: uelMember ? uelMember.id : null
         };
       }
+
+      // Sincronizar Copas Nacionales ('NC1'..'NC8') con el nuevo equipo
+      const newNcId = !isCountryOffer ? getNationalCupIdForLeague(offer.compId) : null;
+      NATIONAL_CUP_IDS.forEach((ncId) => {
+        if (next[ncId]?.teams?.length) {
+          const ncMember = ncId === newNcId
+            ? next[ncId].teams.find((t: any) => t.name === newTeamName)
+            : null;
+          next[ncId] = {
+            ...next[ncId],
+            careerTeamId: ncMember ? ncMember.id : null,
+            careerTeamName: ncMember ? ncMember.name : null,
+            userTeamId: ncMember ? ncMember.id : null
+          };
+        }
+      });
 
       // Sincronizar la competición del nuevo equipo (liga o Copa del Mundo 'C2')
       if (next[offer.compId]) {
@@ -7821,6 +9188,7 @@ function DiceFootballApp() {
       trainedClMatchKey: null,
       trainedUelMatchKey: null,
       trainedWcMatchKey: null,
+      trainedNcMatchKey: null,
       trainedWeek: null,
       lastTrainingResult: null,
       completedOfficeWeeks: [],
@@ -7872,6 +9240,7 @@ function DiceFootballApp() {
       trainedClMatchKey: null,
       trainedUelMatchKey: null,
       trainedWcMatchKey: null,
+      trainedNcMatchKey: null,
       trainedWeek: null,
       lastTrainingResult: null,
       medicalImmunityWeeks: 0,
@@ -8188,6 +9557,7 @@ function DiceFootballApp() {
 
     const playsCl = (career.clQualifiedFor === (seasonState.season || 1) || Boolean(careerClInfo && !careerClInfo.notQualified)) && careerClInfo?.alive && !(careerClInfo?.champion || careerClInfo?.eliminated);
     const playsUel = Boolean(careerUelInfo && !careerUelInfo.notQualified) && careerUelInfo?.alive && !(careerUelInfo?.champion || careerUelInfo?.eliminated);
+    const playsNc = isCareerAliveInNc;
     const playsWc = isCareerAliveInC2;
     const season = seasonState.season || 1;
 
@@ -8196,7 +9566,7 @@ function DiceFootballApp() {
       careerDivisionFinished,
       allLeaguesFinished,
       currentWeek: seasonState.currentWeek || 1,
-      hasPendingUserEuropeanMatches: playsCl || playsUel || playsWc,
+      hasPendingUserEuropeanMatches: playsCl || playsUel || playsNc || playsWc,
       comps,
       reviewDone: career.lastProcessedSeason === season || career.signedForSeason === season,
       contractSigned: career.signedForSeason === season,
@@ -8209,7 +9579,7 @@ function DiceFootballApp() {
 
     openCareerReview();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [career.active, careerDivisionFinished, allLeaguesFinished, careerReview, seasonState.season, seasonState.currentWeek, view, careerClInfo, careerUelInfo, isCareerAliveInC2, isCareerWcEliminated, gameMode, comps]);
+  }, [career.active, careerDivisionFinished, allLeaguesFinished, careerReview, seasonState.season, seasonState.currentWeek, view, careerClInfo, careerUelInfo, isCareerAliveInNc, isCareerAliveInC2, isCareerWcEliminated, gameMode, comps]);
 
 
   // El club puede ascender o descender de división: la carrera sigue al equipo
@@ -8275,8 +9645,8 @@ function DiceFootballApp() {
     if (!currentComp || currentComp.type === 'league') return;
     const isAutoSim = isAutoSimManual ?? (!ms && cupAutoSim);
 
-    // Verificación estricta de calendario para copas y Mundial (C1, C3 y C2) cuando es simulación automática
-    if (!ms && (cId === 'C1' || cId === 'C3' || cId === 'C2')) {
+    // Verificación estricta de calendario para copas, Copas Nacionales y Mundial (C1, C3, C2, NC1..NC8) cuando es simulación automática
+    if (!ms && (cId === 'C1' || cId === 'C3' || cId === 'C2' || cId.startsWith('NC'))) {
       const currentWk = seasonState.currentWeek || 1;
       const status = getCompetitionWeekStatus(latestComps[cId] || currentComp, currentWk, false, latestComps, {
         seasonNumber: seasonState.season || 1,
@@ -8460,8 +9830,17 @@ function DiceFootballApp() {
 
     } else {
        // Eliminatorias
-       const isChampions = (cId === 'C1' || cId === 'C3' || currentComp.id === 'C1' || currentComp.id === 'C3' || currentComp.name?.includes('Champions') || currentComp.name?.includes('Europa')) && cId !== 'C2' && currentComp.id !== 'C2' && !currentComp.name?.includes('Mundial') && !currentComp.name?.includes('World');
-       const isWC = cId === 'C2' || currentComp.id === 'C2' || !!currentComp.isWorldCup || currentComp.name?.includes('Mundial') || currentComp.name?.includes('World');
+       const isNationalCup = cId.startsWith('NC') || currentComp.id?.startsWith('NC') || Boolean(currentComp.isNationalCup);
+       const isChampions = !isNationalCup && (cId === 'C1' || cId === 'C3' || currentComp.id === 'C1' || currentComp.id === 'C3' || currentComp.name?.includes('Champions') || currentComp.name?.includes('Europa')) && cId !== 'C2' && currentComp.id !== 'C2' && !currentComp.name?.includes('Mundial') && !currentComp.name?.includes('World');
+       const isWC = !isNationalCup && (cId === 'C2' || currentComp.id === 'C2' || !!currentComp.isWorldCup || currentComp.name?.includes('Mundial') || currentComp.name?.includes('World'));
+       const orderNcPairIds = (idA: any, idB: any): [any, any] => {
+         if (!isNationalCup || idA == null || idB == null) return [idA ?? null, idB ?? null];
+         const teamA = (currentComp.teams || []).find((t: any) => t?.id === idA);
+         const teamB = (currentComp.teams || []).find((t: any) => t?.id === idB);
+         if (!teamA || !teamB) return [idA, idB];
+         const [home, away] = orderCupPairUnderdogHost(teamA, teamB);
+         return [home?.id ?? idA, away?.id ?? idB];
+       };
        const phase = currentComp.phase;
        const isVuelta = isChampions && currentComp.matchday % 2 !== 0 && phase !== 'Final';
        const isTwoLeggedRound = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
@@ -8506,31 +9885,62 @@ function DiceFootballApp() {
 
        if (!isChampions || isVuelta || phase === 'Final') {
           resolvedWinners = matchesToProcess.map((m: any) => resolveKnockoutMatchWinnerId(m, isTwoLeggedRound));
-          if (phase === 'Dieciseisavos') {
+          if (phase === 'PrimeraRonda') {
+            nextPhase = 'Dieciseisavos';
+            const byes: any[] = Array.isArray(newBracket.byeTeamIds) ? newBracket.byeTeamIds : [];
+            const qualified = [...byes, ...resolvedWinners].filter((id) => id !== null && id !== undefined);
+            newBracket.Dieciseisavos = Array(Math.floor(qualified.length / 2)).fill(0).map((_, i) => {
+              const [hId, aId] = orderNcPairIds(qualified[i * 2], qualified[i * 2 + 1]);
+              return {
+                id: 'D' + (i + 1),
+                hId: hId ?? null,
+                aId: aId ?? null,
+                sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+              };
+            });
+          } else if (phase === 'Dieciseisavos') {
             nextPhase = 'Octavos';
-            const repescadoTeams = (currentComp.teams || []).filter((t: any) => t.isRepesca || (t.clOrigin && t.clOrigin.includes('Repesca')));
-            newBracket.Octavos = Array(8).fill(0).map((_, i) => ({
-              id: 'O' + (i + 1),
-              hId: resolvedWinners[i] ?? (currentComp.teams?.[i]?.id ?? (i + 1)),
-              aId: repescadoTeams[i]?.id ?? (17 + i),
-              sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-            }));
+            if (isNationalCup) {
+              newBracket.Octavos = Array(8).fill(0).map((_, i) => {
+                const [hId, aId] = orderNcPairIds(resolvedWinners[i * 2], resolvedWinners[i * 2 + 1]);
+                return {
+                  id: 'O' + (i + 1),
+                  hId: hId ?? null,
+                  aId: aId ?? null,
+                  sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+                };
+              });
+            } else {
+              const repescadoTeams = (currentComp.teams || []).filter((t: any) => t.isRepesca || (t.clOrigin && t.clOrigin.includes('Repesca')));
+              newBracket.Octavos = Array(8).fill(0).map((_, i) => ({
+                id: 'O' + (i + 1),
+                hId: resolvedWinners[i] ?? (currentComp.teams?.[i]?.id ?? (i + 1)),
+                aId: repescadoTeams[i]?.id ?? (17 + i),
+                sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+              }));
+            }
           } else if (phase === 'Octavos') {
             nextPhase = 'Cuartos';
-            newBracket.Cuartos = Array(4).fill(0).map((_, i) => ({
-              id: 'C' + (i + 1),
-              hId: resolvedWinners[i * 2] ?? null,
-              aId: resolvedWinners[i * 2 + 1] ?? null,
-              sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-            }));
+            newBracket.Cuartos = Array(4).fill(0).map((_, i) => {
+              const [hId, aId] = orderNcPairIds(resolvedWinners[i * 2], resolvedWinners[i * 2 + 1]);
+              return {
+                id: 'C' + (i + 1),
+                hId: hId ?? null,
+                aId: aId ?? null,
+                sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+              };
+            });
           } else if (phase === 'Cuartos') {
             nextPhase = 'Semis';
-            newBracket.Semis = Array(2).fill(0).map((_, i) => ({
-              id: 'S' + (i + 1),
-              hId: resolvedWinners[i * 2] ?? null,
-              aId: resolvedWinners[i * 2 + 1] ?? null,
-              sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-            }));
+            newBracket.Semis = Array(2).fill(0).map((_, i) => {
+              const [hId, aId] = orderNcPairIds(resolvedWinners[i * 2], resolvedWinners[i * 2 + 1]);
+              return {
+                id: 'S' + (i + 1),
+                hId: hId ?? null,
+                aId: aId ?? null,
+                sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+              };
+            });
           } else if (phase === 'Semis') {
             const losers = matchesToProcess.map((m: any, i: number) => {
               return m.hId === resolvedWinners[i] ? m.aId : m.hId;
@@ -8673,11 +10083,12 @@ function DiceFootballApp() {
         syncLeaguesToGlobal(LEAGUE_IDS, expLeagueMd);
       }
 
-      // Sincronizar las copas hermanas (C1, C3 y Copa del Mundo C2) hasta currentWk
-      if (cId === 'C1' || cId === 'C3' || cId === 'C2') {
+      // Sincronizar las copas hermanas (C1, C3, NC1..NC8 y Copa del Mundo C2) hasta currentWk
+      if (cId === 'C1' || cId === 'C3' || cId === 'C2' || cId.startsWith('NC')) {
         const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
         const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
         const latestExpWc = wcAllowedThisSeason ? getLatestExpectedCupMatchdayUpToWeek('C2', currentWk) : 0;
+        const finishedSiblingNcs: Array<{ ncId: string; nc: any; winner: any }> = [];
         setComps(prev => {
           const next = { ...prev };
           let changed = false;
@@ -8722,6 +10133,30 @@ function DiceFootballApp() {
             }
             if (c3) next['C3'] = c3;
           }
+          NATIONAL_CUP_IDS.forEach((ncId) => {
+            if (ncId === cId) return;
+            const latestExpNc = getLatestExpectedCupMatchdayUpToWeek(ncId, currentWk);
+            const cfg = NATIONAL_CUP_CONFIGS[ncId];
+            let nc = next[ncId];
+            if (latestExpNc > 0 && (!nc || !nc.teams || nc.teams.length === 0) && next[cfg.leagueId]) {
+              nc = buildNationalCupFromLeague(next[cfg.leagueId], ncId, null, currentSeasonNum);
+              if (nc) changed = true;
+            }
+            if (nc && nc.teams?.length > 0 && !isCupTournamentFinished(nc) && (nc.matchday || 0) < latestExpNc) {
+              let guard = 0;
+              while ((nc.matchday || 0) < latestExpNc && !isCupTournamentFinished(nc) && guard++ < 10) {
+                const prevMd = nc.matchday;
+                nc = simulateSingleCupStage(nc, ncId);
+                if (nc.matchday === prevMd) break;
+                changed = true;
+              }
+              if (isCupTournamentFinished(nc)) {
+                const w = resolveCupFinalWinnerTeam(nc);
+                if (w) finishedSiblingNcs.push({ ncId, nc, winner: w });
+              }
+            }
+            if (nc) next[ncId] = nc;
+          });
           if (cId !== 'C2' && wcAllowedThisSeason) {
             if (latestExpWc > 0 && (!c2 || !c2.teams || c2.teams.length === 0)) {
               const autoWc = getAutoFillData('C2', next);
@@ -8740,9 +10175,12 @@ function DiceFootballApp() {
           }
           return changed ? next : prev;
         });
+        finishedSiblingNcs.forEach(({ ncId, nc, winner }) => {
+          archiveCompetition(ncId, 1, winner, nc, true);
+        });
 
         const cupAdvance = computeNextWeekAfterCupRound({
-          cupId: cId as 'C1' | 'C3' | 'C2',
+          cupId: cId,
           currentWeek: currentWk,
           nextCupMatchday: effectiveMatchdayAfterRound
         });
@@ -8856,12 +10294,15 @@ function DiceFootballApp() {
 
       const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
       const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
+      const currentSeasonNumForMd = seasonState.season || 1;
+      const hasAnyNcExp = NATIONAL_CUP_IDS.some(ncId => getLatestExpectedCupMatchdayUpToWeek(ncId, currentWk) > 0);
 
-      if (latestExpCl > 0 || latestExpUel > 0) {
+      if (latestExpCl > 0 || latestExpUel > 0 || hasAnyNcExp) {
         let clWinnerToArchive: any = null;
         let finishedClComp: any = null;
         let uelWinnerToArchive: any = null;
         let finishedUelComp: any = null;
+        const ncWinnersToArchiveInMd: Array<{ ncId: string; nc: any; winner: any }> = [];
 
         setComps(prev => {
           let next = { ...prev };
@@ -8915,6 +10356,33 @@ function DiceFootballApp() {
             }
             next['C3'] = c3;
           }
+
+          NATIONAL_CUP_IDS.forEach((ncId) => {
+            const latestExpNc = getLatestExpectedCupMatchdayUpToWeek(ncId, currentWk);
+            if (latestExpNc <= 0) return;
+            const cfg = NATIONAL_CUP_CONFIGS[ncId];
+            let nc = next[ncId];
+            if ((!nc || !nc.teams || nc.teams.length === 0) && next[cfg.leagueId]) {
+              nc = buildNationalCupFromLeague(next[cfg.leagueId], ncId, null, currentSeasonNumForMd);
+            }
+            if (nc && nc.teams && nc.teams.length > 0 && !isCupTournamentFinished(nc) && (nc.matchday || 0) < latestExpNc) {
+              let guard = 0;
+              while ((nc.matchday || 0) < latestExpNc && !isCupTournamentFinished(nc) && guard++ < 10) {
+                const prevMd = nc.matchday;
+                nc = simulateSingleCupStage(nc, ncId);
+                if (nc.matchday === prevMd) break;
+              }
+              if (isCupTournamentFinished(nc)) {
+                const resolvedNcWinner = resolveCupFinalWinnerTeam(nc);
+                if (resolvedNcWinner) {
+                  ncWinnersToArchiveInMd.push({ ncId, nc, winner: resolvedNcWinner });
+                }
+              }
+            }
+            if (nc) {
+              next[ncId] = nc;
+            }
+          });
           return next;
         });
 
@@ -8924,6 +10392,9 @@ function DiceFootballApp() {
         if (uelWinnerToArchive && finishedUelComp) {
           archiveCompetition('C3', 1, uelWinnerToArchive, finishedUelComp, true);
         }
+        ncWinnersToArchiveInMd.forEach(({ ncId, nc, winner }) => {
+          archiveCompetition(ncId, 1, winner, nc, true);
+        });
       }
 
       const nextWk = Math.min(43, currentWk + 1);
@@ -9086,6 +10557,15 @@ function DiceFootballApp() {
         userTeamId: uelData.teams?.[0]?.id || 1,
         championsHistory: prevHistory
       });
+    } else if (targetCompId.startsWith('NC') && NATIONAL_CUP_CONFIGS[targetCompId as keyof typeof NATIONAL_CUP_CONFIGS]) {
+      const cfg = NATIONAL_CUP_CONFIGS[targetCompId as keyof typeof NATIONAL_CUP_CONFIGS];
+      const rebuilt = buildNationalCupFromLeague(comps[cfg.leagueId], targetCompId, null, seasonState.season || 1);
+      if (rebuilt) {
+        updateCompById(targetCompId, {
+          ...rebuilt,
+          championsHistory: prevHistory
+        });
+      }
     } else {
       updateCompById(targetCompId, {
         teams: defaultData.teams || [],
@@ -10093,6 +11573,7 @@ function DiceFootballApp() {
                     careerDivisionFinished={careerDivisionFinished}
                     careerPlaysCl={isCareerAliveInC1}
                     careerPlaysUel={isCareerAliveInC3}
+                    careerPlaysNc={isCareerAliveInNc}
                     careerPlaysWc={isCareerAliveInC2}
                     onOpenWelcome={handleOpenWelcome}
                   />
@@ -10234,6 +11715,18 @@ function DiceFootballApp() {
                   onOpenUel={() => { setActiveCompId('C3'); setCompView('main'); setView('competition'); }}
                   onPlayUelMatch={startCareerUelMatch}
                   onSimulateUelMatch={simulateCareerUelMatch}
+                  ncId={careerNcId}
+                  ncInfo={careerNcInfo}
+                  ncComp={ncComp}
+                  onOpenNc={() => {
+                    if (careerNcId) {
+                      setActiveCompId(careerNcId);
+                      setCompView('main');
+                      setView('competition');
+                    }
+                  }}
+                  onPlayNcMatch={startCareerNcMatch}
+                  onSimulateNcMatch={simulateCareerNcMatch}
                   onPlayChampionsMatch={startCareerChampionsMatch}
                   onSimulateChampionsMatch={simulateCareerChampionsMatch}
                   wcInfo={careerWcInfo}
@@ -10346,6 +11839,7 @@ function DiceFootballApp() {
                 careerDivisionFinished={careerDivisionFinished}
                 careerPlaysCl={isCareerAliveInC1}
                 careerPlaysUel={isCareerAliveInC3}
+                careerPlaysNc={isCareerAliveInNc}
                 careerPlaysWc={isCareerAliveInC2}
                 onOpenWelcome={handleOpenWelcome}
               />

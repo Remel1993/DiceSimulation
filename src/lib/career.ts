@@ -7,6 +7,7 @@
 import { isTransferMarketOpen, isWorldCupSeason } from './seasonCalendar';
 import { LEAGUE_IDS, sortStandings } from './leagueEngine';
 import { ALL_WORLD_CUP_TEAMS, type WorldCupPlayoffState } from './worldCup';
+import { ncPhaseLabel } from './nationalCups';
 import type { H2HRecord } from './h2h';
 export { generateLeagueSchedule } from './leagueEngine';
 
@@ -906,7 +907,7 @@ export const getMatchesManagedAtClub = (career: any, played: number = 0, season?
     return Math.max(0, safePlayed - joinedMatchday);
   }
   if (season != null && career.transferredInSeason === season && Array.isArray(career.seasonLog)) {
-    const leagueEntries = career.seasonLog.filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isWorldCup);
+    const leagueEntries = career.seasonLog.filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isNationalCup && !l.isNc && !l.isWorldCup);
     return Math.min(safePlayed, leagueEntries.length);
   }
   return safePlayed;
@@ -1056,7 +1057,7 @@ export const calculateBoardConfidence = ({
 
   // Racha en vivo de partidos de liga (derrotas consecutivas y partidos sin ganar)
   const leagueLog = Array.isArray(seasonLog)
-    ? seasonLog.filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isWorldCup)
+    ? seasonLog.filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isNationalCup && !l.isNc && !l.isWorldCup)
     : [];
   let consecutiveLosses = 0;
   let consecutiveWinless = 0;
@@ -1175,7 +1176,7 @@ export const resolveCareerBoardState = ({
   const resolvedPosition = (typeof position === 'number' && position > 0) ? position : resolvedExpected;
   const resolvedLog = seasonLog ?? career?.seasonLog ?? [];
   const leagueOnlyLog = Array.isArray(resolvedLog)
-    ? resolvedLog.filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isWorldCup)
+    ? resolvedLog.filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isNationalCup && !l.isNc && !l.isWorldCup)
     : [];
   const resolvedPlayed = typeof played === 'number' ? played : (resolvedTeam?.p ?? leagueOnlyLog.length);
   const resolvedWins = resolvedTeam?.w ?? leagueOnlyLog.filter((l: any) => l.result === 'W').length;
@@ -2728,7 +2729,7 @@ export const evaluateMidSeasonDismissal = ({
     boardConfidence
   } = boardState;
 
-  const leagueLog = (seasonLog || []).filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isWorldCup);
+  const leagueLog = (seasonLog || []).filter((l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isNationalCup && !l.isNc && !l.isWorldCup);
   let consecutiveLosses = 0;
   let consecutiveWinless = 0;
   for (const item of leagueLog) {
@@ -3293,6 +3294,7 @@ export const DEFAULT_CAREER = {
   trainedLeagueMatchKey: null as string | null,
   trainedClMatchKey: null as string | null,
   trainedUelMatchKey: null as string | null,
+  trainedNcMatchKey: null as string | null,
   trainedWcMatchKey: null as string | null,
   // Semanas especiales de oficina completadas
   completedOfficeWeeks: [],
@@ -3328,6 +3330,7 @@ export const DEFAULT_CAREER = {
     leagues: 0,
     champions: 0,
     uel: 0,
+    nationalCups: 0,
     promotions: 0,
     worldCup: 0
   },
@@ -3355,7 +3358,11 @@ export const getEuropaLeagueMatchKey = (season: number = 1, phase: string = 'Die
   return `uel-${season}-${phase}-${matchday}`;
 };
 
-export type InjuryScope = 'league' | 'C1' | 'C3' | 'C2';
+export const getNationalCupMatchKey = (season: number = 1, cupId: string = 'NC1', phase: string = 'PrimeraRonda', matchday: number = 0) => {
+  return `nc-${season}-${cupId}-${phase}-${matchday}`;
+};
+
+export type InjuryScope = 'league' | 'C1' | 'C3' | 'C2' | 'NC';
 
 export interface ActiveInjuryLike {
   attr?: 'att' | 'opp' | 'def' | string;
@@ -3368,13 +3375,14 @@ export interface ActiveInjuryLike {
 
 export const inferInjuryScope = (injury?: ActiveInjuryLike | null): InjuryScope => {
   if (!injury) return 'league';
-  if (injury.scope === 'C1' || injury.scope === 'C3' || injury.scope === 'C2' || injury.scope === 'league') {
+  if (injury.scope === 'C1' || injury.scope === 'C3' || injury.scope === 'C2' || injury.scope === 'NC' || injury.scope === 'league') {
     return injury.scope;
   }
   const key = injury.matchKey || '';
   if (key.startsWith('cl-')) return 'C1';
   if (key.startsWith('uel-')) return 'C3';
   if (key.startsWith('wc-')) return 'C2';
+  if (key.startsWith('nc-')) return 'NC';
   return 'league';
 };
 
@@ -3408,6 +3416,7 @@ export const shouldKeepActiveInjury = (
     clMatchKey?: string | null;
     uelMatchKey?: string | null;
     wcMatchKey?: string | null;
+    ncMatchKey?: string | null;
     careerMd?: number;
   }
 ): boolean => {
@@ -3420,7 +3429,9 @@ export const shouldKeepActiveInjury = (
         ? keys.uelMatchKey
         : injScope === 'C2'
           ? keys.wcMatchKey
-          : keys.leagueMatchKey;
+          : injScope === 'NC'
+            ? keys.ncMatchKey
+            : keys.leagueMatchKey;
   return isInjuryValidForScope(injury, {
     scope: injScope,
     matchKey: scopeMatchKey,
@@ -3510,6 +3521,7 @@ export const resolveCareerApplicationAndOffers = (
       const hasRecentHistoryBonus = (trophies.leagues || 0) > 0
         || (trophies.champions || 0) > 0
         || (trophies.uel || 0) > 0
+        || (trophies.nationalCups || 0) > 0
         || (trophies.promotions || 0) > 0
         || (trophies.worldCup || 0) > 0;
       const repToEval = reputationOverride !== null && reputationOverride !== undefined
@@ -3862,6 +3874,7 @@ export const computeCareerSeasonEndSummary = ({
   season,
   clInfo = null,
   uelInfo = null,
+  ncInfo = null,
   wcInfo = null,
   fireRoll = null
 }: {
@@ -3871,6 +3884,7 @@ export const computeCareerSeasonEndSummary = ({
   season: number;
   clInfo?: any;
   uelInfo?: any;
+  ncInfo?: any;
   wcInfo?: any;
   fireRoll?: number | null;
 }) => {
@@ -4016,6 +4030,7 @@ export const computeCareerSeasonEndSummary = ({
       resolvedTeam,
       isChampionsWinner: false,
       isUelWinner: false,
+      isNationalCupWinner: false,
       isWorldCupWinner: isWcChamp,
       isPromoted: false,
       seasonHistoryEntry: {
@@ -4032,17 +4047,20 @@ export const computeCareerSeasonEndSummary = ({
         objectivesMet: wcBoard.objectivesMet,
         objectivesTotal: wcBoard.coreObjectives.length,
         clResult: clResultText,
+        ncResult: null,
         promoted: false,
         fired,
         isLeagueChampion: false,
         isClChampion: false,
         isUelChampion: false,
+        isNationalCupChampion: false,
         isWcChampion: isWcChamp
       },
       trophyDeltas: {
         leagues: 0,
         champions: 0,
         uel: 0,
+        nationalCups: 0,
         promotions: 0,
         worldCup: isWcChamp ? 1 : 0
       }
@@ -4102,6 +4120,21 @@ export const computeCareerSeasonEndSummary = ({
     played: !!uelInfo && !uelInfo.notQualified
   });
   const continentalRep = isDroppedToUel ? Math.max(clRep, uelRep) : (clRep + uelRep);
+  const ncPlayed = Boolean(ncInfo && !ncInfo.notQualified);
+  const ncCupLabel = ncInfo?.compName || 'Copa Nacional';
+  const ncPhaseText = ncInfo?.eliminatedPhase || ncPhaseLabel(ncInfo?.phase);
+  const ncResult = ncPlayed
+    ? (ncInfo.champion
+      ? `🏆 Campeón de ${ncCupLabel}`
+      : ncInfo.runnerUp
+        ? `🥈 ${ncCupLabel}: Subcampeón (Gran Final)`
+        : ncInfo.eliminated
+          ? `${ncCupLabel}: eliminado en ${ncPhaseText}`
+          : `${ncCupLabel}: ${ncPhaseLabel(ncInfo.phase)}`)
+    : null;
+  const ncRepBonus = ncPlayed
+    ? (ncInfo.champion ? 4 : ncInfo.runnerUp ? 2 : ncInfo.phase === 'Semis' ? 1 : 0)
+    : 0;
   const clResult = clInfo && !isDroppedToUel
     ? (clInfo.champion
       ? '🏆 Campeón de la Champions'
@@ -4148,7 +4181,7 @@ export const computeCareerSeasonEndSummary = ({
 
   let repDelta = alreadyFiredMidSeason
     ? 0
-    : Math.round((objective.rep + performance.score * 2.5 + continentalRep) * 10) / 10;
+    : Math.round((objective.rep + performance.score * 2.5 + continentalRep + ncRepBonus) * 10) / 10;
   if (!alreadyFiredMidSeason && performance.score <= -2 && objectivesMet === 0) {
     repDelta -= 4;
   }
@@ -4202,6 +4235,7 @@ export const computeCareerSeasonEndSummary = ({
 
   const isChampionsWinner = !alreadyFiredMidSeason && Boolean(clInfo?.champion || (clResult?.includes('Champions') && clResult?.includes('Campeón')));
   const isUelWinner = !alreadyFiredMidSeason && Boolean(uelInfo?.champion || (clResult?.includes('Europa League') && clResult?.includes('Campeón')));
+  const isNationalCupWinner = !alreadyFiredMidSeason && Boolean(ncInfo?.champion);
   const isPromoted = !alreadyFiredMidSeason && (career.div === 2 || career.div === 3) && position <= 3;
 
   const review = {
@@ -4227,6 +4261,7 @@ export const computeCareerSeasonEndSummary = ({
     clQualified,
     uelQualified,
     clResult,
+    ncResult,
     objectivesMet,
     objectivesTotal: coreObjectives.length,
     badStreak,
@@ -4247,11 +4282,13 @@ export const computeCareerSeasonEndSummary = ({
     objectivesMet,
     objectivesTotal: coreObjectives.length,
     clResult,
+    ncResult,
     promoted: isPromoted,
     fired,
     isLeagueChampion: position === 1,
     isClChampion: isChampionsWinner,
     isUelChampion: isUelWinner,
+    isNationalCupChampion: isNationalCupWinner,
     isWcChampion: false
   };
 
@@ -4260,6 +4297,7 @@ export const computeCareerSeasonEndSummary = ({
     resolvedTeam,
     isChampionsWinner,
     isUelWinner,
+    isNationalCupWinner,
     isWorldCupWinner: false,
     isPromoted,
     seasonHistoryEntry,
@@ -4267,6 +4305,7 @@ export const computeCareerSeasonEndSummary = ({
       leagues: !alreadyFiredMidSeason && position === 1 ? 1 : 0,
       champions: isChampionsWinner ? 1 : 0,
       uel: isUelWinner ? 1 : 0,
+      nationalCups: isNationalCupWinner ? 1 : 0,
       promotions: isPromoted ? 1 : 0,
       worldCup: 0
     }
@@ -4416,6 +4455,7 @@ export const mergeCareerSnapshotWithEndSummary = ({
       leagues: (career.trophies?.leagues || 0) + (trophyDeltas?.leagues || 0),
       champions: (career.trophies?.champions || 0) + (trophyDeltas?.champions || 0),
       uel: (career.trophies?.uel || 0) + (trophyDeltas?.uel || 0),
+      nationalCups: (career.trophies?.nationalCups || 0) + (trophyDeltas?.nationalCups || 0),
       promotions: (career.trophies?.promotions || 0) + (trophyDeltas?.promotions || 0),
       worldCup: (career.trophies?.worldCup || 0) + (trophyDeltas?.worldCup || 0)
     }
@@ -4448,6 +4488,7 @@ export const buildCareerArchiveEntry = ({
   const leagues = career?.trophies?.leagues || 0;
   const champions = career?.trophies?.champions || 0;
   const uel = career?.trophies?.uel || 0;
+  const nationalCups = career?.trophies?.nationalCups || 0;
   const promotions = career?.trophies?.promotions || 0;
   const worldCup = career?.trophies?.worldCup || 0;
   const isFired = Boolean(fired || career?.fired);
@@ -4461,6 +4502,8 @@ export const buildCareerArchiveEntry = ({
       ? 'Campeón Continental (UEL)'
       : leagues > 0
       ? 'Campeón de Liga'
+      : nationalCups > 0
+      ? 'Campeón de Copa'
       : promotions > 0
       ? 'Ascenso Logrado'
       : isFired
@@ -4494,11 +4537,11 @@ export const buildCareerArchiveEntry = ({
       gf: career?.stats?.gf || 0,
       ga: career?.stats?.ga || 0
     },
-    trophies: { leagues, champions, uel, promotions, worldCup },
+    trophies: { leagues, champions, uel, nationalCups, promotions, worldCup },
     seasonHistory: [...historyList],
     clParticipations: career?.clParticipations || 0,
     hallOfFame: Boolean(career?.hallOfFame),
-    isChampion: leagues > 0 || champions > 0 || uel > 0 || worldCup > 0,
+    isChampion: leagues > 0 || champions > 0 || uel > 0 || nationalCups > 0 || worldCup > 0,
     fired: isFired,
     status
   };
@@ -4626,11 +4669,12 @@ export const buildWorldCupNonQualifiedOffers = ({
 
 export const resolveTrainingScopeFromMatchKey = (
   matchKey?: string | null
-): 'league' | 'C1' | 'C3' | 'C2' => {
+): 'league' | 'C1' | 'C3' | 'C2' | 'NC' => {
   const key = String(matchKey || '');
   if (key.startsWith('cl-')) return 'C1';
   if (key.startsWith('uel-')) return 'C3';
   if (key.startsWith('wc-') || key.startsWith('wc-info-')) return 'C2';
+  if (key.startsWith('nc-')) return 'NC';
   return 'league';
 };
 
@@ -4653,6 +4697,9 @@ export const hasTrainedForMatchKey = (
   if (scope === 'C2') {
     return career.trainedWcMatchKey === matchKey || career.trainedMatchKey === matchKey;
   }
+  if (scope === 'NC') {
+    return career.trainedNcMatchKey === matchKey || career.trainedMatchKey === matchKey;
+  }
   if (career.trainedLeagueMatchKey) {
     return career.trainedLeagueMatchKey === matchKey;
   }
@@ -4673,12 +4720,14 @@ export const markTrainedForMatchKey = (
   trainedClMatchKey: string | null;
   trainedUelMatchKey: string | null;
   trainedWcMatchKey: string | null;
+  trainedNcMatchKey: string | null;
 } => {
   const prevKey = career?.trainedMatchKey ?? null;
   const prevLeague = career?.trainedLeagueMatchKey ?? null;
   const prevCl = career?.trainedClMatchKey ?? null;
   const prevUel = career?.trainedUelMatchKey ?? null;
   const prevWc = career?.trainedWcMatchKey ?? null;
+  const prevNc = career?.trainedNcMatchKey ?? null;
   const prevMd = typeof career?.trainedMatchday === 'number' ? career.trainedMatchday : -1;
 
   if (!matchKey) {
@@ -4688,7 +4737,8 @@ export const markTrainedForMatchKey = (
       trainedLeagueMatchKey: prevLeague,
       trainedClMatchKey: prevCl,
       trainedUelMatchKey: prevUel,
-      trainedWcMatchKey: prevWc
+      trainedWcMatchKey: prevWc,
+      trainedNcMatchKey: prevNc
     };
   }
 
@@ -4699,7 +4749,8 @@ export const markTrainedForMatchKey = (
     trainedLeagueMatchKey: scope === 'league' ? matchKey : prevLeague,
     trainedClMatchKey: scope === 'C1' ? matchKey : prevCl,
     trainedUelMatchKey: scope === 'C3' ? matchKey : prevUel,
-    trainedWcMatchKey: scope === 'C2' ? matchKey : prevWc
+    trainedWcMatchKey: scope === 'C2' ? matchKey : prevWc,
+    trainedNcMatchKey: scope === 'NC' ? matchKey : prevNc
   };
 };
 
@@ -4711,7 +4762,7 @@ export const resolveCareerCupMatchOutcome = ({
   scoreA,
   penalties
 }: {
-  competitionType: 'champions' | 'europa' | 'worldcup';
+  competitionType: 'champions' | 'europa' | 'worldcup' | 'nationalcup';
   phase?: string | null;
   isHome: boolean;
   scoreH: number;
@@ -4749,6 +4800,9 @@ export const resolveCareerCupMatchOutcome = ({
   } else if (competitionType === 'europa') {
     matchPeGained = rewardResult === 'W' ? (isFinalPhase ? 5 : 3) : rewardResult === 'D' ? 2 : 0;
     repGained = rewardResult === 'W' ? (isFinalPhase ? 2.0 : 0.6) : rewardResult === 'D' ? 0.2 : -0.1;
+  } else if (competitionType === 'nationalcup') {
+    matchPeGained = rewardResult === 'W' ? (isFinalPhase ? 5 : 2) : rewardResult === 'D' ? 1 : 0;
+    repGained = rewardResult === 'W' ? (isFinalPhase ? 1.8 : 0.5) : rewardResult === 'D' ? 0.1 : -0.1;
   } else {
     matchPeGained = rewardResult === 'W' ? (isFinalPhase ? 6 : 3) : rewardResult === 'D' ? 2 : 0;
     repGained = rewardResult === 'W' ? (isFinalPhase ? 3.0 : 1.0) : rewardResult === 'D' ? 0.3 : -0.2;

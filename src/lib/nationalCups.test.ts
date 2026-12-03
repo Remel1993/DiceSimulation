@@ -145,7 +145,9 @@ test('National Cup week schedule [6, 12, 19, 26, 33, 38], catch-up status, and g
   const finishAllButNc8: Record<string, any> = {};
   Object.entries(comps).forEach(([id, c]: [string, any]) => {
     if (c.type === 'cup' && id !== 'C2') {
-      finishAllButNc8[id] = id === 'NC8' ? { ...c } : simulateEntireCupToFinish(c, id, comps.C1);
+      finishAllButNc8[id] = id === 'NC8' ? { ...c } : simulateEntireCupToFinish(c, id, finishAllButNc8.C1 || comps.C1);
+    } else if (id === 'C2') {
+      finishAllButNc8[id] = { ...c, inactiveForSeason: true };
     } else {
       finishAllButNc8[id] = c;
     }

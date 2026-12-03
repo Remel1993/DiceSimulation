@@ -35,7 +35,7 @@ export interface MoralePostMatchInput {
   myGa: number;
   myStrength: number;
   rivalStrength: number;
-  competitionType?: 'league' | 'champions' | 'europa' | 'worldcup';
+  competitionType?: 'league' | 'champions' | 'europa' | 'nationalcup' | 'worldcup';
 }
 
 export interface MoralePostMatchResult {
@@ -252,7 +252,9 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
       if (!input.isHome) delta += 1;
       if (isStrongerRival || isCup) delta += 2;
       reason = isCup
-        ? 'Triunfo de peso en torneo internacional'
+        ? (input.competitionType === 'nationalcup'
+          ? 'Triunfo de peso en copa nacional'
+          : 'Triunfo de peso en torneo internacional')
         : gd >= 3
         ? 'Goleada que ilusiona al vestuario'
         : 'Victoria sólida del plantel';
