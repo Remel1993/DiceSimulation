@@ -1,5 +1,5 @@
 // Knockout tournaments engine (Champions League, Europa League, World Cup) - offline-ready
-import { PRESETS, PRESETS_2 } from '@/lib/presets';
+import { PRESETS, PRESETS_2, PRESETS_3 } from '@/lib/presets';
 import { getAuthenticTeamStats } from '@/lib/teamStats';
 import { extractChampionsRepescados } from '@/lib/championsSanitizer';
 import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool } from '@/lib/worldCup';
@@ -828,21 +828,24 @@ export const buildProtectedWorldCupResetData = ({
 
 // Genera el estado inicial completo de todas las ligas y torneos europeos
 export const getDefaultComps = () => {
-  const baseTeam = (preset: string, isDiv2 = false) => {
-    const list = isDiv2 ? PRESETS_2[preset] : PRESETS[preset];
+  const baseTeam = (preset: string, div: 1 | 2 | 3 | boolean = 1) => {
+    const resolvedDiv = div === true ? 2 : div === false ? 1 : div;
+    const list = resolvedDiv === 3 ? PRESETS_3[preset] : resolvedDiv === 2 ? PRESETS_2[preset] : PRESETS[preset];
     if (!list) return [];
-    const offset = isDiv2 ? 100 : 0;
+    const offset = resolvedDiv === 3 ? 200 : resolvedDiv === 2 ? 100 : 0;
     return list.map((t, i) => ({ ...t, id: i + 1 + offset, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
   };
   const getLeagueData = (name: string, code: string) => {
-    const t2 = baseTeam(code, true);
+    const t2 = baseTeam(code, 2);
+    const t3 = baseTeam(code, 3);
     return {
       type: 'league', name, 
-      teams: baseTeam(code), matchday: 0, history: [], showWinner: false, 
+      teams: baseTeam(code, 1), matchday: 0, history: [], showWinner: false, 
       teams2: t2, matchday2: 0, history2: [], showWinner2: false,
-      userTeamId: 1, userTeamId2: t2[0]?.id || 21, disqualified: false,
+      teams3: t3, matchday3: 0, history3: [], showWinner3: false,
+      userTeamId: 1, userTeamId2: t2[0]?.id || 101, userTeamId3: t3[0]?.id || 201, disqualified: false,
       promotionsLogs: null,
-      previousStandings: null, previousStandings2: null
+      previousStandings: null, previousStandings2: null, previousStandings3: null
     };
   };
 

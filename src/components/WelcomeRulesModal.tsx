@@ -71,17 +71,17 @@ export const WELCOME_RULES_SECTIONS: RulesSection[] = [
     id: 'competiciones',
     number: '02',
     title: 'Competiciones y Calendario',
-    shortDesc: '8 ligas (1ª/2ª), Champions, UEL, Mundial y 42 semanas.',
+    shortDesc: '8 ligas (1ª/2ª/3ª), Champions, UEL, Mundial y 42 semanas.',
     icon: 'competitions',
     accentClass: 'text-amber-300 border-amber-400/35 bg-amber-500/15',
     badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
     cards: [
       {
-        heading: '8 Ligas Nacionales (1ª y 2ª Div.)',
-        body: 'Cada liga tiene 1ª y 2ª División (18 o 20 clubes) a doble vuelta:',
+        heading: '8 Ligas Nacionales (1ª, 2ª y 3ª Div.)',
+        body: 'Cada liga tiene 1ª, 2ª y 3ª División (18 o 20 clubes) a doble vuelta:',
         bullets: [
           'LaLiga, Premier, Serie A, Bundesliga, Eredivisie, Ligue 1, Miscelánea y Miscelánea B.',
-          'Ascenso/Descenso: descienden 3 últimos de 1ª y ascienden 3 primeros de 2ª.',
+          'Ascenso/Descenso: descienden 3 y ascienden 3 entre 1ª ↔ 2ª ↔ 3ª; los 3 últimos de 3ª rotan con el Banco.',
           'Desempate: PTS → DG → GF.'
         ]
       },
@@ -191,7 +191,7 @@ export const WELCOME_RULES_SECTIONS: RulesSection[] = [
         heading: 'Modo Carrera DT',
         bullets: [
           '1. Entra en Carrera DT desde el Hub Central.',
-          '2. Elige nombre, exigencia directiva y sortea club inicial de 2ª Div.',
+          '2. Elige nombre, exigencia directiva y sortea club inicial de 3ª Div.',
           '3. Gestiona Partido, Plantilla, Torneos, Mercado y Carrera.',
           '4. Gana puntos, PE y Reputación para fichar por grandes clubes o selecciones.'
         ]

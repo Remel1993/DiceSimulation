@@ -8,6 +8,8 @@ export const normalizeTeamCodeKey = (name: string): string => {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/ø/g, 'o')
+    .replace(/æ/g, 'ae')
+    .replace(/œ/g, 'oe')
     .replace(/ß/g, 'ss')
     .replace(/ş/g, 's')
     .replace(/ğ/g, 'g')
@@ -414,6 +416,189 @@ export const TEAM_CODES: Record<string, string> = {
   'stade lavallois': 'LAV',
   'as nancy': 'NNC',
   'le mans fc': 'LEM',
+
+  // ==========================================
+  // ESPAÑA - 1ª RFEF / 3ª DIVISIÓN (ES3)
+  // ==========================================
+  'cartagena': 'CTG',
+  'real murcia': 'RMU',
+  'ud ibiza': 'IBZ',
+  'nastic tarragona': 'NAS',
+  'racing ferrol': 'RFE',
+  'hercules cf': 'HRC',
+  'sd ponferradina': 'PON',
+  'cd lugo': 'LUG',
+  'algeciras cf': 'AGC',
+  'antequera cf': 'ATQ',
+  'pontevedra cf': 'PTV',
+  'recreativo huelva': 'REC',
+  'marbella fc': 'MRB',
+  'unionistas cf': 'UNI',
+  'ce sabadell': 'CES',
+  'sestao river': 'SES',
+  'barakaldo cf': 'BRK',
+  'ourense cf': 'OUR',
+  'ad merida': 'MER',
+  'cd arenteiro': 'ARE',
+
+  // ==========================================
+  // ITALIA - SERIE C / 3ª DIVISIÓN (IT3)
+  // ==========================================
+  'vicenza': 'VIC',
+  'benevento': 'BEN',
+  'catania': 'CAT',
+  'ternana': 'TER',
+  'spal': 'SPL',
+  'ascoli': 'ASC',
+  'triestina': 'TRI',
+  'perugia': 'PRG',
+  'crotone': 'CRT',
+  'foggia': 'FOG',
+  'monopoli': 'MNP',
+  'audace cerignola': 'ACG',
+  'feralpisalo': 'FER',
+  'virtus entella': 'ENT',
+  'novara': 'NOV',
+  'pro vercelli': 'PRV',
+  'trento': 'TRE',
+  'rimini': 'RIM',
+  'potenza': 'POT',
+  'casertana': 'CST',
+
+  // ==========================================
+  // INGLATERRA - LEAGUE ONE / 3ª DIVISIÓN (EN3)
+  // ==========================================
+  'charlton athletic': 'CAH',
+  'bolton wanderers': 'BLW',
+  'huddersfield town': 'HUD',
+  'cardiff city': 'CDF',
+  'plymouth argyle': 'PLY',
+  'wycombe wanderers': 'WYC',
+  'stockport county': 'STO',
+  'reading fc': 'REA',
+  'blackpool': 'BLP',
+  'barnsley': 'BRN',
+  'leyton orient': 'LEY',
+  'lincoln city': 'LIN',
+  'peterborough utd': 'PET',
+  'rotherham utd': 'ROT',
+  'wigan athletic': 'WIG',
+  'mansfield town': 'MNS',
+  'exeter city': 'EXE',
+  'stevenage': 'STV',
+  'northampton town': 'NTH',
+  'burton albion': 'BRT',
+
+  // ==========================================
+  // ALEMANIA - 3. LIGA / 3ª DIVISIÓN (DE3)
+  // ==========================================
+  '1860 munchen': 'MUC',
+  'hansa rostock': 'FCH',
+  '1 fc saarbrucken': 'FCS',
+  'energie cottbus': 'FCE',
+  'vfl osnabruck': 'OSN',
+  'wehen wiesbaden': 'WIE',
+  'ingolstadt 04': 'FCI',
+  'msv duisburg': 'MSV',
+  'erzgebirge aue': 'AUE',
+  'waldhof mannheim': 'WMA',
+  'alemannia aachen': 'AAC',
+  'viktoria koln': 'VKO',
+  'sc verl': 'VRL',
+  'sv sandhausen': 'SVS',
+  'unterhaching': 'UHG',
+  'vfb stuttgart ii': 'STB',
+  'b dortmund ii': 'BDB',
+  'tsv havelse': 'HAV',
+
+  // ==========================================
+  // PAÍSES BAJOS - TWEEDE DIVISIE / 3ª DIVISIÓN (NL3)
+  // ==========================================
+  'afc amsterdam': 'AFC',
+  'sv spakenburg': 'SPK',
+  'vv katwijk': 'KAT',
+  'rijnsburgse boys': 'RJB',
+  'de treffers': 'TRF',
+  'hhc hardenberg': 'HHC',
+  'koninklijke hfc': 'HFC',
+  'ijsselmeervogels': 'IJS',
+  'gvvv veenendaal': 'GVV',
+  'kozakken boys': 'KOZ',
+  'barendrecht': 'BRD',
+  'excelsior maassluis': 'EXM',
+  'rkav volendam': 'RKV',
+  'jong sparta': 'JSP',
+  'jong almere city': 'JAC',
+  'acv assen': 'ACV',
+  'ado 20': 'ADH',
+  'svv scheveningen': 'SCV',
+
+  // ==========================================
+  // FRANCIA - NATIONAL / 3ª DIVISIÓN (FR3)
+  // ==========================================
+  'fc sochaux': 'SOC',
+  'us boulogne': 'USB',
+  'dijon fco': 'DIJ',
+  'us orleans': 'USO',
+  'us concarneau': 'CON',
+  'quevilly rouen': 'QRM',
+  'fc rouen': 'FCR',
+  'bourg en bresse': 'FBB',
+  'fc versailles': 'FCV',
+  'lb chateauroux': 'LBC',
+  'nimes olympique': 'NIM',
+  'fc martigues': 'MTG',
+  'aubagne fc': 'AUB',
+  'paris 13 atletico': 'PAT',
+  'fc villefranche': 'VLF',
+  'so cholet': 'CHO',
+  'sas epinal': 'EPI',
+  'us avranches': 'AVR',
+
+  // ==========================================
+  // RESTO DE EUROPA A - 3ª DIVISIÓN (MI3)
+  // ==========================================
+  'arouca': 'ARO',
+  'moreirense': 'MOR',
+  'santa clara': 'STC',
+  'rakow czestochowa': 'RAK',
+  'jagiellonia': 'JAG',
+  'gornik zabrze': 'GZA',
+  'djurgardens if': 'DIF',
+  'bk hacken': 'BKH',
+  'molde fk': 'MOL',
+  'sk brann': 'SKB',
+  'agf aarhus': 'AGF',
+  'nordsjaelland': 'NDJ',
+  'banik ostrava': 'BAN',
+  'hapoel beer sheva': 'HBS',
+  'maccabi haifa': 'MHA',
+  'omonia nicosia': 'OMO',
+  'dinamo tbilisi': 'DTB',
+  'shamrock rovers': 'SHR',
+
+  // ==========================================
+  // RESTO DE EUROPA B - 3ª DIVISIÓN (MB3)
+  // ==========================================
+  'casa pia ac': 'CPA',
+  'farense': 'FAR',
+  'nacional madeira': 'CNM',
+  'aris salónica': 'ARI',
+  'aris salonica': 'ARI',
+  'konyaspor': 'KON',
+  'goztepe': 'GOZ',
+  'lugano': 'LGN',
+  'st gallen': 'SGA',
+  'westerlo': 'WES',
+  'oh leuven': 'OHL',
+  'fcsb': 'FSB',
+  'cfr cluj': 'CFR',
+  'cska sofia': 'CSK',
+  'levski sofia': 'LVS',
+  'wolfsberger ac': 'WAC',
+  'spartak trnava': 'SPT',
+  'nk maribor': 'NKM',
+  'hjk helsinki': 'HJK',
 
   // ==========================================
   // SELECCIONES NACIONALES (FIFA 3 LETRAS)

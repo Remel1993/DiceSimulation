@@ -15,7 +15,7 @@ import {
   playActionClick,
   type SfxPrefs
 } from '@/lib/audio';
-import { PRESETS, PRESETS_2 } from '@/lib/presets';
+import { PRESETS, PRESETS_2, PRESETS_3 } from '@/lib/presets';
 import { ALL_WORLD_CUP_TEAMS } from '@/lib/worldCup';
 import { getPresetStatsForTeam } from '@/lib/teamStats';
 import {
@@ -48,14 +48,14 @@ interface WelcomeSettingsModalProps {
 }
 
 const COMP_TABS = [
-  { id: 'L1', label: 'LaLiga', country: 'ESP', divCount: 2 },
-  { id: 'L3', label: 'Premier', country: 'ING', divCount: 2 },
-  { id: 'L2', label: 'Serie A', country: 'ITA', divCount: 2 },
-  { id: 'L4', label: 'Bundesliga', country: 'ALE', divCount: 2 },
-  { id: 'L5', label: 'Eredivisie', country: 'NED', divCount: 2 },
-  { id: 'L6', label: 'Ligue 1', country: 'FRA', divCount: 2 },
-  { id: 'L7', label: 'Miscelánea', country: 'EUR', divCount: 2 },
-  { id: 'L8', label: 'Misc. B', country: 'EUR B', divCount: 2 },
+  { id: 'L1', label: 'LaLiga', country: 'ESP', divCount: 3 },
+  { id: 'L3', label: 'Premier', country: 'ING', divCount: 3 },
+  { id: 'L2', label: 'Serie A', country: 'ITA', divCount: 3 },
+  { id: 'L4', label: 'Bundesliga', country: 'ALE', divCount: 3 },
+  { id: 'L5', label: 'Eredivisie', country: 'NED', divCount: 3 },
+  { id: 'L6', label: 'Ligue 1', country: 'FRA', divCount: 3 },
+  { id: 'L7', label: 'Miscelánea', country: 'EUR', divCount: 3 },
+  { id: 'L8', label: 'Misc. B', country: 'EUR B', divCount: 3 },
   { id: 'C2', label: 'Selecciones', country: 'FIFA', divCount: 1 }
 ] as const;
 
@@ -72,7 +72,7 @@ const LEAGUE_CODE_MAP: Record<string, string> = {
 
 interface EditableTeamRow {
   compId: string;
-  div: 1 | 2;
+  div: 1 | 2 | 3;
   name: string;
   att: number;
   opp: number;
@@ -87,7 +87,7 @@ interface EditableTeamRow {
   baseColor2: string;
 }
 
-function getBaseTeamsForSelection(compId: string, div: 1 | 2) {
+function getBaseTeamsForSelection(compId: string, div: 1 | 2 | 3) {
   if (compId === 'C2') {
     return ALL_WORLD_CUP_TEAMS.map((t) => ({
       name: t.name,
@@ -100,7 +100,7 @@ function getBaseTeamsForSelection(compId: string, div: 1 | 2) {
     }));
   }
   const code = LEAGUE_CODE_MAP[compId] || 'ES';
-  const raw = div === 2 ? PRESETS_2[code] || [] : PRESETS[code] || [];
+  const raw = div === 3 ? PRESETS_3[code] || [] : div === 2 ? PRESETS_2[code] || [] : PRESETS[code] || [];
   return raw.map((t: any) => {
     const preset = getPresetStatsForTeam(t.name);
     return {
@@ -130,7 +130,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
 
   // Team editor state
   const [selectedCompId, setSelectedCompId] = useState<string>('L1');
-  const [selectedDiv, setSelectedDiv] = useState<1 | 2>(1);
+  const [selectedDiv, setSelectedDiv] = useState<1 | 2 | 3>(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [draftOverrides, setDraftOverrides] = useState<CustomTeamOverridesMap>(() => ({
     ...(overrides || {})
@@ -165,7 +165,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
   const currentCompMeta = COMP_TABS.find((c) => c.id === selectedCompId) || COMP_TABS[0];
 
   const teamRows = useMemo<EditableTeamRow[]>(() => {
-    const effectiveDiv: 1 | 2 = currentCompMeta.divCount === 1 ? 1 : selectedDiv;
+    const effectiveDiv: 1 | 2 | 3 = currentCompMeta.divCount === 1 ? 1 : selectedDiv;
     const baseList = getBaseTeamsForSelection(selectedCompId, effectiveDiv);
     return baseList.map((base) => {
       const key = getTeamOverrideKey(selectedCompId, effectiveDiv, base.name);
@@ -605,7 +605,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
               </div>
 
               <div className='flex flex-wrap items-center gap-2'>
-                {currentCompMeta.divCount === 2 && (
+                {currentCompMeta.divCount > 1 && (
                   <div className='flex bg-black/50 p-0.5 rounded-md border border-white/10 shrink-0'>
                     <button
                       type='button'
@@ -624,6 +624,15 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                       }`}
                     >
                       2ª Div
+                    </button>
+                    <button
+                      type='button'
+                      onClick={() => setSelectedDiv(3)}
+                      className={`px-2.5 py-1 rounded-sm text-[9px] font-black uppercase italic cursor-pointer transition-all border ${
+                        selectedDiv === 3 ? 'bg-[#211a08] text-amber-200 border-amber-400/50' : 'text-slate-300 hover:text-white border-transparent'
+                      }`}
+                    >
+                      3ª Div
                     </button>
                   </div>
                 )}
@@ -800,10 +809,10 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
               <section className='rounded-lg bg-black/35 border border-emerald-400/25 p-3 flex items-center justify-between gap-2.5'>
                 <div className='min-w-0'>
                   <h3 className='text-xs font-black uppercase italic text-white leading-tight'>
-                    Rotación Automática por Liga (2ª Div)
+                    Rotación Automática por Liga (3ª Div)
                   </h3>
                   <p className='text-[9.5px] text-slate-300 font-bold leading-snug mt-0.5'>
-                    Al cerrar temporada, los <strong className='text-amber-300'>últimos 3</strong> de 2ª División en cada liga pasan al banco y suben clubes de su reserva.
+                    Al cerrar temporada, los <strong className='text-amber-300'>últimos 3</strong> de 3ª División en cada liga pasan al banco y suben clubes de su reserva.
                   </p>
                 </div>
                 <button

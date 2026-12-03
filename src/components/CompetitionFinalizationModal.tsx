@@ -31,8 +31,8 @@ interface CompetitionFinalizationModalProps {
   isLeague: boolean;
   winner: any;
   currentUserTeamId?: any;
-  championModalDiv: 1 | 2;
-  setChampionModalDiv: (div: 1 | 2) => void;
+  championModalDiv: 1 | 2 | 3;
+  setChampionModalDiv: (div: 1 | 2 | 3) => void;
   championModalTab: 'stats' | 'results' | 'bracket' | 'promotions';
   setChampionModalTab: (tab: 'stats' | 'results' | 'bracket' | 'promotions') => void;
   championModalBracketFilter: string;
@@ -106,20 +106,37 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
 
   const sorted1 = activeComp?.teams ? sortStandings(activeComp.teams) : [];
   const sorted2 = activeComp?.teams2 ? sortStandings(activeComp.teams2) : [];
+  const hasDiv3 = isLeague && Array.isArray(activeComp?.teams3) && activeComp.teams3.length > 0;
+  const sorted3 = hasDiv3 ? sortStandings(activeComp.teams3) : [];
   const champion1 = sorted1[0];
   const champion2 = sorted2[0];
+  const champion3 = sorted3[0];
 
-  const displayTeams = championModalDiv === 2 ? sorted2 : sorted1;
-  const displayHistory = championModalDiv === 2 ? (activeComp?.history2 || []) : (activeComp?.history || []);
-  const displayAllTeams = championModalDiv === 2 ? (activeComp?.teams2 || []) : (activeComp?.teams || []);
+  const effectiveDiv: 1 | 2 | 3 = (championModalDiv === 3 && hasDiv3) ? 3 : (championModalDiv === 2 ? 2 : 1);
 
-  const relegated = sorted1.slice(-3);
-  const promoted = sorted2.slice(0, 3);
-  const newPromotedStats = promoted.map((t: any) => getAuthenticTeamStats(t));
-  const newRelegatedStats = relegated.map((t: any) => getAuthenticTeamStats(t));
+  const displayTeams = effectiveDiv === 3 ? sorted3 : effectiveDiv === 2 ? sorted2 : sorted1;
+  const displayHistory = effectiveDiv === 3
+    ? (activeComp?.history3 || [])
+    : effectiveDiv === 2
+      ? (activeComp?.history2 || [])
+      : (activeComp?.history || []);
+  const displayAllTeams = effectiveDiv === 3
+    ? (activeComp?.teams3 || [])
+    : effectiveDiv === 2
+      ? (activeComp?.teams2 || [])
+      : (activeComp?.teams || []);
+
+  const relegated1 = sorted1.slice(-3);
+  const promoted2 = sorted2.slice(0, 3);
+  const relegated2 = sorted2.slice(-3);
+  const promoted3 = sorted3.slice(0, 3);
+  const newPromoted2Stats = promoted2.map((t: any) => getAuthenticTeamStats(t));
+  const newRelegated1Stats = relegated1.map((t: any) => getAuthenticTeamStats(t));
+  const newPromoted3Stats = promoted3.map((t: any) => getAuthenticTeamStats(t));
+  const newRelegated2Stats = relegated2.map((t: any) => getAuthenticTeamStats(t));
 
   const modalWinner = isLeague
-    ? (championModalDiv === 2 ? champion2 : champion1)
+    ? (effectiveDiv === 3 ? champion3 : effectiveDiv === 2 ? champion2 : champion1)
     : winner;
 
   const isWorldCup = activeCompId === 'C2' || Boolean(activeComp?.isWorldCup);
@@ -129,12 +146,14 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
   const cupStandingsRows = !isLeague && !hasGroups ? computeCupTournamentStandings(activeComp, activeCompId) : [];
 
   const divUserId = isLeague
-    ? (championModalDiv === 2
-      ? (career?.active && career?.compId === activeCompId && career?.div === 2 ? career.teamId : activeComp?.userTeamId2)
-      : (career?.active && career?.compId === activeCompId && career?.div === 1 ? career.teamId : activeComp?.userTeamId))
+    ? (effectiveDiv === 3
+      ? (career?.active && career?.compId === activeCompId && career?.div === 3 ? career.teamId : activeComp?.userTeamId3)
+      : effectiveDiv === 2
+        ? (career?.active && career?.compId === activeCompId && career?.div === 2 ? career.teamId : activeComp?.userTeamId2)
+        : (career?.active && career?.compId === activeCompId && career?.div === 1 ? career.teamId : activeComp?.userTeamId))
     : (currentUserTeamId ?? activeComp?.userTeamId);
 
-  const legendItems = isLeague ? getLeagueZoneLegend(displayTeams.length || 20, championModalDiv === 2) : [];
+  const legendItems = isLeague ? getLeagueZoneLegend(displayTeams.length || 20, effectiveDiv) : [];
 
   const tabs = [
     { key: 'stats', label: 'Clasificación' },
@@ -182,7 +201,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
               </div>
               <p className='text-[8.5px] font-bold uppercase tracking-widest text-emerald-300/90 leading-tight break-words shortland:hidden'>
                 {isLeague
-                  ? `Cuadro Final · ${championModalDiv === 2 ? '2ª División' : '1ª División'}`
+                  ? `Cuadro Final · ${effectiveDiv}ª División`
                   : isWorldCup
                     ? 'Torneo Mundial Finalizado'
                     : 'Torneo Finalizado'}
@@ -197,7 +216,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                   type='button'
                   onClick={() => setChampionModalDiv(1)}
                   className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
-                    championModalDiv === 1 ? 'bg-[#0c321c] text-white border-emerald-400/50' : 'text-slate-300 hover:text-white border-transparent'
+                    effectiveDiv === 1 ? 'bg-[#0c321c] text-white border-emerald-400/50' : 'text-slate-300 hover:text-white border-transparent'
                   }`}
                 >
                   1ª
@@ -206,11 +225,22 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                   type='button'
                   onClick={() => setChampionModalDiv(2)}
                   className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
-                    championModalDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50' : 'text-slate-300 hover:text-white border-transparent'
+                    effectiveDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50' : 'text-slate-300 hover:text-white border-transparent'
                   }`}
                 >
                   2ª
                 </button>
+                {hasDiv3 && (
+                  <button
+                    type='button'
+                    onClick={() => setChampionModalDiv(3)}
+                    className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
+                      effectiveDiv === 3 ? 'bg-[#261a08] text-amber-200 border-amber-400/50' : 'text-slate-300 hover:text-white border-transparent'
+                    }`}
+                  >
+                    3ª
+                  </button>
+                )}
               </div>
             )}
 
@@ -316,7 +346,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 <>
                   <div className='flex items-center justify-between gap-2'>
                     <h3 className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-emerald-300'>
-                      Clasificación Final · {championModalDiv === 2 ? '2ª División' : '1ª División'}
+                      Clasificación Final · {effectiveDiv}ª División
                     </h3>
                     <span className='text-[9.5px] font-bold text-slate-400 tabular-nums'>
                       {displayTeams.length} clubes
@@ -344,7 +374,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                         {displayTeams.map((t: any, i: number) => {
                           const rank = i + 1;
                           const isUser = divUserId != null && t.id === divUserId;
-                          const zoneMeta = getLeagueZoneMeta(rank, displayTeams.length, championModalDiv === 2);
+                          const zoneMeta = getLeagueZoneMeta(rank, displayTeams.length, effectiveDiv);
                           const stats = computeClubTableStats(t);
                           const form = getLast5(t.id, displayHistory);
 
@@ -1019,46 +1049,92 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
 
           {/* TAB: ASCENSOS Y DESCENSOS */}
           {championModalTab === 'promotions' && isLeague && (
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-2.5 text-left'>
-              <div className='bg-[#05140b] border border-emerald-500/30 p-3 rounded-md'>
-                <h4 className='text-[10.5px] font-black uppercase italic text-emerald-400 mb-2 flex items-center gap-1.5'>
-                  <ArrowUpCircle size={14} /> Ascienden a 1ª División
-                </h4>
-                <div className='space-y-1.5'>
-                  {promoted.map((t: any, i: number) => (
-                    <div key={t.id} className='flex items-center gap-2 bg-[#081d11] p-2 rounded-sm border border-emerald-400/15'>
-                      <span className='text-[10px] font-black text-emerald-300 w-3.5 tabular-nums'>{i + 1}</span>
-                      <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' />
-                      <span className='text-[10px] font-black uppercase italic text-white leading-tight break-words flex-1 min-w-0'>{t.name}</span>
-                      <span className='text-[9px] font-bold text-slate-400 tabular-nums shrink-0'>{t.att}/{t.opp}/{t.def}</span>
-                      <span className='text-[9px] text-emerald-400 shrink-0'>→</span>
-                      <span className='text-[9px] font-black text-emerald-300 tabular-nums shrink-0'>
-                        {newPromotedStats[i]?.att}/{newPromotedStats[i]?.opp}/{newPromotedStats[i]?.def}
-                      </span>
-                    </div>
-                  ))}
+            <div className='space-y-2.5 text-left'>
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-2.5'>
+                <div className='bg-[#05140b] border border-emerald-500/30 p-3 rounded-md'>
+                  <h4 className='text-[10.5px] font-black uppercase italic text-emerald-400 mb-2 flex items-center gap-1.5'>
+                    <ArrowUpCircle size={14} /> Ascienden a 1ª División
+                  </h4>
+                  <div className='space-y-1.5'>
+                    {promoted2.map((t: any, i: number) => (
+                      <div key={t.id} className='flex items-center gap-2 bg-[#081d11] p-2 rounded-sm border border-emerald-400/15'>
+                        <span className='text-[10px] font-black text-emerald-300 w-3.5 tabular-nums'>{i + 1}</span>
+                        <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' />
+                        <span className='text-[10px] font-black uppercase italic text-white leading-tight break-words flex-1 min-w-0'>{t.name}</span>
+                        <span className='text-[9px] font-bold text-slate-400 tabular-nums shrink-0'>{t.att}/{t.opp}/{t.def}</span>
+                        <span className='text-[9px] text-emerald-400 shrink-0'>→</span>
+                        <span className='text-[9px] font-black text-emerald-300 tabular-nums shrink-0'>
+                          {newPromoted2Stats[i]?.att}/{newPromoted2Stats[i]?.opp}/{newPromoted2Stats[i]?.def}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className='bg-[#05140b] border border-rose-500/30 p-3 rounded-md'>
+                  <h4 className='text-[10.5px] font-black uppercase italic text-rose-400 mb-2 flex items-center gap-1.5'>
+                    <ArrowDownCircle size={14} /> Descienden a 2ª División
+                  </h4>
+                  <div className='space-y-1.5'>
+                    {relegated1.map((t: any, i: number) => (
+                      <div key={t.id} className='flex items-center gap-2 bg-[#081d11] p-2 rounded-sm border border-rose-400/15'>
+                        <span className='text-[10px] font-black text-rose-300 w-3.5 shrink-0'>↓</span>
+                        <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' />
+                        <span className='text-[10px] font-black uppercase italic text-white leading-tight break-words flex-1 min-w-0'>{t.name}</span>
+                        <span className='text-[9px] font-bold text-slate-400 tabular-nums'>{t.att}/{t.opp}/{t.def}</span>
+                        <span className='text-[9px] text-rose-400'>→</span>
+                        <span className='text-[9px] font-black text-rose-300 tabular-nums'>
+                          {newRelegated1Stats[i]?.att}/{newRelegated1Stats[i]?.opp}/{newRelegated1Stats[i]?.def}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              <div className='bg-[#05140b] border border-rose-500/30 p-3 rounded-md'>
-                <h4 className='text-[10.5px] font-black uppercase italic text-rose-400 mb-2 flex items-center gap-1.5'>
-                  <ArrowDownCircle size={14} /> Descienden a 2ª División
-                </h4>
-                <div className='space-y-1.5'>
-                  {relegated.map((t: any, i: number) => (
-                    <div key={t.id} className='flex items-center gap-2 bg-[#081d11] p-2 rounded-sm border border-rose-400/15'>
-                      <span className='text-[10px] font-black text-rose-300 w-3.5 shrink-0'>↓</span>
-                      <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' />
-                      <span className='text-[10px] font-black uppercase italic text-white leading-tight break-words flex-1 min-w-0'>{t.name}</span>
-                      <span className='text-[9px] font-bold text-slate-400 tabular-nums'>{t.att}/{t.opp}/{t.def}</span>
-                      <span className='text-[9px] text-rose-400'>→</span>
-                      <span className='text-[9px] font-black text-rose-300 tabular-nums'>
-                        {newRelegatedStats[i]?.att}/{newRelegatedStats[i]?.opp}/{newRelegatedStats[i]?.def}
-                      </span>
+              {hasDiv3 && (
+                <div className='grid grid-cols-1 md:grid-cols-2 gap-2.5'>
+                  <div className='bg-[#05140b] border border-emerald-500/30 p-3 rounded-md'>
+                    <h4 className='text-[10.5px] font-black uppercase italic text-emerald-400 mb-2 flex items-center gap-1.5'>
+                      <ArrowUpCircle size={14} /> Ascienden a 2ª División
+                    </h4>
+                    <div className='space-y-1.5'>
+                      {promoted3.map((t: any, i: number) => (
+                        <div key={t.id} className='flex items-center gap-2 bg-[#081d11] p-2 rounded-sm border border-emerald-400/15'>
+                          <span className='text-[10px] font-black text-emerald-300 w-3.5 tabular-nums'>{i + 1}</span>
+                          <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' />
+                          <span className='text-[10px] font-black uppercase italic text-white leading-tight break-words flex-1 min-w-0'>{t.name}</span>
+                          <span className='text-[9px] font-bold text-slate-400 tabular-nums shrink-0'>{t.att}/{t.opp}/{t.def}</span>
+                          <span className='text-[9px] text-emerald-400 shrink-0'>→</span>
+                          <span className='text-[9px] font-black text-emerald-300 tabular-nums shrink-0'>
+                            {newPromoted3Stats[i]?.att}/{newPromoted3Stats[i]?.opp}/{newPromoted3Stats[i]?.def}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  </div>
+
+                  <div className='bg-[#05140b] border border-rose-500/30 p-3 rounded-md'>
+                    <h4 className='text-[10.5px] font-black uppercase italic text-rose-400 mb-2 flex items-center gap-1.5'>
+                      <ArrowDownCircle size={14} /> Descienden a 3ª División
+                    </h4>
+                    <div className='space-y-1.5'>
+                      {relegated2.map((t: any, i: number) => (
+                        <div key={t.id} className='flex items-center gap-2 bg-[#081d11] p-2 rounded-sm border border-rose-400/15'>
+                          <span className='text-[10px] font-black text-rose-300 w-3.5 shrink-0'>↓</span>
+                          <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' />
+                          <span className='text-[10px] font-black uppercase italic text-white leading-tight break-words flex-1 min-w-0'>{t.name}</span>
+                          <span className='text-[9px] font-bold text-slate-400 tabular-nums'>{t.att}/{t.opp}/{t.def}</span>
+                          <span className='text-[9px] text-rose-400'>→</span>
+                          <span className='text-[9px] font-black text-rose-300 tabular-nums'>
+                            {newRelegated2Stats[i]?.att}/{newRelegated2Stats[i]?.opp}/{newRelegated2Stats[i]?.def}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
@@ -1137,7 +1213,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                           setChampionModalTab('stats');
                           setChampionModalDiv(1);
                           setMatchState(null);
-                          updateActiveComp({ showWinner: false, showWinner2: false });
+                          updateActiveComp({ showWinner: false, showWinner2: false, showWinner3: false });
                           setActiveCompId('C3');
                           setCompView('main');
                           setView('competition');
@@ -1154,7 +1230,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                           setChampionModalTab('stats');
                           setChampionModalDiv(1);
                           setMatchState(null);
-                          updateActiveComp({ showWinner: false, showWinner2: false });
+                          updateActiveComp({ showWinner: false, showWinner2: false, showWinner3: false });
                           setActiveCompId('C1');
                           setCompView('main');
                           setView('competition');
@@ -1171,7 +1247,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                           setChampionModalTab('stats');
                           setChampionModalDiv(1);
                           setMatchState(null);
-                          updateActiveComp({ showWinner: false, showWinner2: false });
+                          updateActiveComp({ showWinner: false, showWinner2: false, showWinner3: false });
                           setActiveCompId('C2');
                           setCompView('main');
                           setView('competition');

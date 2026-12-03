@@ -211,6 +211,9 @@ export const extractCurrentSeasonH2HFromComps = (
     if (Array.isArray(comp.teams2) && Array.isArray(comp.history2)) {
       scanPool(comp.teams2, comp.history2);
     }
+    if (Array.isArray(comp.teams3) && Array.isArray(comp.history3)) {
+      scanPool(comp.teams3, comp.history3);
+    }
   }
 
   return acc[makeH2HKey(teamName, rivalName)] || EMPTY_H2H_RECORD;

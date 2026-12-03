@@ -105,8 +105,10 @@ export function hasMeaningfulLegacyProgress(params: {
     for (const id of [...LEAGUE_IDS, 'C1', 'C2', 'C3']) {
       const c = comps[id];
       if (!c) continue;
-      if ((c.matchday || 0) > 0 || (c.matchday2 || 0) > 0) return true;
+      if ((c.matchday || 0) > 0 || (c.matchday2 || 0) > 0 || (c.matchday3 || 0) > 0) return true;
       if (Array.isArray(c.history) && c.history.length > 0) return true;
+      if (Array.isArray(c.history2) && c.history2.length > 0) return true;
+      if (Array.isArray(c.history3) && c.history3.length > 0) return true;
       if (Array.isArray(c.championsHistory) && c.championsHistory.length > 0) return true;
     }
   }
@@ -295,7 +297,7 @@ function resolveCareerTeamSummary(slot: SaveSlotSnapshot): {
     return { name: null, color1: null, color2: null, isFlag: false, logoUrl: null, crestStyle: null };
   }
   const comp = slot.comps?.[c.compId];
-  const pool = c.div === 2 ? comp?.teams2 : comp?.teams;
+  const pool = c.div === 3 ? comp?.teams3 : c.div === 2 ? comp?.teams2 : comp?.teams;
   const team = Array.isArray(pool)
     ? (c.teamId != null ? pool.find((t: any) => t?.id === c.teamId) : null) ||
       (c.teamName ? pool.find((t: any) => t?.name === c.teamName) : null)
@@ -380,7 +382,7 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
 
 // ===== Global Custom Team Attribute Overrides =====
 
-export function getTeamOverrideKey(compId: string, div: 1 | 2, teamName: string): string {
+export function getTeamOverrideKey(compId: string, div: 1 | 2 | 3, teamName: string): string {
   return `${compId}:${div}:${(teamName || '').trim().toLowerCase()}`;
 }
 
@@ -438,7 +440,7 @@ export function applyTeamOverridesToComps(
     const comp = next[compId];
     if (!comp || typeof comp !== 'object') return;
 
-    const mapList = (list: any[], div: 1 | 2) => {
+    const mapList = (list: any[], div: 1 | 2 | 3) => {
       if (!Array.isArray(list)) return list;
       let changed = false;
       const mapped = list.map((team: any) => {
@@ -461,11 +463,13 @@ export function applyTeamOverridesToComps(
 
     const nextTeams = mapList(comp.teams, 1);
     const nextTeams2 = mapList(comp.teams2, 2);
-    if (nextTeams !== comp.teams || nextTeams2 !== comp.teams2) {
+    const nextTeams3 = mapList(comp.teams3, 3);
+    if (nextTeams !== comp.teams || nextTeams2 !== comp.teams2 || nextTeams3 !== comp.teams3) {
       next[compId] = {
         ...comp,
         teams: nextTeams,
-        teams2: nextTeams2
+        teams2: nextTeams2,
+        teams3: nextTeams3
       };
     }
   });
@@ -476,14 +480,14 @@ export function applyTeamOverridesToComps(
 function findDefaultTeamForOverride(
   defaultComps: any,
   compId: string,
-  div: 1 | 2,
+  div: 1 | 2 | 3,
   normalizedName: string
 ): any | null {
   const comp = defaultComps?.[compId];
   if (comp) {
-    const primaryList = div === 2 ? comp.teams2 : comp.teams;
-    const secondaryList = div === 2 ? comp.teams : comp.teams2;
-    for (const list of [primaryList, secondaryList]) {
+    const primaryList = div === 3 ? comp.teams3 : div === 2 ? comp.teams2 : comp.teams;
+    const secondaryLists = [comp.teams, comp.teams2, comp.teams3].filter(l => l !== primaryList);
+    for (const list of [primaryList, ...secondaryLists]) {
       if (Array.isArray(list)) {
         const hit = list.find((t: any) => (t?.name || '').trim().toLowerCase() === normalizedName);
         if (hit) return hit;
@@ -491,7 +495,7 @@ function findDefaultTeamForOverride(
     }
   }
   for (const anyComp of Object.values(defaultComps || {}) as any[]) {
-    for (const list of [anyComp?.teams, anyComp?.teams2]) {
+    for (const list of [anyComp?.teams, anyComp?.teams2, anyComp?.teams3]) {
       if (Array.isArray(list)) {
         const hit = list.find((t: any) => (t?.name || '').trim().toLowerCase() === normalizedName);
         if (hit) return hit;
@@ -521,7 +525,8 @@ export function reconcileTeamOverridesInComps(
       const secondColon = key.indexOf(':', firstColon + 1);
       if (firstColon === -1 || secondColon === -1) continue;
       const compId = key.slice(0, firstColon);
-      const div = (Number(key.slice(firstColon + 1, secondColon)) === 2 ? 2 : 1) as 1 | 2;
+      const rawDiv = Number(key.slice(firstColon + 1, secondColon));
+      const div = (rawDiv === 3 ? 3 : rawDiv === 2 ? 2 : 1) as 1 | 2 | 3;
       const normalizedName = key.slice(secondColon + 1).trim().toLowerCase();
       const baseTeam = findDefaultTeamForOverride(defaultComps, compId, div, normalizedName);
       if (baseTeam) {
@@ -555,8 +560,9 @@ export function reconcileTeamOverridesInComps(
         };
         const t1 = restoreList(comp.teams);
         const t2 = restoreList(comp.teams2);
-        if (t1 !== comp.teams || t2 !== comp.teams2) {
-          next[compId] = { ...comp, teams: t1, teams2: t2 };
+        const t3 = restoreList(comp.teams3);
+        if (t1 !== comp.teams || t2 !== comp.teams2 || t3 !== comp.teams3) {
+          next[compId] = { ...comp, teams: t1, teams2: t2, teams3: t3 };
         }
       });
       working = next;

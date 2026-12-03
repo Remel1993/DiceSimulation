@@ -27,7 +27,7 @@ test('computeClubTableStats computes PPG and win rate cleanly including 0 matche
   assert.equal(playedStats.gdText, '+13');
 });
 
-test('getLeagueZoneMeta classifies 1st and 2nd division zones accurately', () => {
+test('getLeagueZoneMeta classifies 1st, 2nd, and 3rd division zones accurately', () => {
   assert.equal(getLeagueZoneMeta(1, 20, false).zone, 'ucl');
   assert.equal(getLeagueZoneMeta(4, 20, false).zone, 'ucl');
   assert.equal(getLeagueZoneMeta(5, 20, false).zone, 'uel');
@@ -40,9 +40,16 @@ test('getLeagueZoneMeta classifies 1st and 2nd division zones accurately', () =>
   assert.equal(getLeagueZoneMeta(1, 20, true).zone, 'promotion');
   assert.equal(getLeagueZoneMeta(3, 20, true).zone, 'promotion');
   assert.equal(getLeagueZoneMeta(4, 20, true).zone, 'mid');
+  assert.equal(getLeagueZoneMeta(18, 20, 2).zone, 'relegation');
+  assert.equal(getLeagueZoneMeta(16, 18, 2).zone, 'relegation');
+
+  assert.equal(getLeagueZoneMeta(1, 20, 3).zone, 'promotion');
+  assert.equal(getLeagueZoneMeta(3, 20, 3).zone, 'promotion');
+  assert.equal(getLeagueZoneMeta(4, 20, 3).zone, 'mid');
+  assert.equal(getLeagueZoneMeta(20, 20, 3).zone, 'mid');
 });
 
-test('getLeagueZoneLegend computes dynamic relegation cutoff for 18- and 20-team leagues', () => {
+test('getLeagueZoneLegend computes dynamic relegation cutoff for 1st, 2nd, and 3rd division leagues', () => {
   const leg20 = getLeagueZoneLegend(20, false);
   assert.equal(leg20.length, 3);
   assert.equal(leg20[2].range, '18º–20º');
@@ -51,8 +58,17 @@ test('getLeagueZoneLegend computes dynamic relegation cutoff for 18- and 20-team
   assert.equal(leg18[2].range, '16º–18º');
 
   const legDiv2 = getLeagueZoneLegend(20, true);
-  assert.equal(legDiv2.length, 1);
+  assert.equal(legDiv2.length, 2);
   assert.equal(legDiv2[0].range, '1º–3º');
+  assert.equal(legDiv2[1].range, '18º–20º');
+
+  const legDiv2_18 = getLeagueZoneLegend(18, 2);
+  assert.equal(legDiv2_18.length, 2);
+  assert.equal(legDiv2_18[1].range, '16º–18º');
+
+  const legDiv3 = getLeagueZoneLegend(20, 3);
+  assert.equal(legDiv3.length, 1);
+  assert.equal(legDiv3[0].range, '1º–3º');
 });
 
 test('computeStandingsPositionDeltas detects teams moving up, down, and staying static', () => {

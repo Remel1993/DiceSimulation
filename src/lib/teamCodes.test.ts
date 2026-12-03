@@ -1,18 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PRESETS, PRESETS_2 } from './presets';
+import { PRESETS, PRESETS_2, PRESETS_3 } from './presets';
 import { ALL_WORLD_CUP_TEAMS } from './worldCup';
 import { TEAM_CODES, getTeamCode, normalizeTeamCodeKey } from './teamCodes';
 
-test('every club in PRESETS and PRESETS_2 has a mapped 3-letter code with no duplicates per country/league', () => {
+test('every club in PRESETS, PRESETS_2 and PRESETS_3 has a mapped 3-letter code with no duplicates per country/league', () => {
   const leagueKeys = Object.keys(PRESETS);
   for (const league of leagueKeys) {
     if (league === 'WC') continue;
     const div1 = PRESETS[league] || [];
     const div2 = PRESETS_2[league] || [];
+    const div3 = PRESETS_3[league] || [];
     const seenCodes = new Set<string>();
 
-    for (const club of [...div1, ...div2]) {
+    for (const club of [...div1, ...div2, ...div3]) {
       const norm = normalizeTeamCodeKey(club.name);
       assert.ok(TEAM_CODES[norm], `Missing explicit code mapping in TEAM_CODES for "${club.name}" (${league})`);
       assert.match(club.code || '', /^[A-Z]{3}$/, `Invalid 3-letter code "${club.code}" on "${club.name}"`);

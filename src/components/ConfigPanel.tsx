@@ -41,9 +41,9 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
   const [draft, setDraft] = useState(() =>
     initialComp
       ? JSON.parse(JSON.stringify(initialComp))
-      : { name: '', type: 'league', teams: [], teams2: [], history: [] }
+      : { name: '', type: 'league', teams: [], teams2: [], teams3: [], history: [] }
   );
-  const [editDiv, setEditDiv] = useState(1);
+  const [editDiv, setEditDiv] = useState<1 | 2 | 3>(1);
   const [drawModal, setDrawModal] = useState(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [validationWarningModal, setValidationWarningModal] = useState<{
@@ -78,7 +78,7 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
 
   const leagueCode = getCompLeagueCode(compId || draft?.id || '');
   const hasStarted = initialComp?.type === 'league'
-    ? ((initialComp?.matchday || 0) > 0 || (initialComp?.matchday2 || 0) > 0 || (initialComp?.history?.length || 0) > 0)
+    ? ((initialComp?.matchday || 0) > 0 || (initialComp?.matchday2 || 0) > 0 || (initialComp?.matchday3 || 0) > 0 || (initialComp?.history?.length || 0) > 0)
     : ((initialComp?.matchday || 0) > 0 || (initialComp?.history?.length || 0) > 0);
   const structuralDrawLocked = hasStarted || cupEditLocked;
 
@@ -126,12 +126,14 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
     onSave(draft);
   };
 
-  const currentTeams = editDiv === 2 ? draft.teams2 : draft.teams;
+  const currentTeams = editDiv === 3 ? (draft.teams3 || []) : editDiv === 2 ? (draft.teams2 || []) : (draft.teams || []);
   const updateTeamAttr = (id, field, val) => {
-    if (editDiv === 2) {
-      setDraft(prev => ({ ...prev, teams2: prev.teams2.map(t => t.id === id ? { ...t, [field]: val } : t) }));
+    if (editDiv === 3) {
+      setDraft(prev => ({ ...prev, teams3: (prev.teams3 || []).map(t => t.id === id ? { ...t, [field]: val } : t) }));
+    } else if (editDiv === 2) {
+      setDraft(prev => ({ ...prev, teams2: (prev.teams2 || []).map(t => t.id === id ? { ...t, [field]: val } : t) }));
     } else {
-      setDraft(prev => ({ ...prev, teams: prev.teams.map(t => t.id === id ? { ...t, [field]: val } : t) }));
+      setDraft(prev => ({ ...prev, teams: (prev.teams || []).map(t => t.id === id ? { ...t, [field]: val } : t) }));
     }
   };
 
@@ -892,6 +894,9 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
         <div className='flex mb-2.5 bg-[#041109]/90 p-0.5 rounded-md border border-emerald-400/25'>
           <button onClick={() => setEditDiv(1)} className={`flex-1 py-1.5 text-[9.5px] font-black uppercase italic rounded-sm transition-all cursor-pointer border ${editDiv === 1 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª División</button>
           <button onClick={() => setEditDiv(2)} className={`flex-1 py-1.5 text-[9.5px] font-black uppercase italic rounded-sm transition-all cursor-pointer border ${editDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª División</button>
+          {Array.isArray(draft.teams3) && draft.teams3.length > 0 && (
+            <button onClick={() => setEditDiv(3)} className={`flex-1 py-1.5 text-[9.5px] font-black uppercase italic rounded-sm transition-all cursor-pointer border ${editDiv === 3 ? 'bg-[#211a08] text-amber-200 border-amber-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>3ª División</button>
+          )}
         </div>
       )}
 
@@ -917,12 +922,12 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
           const outgoingTeam = listTeams.find((t: any) => t.id === resolvedOutId);
           if (!incomingEntry || !outgoingTeam) return;
 
-          const maxId = [...(draft.teams || []), ...(draft.teams2 || [])].reduce(
+          const maxId = [...(draft.teams || []), ...(draft.teams2 || []), ...(draft.teams3 || [])].reduce(
             (m: number, t: any) => Math.max(m, Number(t?.id) || 0),
             0
           );
           const newTeam = bankEntryToLeagueTeam(incomingEntry, maxId + 1, leagueCode);
-          const replaceDivKey = editDiv === 2 ? 'teams2' : 'teams';
+          const replaceDivKey = editDiv === 3 ? 'teams3' : editDiv === 2 ? 'teams2' : 'teams';
           const nextDivTeams = listTeams.map((t: any) => (t.id === outgoingTeam.id ? newTeam : t));
 
           setDraft((prev: any) => ({
@@ -946,10 +951,10 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
             <div className='flex flex-wrap items-center justify-between gap-2'>
               <div>
                 <h4 className='text-[10.5px] font-black uppercase italic text-emerald-300'>
-                  Banco de Equipos · Surtir {editDiv === 2 ? '2ª Div' : '1ª Div'}
+                  Banco de Equipos · Surtir {`${editDiv}ª Div`}
                 </h4>
                 <p className='text-[8.5px] font-bold text-slate-300'>
-                  {eligibleBank.length} disponibles en reserva · Rotación auto últimos 3 de 2ª: {pendingBank.autoRotateMisc ? 'Activa' : 'Pausada'}
+                  {eligibleBank.length} disponibles en reserva · Rotación auto últimos 3 de 3ª: {pendingBank.autoRotateMisc ? 'Activa' : 'Pausada'}
                 </p>
               </div>
               <button
@@ -971,7 +976,7 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
                   value={resolvedBankId}
                   onChange={(val) => setSelectedBankClubId(val)}
                   modalTitle='Club del Banco (Entra)'
-                  modalSubtitle={`Reserva disponible para ${editDiv === 2 ? '2ª División' : '1ª División'}`}
+                  modalSubtitle={`Reserva disponible para ${editDiv}ª División`}
                   ariaLabel='Club del banco a ingresar'
                   accent='emerald'
                   options={eligibleBank.map((c) => ({
@@ -987,14 +992,14 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
                   value={String(resolvedOutId)}
                   onChange={(val) => setSwapOutTeamId(Number(val))}
                   modalTitle='Club de la Liga (Sale al Banco)'
-                  modalSubtitle={`Elige qué equipo deja ${editDiv === 2 ? '2ª División' : '1ª División'}`}
+                  modalSubtitle={`Elige qué equipo deja ${editDiv}ª División`}
                   ariaLabel='Club de la liga a enviar al banco'
                   accent='amber'
                   options={listTeams.map((t: any, i: number) => ({
                     value: String(t.id),
                     label: t.name,
                     badge: `SALE #${i + 1}`,
-                    subtitle: `${editDiv === 2 ? '2ª División' : '1ª División'} · ${t.code || getTeamCode(t.name)}`,
+                    subtitle: `${editDiv}ª División · ${t.code || getTeamCode(t.name)}`,
                     stats: { att: t.att, opp: t.opp, def: t.def },
                     shield: { name: t.name, color1: t.color1, color2: t.color2, isFlag: t.isFlag }
                   }))}

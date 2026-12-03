@@ -101,6 +101,7 @@ export function syncActiveCustomCrestsFromComps(
       if (!comp || typeof comp !== 'object') return;
       if (Array.isArray(comp.teams)) comp.teams.forEach(registerTeam);
       if (Array.isArray(comp.teams2)) comp.teams2.forEach(registerTeam);
+      if (Array.isArray(comp.teams3)) comp.teams3.forEach(registerTeam);
     });
   }
 

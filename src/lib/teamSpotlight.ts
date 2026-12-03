@@ -3,7 +3,7 @@ import type { ClubBankEntry, ClubBankState } from './clubBank';
 import { getTeamCode, normalizeTeamCodeKey } from './teamCodes';
 import { getPresetStatsForTeam } from './teamStats';
 import { ALL_WORLD_CUP_TEAMS } from './worldCup';
-import { DERBY_PAIRS, PRESETS, PRESETS_2 } from './presets';
+import { DERBY_PAIRS, PRESETS, PRESETS_2, PRESETS_3 } from './presets';
 import { LEAGUE_IDS, sortStandings } from './leagueEngine';
 import { tierOf, getTierDisplayName, classOf, CLASS_INFO } from './career';
 import { getTitles, type TitleEntry } from './palmares';
@@ -141,7 +141,7 @@ export function resolveTeamSpotlightInfo(params: {
 
   let matchedTeam: any = null;
   let matchedCompId: string | null = null;
-  let matchedDiv: 1 | 2 = 1;
+  let matchedDiv: 1 | 2 | 3 = 1;
   let matchedStandings: any[] = [];
   let matchedHistory: any[] = [];
 
@@ -150,8 +150,8 @@ export function resolveTeamSpotlightInfo(params: {
     for (const id of LEAGUE_IDS) {
       const comp = comps[id];
       if (!comp) continue;
-      for (const div of [1, 2] as const) {
-        const list = div === 2 ? comp.teams2 : comp.teams;
+      for (const div of [1, 2, 3] as const) {
+        const list = div === 3 ? comp.teams3 : div === 2 ? comp.teams2 : comp.teams;
         if (!Array.isArray(list)) continue;
         const found = list.find((t: any) => normalizeTeamCodeKey(t?.name || '') === targetKey);
         if (found) {
@@ -159,7 +159,7 @@ export function resolveTeamSpotlightInfo(params: {
           matchedCompId = id;
           matchedDiv = div;
           matchedStandings = sortStandings(list);
-          matchedHistory = (div === 2 ? comp.history2 : comp.history) || [];
+          matchedHistory = (div === 3 ? comp.history3 : div === 2 ? comp.history2 : comp.history) || [];
           break;
         }
       }
@@ -206,7 +206,7 @@ export function resolveTeamSpotlightInfo(params: {
   ) || null;
 
   let presetMatch: any = getPresetStatsForTeam(target.name);
-  let presetCompMeta: { compId: string; div: 1 | 2 } | null = null;
+  let presetCompMeta: { compId: string; div: 1 | 2 | 3 } | null = null;
   const codeToCompId: Record<string, string> = {
     ES: 'L1', IT: 'L2', EN: 'L3', DE: 'L4', NL: 'L5', FR: 'L6', MI: 'L7', MB: 'L8'
   };
@@ -226,6 +226,17 @@ export function resolveTeamSpotlightInfo(params: {
       if (found) {
         presetMatch = found;
         presetCompMeta = { compId: codeToCompId[code] || 'L7', div: 2 };
+        break;
+      }
+    }
+  }
+  if (!presetCompMeta) {
+    for (const [code, list] of Object.entries(PRESETS_3)) {
+      if (!Array.isArray(list)) continue;
+      const found = list.find((t: any) => normalizeTeamCodeKey(t.name) === targetKey);
+      if (found) {
+        presetMatch = found;
+        presetCompMeta = { compId: codeToCompId[code] || 'L7', div: 3 };
         break;
       }
     }

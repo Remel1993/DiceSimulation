@@ -1,5 +1,5 @@
 // Palmares and season summary history helper (offline-ready)
-import { PRESETS, PRESETS_2 } from '@/lib/presets';
+import { PRESETS, PRESETS_2, PRESETS_3 } from '@/lib/presets';
 import { ALL_WORLD_CUP_TEAMS } from '@/lib/worldCup';
 import { getCountryCode } from '@/lib/countries';
 import { sortStandings } from '@/lib/leagueEngine';
@@ -138,16 +138,18 @@ export const resolveTeamVisuals = (
     }
   }
 
-  // Buscar en PRESETS División 2
-  for (const list of Object.values(PRESETS_2 || {})) {
-    const found = list.find(t => t.name.toLowerCase() === lower);
-    if (found) {
-      return {
-        name: safeName,
-        color1: existing?.color1 || found.color1,
-        color2: existing?.color2 || found.color2,
-        isFlag: existing?.isFlag !== undefined ? existing.isFlag : !!found.isFlag
-      };
+  // Buscar en PRESETS División 2 y 3
+  for (const presetMap of [PRESETS_2 || {}, PRESETS_3 || {}]) {
+    for (const list of Object.values(presetMap)) {
+      const found = list.find(t => t.name.toLowerCase() === lower);
+      if (found) {
+        return {
+          name: safeName,
+          color1: existing?.color1 || found.color1,
+          color2: existing?.color2 || found.color2,
+          isFlag: existing?.isFlag !== undefined ? existing.isFlag : !!found.isFlag
+        };
+      }
     }
   }
 
@@ -460,22 +462,24 @@ export const enrichChampionRecord = (r: any, compId?: string | null, div: number
 export const pushRecord = (record: ChampionRecord | null, history?: ChampionRecord[]) =>
   record ? [record, ...(history || [])].slice(0, 10) : (history || []);
 
-// Registra el resumen de la temporada de AMBAS divisiones y devuelve la liga actualizada
+// Registra el resumen de la temporada de TODAS las divisiones (1ª, 2ª y 3ª) y devuelve la liga actualizada
 export const registerSeasonSummary = (comp: any, currentSeason: number) => {
   if (!comp) return comp;
   const r1 = buildSeasonRecord(comp.teams, currentSeason);
   const r2 = buildSeasonRecord(comp.teams2, currentSeason);
-  if (!r1 && !r2) return comp;
+  const r3 = buildSeasonRecord(comp.teams3, currentSeason);
+  if (!r1 && !r2 && !r3) return comp;
   return {
     ...comp,
     championsHistory: pushRecord(r1, comp.championsHistory),
-    championsHistory2: pushRecord(r2, comp.championsHistory2)
+    championsHistory2: pushRecord(r2, comp.championsHistory2),
+    championsHistory3: pushRecord(r3, comp.championsHistory3)
   };
 };
 
 /**
  * Filtra y asegura que en el archivo/historial scroleable:
- * - Cada liga nacional conserve su última edición registrada por división (1ª y 2ª)
+ * - Cada liga nacional conserve su última edición registrada por división (1ª, 2ª y 3ª)
  * - Los torneos de copa (Champions League C1, UEFA Europa League C3 y Copa del Mundo C2)
  *   conserven un registro por edición/temporada sin sobrescribir campeonatos anteriores.
  */
@@ -486,7 +490,8 @@ export const sanitizeArchive = (entries: any[]): any[] => {
   entries.forEach(entry => {
     if (!entry || !entry.compId) return;
     const compId = String(entry.compId);
-    const div = Number(entry.div) === 2 ? 2 : 1;
+    const rawDiv = Number(entry.div);
+    const div = rawDiv === 3 ? 3 : rawDiv === 2 ? 2 : 1;
     const isCup = compId === 'C1' || compId === 'C2' || compId === 'C3' || entry.type === 'cup';
     const season = Number(entry.season) || 0;
     const key = isCup ? `${compId}_div${div}_s${season}` : `${compId}_div${div}`;
@@ -517,8 +522,10 @@ export const sanitizeArchive = (entries: any[]): any[] => {
   };
 
   return Array.from(map.values()).sort((a, b) => {
-    const keyA = `${a.compId}_div${Number(a.div) === 2 ? 2 : 1}`;
-    const keyB = `${b.compId}_div${Number(b.div) === 2 ? 2 : 1}`;
+    const divA = Number(a.div) === 3 ? 3 : Number(a.div) === 2 ? 2 : 1;
+    const divB = Number(b.div) === 3 ? 3 : Number(b.div) === 2 ? 2 : 1;
+    const keyA = `${a.compId}_div${divA}`;
+    const keyB = `${b.compId}_div${divB}`;
     
     const pA = priorityOrder[keyA] ?? 99;
     const pB = priorityOrder[keyB] ?? 99;
@@ -549,7 +556,8 @@ export const extractRecoverableTitlesFromState = (
     if (!comp) return;
     [
       { div: 1, records: comp.championsHistory },
-      { div: 2, records: comp.championsHistory2 }
+      { div: 2, records: comp.championsHistory2 },
+      { div: 3, records: comp.championsHistory3 }
     ].forEach(({ div, records }) => {
       (records || []).forEach((record: any) => {
         if (!record?.champion) return;

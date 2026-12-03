@@ -28,6 +28,7 @@ export interface CompetitionScreenProps {
   setActiveCompId: (id: any) => void;
   compIsLeague: boolean;
   compIsDiv2: boolean;
+  viewDiv?: 1 | 2 | 3;
   compCurrentTeams: any[];
   compSortedTeams: any[];
   compWinner: any;
@@ -43,7 +44,7 @@ export interface CompetitionScreenProps {
   compView: string;
   setCompView: (v: string) => void;
   setView: (v: string) => void;
-  setViewDiv: (d: number) => void;
+  setViewDiv: (d: 1 | 2 | 3) => void;
   gameMode: 'technical' | 'worldcup';
   career: any;
   setCareer: React.Dispatch<React.SetStateAction<any>>;
@@ -54,7 +55,7 @@ export interface CompetitionScreenProps {
   handleRoll: () => void;
   processMatchday: () => void;
   cancelActiveMatch: () => void;
-  startMatch: (homeId: any, awayId: any, isDiv2?: boolean) => void;
+  startMatch: (homeId: any, awayId: any, divOrIsDiv2?: boolean | 1 | 2 | 3) => void;
   simulateLeagueToGlobal: (compId?: string) => void;
   processCupRound: (override?: any) => void;
   cupAutoSim: boolean;
@@ -79,8 +80,8 @@ export interface CompetitionScreenProps {
   setStandingsView: (v: 'current' | 'previous') => void;
   bracketRoundFilter: string;
   setBracketRoundFilter: (rk: string) => void;
-  championModalDiv: number;
-  setChampionModalDiv: (d: number) => void;
+  championModalDiv: 1 | 2 | 3;
+  setChampionModalDiv: (d: 1 | 2 | 3) => void;
   championModalTab: 'stats' | 'results' | 'promotions' | 'bracket';
   setChampionModalTab: (tab: 'stats' | 'results' | 'promotions' | 'bracket') => void;
   championModalBracketFilter: string;
@@ -97,6 +98,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
   setActiveCompId,
   compIsLeague,
   compIsDiv2,
+  viewDiv,
   compCurrentTeams,
   compSortedTeams,
   compWinner,
@@ -176,16 +178,24 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
 
   const currentWeek = seasonState?.currentWeek || 1;
   const isLeague = compIsLeague;
-  const isDiv2 = compIsDiv2;
+  const hasDiv3 = isLeague && Array.isArray(activeComp?.teams3) && activeComp.teams3.length > 0;
+  const currentDiv: 1 | 2 | 3 = isLeague ? (viewDiv ?? (compIsDiv2 ? 2 : 1)) : 1;
+  const isDiv2 = currentDiv === 2;
 
   const currentTeams = compCurrentTeams;
-  const currentMatchday = isDiv2 ? activeComp.matchday2 : activeComp.matchday;
-  const currentHistory = isDiv2 ? activeComp.history2 : activeComp.history;
-  const currentShowWinner = isDiv2 ? activeComp.showWinner2 : activeComp.showWinner;
+  const currentMatchday = currentDiv === 3 ? (activeComp.matchday3 || 0) : currentDiv === 2 ? (activeComp.matchday2 || 0) : (activeComp.matchday || 0);
+  const currentHistory = currentDiv === 3 ? (activeComp.history3 || []) : currentDiv === 2 ? (activeComp.history2 || []) : (activeComp.history || []);
+  const currentShowWinner = currentDiv === 3 ? activeComp.showWinner3 : currentDiv === 2 ? activeComp.showWinner2 : activeComp.showWinner;
 
   const sortedTeams = compSortedTeams;
 
-  const currentUserTeamId = resolvedCareerCompTeamId ?? (isDiv2 ? (activeComp.userTeamId2 || activeComp.teams2?.[0]?.id) : activeComp.userTeamId);
+  const currentUserTeamId = resolvedCareerCompTeamId ?? (
+    currentDiv === 3
+      ? (activeComp.userTeamId3 || activeComp.teams3?.[0]?.id)
+      : currentDiv === 2
+        ? (activeComp.userTeamId2 || activeComp.teams2?.[0]?.id)
+        : activeComp.userTeamId
+  );
   const userTeam = (currentTeams && currentTeams.length > 0) ? (currentTeams.find(t => t.id === currentUserTeamId) || (career.active ? null : currentTeams[0])) : null;
 
   const winner = compWinner;
@@ -379,7 +389,8 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
 
   const isMax1 = isLeague && activeComp.teams && activeComp.matchday >= generateLeagueSchedule(activeComp.teams).length;
   const isMax2 = isLeague && activeComp.teams2 && activeComp.matchday2 >= generateLeagueSchedule(activeComp.teams2).length;
-  const readyForPromotion = isLeague && (isMax1 || isMax2);
+  const isMax3 = isLeague && Array.isArray(activeComp.teams3) && activeComp.teams3.length > 0 && (activeComp.matchday3 || 0) >= generateLeagueSchedule(activeComp.teams3).length;
+  const readyForPromotion = isLeague && (isMax1 || isMax2 || isMax3);
   const seasonReadyForNewSeason = isGlobalSeasonComplete({
     currentWeek,
     comps,
@@ -388,7 +399,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
   }) || (allLeaguesFinished && championsFinished && uelFinished && !isWorldCupActive(comps?.['C2']));
   const leagueTotal = isLeague ? divTotalRounds(currentTeams) : 0;
   const leagueDivDone = isLeague && leagueTotal > 0 && currentMatchday >= leagueTotal;
-  const compWeekStatus = getCompetitionWeekStatus(activeComp, currentWeek, isDiv2, comps, {
+  const compWeekStatus = getCompetitionWeekStatus(activeComp, currentWeek, currentDiv, comps, {
     seasonNumber: seasonState?.season || 1,
     ignoreCalendarSchedule: gameMode === 'worldcup' && activeCompId === 'C2'
   });
@@ -545,7 +556,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
             <h2 className='text-xs sm:text-sm font-black italic uppercase drop-shadow-md text-white leading-tight break-words'>{activeComp?.name}</h2>
             <span className='text-[8.5px] font-black text-emerald-300 uppercase tracking-widest block leading-tight break-words'>
               {isLeague
-                ? `Temp. ${seasonState.season} · J.Global ${globalMatchday} · ${isDiv2 ? '2ª Div' : '1ª Div'}`
+                ? `Temp. ${seasonState.season} · J.Global ${globalMatchday} · ${currentDiv}ª Div`
                 : gameMode === 'worldcup' && activeCompId === 'C2'
                   ? `Edición ${Math.max(1, seasonState.season || 1, activeComp?.season || 1)} · ${cupTournamentEnded ? '🏆 Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase)}`
                   : (cupTournamentEnded ? '🏆 Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase))}
@@ -556,8 +567,11 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
         <div className='flex items-center gap-1.5 shrink-0'>
           {isLeague && (
             <div className='flex bg-[#041109]/85 p-0.5 rounded-md border border-white/15 mr-0.5'>
-              <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all border ${!isDiv2 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª Div</button>
-              <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all border ${isDiv2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª Div</button>
+              <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all border ${currentDiv === 1 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª Div</button>
+              <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all border ${currentDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª Div</button>
+              {hasDiv3 && (
+                <button onClick={() => setViewDiv(3)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all border ${currentDiv === 3 ? 'bg-[#261a08] text-amber-200 border-amber-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>3ª Div</button>
+              )}
             </div>
           )}
           <MusicTriggerButton compact />
@@ -630,7 +644,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                       <span className='text-[8.5px] font-black uppercase italic text-white leading-tight break-words'>· {leagueProgressLabel(activeComp, globalMatchday)}</span>
                     </div>
                     <p className='text-[9px] font-bold uppercase tracking-wider text-slate-300 mt-0.5 leading-tight break-words'>
-                      {leagueDivDone ? `${isDiv2 ? '2ª' : '1ª'} Div. finalizada` : `${isDiv2 ? '2ª' : '1ª'} Div: Jornada ${Math.min(currentMatchday + 1, leagueTotal || 1)}/${leagueTotal}`}
+                      {leagueDivDone ? `${currentDiv}ª Div. finalizada` : `${currentDiv}ª Div: Jornada ${Math.min(currentMatchday + 1, leagueTotal || 1)}/${leagueTotal}`}
                       {!leaguePendingNow && !allLeaguesFinished && (
                         <span className='text-emerald-400 ml-1.5'>
                           · ✓ {pendingLeagueIds.length === 0 ? `J.${globalMatchday - 1} ok` : `J.${globalMatchday} resuelta`}
@@ -644,15 +658,18 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                     </button>
                   )}
                 </div>
-                {readyForPromotion && !leagueDivDone && !currentShowWinner && (
-                  <button
-                    type='button'
-                    onClick={() => openChampionModal(isDiv2 ? 1 : 2)}
-                    className='mt-1.5 w-full py-1.5 px-2.5 rounded-md bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-400/35 text-yellow-200 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5'
-                  >
-                    <Trophy size={12} className='text-yellow-400' /> Ver Campeón de {isDiv2 ? '1ª' : '2ª'} División
-                  </button>
-                )}
+                {readyForPromotion && !leagueDivDone && !currentShowWinner && (() => {
+                  const finishedDiv = isMax1 ? 1 : isMax2 ? 2 : 3;
+                  return (
+                    <button
+                      type='button'
+                      onClick={() => openChampionModal(finishedDiv)}
+                      className='mt-1.5 w-full py-1.5 px-2.5 rounded-md bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-400/35 text-yellow-200 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                    >
+                      <Trophy size={12} className='text-yellow-400' /> Ver Campeón de {finishedDiv}ª División
+                    </button>
+                  );
+                })()}
               </section>
             )}
 
@@ -744,7 +761,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
               return (
                 <section className='bg-gradient-to-br from-amber-950/48 via-[#061c10]/58 to-emerald-950/48 rounded-lg p-3 shadow-xl relative overflow-hidden border border-yellow-500/40 space-y-2 text-center'>
                   <div className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[9px] font-black uppercase tracking-wider'>
-                    <Trophy size={11} className='text-yellow-400' /> Liga Finalizada · {isDiv2 ? '2ª Div' : '1ª Div'}
+                    <Trophy size={11} className='text-yellow-400' /> Liga Finalizada · {currentDiv}ª Div
                   </div>
 
                   {divChampion && (
@@ -760,7 +777,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
 
                   <button
                     type='button'
-                    onClick={() => openChampionModal(isDiv2 ? 2 : 1)}
+                    onClick={() => openChampionModal(currentDiv)}
                     className='w-full py-2 px-3 rounded-md bg-gradient-to-r from-yellow-500/25 to-amber-500/25 hover:from-yellow-500/35 hover:to-amber-500/35 border border-yellow-400/50 text-yellow-200 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-2 shadow'
                   >
                     <Sparkles size={13} className='text-yellow-300' /> Ver Campeón y Ascensos
@@ -815,7 +832,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                               setChampionModalTab('stats');
                               setChampionModalDiv(1);
                               setMatchState(null);
-                              updateActiveComp({ showWinner: false, showWinner2: false });
+                              updateActiveComp({ showWinner: false, showWinner2: false, showWinner3: false });
                               setActiveCompId('C3');
                               setCompView('main');
                               setView('competition');
@@ -832,7 +849,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                               setChampionModalTab('stats');
                               setChampionModalDiv(1);
                               setMatchState(null);
-                              updateActiveComp({ showWinner: false, showWinner2: false });
+                              updateActiveComp({ showWinner: false, showWinner2: false, showWinner3: false });
                               setActiveCompId('C1');
                               setCompView('main');
                               setView('competition');
@@ -849,7 +866,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                               setChampionModalTab('stats');
                               setChampionModalDiv(1);
                               setMatchState(null);
-                              updateActiveComp({ showWinner: false, showWinner2: false });
+                              updateActiveComp({ showWinner: false, showWinner2: false, showWinner3: false });
                               setActiveCompId('C2');
                               setCompView('main');
                               setView('competition');
@@ -1031,7 +1048,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                       </div>
 
                       <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
-                        <button onClick={() => startMatch(homeId, awayId, isDiv2)} className='cn-primary-cta py-2 px-2.5 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex flex-col items-center justify-center'>
+                        <button onClick={() => startMatch(homeId, awayId, currentDiv)} className='cn-primary-cta py-2 px-2.5 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex flex-col items-center justify-center'>
                           <span className='leading-tight break-words max-w-full'>{activeComp.phase === 'Final' ? 'Gran Final' : activeComp.phase === 'TercerPuesto' ? 'Partido por 3º Puesto' : ('Jugar ' + (isLeague || activeComp.phase === 'groups' ? 'Jornada ' + (currentMatchday + 1) : activeComp.phase + (activeCompId === 'C1' ? (activeComp.matchday % 2 === 0 ? ' (Ida)' : ' (Vuelta)') : '')))}</span>
                           <span className='text-[7.5px] opacity-80 tracking-normal'>{homeTeam?.opp} vs {awayTeam?.opp} tiros</span>
                         </button>
@@ -1090,7 +1107,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
             {isLeague && (
               <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
                 <div className='flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-white/10 shrink-0'>
-                  <h3 className='text-[10px] font-black uppercase text-slate-100 flex items-center gap-1.5 leading-tight break-words'><BarChart3 size={13} className='text-emerald-400 shrink-0' /> Clasificación {isDiv2 ? '2ª' : '1ª'} Div.</h3>
+                  <h3 className='text-[10px] font-black uppercase text-slate-100 flex items-center gap-1.5 leading-tight break-words'><BarChart3 size={13} className='text-emerald-400 shrink-0' /> Clasificación {currentDiv}ª Div.</h3>
                   <button onClick={() => setCompView('stats')} className='shrink-0 rounded-sm border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[8.5px] font-black uppercase tracking-wider text-sky-300 active:scale-95'>
                     Tabla Completa
                   </button>
@@ -1104,18 +1121,22 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                     <span className='text-center'>DG</span>
                     <span className='text-right text-emerald-400'>PTS</span>
                   </div>
-                  {sortedTeams.map((t, i) => (
-                    <div key={t.id} className={'grid grid-cols-[20px_1fr_28px_32px_36px] items-center gap-1.5 px-2 py-1 rounded-sm ' + (t.id === activeComp.userTeamId ? 'bg-blue-600/35 border border-blue-400/45' : (isDiv2 && i < 3 ? 'bg-emerald-900/25 border border-emerald-500/20' : 'bg-black/30'))}>
-                      <span className={'text-[9.5px] font-black italic tabular-nums ' + (isDiv2 && i < 3 ? 'text-emerald-400' : 'text-slate-300')}>{i+1}</span>
-                      <div className='flex items-center gap-1.5 min-w-0'>
-                        <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                        <span className='text-[10px] font-bold uppercase italic text-white leading-tight break-words'>{t?.name}</span>
+                  {sortedTeams.map((t, i) => {
+                    const isPromoZone = (currentDiv === 2 || currentDiv === 3) && i < 3;
+                    const isRelegZone = (currentDiv === 1 || (currentDiv === 2 && hasDiv3)) && i >= sortedTeams.length - 3;
+                    return (
+                      <div key={t.id} className={'grid grid-cols-[20px_1fr_28px_32px_36px] items-center gap-1.5 px-2 py-1 rounded-sm ' + (t.id === currentUserTeamId ? 'bg-blue-600/35 border border-blue-400/45' : isPromoZone ? 'bg-emerald-900/25 border border-emerald-500/20' : isRelegZone ? 'bg-rose-900/20 border border-rose-500/20' : 'bg-black/30')}>
+                        <span className={'text-[9.5px] font-black italic tabular-nums ' + (isPromoZone ? 'text-emerald-400' : isRelegZone ? 'text-rose-400' : 'text-slate-300')}>{i+1}</span>
+                        <div className='flex items-center gap-1.5 min-w-0'>
+                          <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
+                          <span className='text-[10px] font-bold uppercase italic text-white leading-tight break-words'>{t?.name}</span>
+                        </div>
+                        <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.p}</span>
+                        <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.gf - t.ga}</span>
+                        <span className='text-[9.5px] font-black text-emerald-400 text-right tabular-nums'>{t.pts}</span>
                       </div>
-                      <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.p}</span>
-                      <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.gf - t.ga}</span>
-                      <span className='text-[9.5px] font-black text-emerald-400 text-right tabular-nums'>{t.pts}</span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             )}
@@ -1233,6 +1254,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
         activeCompId={activeCompId}
         isLeague={isLeague}
         isDiv2={isDiv2}
+        viewDiv={currentDiv}
         compView={compView}
         setCompView={setCompView}
         setView={setView}

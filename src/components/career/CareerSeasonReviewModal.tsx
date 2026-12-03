@@ -23,6 +23,7 @@ export interface CareerSeasonReviewModalProps {
   wcTeam?: any;
   teamId?: any;
   isDiv2?: boolean;
+  div?: 1 | 2 | 3;
   compName?: string;
   ui: any;
 }
@@ -41,9 +42,11 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
   wcTeam = null,
   teamId = null,
   isDiv2 = false,
+  div,
   compName = '',
   ui
 }) => {
+  const resolvedDiv: 1 | 2 | 3 = div ?? (isDiv2 ? 2 : 1);
   const { Shield } = ui || {};
   const [pendingOffer, setPendingOffer] = useState<any | null>(null);
   const [confirmRenew, setConfirmRenew] = useState(false);
@@ -87,7 +90,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
     ? (review.wcStats || (wcTeam ? computeClubTableStats(wcTeam) : null))
     : null;
   const displayStats = myTeamStats || wcStats;
-  const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, isDiv2) : [];
+  const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, resolvedDiv) : [];
 
   const marketTitle = review.fired
     ? '🛟 Banquillos de Rescate Disponibles'
@@ -326,7 +329,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                             )}
                           </div>
                           <p className='text-[8px] font-bold uppercase text-slate-300 leading-tight break-words'>
-                            {o.compName} · {o.compId === 'C2' ? 'Selección' : (o.div === 2 ? '2ª' : '1ª')} · T{o.tier}
+                            {o.compName} · {o.compId === 'C2' ? 'Selección' : `${o.div || 1}ª`} · T{o.tier}
                           </p>
                         </div>
                         <Check size={13} className='text-emerald-400 shrink-0' />
@@ -340,7 +343,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
             <div className='space-y-2'>
               <div className='flex items-center justify-between gap-2'>
                 <p className='text-[10.5px] font-black uppercase italic text-emerald-300'>
-                  Clasificación Final · {isDiv2 ? '2ª División' : '1ª División'}
+                  Clasificación Final · {resolvedDiv}ª División
                 </p>
                 <span className='text-[9px] font-bold text-slate-400 tabular-nums'>
                   {standings.length} clubes
@@ -367,7 +370,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                     {standings.map((row: any, idx: number) => {
                       const rank = idx + 1;
                       const isUser = (teamId != null && row?.id === teamId) || (review.teamName && row?.name === review.teamName);
-                      const zoneMeta = getLeagueZoneMeta(rank, standings.length, isDiv2);
+                      const zoneMeta = getLeagueZoneMeta(rank, standings.length, resolvedDiv);
                       const stats = computeClubTableStats(row);
 
                       const stickyBg = isUser
@@ -545,7 +548,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
           <ConfirmSignModal
             title='¿Estás seguro?'
             teamName={pendingOffer.teamName}
-            detail={`${pendingOffer.compName} · ${pendingOffer.compId === 'C2' ? 'Selección Nacional' : `${pendingOffer.div === 2 ? '2ª' : '1ª'} División`} · Tier ${pendingOffer.tier}`}
+            detail={`${pendingOffer.compName} · ${pendingOffer.compId === 'C2' ? 'Selección Nacional' : `${pendingOffer.div || 1}ª División`} · Tier ${pendingOffer.tier}`}
             contractObjectives={pendingOffer.contractObjectives || []}
             note={(() => {
               const bonus = signingRepBonus({ fromTier: review.currentTier || 1, toTier: pendingOffer.tier || 1 });

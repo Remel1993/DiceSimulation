@@ -314,7 +314,7 @@ export const TeamSpotlightModal: React.FC<TeamSpotlightModalProps> = ({
                         <span>T{entry.season}</span>
                         <span className='text-amber-300/80'>·</span>
                         <span>{entry.compName}</span>
-                        {entry.div === 2 && <span className='text-amber-300/80'>(2ª)</span>}
+                        {(entry.div === 2 || entry.div === 3) && <span className='text-amber-300/80'>({entry.div}ª)</span>}
                       </div>
                     ))}
                   </div>

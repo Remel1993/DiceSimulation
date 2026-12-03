@@ -61,7 +61,8 @@ export const divTotalRounds = (teams: any[]) =>
   Array.isArray(teams) && teams.length >= 2 && teams.length % 2 === 0 ? (teams.length - 1) * 2 : 0;
 
 // Jornadas totales de la liga (la división más larga define su calendario)
-export const leagueTotalRounds = (comp: any) => Math.max(divTotalRounds(comp?.teams), divTotalRounds(comp?.teams2));
+export const leagueTotalRounds = (comp: any) =>
+  Math.max(divTotalRounds(comp?.teams), divTotalRounds(comp?.teams2), divTotalRounds(comp?.teams3));
 
 // ¿Esta división debe todavía resolver partidos para llegar a la jornada global?
 export const divPendingAt = (teams: any[], matchday: number, globalMatchday: number) => {
@@ -74,15 +75,17 @@ export const divPendingAt = (teams: any[], matchday: number, globalMatchday: num
 export const leaguePendingAt = (comp: any, globalMatchday: number) =>
   !!comp && comp.type === 'league' &&
   (divPendingAt(comp.teams, comp.matchday, globalMatchday) || 
-   divPendingAt(comp.teams2, comp.matchday2, globalMatchday));
+   divPendingAt(comp.teams2, comp.matchday2, globalMatchday) ||
+   divPendingAt(comp.teams3, comp.matchday3, globalMatchday));
 
 // La liga ya completó su propio calendario (🏁 Temporada finalizada)
 export const leagueSeasonOver = (comp: any) => {
   if (!comp || comp.type !== 'league') return true;
   const r1 = divTotalRounds(comp.teams);
   const r2 = divTotalRounds(comp.teams2);
-  if (!r1 && !r2) return true;
-  return (comp.matchday || 0) >= r1 && (comp.matchday2 || 0) >= r2;
+  const r3 = divTotalRounds(comp.teams3);
+  if (!r1 && !r2 && !r3) return true;
+  return (comp.matchday || 0) >= r1 && (comp.matchday2 || 0) >= r2 && (comp.matchday3 || 0) >= r3;
 };
 
 // Progreso mostrable de una liga dentro de la temporada global
@@ -93,12 +96,13 @@ export const leagueProgressLabel = (comp: any, globalMatchday: number) => {
   return `Jornada ${Math.min(globalMatchday, total)}/${total}`;
 };
 
-// Ascensos / descensos limpios:
+// Ascensos / descensos limpios entre 1ª, 2ª y 3ª División:
 // Los equipos ascienden y descienden manteniendo exactamente sus estadísticas reales a nivel europeo de la app
 export const computeLeagueNewSeason = (comp: any) => {
   if (!comp || comp.type !== 'league') return null;
   const sorted1 = sortStandings(comp.teams || []);
   const sorted2 = sortStandings(comp.teams2 || []);
+  const sorted3 = sortStandings(comp.teams3 || []);
   
   const resetStats = (t: any) => {
     const authentic = getAuthenticTeamStats(t);
@@ -118,19 +122,34 @@ export const computeLeagueNewSeason = (comp: any) => {
   };
 
   if (sorted1.length < 4 || sorted2.length < 4) {
-    return { teams: sorted1.map(resetStats), teams2: sorted2.map(resetStats) };
+    return {
+      teams: sorted1.map(resetStats),
+      teams2: sorted2.map(resetStats),
+      ...(Array.isArray(comp.teams3) ? { teams3: sorted3.map(resetStats) } : {})
+    };
   }
 
-  const bottom3 = sorted1.slice(-3); // Descienden a 2ª División (puestos 18, 19, 20)
-  const top3 = sorted2.slice(0, 3);   // Ascienden a 1ª División (puestos 1, 2, 3)
+  const bottom3Div1 = sorted1.slice(-3); // Descienden de 1ª a 2ª División
+  const top3Div2 = sorted2.slice(0, 3);   // Ascienden de 2ª a 1ª División
   const remaining1 = sorted1.slice(0, -3);
-  const remaining2 = sorted2.slice(3);
 
-  // Los 3 que ascienden pasan a 1ª División con sus estadísticas reales europeas de club
-  // Los 3 que descienden pasan a 2ª División con sus estadísticas reales europeas de club
+  if (sorted3.length >= 4 && sorted2.length >= 7) {
+    const bottom3Div2 = sorted2.slice(-3); // Descienden de 2ª a 3ª División
+    const middle2 = sorted2.slice(3, -3);
+    const top3Div3 = sorted3.slice(0, 3);  // Ascienden de 3ª a 2ª División
+    const remaining3 = sorted3.slice(3);
+
+    return {
+      teams: [...remaining1, ...top3Div2].map(resetStats),
+      teams2: [...middle2, ...bottom3Div1, ...top3Div3].map(resetStats),
+      teams3: [...remaining3, ...bottom3Div2].map(resetStats)
+    };
+  }
+
+  const remaining2 = sorted2.slice(3);
   return {
-    teams: [...remaining1, ...top3].map(resetStats),
-    teams2: [...remaining2, ...bottom3].map(resetStats)
+    teams: [...remaining1, ...top3Div2].map(resetStats),
+    teams2: [...remaining2, ...bottom3Div1].map(resetStats)
   };
 };
 
@@ -172,6 +191,9 @@ export const pruneCompsForStorage = (comps: Record<string, any>, maxHistory = 38
     }
     if (Array.isArray(copy.history2) && copy.history2.length > maxHistory) {
       copy.history2 = copy.history2.slice(0, maxHistory);
+    }
+    if (Array.isArray(copy.history3) && copy.history3.length > maxHistory) {
+      copy.history3 = copy.history3.slice(0, maxHistory);
     }
     next[key] = copy;
   });

@@ -61,10 +61,12 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
   const immunityWeeks = career?.medicalImmunityWeeks || 0;
 
   // Cálculo de categoría y costo de Fisioterapia de Élite
-  const isDiv2 = career?.div === 2;
+  const isLowerDiv = career?.div === 2 || career?.div === 3;
   const isChampionsOrElite = (career?.tier >= 5) || (career?.inChampions);
-  const physioCost = isDiv2 ? 12 : isChampionsOrElite ? 30 : 20;
-  const categoryLabel = isDiv2
+  const physioCost = isLowerDiv ? 12 : isChampionsOrElite ? 30 : 20;
+  const categoryLabel = career?.div === 3
+    ? '3ª División'
+    : career?.div === 2
     ? '2ª División'
     : isChampionsOrElite
     ? 'Champions / Élite'

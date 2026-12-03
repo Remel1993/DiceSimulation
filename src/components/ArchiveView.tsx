@@ -17,7 +17,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
   embedded?: boolean;
 }) => {
   const [palmaresModal, setPalmaresModal] = useState<null | { title: string; compId: string; div: number }>(null);
-  const [archiveLeagueDiv, setArchiveLeagueDiv] = useState<1 | 2>(1);
+  const [archiveLeagueDiv, setArchiveLeagueDiv] = useState<1 | 2 | 3>(1);
 
   useBackHandler(!!palmaresModal, () => setPalmaresModal(null));
 
@@ -85,6 +85,12 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                   className={`px-2 py-0.5 rounded-xs text-[8.5px] font-black uppercase tracking-wider transition-all cursor-pointer ${archiveLeagueDiv === 2 ? 'bg-[#08262e] text-cyan-200 border border-cyan-400/50 font-black shadow-sm' : 'text-slate-300 hover:text-white border border-transparent'}`}
                 >
                   2ª Div
+                </button>
+                <button
+                  onClick={() => setArchiveLeagueDiv(3)}
+                  className={`px-2 py-0.5 rounded-xs text-[8.5px] font-black uppercase tracking-wider transition-all cursor-pointer ${archiveLeagueDiv === 3 ? 'bg-[#211a08] text-amber-200 border border-amber-400/50 font-black shadow-sm' : 'text-slate-300 hover:text-white border border-transparent'}`}
+                >
+                  3ª Div
                 </button>
               </div>
             </div>
@@ -157,7 +163,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                       </div>
                       <div className='flex-grow min-w-0'>
                         <div className='flex items-center gap-1 flex-wrap'>
-                          <h3 className='text-[10.5px] font-black uppercase italic leading-tight break-words text-white'>{entry.name} {entry.div === 2 ? '(2ª)' : ''}</h3>
+                          <h3 className='text-[10.5px] font-black uppercase italic leading-tight break-words text-white'>{entry.name} {entry.div === 3 ? '(3ª)' : entry.div === 2 ? '(2ª)' : ''}</h3>
                           {entry.season && (
                             <span className='text-[8px] font-black uppercase text-amber-400 bg-amber-500/15 border border-amber-500/30 px-1 rounded-xs shrink-0'>
                               T.{entry.season}
@@ -184,7 +190,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
               <div className='w-10 h-10 rounded-sm bg-white border border-slate-200/90 shadow-md mx-auto mb-1.5 flex items-center justify-center p-1'>
                 <CompetitionLogo compId={selectedArchiveEntry.compId || 'C1'} size={28} showBackground={false} />
               </div>
-              <h3 className='text-xs sm:text-sm font-black italic uppercase text-white'>{selectedArchiveEntry.name} {selectedArchiveEntry.div === 2 ? '(2ª Div)' : ''}</h3>
+              <h3 className='text-xs sm:text-sm font-black italic uppercase text-white'>{selectedArchiveEntry.name} {selectedArchiveEntry.div === 3 ? '(3ª Div)' : selectedArchiveEntry.div === 2 ? '(2ª Div)' : ''}</h3>
               <p className='text-[9px] font-bold text-slate-300 uppercase tracking-wider mb-2'>{selectedArchiveEntry.date} {selectedArchiveEntry.season ? `• Temporada ${selectedArchiveEntry.season}` : ''}</p>
               {(() => {
                 const winVis = resolveTeamVisuals(selectedArchiveEntry.winner?.name, selectedArchiveEntry.winner);
@@ -257,7 +263,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
         compId={palmaresModal.compId} 
         div={palmaresModal.div} 
         title={palmaresModal.title} 
-        championsHistory={comps?.[palmaresModal.compId]?.[palmaresModal.div === 2 ? 'championsHistory2' : 'championsHistory'] || []} 
+        championsHistory={comps?.[palmaresModal.compId]?.[palmaresModal.div === 3 ? 'championsHistory3' : palmaresModal.div === 2 ? 'championsHistory2' : 'championsHistory'] || []} 
         archive={archive}
         comps={comps}
         showTopWinners={true} 

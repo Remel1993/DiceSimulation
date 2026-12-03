@@ -610,7 +610,11 @@ export function collectLeagueTeamNameKeys(comps: Record<string, any> | null | un
   ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8'].forEach((id) => {
     const c = comps[id];
     if (!c) return;
-    [...(Array.isArray(c.teams) ? c.teams : []), ...(Array.isArray(c.teams2) ? c.teams2 : [])].forEach((t: any) => {
+    [
+      ...(Array.isArray(c.teams) ? c.teams : []),
+      ...(Array.isArray(c.teams2) ? c.teams2 : []),
+      ...(Array.isArray(c.teams3) ? c.teams3 : [])
+    ].forEach((t: any) => {
       const k = normalizeTeamCodeKey(t?.name || '');
       if (k) keys.add(k);
     });
@@ -697,22 +701,25 @@ export function bankEntryToLeagueTeam(
 
 export interface MiscRotationResult {
   teams2: any[];
+  teams3?: any[];
   bankState: ClubBankState;
   rotatedIn: string[];
   rotatedOut: string[];
 }
 
 /**
- * Rota automáticamente los últimos 3 clubes de 2ª División de cualquier liga (L1 - L8)
- * hacia el Banco de Equipos, e ingresa hasta 3 clubes compatibles disponibles del Banco.
- * Protege siempre al club activo en Modo Carrera si llegara a terminar en los últimos 3.
+ * Rota automáticamente los últimos 3 clubes de la división inferior activa (3ª División si existe;
+ * si no, 2ª División por compatibilidad) hacia el Banco de Equipos, e ingresa hasta 3 clubes
+ * compatibles disponibles del Banco. Protege siempre al club activo en Modo Carrera.
  */
 export function rotateMiscelaneaBottom3WithBank(params: {
   compId: string;
   prevTeams1: any[];
   prevTeams2Sorted: any[];
+  prevTeams3Sorted?: any[];
   nextTeams1: any[];
   nextTeams2: any[];
+  nextTeams3?: any[];
   bankState: ClubBankState;
   occupiedLeagueKeys: Set<string>;
   protectedCareerTeamId?: number | null;
@@ -723,8 +730,10 @@ export function rotateMiscelaneaBottom3WithBank(params: {
     compId,
     prevTeams1,
     prevTeams2Sorted,
+    prevTeams3Sorted,
     nextTeams1,
     nextTeams2,
+    nextTeams3,
     bankState,
     occupiedLeagueKeys,
     protectedCareerTeamId,
@@ -732,13 +741,23 @@ export function rotateMiscelaneaBottom3WithBank(params: {
     maxRotate = 3
   } = params;
 
+  const hasDiv3 = Array.isArray(prevTeams3Sorted) && prevTeams3Sorted.length >= 6 && Array.isArray(nextTeams3);
+  const sourceSorted = hasDiv3 ? prevTeams3Sorted! : prevTeams2Sorted;
+  const targetNextPool = hasDiv3 ? nextTeams3! : nextTeams2;
+
   const compCode = getCompLeagueCode(compId);
-  if (!compCode || !bankState?.autoRotateMisc || !Array.isArray(prevTeams2Sorted) || prevTeams2Sorted.length < 6) {
-    return { teams2: nextTeams2, bankState, rotatedIn: [], rotatedOut: [] };
+  if (!compCode || !bankState?.autoRotateMisc || !Array.isArray(sourceSorted) || sourceSorted.length < 6) {
+    return {
+      teams2: nextTeams2,
+      ...(Array.isArray(nextTeams3) ? { teams3: nextTeams3 } : {}),
+      bankState,
+      rotatedIn: [],
+      rotatedOut: []
+    };
   }
 
-  // Los 3 primeros de prevTeams2Sorted acaban de ascender a 1ª División; nunca salen al banco.
-  const promotedIds = new Set(prevTeams2Sorted.slice(0, 3).map((t) => t?.id));
+  // Los 3 primeros de la división rotada acaban de ascender; nunca salen al banco.
+  const promotedIds = new Set(sourceSorted.slice(0, 3).map((t) => t?.id));
   const protectedKey = protectedCareerTeamName ? normalizeTeamCodeKey(protectedCareerTeamName) : '';
 
   const isProtected = (t: any): boolean => {
@@ -749,17 +768,23 @@ export function rotateMiscelaneaBottom3WithBank(params: {
     return false;
   };
 
-  // Candidatos a salir desde el fondo de 2ª División (#último hacia arriba), excluyendo ascendidos y club DT
+  // Candidatos a salir desde el fondo de la categoría (#último hacia arriba), excluyendo ascendidos y club DT
   const eligibleOutgoing: any[] = [];
-  for (let i = prevTeams2Sorted.length - 1; i >= 3; i--) {
-    const candidate = prevTeams2Sorted[i];
+  for (let i = sourceSorted.length - 1; i >= 3; i--) {
+    const candidate = sourceSorted[i];
     if (!candidate || isProtected(candidate)) continue;
     eligibleOutgoing.push(candidate);
     if (eligibleOutgoing.length >= maxRotate) break;
   }
 
   if (eligibleOutgoing.length === 0) {
-    return { teams2: nextTeams2, bankState, rotatedIn: [], rotatedOut: [] };
+    return {
+      teams2: nextTeams2,
+      ...(Array.isArray(nextTeams3) ? { teams3: nextTeams3 } : {}),
+      bankState,
+      rotatedIn: [],
+      rotatedOut: []
+    };
   }
 
   // Candidatos disponibles en el banco (priorizando targetLeague === compCode sobre 'ANY')
@@ -775,7 +800,13 @@ export function rotateMiscelaneaBottom3WithBank(params: {
 
   const rotateCount = Math.min(maxRotate, eligibleOutgoing.length, prioritizedIncoming.length);
   if (rotateCount <= 0) {
-    return { teams2: nextTeams2, bankState, rotatedIn: [], rotatedOut: [] };
+    return {
+      teams2: nextTeams2,
+      ...(Array.isArray(nextTeams3) ? { teams3: nextTeams3 } : {}),
+      bankState,
+      rotatedIn: [],
+      rotatedOut: []
+    };
   }
 
   const outgoingClubs = eligibleOutgoing.slice(0, rotateCount);
@@ -784,19 +815,25 @@ export function rotateMiscelaneaBottom3WithBank(params: {
   const outgoingIds = new Set(outgoingClubs.map((t) => t.id));
   const incomingIds = new Set(incomingClubs.map((c) => c.id));
 
-  let maxTeamId = [...(prevTeams1 || []), ...(prevTeams2Sorted || []), ...(nextTeams1 || []), ...(nextTeams2 || [])]
-    .reduce((max, t) => Math.max(max, Number(t?.id) || 0), 0);
+  let maxTeamId = [
+    ...(prevTeams1 || []),
+    ...(prevTeams2Sorted || []),
+    ...(prevTeams3Sorted || []),
+    ...(nextTeams1 || []),
+    ...(nextTeams2 || []),
+    ...(nextTeams3 || [])
+  ].reduce((max, t) => Math.max(max, Number(t?.id) || 0), 0);
 
-  const keptTeams2 = (nextTeams2 || []).filter((t) => !outgoingIds.has(t?.id));
+  const keptTargetTeams = (targetNextPool || []).filter((t) => !outgoingIds.has(t?.id));
   const incomingLeagueTeams = incomingClubs.map((entry) => {
     maxTeamId += 1;
     occupiedLeagueKeys.add(normalizeTeamCodeKey(entry.name));
     return bankEntryToLeagueTeam(entry, maxTeamId, compCode);
   });
 
-  const updatedTeams2 = [...keptTeams2, ...incomingLeagueTeams];
+  const updatedTargetPool = [...keptTargetTeams, ...incomingLeagueTeams];
 
-  // Actualizar cola del banco: salen los que entraron a liga y entran al final los 3 descendidos de 2ª Div
+  // Actualizar cola del banco: salen los que entraron a liga y entran al final los 3 últimos de la categoría
   const remainingBank = (bankState.clubs || []).filter((c) => !incomingIds.has(c.id));
   const existingBankKeys = new Set(remainingBank.map((c) => normalizeTeamCodeKey(c.name)));
   const returningToBank: ClubBankEntry[] = [];
@@ -819,7 +856,8 @@ export function rotateMiscelaneaBottom3WithBank(params: {
   };
 
   return {
-    teams2: updatedTeams2,
+    teams2: hasDiv3 ? nextTeams2 : updatedTargetPool,
+    ...(hasDiv3 ? { teams3: updatedTargetPool } : Array.isArray(nextTeams3) ? { teams3: nextTeams3 } : {}),
     bankState: nextBankState,
     rotatedIn: incomingClubs.map((c) => c.name),
     rotatedOut: outgoingClubs.map((t) => t.name)

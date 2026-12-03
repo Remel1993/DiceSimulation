@@ -397,7 +397,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                           <div className='space-y-1.5'>
                             {c.seasonHistory.map((s: any, si: number) => {
                               const isChamp = s.position === 1;
-                              const isPromo = s.promoted || (s.position <= 3 && s.div === 2);
+                              const isPromo = s.promoted || (s.position <= 3 && (s.div === 2 || s.div === 3));
 
                               return (
                                 <div
@@ -418,7 +418,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                                         </span>
                                         <span>·</span>
                                         <span className='font-bold text-white uppercase'>{s.teamName}</span>
-                                        <span className='text-slate-400'>({s.compName || 'Liga'} · {s.div === 2 ? '2ª Div' : '1ª Div'})</span>
+                                        <span className='text-slate-400'>({s.compName || 'Liga'} · {`${s.div || 1}ª Div`})</span>
                                       </div>
                                     </div>
 

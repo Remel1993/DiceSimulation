@@ -183,7 +183,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
                 <span aria-hidden="true" className="text-slate-500">·</span>
                 <span className="text-amber-300 shrink-0">Tier {tier}</span>
                 <span aria-hidden="true" className="text-slate-500">·</span>
-                <span className="shrink-0">{career?.div === 2 ? '2ª Div.' : '1ª Div.'}</span>
+                <span className="shrink-0">{`${career?.div || 1}ª Div.`}</span>
                 {career?.medicalImmunityWeeks > 0 && (
                   <>
                     <span aria-hidden="true" className="text-slate-500">·</span>

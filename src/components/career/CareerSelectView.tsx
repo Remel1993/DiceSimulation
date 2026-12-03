@@ -136,14 +136,19 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
   const creatableLeagues = useMemo(() => {
     if (!comps || typeof comps !== 'object') return [];
     return Object.entries(comps)
-      .filter(([, c]: any) => c?.type === 'league' && Array.isArray(c.teams2) && c.teams2.length > 0)
-      .map(([id, c]: any) => ({
-        id,
-        name: c.name || id,
-        totalTeams: c.teams2.length,
-        totalRounds: Math.max(2, (c.teams2.length - 1) * 2),
-        replacement: pickReplacementTargetForCustomClub(c.teams2)
-      }));
+      .filter(([, c]: any) => c?.type === 'league' && ((Array.isArray(c.teams3) && c.teams3.length > 0) || (Array.isArray(c.teams2) && c.teams2.length > 0)))
+      .map(([id, c]: any) => {
+        const hasDiv3 = Array.isArray(c.teams3) && c.teams3.length > 0;
+        const pool = hasDiv3 ? c.teams3 : c.teams2;
+        return {
+          id,
+          name: c.name || id,
+          div: (hasDiv3 ? 3 : 2) as 2 | 3,
+          totalTeams: pool.length,
+          totalRounds: Math.max(2, (pool.length - 1) * 2),
+          replacement: pickReplacementTargetForCustomClub(pool)
+        };
+      });
   }, [comps]);
 
   useEffect(() => {
@@ -186,7 +191,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
     if (!selectedLeagueEntry) return [];
     return getContractObjectivesForTeam({
       team: previewCustomTeam,
-      div: 2,
+      div: selectedLeagueEntry.div || 3,
       tier: 1,
       totalTeams: selectedLeagueEntry.totalTeams || 20,
       coachRep: 10,
@@ -232,7 +237,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
     if (!drawnCandidate?.team) return [];
     return getContractObjectivesForTeam({
       team: drawnCandidate.team,
-      div: 2,
+      div: 3,
       tier: 1,
       totalTeams: drawnCandidate.totalTeams || 20,
       coachRep: 10,
@@ -293,8 +298,8 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
             <h2 className='text-sm sm:text-base font-black italic uppercase text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-tight break-words'>Modo Carrera</h2>
             <p className='text-[8.5px] font-bold uppercase tracking-widest text-cyan-300 leading-tight break-words'>
               {mode === 'create'
-                ? `Fundar Club · 2ª División (${creatableLeagues.length || 8} Ligas)`
-                : `Sorteo de Club · 2ª División (${leagueTabs.length || 8} Ligas)`}
+                ? `Fundar Club · ${selectedLeagueEntry?.div || 3}ª División (${creatableLeagues.length || 8} Ligas)`
+                : `Sorteo de Club · 3ª División (${leagueTabs.length || 8} Ligas)`}
             </p>
           </div>
         </div>
@@ -313,7 +318,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
         </div>
       </div>
 
-      {/* Selector de modo: Sorteo 2ª Div vs Fundar Mi Club */}
+      {/* Selector de modo: Sorteo 3ª Div vs Fundar Mi Club */}
       {onStartCustomClub && (
         <div className='grid grid-cols-2 gap-1.5 shrink-0'>
           <button
@@ -326,7 +331,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
             }`}
           >
             <Dices size={13} className='shrink-0' />
-            Sorteo 2ª Div
+            Sorteo 3ª Div
           </button>
           <button
             type='button'
@@ -352,7 +357,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                 <label htmlFor='career-manager-input' className='text-[8.5px] font-black uppercase tracking-widest text-slate-300'>
                   Nombre del técnico
                 </label>
-                <span className='text-[8px] font-black uppercase text-sky-400'>2ª Div · Tier 1</span>
+                <span className='text-[8px] font-black uppercase text-sky-400'>3ª Div · Tier 1</span>
               </div>
               <input
                 id='career-manager-input'
@@ -428,7 +433,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                             <CompetitionLogo compId={activePreview.compId} size={12} showBackground={false} />
                           </div>
                           <span className='text-[9px] font-bold uppercase text-cyan-300 leading-tight break-words'>
-                            {activePreview.leagueName} · 2ª División
+                            {activePreview.leagueName} · 3ª División
                           </span>
                         </div>
                         <div className='flex items-center gap-2 mt-1 text-[8.5px] font-black uppercase text-slate-200 tabular-nums'>
@@ -447,7 +452,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                       La suerte decide tu primer banquillo
                     </h3>
                     <p className='text-[9.5px] font-bold text-slate-300 mt-1 leading-snug'>
-                      Bombo con los 5 peores de 2ª División en 6 ligas y Misceláneas ({starterPool.length} clubes). Menor fuerza = más probabilidad.
+                      Bombo con los 5 peores de 3ª División en las 8 ligas ({starterPool.length} clubes). Menor fuerza = más probabilidad.
                     </p>
                   </Panel>
                 )}
@@ -515,7 +520,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                             <CompetitionLogo compId={selectedLeagueEntry.id} size={12} showBackground={false} />
                           </div>
                           <span className='text-[9px] font-bold uppercase text-cyan-300 leading-tight break-words'>
-                            {selectedLeagueEntry.name} · 2ª División
+                            {selectedLeagueEntry.name} · {selectedLeagueEntry.div || 3}ª División
                           </span>
                         </div>
                       )}
@@ -527,7 +532,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                   </div>
                   {selectedLeagueEntry?.replacement && (
                     <p className='text-[8px] font-bold text-slate-300 leading-snug'>
-                      Ocupará la plaza de <span className='text-amber-200 font-black'>{selectedLeagueEntry.replacement.name}</span> en 2ª División para mantener el calendario oficial.
+                      Ocupará la plaza de <span className='text-amber-200 font-black'>{selectedLeagueEntry.replacement.name}</span> en {selectedLeagueEntry.div || 3}ª División para mantener el calendario oficial.
                     </p>
                   )}
                 </div>
@@ -699,7 +704,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
           <Panel className='land:col-span-7 flex-1 min-h-0 land:h-full flex flex-col p-2.5 shortland:p-2 overflow-hidden'>
             <div className='flex items-center justify-between gap-2 mb-1.5 px-0.5 shrink-0'>
               <p className='text-[9px] font-black uppercase tracking-widest text-emerald-300 leading-tight'>
-                Editor de Nuevo Club · 2ª División
+                Editor de Nuevo Club · {selectedLeagueEntry?.div || 3}ª División
               </p>
               <span className='text-[8px] font-bold uppercase text-amber-300 shrink-0'>
                 Presupuesto Inicial Equilibrado
@@ -763,7 +768,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                 <div>
                   <div className='flex items-center justify-between gap-2 mb-1'>
                     <span className='text-[8px] font-black uppercase tracking-widest text-slate-300'>
-                      Liga de Debut (2ª División)
+                      Liga de Debut ({selectedLeagueEntry?.div || 3}ª División)
                     </span>
                     {selectedLeagueEntry?.replacement && (
                       <span className='text-[7.5px] font-bold text-amber-300/90'>
@@ -800,7 +805,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
               <div className='bg-[#041109]/80 border border-emerald-400/20 rounded-md p-2 space-y-1.5'>
                 <div className='flex items-center justify-between gap-2'>
                   <span className='text-[8.5px] font-black uppercase tracking-widest text-slate-200'>
-                    Atributos Iniciales (Tope 2ª Div: 1–3)
+                    Atributos Iniciales (Tope {selectedLeagueEntry?.div || 3}ª Div: 1–3)
                   </span>
                   <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-sm border tabular-nums ${
                     remainingStatPoints === 0
@@ -1076,7 +1081,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
           <ConfirmSignModal
             title='Confirmar Proyecto'
             teamName={selected.name}
-            detail={`${drawnCandidate.leagueName} · 2ª División · Contrato de ${CONTRACT_SEASONS} temporadas`}
+            detail={`${drawnCandidate.leagueName} · 3ª División · Contrato de ${CONTRACT_SEASONS} temporadas`}
             contractObjectives={selectedObjectives}
             onCancel={() => setConfirming(false)}
             onConfirm={() => {
@@ -1089,7 +1094,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
           <ConfirmSignModal
             title='Confirmar Fundación de Club'
             teamName={previewCustomTeam.name}
-            detail={`${selectedLeagueEntry.name} · 2ª División (sustituye a ${selectedLeagueEntry.replacement?.name}) · Contrato de ${CONTRACT_SEASONS} temporadas`}
+            detail={`${selectedLeagueEntry.name} · ${selectedLeagueEntry.div || 3}ª División (sustituye a ${selectedLeagueEntry.replacement?.name}) · Contrato de ${CONTRACT_SEASONS} temporadas`}
             contractObjectives={customObjectives}
             onCancel={() => setConfirming(false)}
             onConfirm={() => {

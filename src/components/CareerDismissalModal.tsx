@@ -119,7 +119,7 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
               </h3>
               <p className='text-[8.5px] font-bold uppercase text-slate-300 leading-tight break-words'>
                 {dismissal.compName ? `${dismissal.compName} · ` : ''}
-                {dismissal.div === 2 ? '2ª Div' : '1ª Div'} · Temp. {dismissal.season}
+                {`${dismissal.div || 1}ª Div`} · Temp. {dismissal.season}
                 {!dismissal.isEndOfSeason && dismissal.matchday ? ` · J.${dismissal.matchday}` : ''}
               </p>
             </div>

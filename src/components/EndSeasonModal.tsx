@@ -47,6 +47,7 @@ interface EndSeasonModalProps {
   offersCount: number;
   standings?: any[];
   isDiv2?: boolean;
+  div?: 1 | 2 | 3;
   compName?: string;
   isWorldCup?: boolean;
   wcPhaseLabel?: string;
@@ -91,6 +92,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   offersCount,
   standings = [],
   isDiv2 = false,
+  div,
   compName = '',
   isWorldCup = false,
   wcPhaseLabel = '',
@@ -99,6 +101,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   ui,
 }) => {
   const [activeTab, setActiveTab] = useState<'summary' | 'table'>('summary');
+  const resolvedDiv: 1 | 2 | 3 = div ?? (isDiv2 ? 2 : 1);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -117,7 +120,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   const partialMet = objectivesMet > 0;
   const hasStandings = Array.isArray(standings) && standings.length > 0;
   const teamStats = (isWorldCup && wcStats) ? wcStats : (team ? computeClubTableStats(team) : null);
-  const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, isDiv2) : [];
+  const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, resolvedDiv) : [];
 
   return (
     <div className="fixed inset-0 z-[70] bg-[#030c06]/55 flex items-center justify-center p-1.5 sm:p-3 shortland:p-1">
@@ -211,7 +214,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                         <p className="text-[8.5px] font-bold text-slate-400">
                           {isWorldCup
                             ? `Copa del Mundo · ${wcPhaseLabel || 'Fase Final'}`
-                            : `${isDiv2 ? '2ª División' : '1ª División'} · Posición Final`}
+                            : `${resolvedDiv}ª División · Posición Final`}
                         </p>
                       </div>
                     </div>
@@ -281,7 +284,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                     <div className="bg-emerald-500/15 border border-emerald-500/35 rounded-xs px-2 py-1 text-center">
                       <p className="text-[9.5px] font-black uppercase italic text-emerald-300 inline-flex items-center justify-center gap-1">
                         <FmPromotionArrowIcon size={12} className="text-emerald-300" />
-                        <span>¡ASCENSO DIRECTO A 1ª DIVISIÓN!</span>
+                        <span>{resolvedDiv === 3 ? '¡ASCENSO DIRECTO A 2ª DIVISIÓN!' : '¡ASCENSO DIRECTO A 1ª DIVISIÓN!'}</span>
                       </p>
                     </div>
                   )}
@@ -383,7 +386,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[10.5px] font-black uppercase italic text-emerald-300">
-                  Tabla Final · {isDiv2 ? '2ª División' : '1ª División'}
+                  Tabla Final · {resolvedDiv}ª División
                 </p>
                 <span className="text-[9px] font-bold text-slate-400 tabular-nums">
                   {standings.length} clubes
@@ -410,7 +413,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                     {standings.map((row: any, idx: number) => {
                       const rank = idx + 1;
                       const isUser = row?.id === team?.id;
-                      const zoneMeta = getLeagueZoneMeta(rank, standings.length, isDiv2);
+                      const zoneMeta = getLeagueZoneMeta(rank, standings.length, resolvedDiv);
                       const stats = computeClubTableStats(row);
 
                       const stickyBg = isUser

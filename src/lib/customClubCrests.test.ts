@@ -62,6 +62,14 @@ test('syncActiveCustomCrestsFromComps registers and isolates custom club crests 
           crestStyle: { shape: 'round', pattern: 'hoops', symbol: 'star' },
           logoUrl: null
         }
+      ],
+      teams3: [
+        {
+          id: 51,
+          name: 'Club Tercera',
+          crestStyle: { shape: 'modern', pattern: 'sash', symbol: 'crown' },
+          logoUrl: null
+        }
       ]
     }
   };
@@ -69,7 +77,11 @@ test('syncActiveCustomCrestsFromComps registers and isolates custom club crests 
   const found = getActiveCustomCrest('club estrella');
   assert.equal(found?.crestStyle?.shape, 'round');
   assert.equal(found?.crestStyle?.pattern, 'hoops');
+  const found3 = getActiveCustomCrest('club tercera');
+  assert.equal(found3?.crestStyle?.shape, 'modern');
+  assert.equal(found3?.crestStyle?.symbol, 'crown');
 
   syncActiveCustomCrestsFromComps({});
   assert.equal(getActiveCustomCrest('Club Estrella'), null);
+  assert.equal(getActiveCustomCrest('Club Tercera'), null);
 });

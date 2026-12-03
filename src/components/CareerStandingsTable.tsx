@@ -58,6 +58,7 @@ interface CareerStandingsTableProps {
   standings: any[];
   teamId: any;
   isDiv2: boolean;
+  div?: 1 | 2 | 3;
   currentMatchday: number;
   totalRoundsCount: number;
   ui: {
@@ -72,14 +73,22 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
   standings,
   teamId,
   isDiv2,
+  div,
   currentMatchday,
   totalRoundsCount,
   ui,
 }) => {
   const { Shield, FormBadges } = ui;
   const [standingsView, setStandingsView] = useState<'current' | 'previous'>('current');
+  const resolvedDiv: 1 | 2 | 3 = div ?? (isDiv2 ? 2 : 1);
 
-  const prevStandings = (isDiv2 ? comp?.previousStandings2 : comp?.previousStandings) || [];
+  const prevStandings = (
+    resolvedDiv === 3
+      ? comp?.previousStandings3
+      : resolvedDiv === 2
+        ? comp?.previousStandings2
+        : comp?.previousStandings
+  ) || [];
   const hasPrevious = Array.isArray(prevStandings) && prevStandings.length > 0;
   const effectiveView = standingsView === 'previous' && hasPrevious ? 'previous' : 'current';
 
@@ -87,14 +96,18 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
     ? prevStandings
     : (Array.isArray(standings) ? standings : []);
 
-  const leagueHistory = isDiv2 ? (comp?.history2 || []) : (comp?.history || []);
+  const leagueHistory = resolvedDiv === 3
+    ? (comp?.history3 || [])
+    : resolvedDiv === 2
+      ? (comp?.history2 || [])
+      : (comp?.history || []);
   const myIndex = effectiveView === 'current' ? rows.findIndex(t => t?.id === teamId) : -1;
   const myRow = myIndex >= 0 ? rows[myIndex] : null;
   const myRank = myIndex >= 0 ? myIndex + 1 : 0;
   const myStats = myRow ? computeClubTableStats(myRow) : null;
-  const myZone = myRank > 0 ? getLeagueZoneMeta(myRank, rows.length, isDiv2) : null;
+  const myZone = myRank > 0 ? getLeagueZoneMeta(myRank, rows.length, resolvedDiv) : null;
   const myForm = myRow ? getLast5(myRow.id, leagueHistory) : [];
-  const legendItems = getLeagueZoneLegend(rows.length || 20, isDiv2);
+  const legendItems = getLeagueZoneLegend(rows.length || 20, resolvedDiv);
   const positionDeltas = effectiveView === 'current'
     ? computeStandingsPositionDeltas(rows, leagueHistory)
     : {};
@@ -110,7 +123,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
               {comp?.name || 'Liga Nacional'}
             </h3>
             <p className='text-[9.5px] sm:text-[10px] font-semibold text-slate-300 flex items-center gap-1.5 flex-wrap'>
-              <span>{isDiv2 ? '2ª División' : '1ª División'}</span>
+              <span>{`${resolvedDiv}ª División`}</span>
               <span aria-hidden='true' className='text-slate-500'>·</span>
               <span className='tabular-nums'>
                 {effectiveView === 'previous'
@@ -243,7 +256,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
             {rows.map((t, i) => {
               const rank = i + 1;
               const isUser = effectiveView === 'current' && t?.id === teamId;
-              const zoneMeta = getLeagueZoneMeta(rank, rows.length, isDiv2);
+              const zoneMeta = getLeagueZoneMeta(rank, rows.length, resolvedDiv);
               const stats = computeClubTableStats(t);
               const form = effectiveView === 'previous' ? [] : getLast5(t?.id, leagueHistory);
               const move = t?.id != null ? positionDeltas[String(t.id)] : undefined;

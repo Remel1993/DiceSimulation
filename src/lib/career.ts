@@ -11,7 +11,7 @@ import type { H2HRecord } from './h2h';
 export { generateLeagueSchedule } from './leagueEngine';
 
 export const CAREER_LEAGUE_ID = 'L7'; // Miscelánea Europea
-export const CAREER_DIV = 2; // Segunda División
+export const CAREER_DIV = 3; // Tercera División
 
 // Duración máxima de un contrato: al terminar hay que renovar o cambiar de aires
 export const CONTRACT_SEASONS = 3;
@@ -35,19 +35,25 @@ export const CLASS_INFO = {
 
 // Tiers de clubes (GDD §5) — techos generales y filosofía
 export const TIERS = {
-  1: { name: 'Fondo de Segunda', caps: { att: 5, opp: 5, def: 4 }, philosophy: 'Sobrevivir, desarrollar y ascender' },
+  1: { name: 'Fondo de Tercera', caps: { att: 5, opp: 5, def: 4 }, philosophy: 'Sobrevivir, desarrollar y ascender' },
   2: { name: 'Cima de Segunda', caps: { att: 5, opp: 5, def: 4 }, philosophy: 'Luchar por ascenso y consolidarse' },
   3: { name: 'Media de Primera', caps: { att: 5, opp: 5, def: 4 }, philosophy: 'Consolidarse y competir arriba' },
   4: { name: 'Gigante de Primera', caps: { att: 5, opp: 5, def: 4 }, philosophy: 'Gestionar resultados; exigencia máxima' }
 };
 
-export const getTierDisplayName = (tier: number = 1, div: number = 2): string => {
+export const getTierDisplayName = (tier: number = 1, div: number = 3): string => {
   const t = Math.max(1, Math.min(4, Number(tier) || 1));
   if (div === 1) {
     if (t === 1) return 'Recién Ascendido';
     if (t === 2) return 'Base de Primera';
     if (t === 3) return 'Media de Primera';
     return 'Gigante de Primera';
+  }
+  if (div === 3) {
+    if (t === 1) return 'Fondo de Tercera';
+    if (t === 2) return 'Cima de Tercera';
+    if (t === 3) return 'Candidato al Ascenso';
+    return 'Gigante en Tercera';
   }
   if (t === 1) return 'Fondo de Segunda';
   if (t === 2) return 'Cima de Segunda';
@@ -347,9 +353,10 @@ export const getContractObjectivesForTeam = ({
   let leaguePriority: 'Crítica' | 'Muy Alta' | 'Alta' | 'Media' = 'Alta';
   let leagueTargetPos = size - 3; // 17º
 
-  if (div === 2) {
+  if (div === 2 || div === 3) {
+    const nextDivName = div === 3 ? '2ª División' : '1ª División';
     if (tTier >= 2) {
-      leagueLabel = 'Lograr el ascenso directo a 1ª División (Top 3)';
+      leagueLabel = `Lograr el ascenso directo a ${nextDivName} (Top 3)`;
       leaguePriority = 'Crítica';
       leagueTargetPos = 3;
     } else {
@@ -450,11 +457,12 @@ export const seasonObjectives = ({
   let posPriority: 'Crítica' | 'Muy Alta' | 'Alta' | 'Media' = 'Alta';
   let posLabel = '';
 
-  if (div === 2) {
+  if (div === 2 || div === 3) {
+    const nextDivName = div === 3 ? '2ª División' : '1ª División';
     if (tier >= 2) {
       posTarget = 3;
       posPriority = 'Crítica';
-      posLabel = 'Lograr el ascenso directo a 1ª División (Top 3)';
+      posLabel = `Lograr el ascenso directo a ${nextDivName} (Top 3)`;
     } else {
       posTarget = Math.max(1, Math.min(10, exp - 1));
       posPriority = 'Alta';
@@ -1729,7 +1737,7 @@ export const buildOffers = ({
     const curComp = comps[career.compId];
     const curList = career.compId === 'C2'
       ? curComp?.teams
-      : (currentDiv === 2 ? curComp?.teams2 : curComp?.teams);
+      : (currentDiv === 3 ? curComp?.teams3 : currentDiv === 2 ? curComp?.teams2 : curComp?.teams);
     const curTeam = (curList || []).find(
       (t: any) => t.id === career.teamId || (career?.teamName && t.name === career.teamName)
     );
@@ -1780,23 +1788,28 @@ export const buildOffers = ({
     if (!career?.compId) return true;
     if (badVerdict) {
       if (clsRank > currentClsRank) return false;
-      if (currentDiv === 2 && div === 1) return false;
+      if (div < currentDiv) return false;
       return true;
     }
     if (currentClsRank === 1) {
       if (clsRank === 1) return true;
       if (clsRank === 2) {
-        return div === 2 || strongSeason || effectiveRep >= 28 || currentDiv === 1;
+        if (div === 3) return true;
+        if (div === 2) return currentDiv <= 2 || strongSeason || effectiveRep >= 24;
+        return strongSeason || effectiveRep >= 32 || currentDiv === 1;
       }
       // De Clase C hacia Clase A: nunca directo a 1ª Div sin prestigio consolidado o título mayor
+      if (div === 3) {
+        return strongSeason || effectiveRep >= 20 || currentDiv <= 2;
+      }
       if (div === 2) {
-        return strongSeason || effectiveRep >= 25 || currentDiv === 1;
+        return strongSeason || effectiveRep >= 28 || currentDiv === 1;
       }
       return wonMajorTitle || (effectiveRep >= 45 && (strongSeason || currentDiv === 1));
     }
     if (currentClsRank === 2) {
       if (clsRank <= 2) return true;
-      if (div === 2) return true;
+      if (div >= 2) return true;
       return wonMajorTitle || (strongSeason && effectiveRep >= 38) || effectiveRep >= 50;
     }
     return true;
@@ -1814,7 +1827,7 @@ export const buildOffers = ({
 
   const getClubStanding = (compId: string, div: number, teamId: any) => {
     const comp = comps[compId];
-    const teamsList = div === 2 ? comp?.teams2 : comp?.teams;
+    const teamsList = div === 3 ? comp?.teams3 : div === 2 ? comp?.teams2 : comp?.teams;
     const sorted = sortStandings(teamsList || []);
     const idx = sorted.findIndex((t: any) => t.id === teamId);
     const totalTeams = sorted.length || 20;
@@ -1828,15 +1841,15 @@ export const buildOffers = ({
       // Lucha por el título, Champions (1-4) o Zona Europea (5-6)
       return clubPos <= 6;
     }
-    // En 2ª División: zona de ascenso directo (1-3)
+    // En 2ª y 3ª División: zona de ascenso directo (1-3)
     return clubPos <= 3 && totalTeams >= 6;
   };
 
   allCompIds.forEach(compId => {
     const comp = comps[compId];
     if (!comp || comp.type !== 'league' || compId === 'C2' || compId === 'WC') return;
-    [1, 2].forEach(div => {
-      const teams = div === 2 ? comp.teams2 : comp.teams;
+    [1, 2, 3].forEach(div => {
+      const teams = div === 3 ? comp.teams3 : div === 2 ? comp.teams2 : comp.teams;
       (teams || []).forEach((team: any) => {
         if (!isEligibleClub(compId, div, team)) return;
         const tier = tierOf(team);
@@ -1853,7 +1866,7 @@ export const buildOffers = ({
         if (badVerdict) {
           // 1. Por historia/jerarquía del club: bloquear ligas de clase superior o saltos de división hacia arriba
           if (career?.compId && clsRank > currentClsRank) return;
-          if (currentDiv === 2 && div === 1 && tier >= currentTier) return;
+          if (div < currentDiv && tier >= currentTier) return;
           if (resolvedCurrentStrength > 0 && teamStr > resolvedCurrentStrength + (tier === currentTier ? 1 : 0)) return;
           // 2. Por momento deportivo actual: clubes arriba en la tabla (título, Europa o ascenso) no llaman tras un mal veredicto
           if (isClubOverachievingOrTop(div, clubPos, totalTeams)) return;
@@ -1915,7 +1928,7 @@ export const buildOffers = ({
 
     if (badVerdict) {
       if (career?.compId && clsRank > currentClsRank) return;
-      if (currentDiv === 2 && tier >= currentTier) return;
+      if (currentDiv >= 2 && tier >= currentTier) return;
       if (resolvedCurrentStrength > 0 && teamStr > resolvedCurrentStrength + (tier === currentTier ? 1 : 0)) return;
     }
 
@@ -1957,8 +1970,8 @@ export const buildOffers = ({
     allCompIds.forEach(compId => {
       const comp = comps[compId];
       if (!comp || comp.type !== 'league' || compId === 'C2' || compId === 'WC') return;
-      [2, 1].forEach(div => {
-        const teams = div === 2 ? comp.teams2 : comp.teams;
+      [3, 2, 1].forEach(div => {
+        const teams = div === 3 ? comp.teams3 : div === 2 ? comp.teams2 : comp.teams;
         (teams || []).forEach((team: any) => {
           if (!isEligibleClub(compId, div, team)) return;
           if (candidates.some(c => c.compId === compId && c.div === div && c.team.id === team.id)) return;
@@ -1971,7 +1984,7 @@ export const buildOffers = ({
           if (!isClassAndDivAllowed(clsRank, div)) return;
           if (badVerdict) {
             if (career?.compId && clsRank > currentClsRank) return;
-            if (currentDiv === 2 && div === 1 && tier >= currentTier) return;
+            if (div < currentDiv && tier >= currentTier) return;
             const { clubPos, totalTeams } = getClubStanding(compId, div, team.id);
             if (isClubOverachievingOrTop(div, clubPos, totalTeams)) return;
           }
@@ -1996,7 +2009,7 @@ export const buildOffers = ({
         if (!isClassAndDivAllowed(clsRank, 1)) return;
         if (badVerdict) {
           if (career?.compId && clsRank > currentClsRank) return;
-          if (currentDiv === 2 && tier >= currentTier) return;
+          if (currentDiv >= 2 && tier >= currentTier) return;
         }
         candidates.push({
           compId: 'C2',
@@ -2153,7 +2166,7 @@ export const buildOffers = ({
 
     // Calcular posición y puntos actuales o finales del club candidato
     const comp = comps[c.compId];
-    const teamsList = c.div === 2 ? comp?.teams2 : comp?.teams;
+    const teamsList = c.div === 3 ? comp?.teams3 : c.div === 2 ? comp?.teams2 : comp?.teams;
     const sorted = sortStandings(teamsList || []);
     const clubIdx = sorted.findIndex(t => t.id === c.team.id);
     const clubPos = clubIdx >= 0 ? clubIdx + 1 : Math.ceil((sorted.length || 20) / 2);
@@ -2171,7 +2184,7 @@ export const buildOffers = ({
       else if (clubPos >= totalTeams - 2) standingStatus = '⚠️ Zona de Descenso';
     } else {
       if (clubPos <= 3) standingStatus = '🚀 Zona de Ascenso';
-      else if (clubPos >= totalTeams - 2) standingStatus = '⚠️ Zona Crítica';
+      else if (c.div === 2 && clubPos >= totalTeams - 2) standingStatus = '⚠️ Zona Crítica';
     }
 
     // Objetivo requerido por la directiva
@@ -2182,6 +2195,7 @@ export const buildOffers = ({
     if (kind !== 'fired') {
       if (c.tier >= 4) requiredObjective = 'Conquistar el título de liga y pelear la Champions';
       else if (c.tier === 3) requiredObjective = 'Clasificar a competiciones europeas (Top 4)';
+      else if (c.div === 3) requiredObjective = 'Lograr el ascenso directo a 2ª División';
       else if (c.div === 2 || c.tier === 2) requiredObjective = 'Lograr el ascenso directo a 1ª División';
     }
 
@@ -2352,8 +2366,8 @@ export const getMarketVacancies = (comps: Record<string, any> = {}, career: any 
     const comp = comps[compId];
     if (!comp || comp.type !== 'league' || compId === 'C2' || compId === 'WC') return;
 
-    [1, 2].forEach(div => {
-      const teams = div === 2 ? comp.teams2 : comp.teams;
+    [1, 2, 3].forEach(div => {
+      const teams = div === 3 ? comp.teams3 : div === 2 ? comp.teams2 : comp.teams;
       if (!Array.isArray(teams) || teams.length === 0) return;
 
       const sorted = sortStandings(teams);
@@ -2373,7 +2387,7 @@ export const getMarketVacancies = (comps: Record<string, any> = {}, career: any 
 
         const isStruggling = pos >= total - 5 || losses >= 3;
         const isSafe = pos < total - 5 && pos > 4;
-        const isPromotion = div === 2 && pos <= 3;
+        const isPromotion = (div === 2 || div === 3) && pos <= 3;
         const isEurope = div === 1 && pos <= 6;
 
         let status = 'ESTABLE';
@@ -2389,6 +2403,7 @@ export const getMarketVacancies = (comps: Record<string, any> = {}, career: any 
         let directiveQuote = 'Estabilizar el club';
         if (tier >= 4) directiveQuote = 'Conquistar el título y reinar en Europa';
         else if (tier === 3) directiveQuote = 'Clasificar a competiciones europeas (Top 4)';
+        else if (div === 3 && pos <= 4) directiveQuote = 'Lograr el ascenso directo a 2ª División';
         else if (div === 2 && pos <= 4) directiveQuote = 'Lograr el ascenso directo a 1ª División';
         else if (isStruggling) directiveQuote = 'Estabilizar el club y eludir el descenso';
 
@@ -2404,7 +2419,7 @@ export const getMarketVacancies = (comps: Record<string, any> = {}, career: any 
           else if (pos >= total - 2) standingStatus = '⚠️ Zona de Descenso';
         } else {
           if (pos <= 3) standingStatus = '🚀 Zona de Ascenso';
-          else if (pos >= total - 2) standingStatus = '⚠️ Zona Crítica';
+          else if (div === 2 && pos >= total - 2) standingStatus = '⚠️ Zona Crítica';
         }
 
         // Medir similitud de Tier y Posición (mismo tier o inferiores)
@@ -2425,7 +2440,7 @@ export const getMarketVacancies = (comps: Record<string, any> = {}, career: any 
           id: `vac-${compId}-${div}-${team.id}`,
           compId,
           compName: comp.name,
-          leagueSubtitle: `${(comp.name || 'Liga').toUpperCase()} · ${div === 2 ? '2ª' : '1ª'} · ${pos}º DE ${total}`,
+          leagueSubtitle: `${(comp.name || 'Liga').toUpperCase()} · ${div === 3 ? '3ª' : div === 2 ? '2ª' : '1ª'} · ${pos}º DE ${total}`,
           div,
           teamId: team.id,
           teamName: team.name,
@@ -2444,7 +2459,7 @@ export const getMarketVacancies = (comps: Record<string, any> = {}, career: any 
           standingStatus,
           requiredObjective: directiveQuote,
           contractObjectives,
-          profile: tier >= 4 ? 'Gigante de Primera' : tier === 3 ? 'Top 6 / Europa' : tier === 2 ? 'Tabla Media / 2ª Alta' : 'Lucha por Descenso / 2ª',
+          profile: tier >= 4 ? 'Gigante de Primera' : tier === 3 ? 'Top 6 / Europa' : tier === 2 ? 'Tabla Media / 2ª Alta' : div === 3 ? 'Ascenso / 3ª Div.' : 'Lucha por Descenso / 2ª',
           similarityScore
         });
       });
@@ -2500,8 +2515,8 @@ export const generateRumors = (comps: Record<string, any> = {}, career: any = {}
     const comp = comps[compId];
     if (!comp || comp.type !== 'league' || compId === 'C2' || compId === 'WC') return;
 
-    [1, 2].forEach(div => {
-      const teams = div === 2 ? comp.teams2 : comp.teams;
+    [1, 2, 3].forEach(div => {
+      const teams = div === 3 ? comp.teams3 : div === 2 ? comp.teams2 : comp.teams;
       if (!Array.isArray(teams) || teams.length === 0) return;
 
       const sorted = sortStandings(teams);
@@ -2909,7 +2924,7 @@ export const evaluateMidSeasonDismissal = ({
       directReason = `${consecutiveLosses} derrotas consecutivas en liga han agotado la paciencia de la directiva (${boardConfidence.score}% de confianza).`;
     } else if (played >= firstThirdThreshold && matchesManaged >= Math.max(10, profile.minMatchesForDirectFire + 2) && boardConfidence.score <= (profile.collapseThreshold + 10)) {
       if (tier >= 4 && position >= 7) {
-        directReason = `Marchas ${position}º con un gigante de ${career.div === 2 ? 'la categoría' : 'Primera División'}; la directiva considera inaceptable quedar fuera de la lucha arriba.`;
+        directReason = `Marchas ${position}º con un gigante de ${career.div >= 2 ? 'la categoría' : 'Primera División'}; la directiva considera inaceptable quedar fuera de la lucha arriba.`;
       } else if (inRelegation && consecutiveWinless >= 5 && (tier >= 2 || position > expected)) {
         directReason = `El equipo sigue hundido en zona de descenso (${position}º) tras ${consecutiveWinless} jornadas sin ganar.`;
       } else if (objective.fire && performance.score <= -2) {
@@ -2934,7 +2949,7 @@ export const evaluateMidSeasonDismissal = ({
     } else if (consecutiveWinless >= effectiveWinlessUltimatum && position > expected) {
       ultimatumReason = `Acumulas ${consecutiveWinless} jornadas seguidas sin ganar (${position}º vs ${expected}º esperado); la directiva exige puntos ya.`;
     } else if (tier >= 4 && played >= firstThirdThreshold && position >= 7 && boardConfidence.score <= 46) {
-      ultimatumReason = `Marchas ${position}º con un gigante de ${career.div === 2 ? 'la categoría' : 'Primera División'}; la directiva te da un último margen para reaccionar.`;
+      ultimatumReason = `Marchas ${position}º con un gigante de ${career.div >= 2 ? 'la categoría' : 'Primera División'}; la directiva te da un último margen para reaccionar.`;
     }
 
     if (ultimatumReason) {
@@ -4034,7 +4049,7 @@ export const computeCareerSeasonEndSummary = ({
     };
   }
 
-  const rawTeams = comp ? (career.div === 2 ? comp.teams2 : comp.teams) || [] : [];
+  const rawTeams = comp ? (career.div === 3 ? comp.teams3 : career.div === 2 ? comp.teams2 : comp.teams) || [] : [];
   const sortedTeams = sortStandings(rawTeams);
   const posIdx = sortedTeams.findIndex(
     (t: any) => t.id === career.teamId || (careerTeam.name && t.name === careerTeam.name)
@@ -4175,7 +4190,7 @@ export const computeCareerSeasonEndSummary = ({
         objectivesMet,
         isSeasonEnd: true,
         isChampion: position === 1,
-        isPromoted: career.div === 2 && position <= 3,
+        isPromoted: (career.div === 2 || career.div === 3) && position <= 3,
         clChampion: !!clInfo?.champion,
         uelChampion: !!uelInfo?.champion,
         objective,
@@ -4187,7 +4202,7 @@ export const computeCareerSeasonEndSummary = ({
 
   const isChampionsWinner = !alreadyFiredMidSeason && Boolean(clInfo?.champion || (clResult?.includes('Champions') && clResult?.includes('Campeón')));
   const isUelWinner = !alreadyFiredMidSeason && Boolean(uelInfo?.champion || (clResult?.includes('Europa League') && clResult?.includes('Campeón')));
-  const isPromoted = !alreadyFiredMidSeason && career.div === 2 && position <= 3;
+  const isPromoted = !alreadyFiredMidSeason && (career.div === 2 || career.div === 3) && position <= 3;
 
   const review = {
     season,

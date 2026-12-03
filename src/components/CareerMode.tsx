@@ -245,7 +245,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
     opp: Math.max(career.baseDist?.opp || 1, team?.opp || 1),
     def: Math.max(career.baseDist?.def || 1, team?.def || 1)
   }), [career.baseDist, team?.att, team?.opp, team?.def]);
-  const currentMatchday = career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0);
+  const currentMatchday = career.div === 3 ? (comp?.matchday3 || 0) : career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0);
   const activeInjury = isInjuryValidForScope(career.activeInjury, {
     scope: career.compId === 'C2' ? 'C2' : 'league',
     matchKey: currentMatchKey,
@@ -279,7 +279,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   }, [career.tactic, base, activeInjury, moraleMods.crisisDefPenalty]);
 
   const maxLeagueStrength = useMemo(() => {
-    const allSquads = (standings?.length ? standings : (comp?.teams || [])).filter(Boolean);
+    const allSquads = (standings?.length ? standings : ((career.div === 3 ? comp?.teams3 : career.div === 2 ? comp?.teams2 : comp?.teams) || [])).filter(Boolean);
     if (!allSquads.length) return 14;
     return Math.max(...allSquads.map(t => ((t?.att || 0) + (t?.opp || 0) + (t?.def || 0))), 14);
   }, [standings, comp]);
@@ -513,7 +513,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const hasPendingEuropeanMatch = isClPending || isUelPending;
 
   const expLeagueMd = getLeagueMatchdayForWeek(careerCurrentWeek);
-  const careerLeagueMd = (career.div === 2 ? comp?.matchday2 : comp?.matchday) || 0;
+  const careerLeagueMd = (career.div === 3 ? comp?.matchday3 : career.div === 2 ? comp?.matchday2 : comp?.matchday) || 0;
   const isLeaguePending = !isNationalCareer && careerCurrentWeek >= 3 && careerCurrentWeek <= 40 && hasLeagueThisWeek && !divisionFinished && Boolean(nextFixture) && (careerLeagueMd < (expLeagueMd ?? (careerLeagueMd + 1)));
 
   const totalPendingMatchesThisWeek = (isClPending ? 1 : 0) + (isUelPending ? 1 : 0) + (isLeaguePending ? 1 : 0) + (isWcPending ? 1 : 0);
@@ -569,7 +569,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
     const count = (isSimultaneous && log.length >= 2) ? 2 : 1;
     const entries = log.slice(0, count);
 
-    const allTeams = (career.div === 2 ? comp?.teams2 : comp?.teams) || [];
+    const allTeams = (career.div === 3 ? comp?.teams3 : career.div === 2 ? comp?.teams2 : comp?.teams) || [];
     const clTeams = clComp?.teams || [];
     const uelTeams = uelComp?.teams || [];
     const wcTeams = wcComp?.teams || allComps?.['C2']?.teams || [];
@@ -772,7 +772,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
       });
     }
 
-    const allTeams = (career.div === 2 ? comp?.teams2 : comp?.teams) || [];
+    const allTeams = (career.div === 3 ? comp?.teams3 : career.div === 2 ? comp?.teams2 : comp?.teams) || [];
     const clTeams = clComp?.teams || [];
     const uelTeams = uelComp?.teams || [];
     const logMap = new Map();
@@ -1378,7 +1378,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
   // Calendario de partidos jugado vs pendiente
   const totalRounds = Math.max(0, ((standings?.length || 20) - 1) * 2);
-  const compHistory = (career.div === 2 ? comp?.history2 : comp?.history) || [];
+  const compHistory = (career.div === 3 ? comp?.history3 : career.div === 2 ? comp?.history2 : comp?.history) || [];
 
   const maxLeagueRounds = useMemo(() => {
     if (!allComps) return 38;
@@ -1387,7 +1387,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
       .map((c: any) => {
         const r1 = Array.isArray(c.teams) && c.teams.length >= 2 ? (c.teams.length - 1) * 2 : 0;
         const r2 = Array.isArray(c.teams2) && c.teams2.length >= 2 ? (c.teams2.length - 1) * 2 : 0;
-        return Math.max(r1, r2);
+        const r3 = Array.isArray(c.teams3) && c.teams3.length >= 2 ? (c.teams3.length - 1) * 2 : 0;
+        return Math.max(r1, r2, r3);
       });
     return rounds.length > 0 ? Math.max(...rounds) : 38;
   }, [allComps]);
@@ -1506,7 +1507,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
               <div className='min-w-0 flex-grow'>
                 <div className='flex items-center gap-1.5 flex-wrap'>
                   <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 leading-tight break-words'>
-                    {isNationalCareer ? `Copa del Mundo · Selección Nacional · Clase ${cls}` : `${comp?.name} · ${career.div === 2 ? '2ª' : '1ª'} Div · Clase ${cls}`}
+                    {isNationalCareer ? `Copa del Mundo · Selección Nacional · Clase ${cls}` : `${comp?.name} · ${career.div || 1}ª Div · Clase ${cls}`}
                   </p>
                   {career.medicalImmunityWeeks > 0 && (
                     <span className='px-1.5 py-0.5 rounded-sm bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[7.5px] font-black uppercase flex items-center gap-1'>
@@ -1754,7 +1755,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     <div className='min-w-0'>
                       <div className='flex items-center gap-1.5 flex-wrap'>
                         <h2 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>{team?.name}</h2>
-                        <span className='text-[8px] font-black uppercase text-amber-400 shrink-0'>{isNationalCareer ? 'Selección' : `${career.div === 2 ? '2ª' : '1ª'} Div`}</span>
+                        <span className='text-[8px] font-black uppercase text-amber-400 shrink-0'>{isNationalCareer ? 'Selección' : `${career.div || 1}ª Div`}</span>
                         {activeInjury && (
                           <span className='text-[7.5px] font-black uppercase text-red-300 bg-red-500/20 px-1 rounded-sm shrink-0'>-1 {activeInjury.label}</span>
                         )}
@@ -2725,12 +2726,12 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     <Panel className='p-2 sm:p-2.5 shortland:p-1.5 border-l-2 border-l-emerald-400 space-y-1.5 shortland:space-y-1'>
                       <div className='flex items-center justify-between gap-2'>
                         <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400 leading-tight break-words min-w-0'>
-                          Próximo partido · J.{(career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0)) + 1}/{totalRoundsCount}
+                          Próximo partido · J.{currentMatchday + 1}/{totalRoundsCount}
                         </p>
                         <div className='flex items-center gap-1 shrink-0'>
                           {rival && renderH2HButton(
                             rival,
-                            `${comp?.name || 'Liga'} · J.${(career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0)) + 1}`,
+                            `${comp?.name || 'Liga'} · J.${currentMatchday + 1}`,
                             isHome,
                             hasLeagueStarted ? (() => {
                               const pos = (standings || []).findIndex((t: any) => t.id === rival?.id) + 1;
@@ -3389,7 +3390,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                                 <BarChart3 size={11} className='shrink-0' />{' '}
                                 {isNationalCareer
                                   ? `${wcGroup?.name || 'Mundial'} · ${wcGroupStandings.length || 4} sel.`
-                                  : `${career.div === 2 ? '2ª' : '1ª'} Div · ${(standings || []).length} clubes`}
+                                  : `${career.div || 1}ª Div · ${(standings || []).length} clubes`}
                               </p>
                               <button
                                 type='button'
@@ -3409,7 +3410,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                               </div>
                               {(() => {
                                 const rows = isNationalCareer ? wcGroupStandings : (standings || []);
-                                const leagueHist = career.div === 2 ? (comp?.history2 || []) : (comp?.history || []);
+                                const leagueHist = career.div === 3 ? (comp?.history3 || []) : career.div === 2 ? (comp?.history2 || []) : (comp?.history || []);
                                 const careerTableDeltas = !isNationalCareer
                                   ? computeStandingsPositionDeltas(rows, leagueHist)
                                   : {};
@@ -3417,7 +3418,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                                   const rank = idx + 1;
                                   const zone = isNationalCareer
                                     ? { rankClass: rank <= 2 ? 'text-emerald-400' : 'text-slate-400' }
-                                    : getLeagueZoneMeta(rank, rows.length || 20, career.div === 2);
+                                    : getLeagueZoneMeta(rank, rows.length || 20, career.div || 1);
                                   const gd = (t.gf || 0) - (t.ga || 0);
                                   const isMine = t.id === career.teamId || (team?.name && t.name === team.name);
                                   const move = !isNationalCareer && t?.id != null ? careerTableDeltas[String(t.id)] : undefined;
@@ -3897,10 +3898,11 @@ export const CareerView: React.FC<CareerViewProps> = ({
         objectivesTotal={coreObjectives.length}
         season={season}
         isChampion={isNationalCareer ? Boolean(wcInfo?.champion) : position === 1}
-        isPromoted={!isNationalCareer && career.div === 2 && position <= 3}
+        isPromoted={!isNationalCareer && (career.div === 2 || career.div === 3) && position <= 3}
         offersCount={career.offers?.length || 0}
         standings={isNationalCareer ? [] : standings}
         isDiv2={!isNationalCareer && career.div === 2}
+        div={!isNationalCareer ? (career.div || 1) : 1}
         compName={comp?.name}
         isWorldCup={isNationalCareer}
         wcPhaseLabel={wcInfo?.phaseLabel}
@@ -3915,7 +3917,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
           <ConfirmSignModal
             title='¿Firmar nuevo contrato?'
             teamName={pendingSigningOffer.teamName}
-            detail={`${pendingSigningOffer.compName} · ${pendingSigningOffer.compId === 'C2' ? 'Selección Nacional' : `${pendingSigningOffer.div === 2 ? '2ª' : '1ª'} División`} · Tier ${pendingSigningOffer.tier}`}
+            detail={`${pendingSigningOffer.compName} · ${pendingSigningOffer.compId === 'C2' ? 'Selección Nacional' : `${pendingSigningOffer.div || 1}ª División`} · Tier ${pendingSigningOffer.tier}`}
             contractObjectives={pendingSigningOffer.contractObjectives || []}
             note={(() => {
               const bonus = signingRepBonus({ fromTier: career.tier || 1, toTier: pendingSigningOffer.tier || 1 });

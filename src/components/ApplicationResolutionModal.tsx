@@ -153,7 +153,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                 {resolution.teamName}
               </h3>
               <p className="text-[8.5px] font-bold uppercase text-slate-300 leading-tight break-words">
-                {resolution.compName} · {resolution.div === 2 ? '2ª Div' : '1ª Div'} · Tier {resolution.tier || 1}
+                {resolution.compName} · {`${resolution.div || 1}ª Div`} · Tier {resolution.tier || 1}
               </p>
             </div>
           </div>

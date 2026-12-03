@@ -178,10 +178,14 @@ test('fresh install with no progress starts with all 3 slots empty', () => {
   assert.equal(findFirstFreeSlotId(loaded), 1);
 });
 
-test('custom team overrides persist, apply, and revert cleanly to base stats', () => {
+test('custom team overrides persist, apply, and revert cleanly to base stats (including 3rd division)', () => {
   const storage = createMemoryStorage();
   const key = getTeamOverrideKey('L1', 1, 'Real Madrid');
-  const prevOverrides = { [key]: { att: 9, opp: 2, def: 1, color1: '#112233', color2: '#aabbcc' } };
+  const key3 = getTeamOverrideKey('L1', 3, 'Real Murcia');
+  const prevOverrides = {
+    [key]: { att: 9, opp: 2, def: 1, color1: '#112233', color2: '#aabbcc' },
+    [key3]: { att: 4, opp: 3, def: 3, color1: '#990000', color2: '#ffffff' }
+  };
   saveCustomTeamOverrides(prevOverrides, storage);
 
   const loadedOverrides = loadCustomTeamOverrides(storage);
@@ -190,7 +194,8 @@ test('custom team overrides persist, apply, and revert cleanly to base stats', (
     L1: {
       id: 'L1',
       teams: [{ id: 1, name: 'Real Madrid', att: 5, opp: 5, def: 4, color1: '#ffffff', color2: '#facc15' }],
-      teams2: []
+      teams2: [],
+      teams3: [{ id: 201, name: 'Real Murcia', att: 3, opp: 2, def: 2, color1: '#cb3524', color2: '#ffffff' }]
     }
   };
   const updated = applyTeamOverridesToComps(defaultComps, loadedOverrides);
@@ -198,10 +203,14 @@ test('custom team overrides persist, apply, and revert cleanly to base stats', (
   assert.equal(updated.L1.teams[0].opp, 2);
   assert.equal(updated.L1.teams[0].def, 1);
   assert.equal(updated.L1.teams[0].color1, '#112233');
+  assert.equal(updated.L1.teams3[0].att, 4);
+  assert.equal(updated.L1.teams3[0].color1, '#990000');
 
   const reverted = reconcileTeamOverridesInComps(updated, prevOverrides, {}, defaultComps);
   assert.equal(reverted.L1.teams[0].att, 5);
   assert.equal(reverted.L1.teams[0].opp, 5);
   assert.equal(reverted.L1.teams[0].def, 4);
   assert.equal(reverted.L1.teams[0].color1, '#ffffff');
+  assert.equal(reverted.L1.teams3[0].att, 3);
+  assert.equal(reverted.L1.teams3[0].color1, '#cb3524');
 });

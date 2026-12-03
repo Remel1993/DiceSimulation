@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getDefaultComps } from './knockoutEngine';
 import { LEAGUE_IDS } from './leagueEngine';
+import { CAREER_DIV } from './career';
 import {
   buildStarterDrawPool,
   computeStarterCandidateWeight,
   drawLuckyStarterClub
 } from './careerDraw';
 
-test('buildStarterDrawPool includes 5 worst-ranked 2nd division teams from all 6 national leagues and both Misceláneas', () => {
+test('buildStarterDrawPool includes 5 worst-ranked 3rd division teams from all 8 leagues (and CAREER_DIV === 3)', () => {
+  assert.equal(CAREER_DIV, 3);
   const comps = getDefaultComps();
   const pool = buildStarterDrawPool(comps);
 
@@ -44,22 +46,37 @@ test('weaker clubs always receive strictly higher weight and probability than st
   assert.ok(weakest.probability > nextStronger.probability);
 });
 
-test('buildStarterDrawPool uses bottom 5 in standings when a second division has already played matches', () => {
+test('buildStarterDrawPool uses bottom 5 in standings when a third division has already played matches (and falls back to 2nd div if legacy)', () => {
   const comps = getDefaultComps();
-  comps.L1.matchday2 = 10;
-  // Make the two strongest L1 Div 2 clubs sit at the bottom of the standings with 0 pts
-  const racing = comps.L1.teams2.find((t: any) => t.name === 'Racing Santander');
-  const depor = comps.L1.teams2.find((t: any) => t.name === 'Dep. La Coruña');
-  comps.L1.teams2.forEach((t: any) => {
+  comps.L1.matchday3 = 10;
+  // Make the two strongest L1 Div 3 clubs sit at the bottom of the standings with 1-2 pts
+  const top1 = comps.L1.teams3[0];
+  const top2 = comps.L1.teams3[1];
+  comps.L1.teams3.forEach((t: any) => {
     t.p = 10;
-    t.pts = t === racing ? 1 : t === depor ? 2 : 20;
+    t.pts = t === top1 ? 1 : t === top2 ? 2 : 20;
   });
 
   const pool = buildStarterDrawPool(comps);
   const l1Names = pool.filter(c => c.compId === 'L1').map(c => c.team.name);
 
-  assert.ok(l1Names.includes('Racing Santander'));
-  assert.ok(l1Names.includes('Dep. La Coruña'));
+  assert.ok(l1Names.includes(top1.name));
+  assert.ok(l1Names.includes(top2.name));
+
+  // Legacy fallback when teams3 is absent
+  const legacyComps = getDefaultComps();
+  delete legacyComps.L1.teams3;
+  legacyComps.L1.matchday2 = 10;
+  const racing = legacyComps.L1.teams2.find((t: any) => t.name === 'Racing Santander');
+  const depor = legacyComps.L1.teams2.find((t: any) => t.name === 'Dep. La Coruña');
+  legacyComps.L1.teams2.forEach((t: any) => {
+    t.p = 10;
+    t.pts = t === racing ? 1 : t === depor ? 2 : 20;
+  });
+  const legacyPool = buildStarterDrawPool(legacyComps);
+  const legacyL1Names = legacyPool.filter(c => c.compId === 'L1').map(c => c.team.name);
+  assert.ok(legacyL1Names.includes('Racing Santander'));
+  assert.ok(legacyL1Names.includes('Dep. La Coruña'));
 });
 
 test('drawLuckyStarterClub favors lower-strength clubs over higher-strength clubs', () => {

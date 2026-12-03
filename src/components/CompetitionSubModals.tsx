@@ -22,10 +22,11 @@ export interface CompetitionSubModalsProps {
   activeCompId: string;
   isLeague: boolean;
   isDiv2: boolean;
+  viewDiv?: 1 | 2 | 3;
   compView: string;
   setCompView: (v: string) => void;
   setView: (v: string) => void;
-  setViewDiv: (d: number) => void;
+  setViewDiv: (d: 1 | 2 | 3) => void;
   setActiveCompId: (id: any) => void;
   currentTeams: any[];
   sortedTeams: any[];
@@ -47,8 +48,8 @@ export interface CompetitionSubModalsProps {
   setStandingsView: (v: 'current' | 'previous') => void;
   bracketRoundFilter: string;
   setBracketRoundFilter: (rk: string) => void;
-  championModalDiv: number;
-  setChampionModalDiv: (d: number) => void;
+  championModalDiv: 1 | 2 | 3;
+  setChampionModalDiv: (d: 1 | 2 | 3) => void;
   championModalTab: 'stats' | 'results' | 'promotions' | 'bracket';
   setChampionModalTab: (tab: 'stats' | 'results' | 'promotions' | 'bracket') => void;
   championModalBracketFilter: string;
@@ -79,6 +80,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
   activeCompId,
   isLeague,
   isDiv2,
+  viewDiv,
   compView,
   setCompView,
   setView,
@@ -130,6 +132,8 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
   clubBank,
   onSaveClubBank
 }) => {
+  const currentDiv: 1 | 2 | 3 = isLeague ? (viewDiv ?? (isDiv2 ? 2 : 1)) : 1;
+  const hasDiv3 = isLeague && Array.isArray(activeComp?.teams3) && activeComp.teams3.length > 0;
   return (
     <>
       {/* ELIMINATED & REPESCA MODAL - Switch team or jump to Europa League */}
@@ -272,8 +276,8 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
               </div>
               {isLeague ? (
                 <div className='space-y-2'>
-                  <p className='text-[11px] font-bold text-slate-200'>Se reiniciarán <span className='text-white'>ambas divisiones</span> de {activeComp.name}:</p>
-                  <div className='grid grid-cols-2 gap-2'>
+                  <p className='text-[11px] font-bold text-slate-200'>Se reiniciarán <span className='text-white'>{hasDiv3 ? 'las tres divisiones' : 'ambas divisiones'}</span> de {activeComp.name}:</p>
+                  <div className={`grid ${hasDiv3 ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
                     <div className='bg-blue-900/30 border border-blue-500/25 px-2.5 py-1.5 rounded-sm'>
                       <p className='text-[9px] font-black text-blue-400 uppercase'>1ª División</p>
                       <p className='text-[8.5px] text-slate-300 font-bold'>Jornada {activeComp.matchday}</p>
@@ -282,6 +286,12 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                       <p className='text-[9px] font-black text-emerald-400 uppercase'>2ª División</p>
                       <p className='text-[8.5px] text-slate-300 font-bold'>Jornada {activeComp.matchday2 || 0}</p>
                     </div>
+                    {hasDiv3 && (
+                      <div className='bg-amber-900/30 border border-amber-500/25 px-2.5 py-1.5 rounded-sm'>
+                        <p className='text-[9px] font-black text-amber-400 uppercase'>3ª División</p>
+                        <p className='text-[8.5px] text-slate-300 font-bold'>Jornada {activeComp.matchday3 || 0}</p>
+                      </div>
+                    )}
                   </div>
                   <p className='text-[9px] font-bold text-red-400/90'>⚠️ Todo el progreso y resultados se perderán.</p>
                 </div>
@@ -304,12 +314,12 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
 
       {showChampionsHistory && (
         <ChampionsHistoryModal
-          championsHistory={(isLeague ? (isDiv2 ? activeComp?.championsHistory2 : activeComp?.championsHistory) : activeComp?.championsHistory) || []}
+          championsHistory={(isLeague ? (currentDiv === 3 ? activeComp?.championsHistory3 : currentDiv === 2 ? activeComp?.championsHistory2 : activeComp?.championsHistory) : activeComp?.championsHistory) || []}
           archive={archive}
           comps={comps}
-          title={`Palmarés · ${activeComp?.name || 'Competición'}${isLeague ? ` · ${isDiv2 ? '2ª' : '1ª'} Div.` : ''}`}
+          title={`Palmarés · ${activeComp?.name || 'Competición'}${isLeague ? ` · ${currentDiv}ª Div.` : ''}`}
           compId={activeCompId}
-          div={isLeague && isDiv2 ? 2 : 1}
+          div={isLeague ? currentDiv : 1}
           showTopWinners={true}
           onClose={() => setShowChampionsHistory(false)}
         />
@@ -318,9 +328,9 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
       {/* NEWS MODAL */}
       <AnimatePresence>
         {showNewsModal && (() => {
-          const currentMd = isDiv2 ? (activeComp.matchday2 || 0) : (activeComp.matchday || 0);
-          const currentTms = isDiv2 ? (activeComp.teams2 || []) : (activeComp.teams || []);
-          const currentHist = isDiv2 ? (activeComp.history2 || []) : (activeComp.history || []);
+          const currentMd = currentDiv === 3 ? (activeComp.matchday3 || 0) : currentDiv === 2 ? (activeComp.matchday2 || 0) : (activeComp.matchday || 0);
+          const currentTms = currentDiv === 3 ? (activeComp.teams3 || []) : currentDiv === 2 ? (activeComp.teams2 || []) : (activeComp.teams || []);
+          const currentHist = currentDiv === 3 ? (activeComp.history3 || []) : currentDiv === 2 ? (activeComp.history2 || []) : (activeComp.history || []);
           const currentSched = currentTms.length > 0 ? generateLeagueSchedule(currentTms) : [];
           const newsItems = generateNews(
             currentTms,
@@ -330,7 +340,9 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
             activeComp.name,
             currentHist,
             currentSched,
-            activeComp.phase
+            activeComp.phase,
+            activeComp.teams3 || [],
+            currentDiv
           );
           return (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-black/55' onClick={() => setShowNewsModal(false)}>
@@ -345,7 +357,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                       </div>
                       <div>
                         <h2 className='text-sm sm:text-base font-black italic uppercase text-white'>Noticias</h2>
-                        <p className='text-[8.5px] font-bold text-slate-400 uppercase tracking-widest'>Jornada {isDiv2 ? (activeComp.matchday2 || 0) : (activeComp.matchday || 0)} · {activeComp.name}</p>
+                        <p className='text-[8.5px] font-bold text-slate-400 uppercase tracking-widest'>Jornada {currentMd} · {activeComp.name}{isLeague ? ` · ${currentDiv}ª Div` : ''}</p>
                       </div>
                     </div>
                     <button type='button' onClick={() => setShowNewsModal(false)} aria-label='Cerrar noticias' className='p-1.5 bg-slate-800/80 hover:bg-slate-700 rounded-sm border border-white/10 active:scale-95 transition-all cursor-pointer'>
@@ -404,8 +416,8 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
             isLeague={isLeague}
             winner={winner}
             currentUserTeamId={currentUserTeamId}
-            championModalDiv={championModalDiv as 1 | 2}
-            setChampionModalDiv={(d) => setChampionModalDiv(d)}
+            championModalDiv={championModalDiv}
+            setChampionModalDiv={setChampionModalDiv}
             championModalTab={championModalTab}
             setChampionModalTab={setChampionModalTab}
             championModalBracketFilter={championModalBracketFilter}
@@ -441,7 +453,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
       <AnimatePresence>
         {compView === 'stats' && (
           <GameModal
-            title={`Estadísticas ${isDiv2 ? '(2ª Div)' : ''}`}
+            title={`Estadísticas ${isLeague ? `(${currentDiv}ª Div)` : ''}`}
             subtitle={activeComp?.name}
             onClose={() => setCompView('main')}
             maxWidth='max-w-4xl'
@@ -456,12 +468,12 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
             })() : undefined}
           >
 
-            {isLeague && standingsView === 'previous' && !((isDiv2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length && (
+            {isLeague && standingsView === 'previous' && !((currentDiv === 3 ? activeComp.previousStandings3 : currentDiv === 2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length && (
               <div className='bg-[#06180d]/54 border border-white/10 rounded-md p-4 text-center text-[10px] font-bold uppercase italic text-slate-400'>No hay una competición anterior disponible.</div>
             )}
 
             {isLeague ? (
-              (standingsView === 'previous' && !((isDiv2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length) ? null :
+              (standingsView === 'previous' && !((currentDiv === 3 ? activeComp.previousStandings3 : currentDiv === 2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length) ? null :
               <div className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 overflow-x-auto custom-scrollbar relative shadow-lg'>
 
                 <table className='w-full text-left border-collapse min-w-[680px]'>
@@ -475,12 +487,12 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                   </thead>
                   <tbody className='divide-y divide-white/5'>
                     {(() => {
-                      const prevTable = (isDiv2 ? activeComp.previousStandings2 : activeComp.previousStandings) || [];
+                      const prevTable = (currentDiv === 3 ? activeComp.previousStandings3 : currentDiv === 2 ? activeComp.previousStandings2 : activeComp.previousStandings) || [];
                       const rows = standingsView === 'previous' ? prevTable : sortedTeams;
                       return Array.isArray(rows) && rows.map((t, i) => {
-                      const isUser = standingsView !== 'previous' && t.id === activeComp.userTeamId;
-                      const isPromo = standingsView !== 'previous' && isDiv2 && i < 3;
-                      const isRelegation = standingsView !== 'previous' && !isDiv2 && i >= rows.length - 3;
+                      const isUser = standingsView !== 'previous' && t.id === currentUserTeamId;
+                      const isPromo = standingsView !== 'previous' && (currentDiv === 2 || currentDiv === 3) && i < 3;
+                      const isRelegation = standingsView !== 'previous' && (currentDiv === 1 || (currentDiv === 2 && hasDiv3)) && i >= rows.length - 3;
                       const rowBg = isUser ? 'bg-blue-600/30' : (isPromo ? 'bg-emerald-900/20' : (isRelegation ? 'bg-red-900/20' : ''));
 
                       return (
@@ -641,7 +653,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
           </GameModal>
         )}
         {compView === 'results' && (
-          <GameModal title={`Resultados ${isDiv2 ? '(2ª Div)' : ''}`} subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-3xl'>
+          <GameModal title={`Resultados ${isLeague ? `(${currentDiv}ª Div)` : ''}`} subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-3xl'>
             {(!Array.isArray(currentHistory) || currentHistory.length === 0) ? (
               <div className='text-center py-10 text-slate-300 bg-[#06180d]/45 rounded-lg border border-emerald-400/15 italic font-bold uppercase text-[11px] shadow-lg'>No hay partidos jugados aún.</div>
             ) : (
@@ -674,7 +686,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
           </GameModal>
         )}
         {compView === 'calendar' && (
-          <GameModal title={`Calendario ${isDiv2 ? '(2ª Div)' : ''}`} subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-3xl'>
+          <GameModal title={`Calendario ${isLeague ? `(${currentDiv}ª Div)` : ''}`} subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-3xl'>
             <div className='space-y-2.5'>
               {isLeague ? (
                 <div className='grid grid-cols-1 land:grid-cols-2 gap-2'>
@@ -1012,20 +1024,23 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
         )}
         {compView === 'teamSelect' && (
           <GameModal
-            title={`Seleccionar Equipo ${isDiv2 ? '(2ª Div)' : ''}`}
+            title={`Seleccionar Equipo ${isLeague ? `(${currentDiv}ª Div)` : ''}`}
             subtitle={activeComp?.name}
             onClose={() => setCompView('main')}
             maxWidth='max-w-3xl'
             headerRight={isLeague ? (
               <div className='flex bg-[#041109]/90 p-0.5 rounded-sm border border-white/10'>
-                <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${!isDiv2 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª Div</button>
-                <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${isDiv2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª Div</button>
+                <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${currentDiv === 1 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª Div</button>
+                <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${currentDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª Div</button>
+                {hasDiv3 && (
+                  <button onClick={() => setViewDiv(3)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${currentDiv === 3 ? 'bg-[#261a08] text-amber-200 border-amber-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>3ª Div</button>
+                )}
               </div>
             ) : undefined}
           >
             <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-3 gap-1.5'>
               {Array.isArray(currentTeams) && currentTeams.map(t => (
-                <button key={t.id} onClick={() => { updateActiveComp(isDiv2 ? { userTeamId2: t.id } : { userTeamId: t.id }); setCompView('main'); }} className={'flex items-center gap-2 p-2 rounded-sm border transition-colors duration-150 active:scale-95 cursor-pointer ' + (t.id === currentUserTeamId ? 'bg-[#0a233d] border-blue-400/55 shadow-sm' : 'bg-[#041109]/55 border-white/15 hover:border-white/35')}>
+                <button key={t.id} onClick={() => { updateActiveComp(currentDiv === 3 ? { userTeamId3: t.id } : currentDiv === 2 ? { userTeamId2: t.id } : { userTeamId: t.id }); setCompView('main'); }} className={'flex items-center gap-2 p-2 rounded-sm border transition-colors duration-150 active:scale-95 cursor-pointer ' + (t.id === currentUserTeamId ? 'bg-[#0a233d] border-blue-400/55 shadow-sm' : 'bg-[#041109]/55 border-white/15 hover:border-white/35')}>
                   <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
                   <div className='text-left min-w-0'>
                     <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>{t?.name}</p>

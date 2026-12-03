@@ -1,40 +1,25 @@
 // Team statistics and preset lookup utilities (offline-ready)
-import { PRESETS, PRESETS_2 } from '@/lib/presets';
+import { PRESETS, PRESETS_2, PRESETS_3 } from '@/lib/presets';
 
 export const getPresetStatsForTeam = (teamName: string) => {
   if (!teamName) return null;
-  for (const list of Object.values(PRESETS)) {
-    if (!Array.isArray(list)) continue;
-    const found = list.find((t: any) => t.name === teamName);
-    if (found) {
-      return {
-        att: found.att,
-        opp: found.opp,
-        def: found.def,
-        color1: found.color1,
-        color2: found.color2,
-        league: found.league,
-        isFlag: found.isFlag,
-        region: found.region,
-        tier: found.tier
-      };
-    }
-  }
-  for (const list of Object.values(PRESETS_2)) {
-    if (!Array.isArray(list)) continue;
-    const found = list.find((t: any) => t.name === teamName);
-    if (found) {
-      return {
-        att: found.att,
-        opp: found.opp,
-        def: found.def,
-        color1: found.color1,
-        color2: found.color2,
-        league: found.league,
-        isFlag: found.isFlag,
-        region: found.region,
-        tier: found.tier
-      };
+  for (const catalog of [PRESETS, PRESETS_2, PRESETS_3]) {
+    for (const list of Object.values(catalog)) {
+      if (!Array.isArray(list)) continue;
+      const found = list.find((t: any) => t.name === teamName);
+      if (found) {
+        return {
+          att: found.att,
+          opp: found.opp,
+          def: found.def,
+          color1: found.color1,
+          color2: found.color2,
+          league: found.league,
+          isFlag: found.isFlag,
+          region: found.region,
+          tier: found.tier
+        };
+      }
     }
   }
   return null;
@@ -90,11 +75,14 @@ export const restoreClubOriginalStatsInComps = (prevComps: any, origStats: any, 
     if (!comp) continue;
     let newTeams = comp.teams;
     let newTeams2 = comp.teams2;
+    let newTeams3 = comp.teams3;
+    let compChanged = false;
     if (Array.isArray(newTeams)) {
       const matchIdx = newTeams.findIndex((t: any) => (targetId && t.id === targetId) || (teamNameFallback && t.name === teamNameFallback));
       if (matchIdx >= 0) {
         newTeams = newTeams.map((t: any, i: number) => i === matchIdx ? { ...t, att, opp, def } : t);
         modified = true;
+        compChanged = true;
       }
     }
     if (Array.isArray(newTeams2)) {
@@ -102,10 +90,19 @@ export const restoreClubOriginalStatsInComps = (prevComps: any, origStats: any, 
       if (matchIdx >= 0) {
         newTeams2 = newTeams2.map((t: any, i: number) => i === matchIdx ? { ...t, att, opp, def } : t);
         modified = true;
+        compChanged = true;
       }
     }
-    if (modified) {
-      nextComps[compId] = { ...comp, teams: newTeams, teams2: newTeams2 };
+    if (Array.isArray(newTeams3)) {
+      const matchIdx = newTeams3.findIndex((t: any) => (targetId && t.id === targetId) || (teamNameFallback && t.name === teamNameFallback));
+      if (matchIdx >= 0) {
+        newTeams3 = newTeams3.map((t: any, i: number) => i === matchIdx ? { ...t, att, opp, def } : t);
+        modified = true;
+        compChanged = true;
+      }
+    }
+    if (compChanged) {
+      nextComps[compId] = { ...comp, teams: newTeams, teams2: newTeams2, teams3: newTeams3 };
     }
   }
   return modified ? nextComps : prevComps;

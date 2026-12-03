@@ -1341,10 +1341,11 @@ export interface CompetitionWeekStatusOptions {
 export const getCompetitionWeekStatus = (
   comp: any,
   currentWeek: number,
-  isDiv2: boolean = false,
+  divOrIsDiv2: boolean | 1 | 2 | 3 = false,
   allComps?: Record<string, any>,
   options?: CompetitionWeekStatusOptions
 ): CompetitionWeekStatus => {
+  const targetDiv = typeof divOrIsDiv2 === 'number' ? divOrIsDiv2 : (divOrIsDiv2 ? 2 : 1);
   const actualComp = (typeof comp === 'string' && allComps) ? (allComps[comp] || { id: comp }) : (comp || {});
   const compId = typeof comp === 'string' ? comp : (actualComp?.id || '');
   const isLeague = actualComp?.type === 'league' || compId?.startsWith('L');
@@ -1353,8 +1354,8 @@ export const getCompetitionWeekStatus = (
   const isUEL = compId === 'C3' || actualComp?.name?.toLowerCase().includes('europa');
 
   if (isLeague) {
-    const teams = isDiv2 ? (actualComp?.teams2 || []) : (actualComp?.teams || []);
-    const matchday = isDiv2 ? (actualComp?.matchday2 || 0) : (actualComp?.matchday || 0);
+    const teams = targetDiv === 3 ? (actualComp?.teams3 || []) : targetDiv === 2 ? (actualComp?.teams2 || []) : (actualComp?.teams || []);
+    const matchday = targetDiv === 3 ? (actualComp?.matchday3 || 0) : targetDiv === 2 ? (actualComp?.matchday2 || 0) : (actualComp?.matchday || 0);
     const totalMatchdays = teams.length > 0 ? (teams.length - 1) * 2 : 38;
     const isFinished = matchday >= totalMatchdays;
 
@@ -1366,7 +1367,7 @@ export const getCompetitionWeekStatus = (
         title: 'Temporada Regular Finalizada',
         badge: '🏆 TEMPORADA CONCLUIDA',
         badgeColor: 'slate',
-        message: `La liga regular ${isDiv2 ? '(2ª Div)' : '(1ª Div)'} ha disputado todas sus jornadas oficiales (${totalMatchdays}/${totalMatchdays}).`,
+        message: `La liga regular (${targetDiv}ª Div) ha disputado todas sus jornadas oficiales (${totalMatchdays}/${totalMatchdays}).`,
         scheduledRoundName: 'Liga Finalizada',
         currentWeek,
         targetWeek: null,

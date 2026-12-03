@@ -160,7 +160,7 @@ export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
                   {career.activeApplication.teamName}
                 </h4>
                 <p className='text-[8.5px] font-bold uppercase text-slate-400'>
-                  {career.activeApplication.compName} · {career.activeApplication.div === 2 ? '2ª División' : '1ª División'} · Tier {career.activeApplication.tier}
+                  {career.activeApplication.compName} · {career.activeApplication.div || 1}ª División · Tier {career.activeApplication.tier}
                 </p>
               </div>
               <div className='text-right shrink-0'>
@@ -260,7 +260,7 @@ export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
                               <div className='min-w-0'>
                                 <h4 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>{v.teamName}</h4>
                                 <p className='text-[8.5px] font-bold uppercase text-slate-400 leading-tight break-words'>
-                                  {v.compName} · {v.div === 2 ? '2ª Div' : '1ª Div'} · Tier {v.tier} ({getTierDisplayName(v.tier, v.div)})
+                                  {v.compName} · {v.div || 1}ª Div · Tier {v.tier} ({getTierDisplayName(v.tier, v.div)})
                                 </p>
                               </div>
                             </div>
@@ -428,7 +428,7 @@ export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
                             <div className='min-w-0'>
                               <h4 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>{o.teamName}</h4>
                               <p className='text-[8.5px] font-bold uppercase text-slate-400 leading-tight break-words'>
-                                {o.compName} · {o.div === 2 ? '2ª Div' : '1ª Div'} · Tier {o.tier}
+                                {o.compName} · {o.div || 1}ª Div · Tier {o.tier}
                               </p>
                             </div>
                           </div>

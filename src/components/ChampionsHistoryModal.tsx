@@ -52,7 +52,7 @@ export const ChampionsHistoryModal = ({
 
     // 2. Integrar registros de comp en comps
     if (compId && comps?.[compId]) {
-      const compHist = div === 2 ? comps[compId].championsHistory2 : comps[compId].championsHistory;
+      const compHist = div === 3 ? comps[compId].championsHistory3 : div === 2 ? comps[compId].championsHistory2 : comps[compId].championsHistory;
       if (Array.isArray(compHist)) {
         compHist.forEach((r: any) => {
           if (r && r.season && (r.champion?.name || r.winner?.name)) {

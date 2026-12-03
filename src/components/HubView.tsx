@@ -586,7 +586,7 @@ export const HubView = ({
               <div className='min-w-0'>
                 <h3 className='text-[10px] shortland:text-[8.5px] font-black uppercase italic text-white leading-tight break-words'>Carrera DT</h3>
                 <p className='shortland:hidden text-[8px] text-cyan-200/90 font-bold uppercase leading-tight break-words'>
-                  {career?.active ? `${career.manager} · ${career.reputation}p` : '2ª División'}
+                  {career?.active ? `${career.manager} · ${career.reputation}p` : '3ª División'}
                 </p>
               </div>
             </div>
@@ -643,7 +643,7 @@ export const HubView = ({
                   <p className='text-[9px] text-cyan-100/85 font-bold uppercase tracking-wider leading-tight break-words'>
                     {career?.active
                       ? `${career.manager} · ${career.reputation} pts`
-                      : '2ª Div · Nuevo DT'}
+                      : '3ª Div · Nuevo DT'}
                   </p>
                 </div>
               </div>

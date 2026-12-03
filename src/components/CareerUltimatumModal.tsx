@@ -113,7 +113,7 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
               </h3>
               <p className='text-[8.5px] font-bold uppercase text-slate-300 leading-tight break-words'>
                 {ultimatum.compName ? `${ultimatum.compName} · ` : ''}
-                {ultimatum.div === 2 ? '2ª Div' : '1ª Div'} · Temp. {ultimatum.season} · J.{ultimatum.matchday}
+                {`${ultimatum.div || 1}ª Div`} · Temp. {ultimatum.season} · J.{ultimatum.matchday}
               </p>
             </div>
           </div>

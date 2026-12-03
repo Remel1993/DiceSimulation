@@ -227,7 +227,7 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
                         {selectedOffer.teamName}
                       </h3>
                       <p className='text-[9px] font-bold text-slate-300 leading-tight break-words'>
-                        {selectedOffer.compName} · {selectedOffer.compId === 'C2' ? 'Selección Nacional' : `${selectedOffer.div === 2 ? '2ª' : '1ª'} Div`} · Tier {selectedOffer.tier}
+                        {selectedOffer.compName} · {selectedOffer.compId === 'C2' ? 'Selección Nacional' : `${selectedOffer.div || 1}ª Div`} · Tier {selectedOffer.tier}
                       </p>
                     </div>
                   </div>
@@ -323,7 +323,7 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
                                 {o.teamName}
                               </p>
                               <p className='text-[8px] font-bold text-slate-300 leading-tight break-words'>
-                                {o.compName} · {o.div === 2 ? '2ª' : '1ª'} · T{o.tier}
+                                {o.compName} · {`${o.div || 1}ª`} · T{o.tier}
                               </p>
                             </div>
                             <ArrowRight size={13} className='text-amber-300 shrink-0' />

@@ -29,7 +29,7 @@ export const computeStarterCandidateWeight = (
 };
 
 /**
- * Construye el bombo con los 5 peores rankeados de la 2ª División de todas
+ * Construye el bombo con los 5 peores rankeados de la 3ª División de todas
  * las ligas nacionales (L1-L6) y ambas Misceláneas (L7-L8).
  */
 export const buildStarterDrawPool = (
@@ -41,15 +41,18 @@ export const buildStarterDrawPool = (
 
   for (const compId of LEAGUE_IDS) {
     const comp = comps[compId];
-    if (!comp || !Array.isArray(comp.teams2) || comp.teams2.length === 0) continue;
+    const hasDiv3 = Array.isArray(comp?.teams3) && comp.teams3.length > 0;
+    const poolTeams = hasDiv3 ? comp.teams3 : comp?.teams2;
+    const poolMatchday = hasDiv3 ? (comp.matchday3 || 0) : (comp?.matchday2 || 0);
+    if (!comp || !Array.isArray(poolTeams) || poolTeams.length === 0) continue;
 
-    const validTeams = comp.teams2.filter(
+    const validTeams = poolTeams.filter(
       (t: any) => t && !t.isFlag && !t.region && !t.wcOrigin
     );
     if (validTeams.length === 0) continue;
 
     const playedAny =
-      (comp.matchday2 || 0) > 0 || validTeams.some((t: any) => (t.p || 0) > 0);
+      poolMatchday > 0 || validTeams.some((t: any) => (t.p || 0) > 0);
 
     let worstFive: any[];
     let rankIndices: number[];

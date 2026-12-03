@@ -4,11 +4,23 @@ import { sortStandings } from '@/lib/leagueEngine';
 
 const pick = (arr: any[]) => arr[Math.floor(Math.random() * arr.length)];
 
-export const generateNews = (teams: any[], teams2: any[], matchday: number, compType: string, compName: string, history?: any[], schedule?: any[][], cupPhase?: string) => {
+export const generateNews = (
+  teams: any[],
+  teams2: any[],
+  matchday: number,
+  compType: string,
+  compName: string,
+  history?: any[],
+  schedule?: any[][],
+  cupPhase?: string,
+  teams3?: any[],
+  currentDiv: 1 | 2 | 3 = 1
+) => {
   if (!teams || teams.length === 0) return [];
 
   const sorted = sortStandings(teams);
   const sorted2 = teams2 && teams2.length > 0 ? sortStandings(teams2) : [];
+  const sorted3 = teams3 && teams3.length > 0 ? sortStandings(teams3) : [];
   const news: any[] = [];
   const totalTeams = sorted.length;
   const usedIds = new Set<number>();
@@ -79,7 +91,10 @@ export const generateNews = (teams: any[], teams2: any[], matchday: number, comp
   // ============================================================
   // === LO QUE PASÓ EN LA JORNADA (prioridad cronológica máxima) ===
   // ============================================================
-  const teamById = (id: number) => teams.find(t => t.id === id) || (teams2 || []).find((t: any) => t.id === id);
+  const teamById = (id: number) =>
+    teams.find(t => t.id === id) ||
+    (teams2 || []).find((t: any) => t.id === id) ||
+    (teams3 || []).find((t: any) => t.id === id);
 
   if (lastDay?.results && matchday > 0) {
     const rows = lastDay.results.filter((r: any) => r.sh !== null && r.sh !== undefined && r.sa !== null && r.sa !== undefined);
@@ -369,7 +384,7 @@ export const generateNews = (teams: any[], teams2: any[], matchday: number, comp
   }
 
   // === ZONA DE DESCENSO ===
-  if (compType === 'league' && totalTeams >= 18 && matchday > 1) {
+  if (compType === 'league' && currentDiv !== 3 && totalTeams >= 18 && matchday > 1) {
     const relegTeam = pick(sorted.slice(-3).filter(t => !usedIds.has(t.id)));
     if (relegTeam) {
       const rStreak = getStreak(relegTeam.id);
@@ -389,17 +404,20 @@ export const generateNews = (teams: any[], teams2: any[], matchday: number, comp
   }
 
   // === ASCENSO ===
-  if (sorted2.length > 0 && matchday > 1) {
-    const promoTeam = pick(sorted2.slice(0, Math.min(3, sorted2.length)).filter(t => !usedIds.has(t.id)));
+  const promoPool = currentDiv === 3 ? sorted : currentDiv === 2 ? sorted : (sorted2.length > 0 ? sorted2 : sorted3);
+  if (promoPool.length > 0 && matchday > 1 && (currentDiv >= 2 || sorted2.length > 0 || sorted3.length > 0)) {
+    const promoTeam = pick(promoPool.slice(0, Math.min(3, promoPool.length)).filter(t => !usedIds.has(t.id)));
     if (promoTeam) {
+      const fromDivLabel = currentDiv === 3 ? '3ª' : '2ª';
+      const toDivLabel = currentDiv === 3 ? '2ª División' : 'Primera';
       const opts = phase === 'early' ? [
-        { title: `⬆️ ${promoTeam.name} empieza bien en 2ª`, desc: `${promoTeam.pts} pts en las primeras jornadas. Si mantienen el nivel, el ascenso es real.` },
+        { title: `⬆️ ${promoTeam.name} empieza bien en ${fromDivLabel}`, desc: `${promoTeam.pts} pts en las primeras jornadas. Si mantienen el nivel, el ascenso es real.` },
       ] : phase === 'mid' ? [
-        { title: `⬆️ ${promoTeam.name} fuerte al ecuador en segunda`, desc: `${promoTeam.pts} pts a medio campeonato. La afición empieza a soñar con Primera.` },
+        { title: `⬆️ ${promoTeam.name} fuerte al ecuador en ${fromDivLabel}`, desc: `${promoTeam.pts} pts a medio campeonato. La afición empieza a soñar con ${toDivLabel}.` },
       ] : phase === 'late' ? [
-        { title: `🚀 ${promoTeam.name} aprieta por el ascenso`, desc: `${jLeft} jornadas y con ${promoTeam.pts} pts en zona de promoción. El sueño de Primera se siente cerca.` },
+        { title: `🚀 ${promoTeam.name} aprieta por el ascenso`, desc: `${jLeft} jornadas y con ${promoTeam.pts} pts en zona de promoción. El sueño de ${toDivLabel} se siente cerca.` },
       ] : [
-        { title: `🌟 ${promoTeam.name} a un paso de Primera`, desc: `Últimas fechas y en puestos de ascenso. ${promoTeam.pts} pts. La ciudad entera contiene la respiración.` },
+        { title: `🌟 ${promoTeam.name} a un paso de ${toDivLabel}`, desc: `Últimas fechas y en puestos de ascenso. ${promoTeam.pts} pts. La ciudad entera contiene la respiración.` },
       ];
       addNews({ ...pick(opts), team: promoTeam, type: 'promotion' });
     }

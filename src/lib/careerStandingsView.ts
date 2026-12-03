@@ -63,8 +63,31 @@ export function computeClubTableStats(team: any): ClubTableStats {
   };
 }
 
-export function getLeagueZoneMeta(rank: number, totalTeams: number, isDiv2: boolean): LeagueZoneMeta {
-  if (isDiv2) {
+export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2: boolean | number): LeagueZoneMeta {
+  const div = typeof divOrIsDiv2 === 'number' ? divOrIsDiv2 : (divOrIsDiv2 ? 2 : 1);
+
+  if (div === 3) {
+    if (rank >= 1 && rank <= 3) {
+      return {
+        zone: 'promotion',
+        label: rank === 1 ? 'Líder · Ascenso a 2ª' : 'Ascenso a 2ª Div.',
+        shortLabel: 'Ascenso',
+        rankClass: rank === 1 ? 'text-amber-300' : 'text-emerald-400',
+        markerClass: rank === 1 ? 'bg-amber-400' : 'bg-emerald-400',
+        badgeClass: 'text-emerald-300',
+      };
+    }
+    return {
+      zone: 'mid',
+      label: 'Permanencia en 3ª',
+      shortLabel: '3ª Div.',
+      rankClass: 'text-slate-400',
+      markerClass: 'bg-transparent',
+      badgeClass: 'text-slate-300',
+    };
+  }
+
+  if (div === 2) {
     if (rank >= 1 && rank <= 3) {
       return {
         zone: 'promotion',
@@ -73,6 +96,16 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, isDiv2: bool
         rankClass: rank === 1 ? 'text-amber-300' : 'text-emerald-400',
         markerClass: rank === 1 ? 'bg-amber-400' : 'bg-emerald-400',
         badgeClass: 'text-emerald-300',
+      };
+    }
+    if (totalTeams >= 10 && rank > totalTeams - 3) {
+      return {
+        zone: 'relegation',
+        label: 'Descenso a 3ª Div.',
+        shortLabel: 'Descenso',
+        rankClass: 'text-rose-400',
+        markerClass: 'bg-rose-500',
+        badgeClass: 'text-rose-300',
       };
     }
     return {
@@ -128,9 +161,22 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, isDiv2: bool
   };
 }
 
-export function getLeagueZoneLegend(totalTeams: number, isDiv2: boolean): LeagueLegendItem[] {
-  if (isDiv2) {
+export function getLeagueZoneLegend(totalTeams: number, divOrIsDiv2: boolean | number): LeagueLegendItem[] {
+  const div = typeof divOrIsDiv2 === 'number' ? divOrIsDiv2 : (divOrIsDiv2 ? 2 : 1);
+
+  if (div === 3) {
     return [
+      {
+        zone: 'promotion',
+        range: '1º–3º',
+        label: 'Ascenso directo a 2ª Div.',
+        dotClass: 'bg-emerald-400',
+      },
+    ];
+  }
+
+  if (div === 2) {
+    const items: LeagueLegendItem[] = [
       {
         zone: 'promotion',
         range: '1º–3º',
@@ -138,6 +184,15 @@ export function getLeagueZoneLegend(totalTeams: number, isDiv2: boolean): League
         dotClass: 'bg-emerald-400',
       },
     ];
+    if (totalTeams >= 10) {
+      items.push({
+        zone: 'relegation',
+        range: `${totalTeams - 2}º–${totalTeams}º`,
+        label: 'Descenso a 3ª Div.',
+        dotClass: 'bg-rose-500',
+      });
+    }
+    return items;
   }
 
   const items: LeagueLegendItem[] = [

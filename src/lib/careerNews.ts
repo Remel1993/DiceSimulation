@@ -174,14 +174,14 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
     ? (wcGroupSorted.length > 0 ? wcGroupSorted : (standings && standings.length <= 8 ? standings : []))
     : ((standings && standings.length > 0)
         ? standings
-        : sortStandings((div === 2 ? comp?.teams2 : comp?.teams) || []));
+        : sortStandings((div === 3 ? comp?.teams3 : div === 2 ? comp?.teams2 : comp?.teams) || []));
   const totalTeams = isWcMode ? (sorted.length || 4) : (sorted.length || 20);
-  const history = isWcMode ? (wcComp?.history || []) : ((div === 2 ? comp?.history2 : comp?.history) || []);
+  const history = isWcMode ? (wcComp?.history || []) : ((div === 3 ? comp?.history3 : div === 2 ? comp?.history2 : comp?.history) || []);
   const log = career?.seasonLog || [];
   const wcLoggedCount = log.filter((l: any) => l?.isWorldCup).length;
   const matchday = isWcMode
     ? (wcComp?.matchday || leaguePlayed || wcLoggedCount || 0)
-    : (div === 2 ? (comp?.matchday2 || leaguePlayed || 0) : (comp?.matchday || leaguePlayed || 0));
+    : (div === 3 ? (comp?.matchday3 || leaguePlayed || 0) : div === 2 ? (comp?.matchday2 || leaguePlayed || 0) : (comp?.matchday || leaguePlayed || 0));
   const totalRounds = isWcMode ? 7 : Math.max(1, (totalTeams - 1) * 2);
   const progress = matchday / totalRounds;
   const phase = progress < 0.25 ? 'early' : progress < 0.55 ? 'mid' : progress < 0.8 ? 'late' : 'final';
@@ -1048,8 +1048,11 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
       }, false);
     }
 
-    // Pelea dramática de ascenso (2ª División: puestos 1º-3º ascienden)
-    if (div === 2 && totalTeams >= 6) {
+    // Pelea dramática de ascenso (2ª y 3ª División: puestos 1º-3º ascienden)
+    if ((div === 2 || div === 3) && totalTeams >= 6) {
+      const targetUpperName = div === 3 ? '2ª División' : 'Primera';
+      const targetUpperFull = div === 3 ? '2ª División' : '1ª División';
+      const currentDivLabel = div === 3 ? '3ª División' : '2ª División';
       const promoSpotTeam = sorted[2]; // 3º puesto (límite ascenso directo)
       const fourthTeam = sorted[3];    // 4º puesto (primer perseguidor fuera)
       if (position <= 3) {
@@ -1060,12 +1063,12 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
           type: 'promotion',
           tag: '⬆️ ZONA DE ASCENSO',
           title: position === 1
-            ? `🚀 ¡LÍDER RUMBO A PRIMERA! ${managerName} dispara a ${teamName} hacia el ascenso`
-            : `🚀 ¡EN ZONA DE ASCENSO! ${teamName} (${position}º) toca la puerta de 1ª División`,
-          desc: `Con ${jLeft} jornadas por delante en 2ª División, ${teamName} ocupa billete directo a Primera (${myPts} pts)${fourthTeam ? ` con ${promoCushion === 0 ? 'golaverage' : `${promoCushion} pt(s)`} sobre ${fourthTeam.name} (4º)` : ''}.`,
+            ? `🚀 ¡LÍDER RUMBO A ${targetUpperName.toUpperCase()}! ${managerName} dispara a ${teamName} hacia el ascenso`
+            : `🚀 ¡EN ZONA DE ASCENSO! ${teamName} (${position}º) toca la puerta de ${targetUpperFull}`,
+          desc: `Con ${jLeft} jornadas por delante en ${currentDivLabel}, ${teamName} ocupa billete directo a ${targetUpperName} (${myPts} pts)${fourthTeam ? ` con ${promoCushion === 0 ? 'golaverage' : `${promoCushion} pt(s)`} sobre ${fourthTeam.name} (4º)` : ''}.`,
           dialogues: [
             { speaker: managerName, role: 'Mensaje a la grada', quote: `«El ascenso no se pide por favor, se arranca a mordiscos. ¡Todos juntos hasta el último pitido!»` },
-            { speaker: `Afición`, role: 'Bandera en mano', quote: `«¡Este año volvemos a Primera, cueste lo que cueste!»` }
+            { speaker: `Afición`, role: 'Bandera en mano', quote: `«¡Este año damos el salto a ${targetUpperName}, cueste lo que cueste!»` }
           ],
           team,
           priority: jLeft <= 12 || promoCushion <= 2 ? 1 : 2
@@ -1078,11 +1081,11 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
             section: 'VESTUARIO',
             type: 'promotion',
             tag: '🔥 PRÓXIMO AL ASCENSO',
-            title: `🔥 ¡PRÓXIMO PARA EL ASCENSO! ${managerName} deja a ${teamName} (${position}º) a ${gapToPromo === 0 ? 'goles' : `${gapToPromo} pt(s)`} de Primera`,
-            desc: `Tensión máxima en 2ª División: ${promoSpotTeam?.name || 'el 3º'} marca el último billete directo de ascenso y ${teamName} está a un paso de dar el zarpazo con ${jLeft} fechas restantes.`,
+            title: `🔥 ¡PRÓXIMO PARA EL ASCENSO! ${managerName} deja a ${teamName} (${position}º) a ${gapToPromo === 0 ? 'goles' : `${gapToPromo} pt(s)`} de ${targetUpperName}`,
+            desc: `Tensión máxima en ${currentDivLabel}: ${promoSpotTeam?.name || 'el 3º'} marca el último billete directo de ascenso y ${teamName} está a un paso de dar el zarpazo con ${jLeft} fechas restantes.`,
             dialogues: [
               { speaker: managerName, role: 'Vestuario encendido', quote: `«Estamos a un suspiro del ascenso. Si ganamos la próxima cita, le prendemos fuego a la tabla.»` },
-              { speaker: `Prensa local`, role: 'Tertulia', quote: `«La ciudad ya sueña con Primera. El margen con la 3ª plaza es mínimo.»` }
+              { speaker: `Prensa local`, role: 'Tertulia', quote: `«La ciudad ya sueña con ${targetUpperName}. El margen con la 3ª plaza es mínimo.»` }
             ],
             team,
             priority: gapToPromo <= 2 || jLeft <= 10 ? 1 : 2
@@ -1091,8 +1094,8 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
       }
     }
 
-    // Pelea dramática de descenso (1ª División: últimos 3 descienden cuando hay >= 10 clubes)
-    if (div === 1 && totalTeams >= 8) {
+    // Pelea dramática de descenso (1ª y 2ª División: últimos 3 descienden cuando hay >= 10 clubes)
+    if ((div === 1 || div === 2) && totalTeams >= 8) {
       const relegCutoff = totalTeams >= 10 ? totalTeams - 2 : totalTeams - 1;
       const safeTeam = sorted[relegCutoff - 2];
       const topDropTeam = sorted[relegCutoff - 1];

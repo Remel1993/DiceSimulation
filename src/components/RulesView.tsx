@@ -23,9 +23,9 @@ export const RulesView = ({ setView, embedded = false }: { setView: (v: string) 
     )}
     <div className='grid grid-cols-1 land:grid-cols-2 lg:grid-cols-3 gap-2'>
       <div className='fm-panel p-2.5 shortland:p-2 rounded-md'>
-        <h4 className='text-[10.5px] font-black uppercase italic text-sky-300 mb-1'>1. Ligas Nacionales (1ª y 2ª Div.)</h4>
+        <h4 className='text-[10.5px] font-black uppercase italic text-sky-300 mb-1'>1. Ligas Nacionales (1ª, 2ª y 3ª Div.)</h4>
         <p className='text-[10px] font-medium text-slate-200 leading-snug'>
-          8 ligas (18 o 20 clubes). Los <strong className='text-white'>3 últimos de 1ª descienden</strong> y los <strong className='text-white'>3 primeros de 2ª ascienden</strong>. Desempate: PTS → DG → GF.
+          8 ligas (18 o 20 clubes por división). En cada cambio de categoría <strong className='text-white'>descienden 3 y ascienden 3</strong> (1ª ↔ 2ª ↔ 3ª); los 3 últimos de 3ª rotan con el Banco de Clubes. Desempate: PTS → DG → GF.
         </p>
       </div>
       <div className='fm-panel p-2.5 shortland:p-2 rounded-md'>

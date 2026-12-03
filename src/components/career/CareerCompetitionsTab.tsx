@@ -226,7 +226,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
             <p className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${isNationalCareer ? 'text-cyan-300' : 'text-amber-400'}`}>
               {isNationalCareer
                 ? `${wcComp?.name || 'Copa del Mundo'} · Fechas Oficiales FIFA`
-                : `${comp?.name} · ${career.div === 2 ? '2ª División' : '1ª División'}`}
+                : `${comp?.name} · ${career.div || 1}ª División`}
             </p>
             <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>
               {isNationalCareer ? 'Calendario Mundialista' : 'Calendario de la Temporada'}
@@ -818,6 +818,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
           standings={standings}
           teamId={career.teamId}
           isDiv2={career.div === 2}
+          div={career.div}
           currentMatchday={currentMatchday}
           totalRoundsCount={totalRoundsCount}
           ui={{ Shield, FormBadges }}

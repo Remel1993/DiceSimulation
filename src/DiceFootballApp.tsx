@@ -224,9 +224,9 @@ function DiceFootballApp() {
     isAutostartRequested() && initialSeasonMetaRef.current?.gameMode === 'worldcup' ? 'C2' : null
   ));
   const [compView, setCompView] = useState('main');
-  const [viewDiv, setViewDiv] = useState(1); 
+  const [viewDiv, setViewDiv] = useState<1 | 2 | 3>(1); 
   const [championModalTab, setChampionModalTab] = useState<'stats' | 'results' | 'promotions' | 'bracket'>('stats');
-  const [championModalDiv, setChampionModalDiv] = useState(1);
+  const [championModalDiv, setChampionModalDiv] = useState<1 | 2 | 3>(1);
   const [bracketRoundFilter, setBracketRoundFilter] = useState<'ALL' | string>('ALL');
   const [championModalBracketFilter, setChampionModalBracketFilter] = useState<'ALL' | string>('ALL');
   const [standingsView, setStandingsView] = useState<'current' | 'previous'>('current');
@@ -479,6 +479,7 @@ function DiceFootballApp() {
       if (!c) return;
       const r1 = buildSeasonRecord(c.teams, seasonNow);
       const r2 = buildSeasonRecord(c.teams2, seasonNow);
+      const r3 = buildSeasonRecord(c.teams3, seasonNow);
       if (r1?.champion) {
         seasonTitles.push({ compId: id, compName: c.name, type: 'league', div: 1, winner: r1.champion, season: seasonNow });
         newArchiveEntries.push({
@@ -507,6 +508,23 @@ function DiceFootballApp() {
           winner: r2.champion,
           teams: c.teams2,
           history: (c.history2 || []).slice(0, 38),
+          bracket: c.bracket,
+          groups: c.groups,
+          type: 'league',
+          season: seasonNow
+        });
+      }
+      if (r3?.champion) {
+        seasonTitles.push({ compId: id, compName: c.name, type: 'league', div: 3, winner: r3.champion, season: seasonNow });
+        newArchiveEntries.push({
+          id: `arch_${id}_3_s${seasonNow}_${Date.now()}`,
+          compId: id,
+          name: c.name,
+          date: new Date().toLocaleDateString(),
+          div: 3,
+          winner: r3.champion,
+          teams: c.teams3,
+          history: (c.history3 || []).slice(0, 38),
           bracket: c.bracket,
           groups: c.groups,
           type: 'league',
@@ -709,7 +727,7 @@ function DiceFootballApp() {
         })
       : null;
 
-    // Pre-computar nuevas ligas (incluyendo rotación automática de últimos 3 de 2ª en L1-L8 con Banco de Equipos)
+    // Pre-computar nuevas ligas (incluyendo rotación automática de últimos 3 de 3ª en L1-L8 con Banco de Equipos)
     const occupiedLeagueKeysForBank = collectLeagueTeamNameKeys(leaguesForNewSeason);
     let workingClubBank = clubBank;
     const precomputedLeaguesById: Record<string, any> = {};
@@ -717,37 +735,48 @@ function DiceFootballApp() {
       const c = leaguesForNewSeason[id];
       if (!c) return;
       let ns: any = computeLeagueNewSeason(c) || {};
-      const protectCareerInDiv2 = Boolean(
+      const hasDiv3 = Array.isArray(c.teams3) && c.teams3.length >= 6 && Array.isArray(ns.teams3);
+      const protectCareerInLowerDiv = Boolean(
         career?.active &&
         !shouldArchiveAndExitCareer &&
         !willArchiveFiredCareer &&
         career.compId === id &&
-        career.div === 2
+        career.div === (hasDiv3 ? 3 : 2)
       );
       const rot = rotateMiscelaneaBottom3WithBank({
         compId: id,
         prevTeams1: c.teams || [],
         prevTeams2Sorted: sortStandings(c.teams2 || []),
+        prevTeams3Sorted: sortStandings(c.teams3 || []),
         nextTeams1: ns.teams || [],
         nextTeams2: ns.teams2 || [],
+        nextTeams3: ns.teams3,
         bankState: workingClubBank,
         occupiedLeagueKeys: occupiedLeagueKeysForBank,
-        protectedCareerTeamId: protectCareerInDiv2 ? career.teamId : null,
-        protectedCareerTeamName: protectCareerInDiv2 ? (careerTeam?.name || null) : null
+        protectedCareerTeamId: protectCareerInLowerDiv ? career.teamId : null,
+        protectedCareerTeamName: protectCareerInLowerDiv ? (careerTeam?.name || null) : null
       });
-      ns = { ...ns, teams2: rot.teams2 };
+      ns = {
+        ...ns,
+        teams2: rot.teams2,
+        ...(Array.isArray(rot.teams3) ? { teams3: rot.teams3 } : {})
+      };
       workingClubBank = rot.bankState;
       precomputedLeaguesById[id] = {
         ...c,
         ...ns,
         matchday: 0,
         matchday2: 0,
+        matchday3: 0,
         history: [],
         history2: [],
+        history3: [],
         showWinner: false,
         showWinner2: false,
+        showWinner3: false,
         previousStandings: buildStandingsSnapshot(c.teams),
-        previousStandings2: buildStandingsSnapshot(c.teams2)
+        previousStandings2: buildStandingsSnapshot(c.teams2),
+        previousStandings3: buildStandingsSnapshot(c.teams3)
       };
     });
     if (workingClubBank !== clubBank) {
@@ -849,7 +878,8 @@ function DiceFootballApp() {
           withOverrides[career.compId] = {
             ...withOverrides[career.compId],
             teams: syncClubStats(withOverrides[career.compId].teams),
-            teams2: syncClubStats(withOverrides[career.compId].teams2)
+            teams2: syncClubStats(withOverrides[career.compId].teams2),
+            teams3: syncClubStats(withOverrides[career.compId].teams3)
           };
         }
         if (withOverrides['C1']?.teams) {
@@ -910,15 +940,26 @@ function DiceFootballApp() {
       if (leagueComp && leagueComp.type === 'league') {
         const sorted1 = sortStandings(leagueComp.teams || []);
         const sorted2 = sortStandings(leagueComp.teams2 || []);
-        const promoMatch = sorted2.slice(0, 3).find((t: any) => t.id === c.teamId || t.name === (careerTeam?.name || ''));
-        const relegMatch = sorted1.slice(-3).find((t: any) => t.id === c.teamId || t.name === (careerTeam?.name || ''));
-        if (c.div === 2 && promoMatch) {
+        const sorted3 = sortStandings(leagueComp.teams3 || []);
+        const matchClub = (t: any) => t.id === c.teamId || t.name === (careerTeam?.name || '');
+        const promoMatch2 = sorted2.slice(0, 3).find(matchClub);
+        const promoMatch3 = sorted3.slice(0, 3).find(matchClub);
+        const relegMatch1 = sorted1.slice(-3).find(matchClub);
+        const relegMatch2 = sorted3.length >= 4 && sorted2.length >= 7 ? sorted2.slice(-3).find(matchClub) : null;
+        if (c.div === 3 && promoMatch3) {
+          updatedDiv = 2;
+          wonPromotion = true;
+          movedClubForTier = promoMatch3;
+        } else if (c.div === 2 && promoMatch2) {
           updatedDiv = 1;
           wonPromotion = true;
-          movedClubForTier = promoMatch;
-        } else if (c.div === 1 && relegMatch) {
+          movedClubForTier = promoMatch2;
+        } else if (c.div === 1 && relegMatch1) {
           updatedDiv = 2;
-          movedClubForTier = relegMatch;
+          movedClubForTier = relegMatch1;
+        } else if (c.div === 2 && relegMatch2) {
+          updatedDiv = 3;
+          movedClubForTier = relegMatch2;
         }
       }
       const alreadyProcessedSeason = c.lastProcessedSeason === seasonNow;
@@ -931,8 +972,8 @@ function DiceFootballApp() {
       const resolvedRep = summaryReview ? summaryReview.repAfter : clampRep(c.reputation || 10);
       const baseTier = summaryReview ? summaryReview.newTier : (c.tier || 1);
       const syncedTier = wonPromotion
-        ? Math.min(4, Math.max(baseTier, movedClubForTier ? tierOf(movedClubForTier) : 2))
-        : (updatedDiv === 2 && c.div === 1 ? Math.min(2, movedClubForTier ? tierOf(movedClubForTier) : 2) : baseTier);
+        ? Math.min(4, Math.max(baseTier, movedClubForTier ? tierOf(movedClubForTier) : (updatedDiv === 1 ? 2 : 1)))
+        : (updatedDiv > c.div ? Math.min(2, movedClubForTier ? tierOf(movedClubForTier) : 2) : baseTier);
       const nextPe = summaryReview
         ? (summaryReview.fired ? 0 : capPE((c.pe || 0) + summaryReview.peGain, seasonEndSummary!.resolvedTeam, syncedTier))
         : (c.pe || 0);
@@ -1065,8 +1106,8 @@ function DiceFootballApp() {
   const archiveCompetition = (compId: string, div: number, customWinner: any = null, compOverride: any = null, skipSetComps: boolean = false) => {
     const comp = compOverride || comps[compId];
     if (!comp) return;
-    const isDiv2 = div === 2;
-    const t = isDiv2 ? comp.teams2 : comp.teams;
+    const divNum = div === 3 ? 3 : div === 2 ? 2 : 1;
+    const t = divNum === 3 ? comp.teams3 : divNum === 2 ? comp.teams2 : comp.teams;
 
     let winner = customWinner;
     if (!winner && Array.isArray(t) && t.length > 0) {
@@ -1078,10 +1119,10 @@ function DiceFootballApp() {
     }
 
     const currentSeasonNum = comp.season || seasonState?.season || 1;
-    const uniqueArchId = `arch_${compId}_${div}_s${currentSeasonNum}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const uniqueArchId = `arch_${compId}_${divNum}_s${currentSeasonNum}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const entry = { 
-      id: uniqueArchId, compId, name: comp.name, date: new Date().toLocaleDateString(), div, winner, 
-      teams: t, history: isDiv2 ? comp.history2 : comp.history, bracket: comp.bracket, groups: comp.groups, type: comp.type,
+      id: uniqueArchId, compId, name: comp.name, date: new Date().toLocaleDateString(), div: divNum, winner, 
+      teams: t, history: divNum === 3 ? comp.history3 : divNum === 2 ? comp.history2 : comp.history, bracket: comp.bracket, groups: comp.groups, type: comp.type,
       season: currentSeasonNum
     };
     const isCupArchive = compId === 'C1' || compId === 'C2' || compId === 'C3' || comp.type !== 'league';
@@ -1089,7 +1130,7 @@ function DiceFootballApp() {
       entry,
       ...(prev || []).filter(e => !(
         e.compId === compId &&
-        (e.div || 1) === (div || 1) &&
+        (e.div || 1) === (divNum || 1) &&
         (!isCupArchive || (Number(e.season) || 1) === currentSeasonNum)
       ))
     ]));
@@ -1102,7 +1143,7 @@ function DiceFootballApp() {
         compId, 
         compName: comp.name, 
         type: comp.type === 'league' ? 'league' : 'cup',
-        div, 
+        div: divNum, 
         winner: {
           name: winner.name,
           color1: winner.color1,
@@ -1139,6 +1180,7 @@ function DiceFootballApp() {
           }
         } else {
           const legRecord = activeRecord || buildSeasonRecord(t, currentSeasonNum);
+          const chKey = divNum === 3 ? 'championsHistory3' : divNum === 2 ? 'championsHistory2' : 'championsHistory';
           if (legRecord) {
             setComps(prev => {
               const current = prev[compId];
@@ -1147,7 +1189,7 @@ function DiceFootballApp() {
                 ...prev,
                 [compId]: {
                   ...current,
-                  [isDiv2 ? 'championsHistory2' : 'championsHistory']: pushRecord(legRecord, current[isDiv2 ? 'championsHistory2' : 'championsHistory'])
+                  [chKey]: pushRecord(legRecord, current[chKey])
                 }
               };
             });
@@ -1241,15 +1283,17 @@ function DiceFootballApp() {
     }
   };
 
-  const startMatch = (homeId, awayId, isDiv2Context) => {
+  const startMatch = (homeId, awayId, divOrIsDiv2?: boolean | 1 | 2 | 3) => {
     if (rollIntervalRef.current) { clearInterval(rollIntervalRef.current); rollIntervalRef.current = null; }
     if (rollTimeoutRef.current) { clearTimeout(rollTimeoutRef.current); rollTimeoutRef.current = null; }
     rollingRef.current = false;
     setRolling(false);
 
+    const matchDiv: 1 | 2 | 3 = typeof divOrIsDiv2 === 'number' ? divOrIsDiv2 : (divOrIsDiv2 ? 2 : 1);
+
     // Verificación estricta de calendario: los partidos solo pueden disputarse en su semana oficial (salvo Mundial directo)
     const currentWk = seasonState.currentWeek || 1;
-    const weekStatus = getCompetitionWeekStatus(activeComp, currentWk, isDiv2Context, comps, {
+    const weekStatus = getCompetitionWeekStatus(activeComp, currentWk, matchDiv, comps, {
       seasonNumber: seasonState?.season || 1,
       ignoreCalendarSchedule: gameMode === 'worldcup' && activeCompId === 'C2'
     });
@@ -1257,7 +1301,7 @@ function DiceFootballApp() {
       return;
     }
 
-    const sourceTeams = isDiv2Context ? activeComp.teams2 : activeComp.teams;
+    const sourceTeams = matchDiv === 3 ? activeComp.teams3 : matchDiv === 2 ? activeComp.teams2 : activeComp.teams;
     let home = sourceTeams.find(t => t.id === homeId);
     let away = sourceTeams.find(t => t.id === awayId);
     if (!home || !away) return;
@@ -1265,7 +1309,7 @@ function DiceFootballApp() {
     if (career?.active && careerTeam) {
       const matchesCupTeam = (compObj: any, teamObj: any) =>
         Boolean(compObj && (compObj.careerTeamId === teamObj.id || compObj.teams?.some((t: any) => t.id === teamObj.id && t.name === careerTeam.name)));
-      const isCareerClubInLeague = activeCompId === career.compId && (isDiv2Context ? career.div === 2 : career.div === 1);
+      const isCareerClubInLeague = activeCompId === career.compId && career.div === matchDiv;
       const isCareerInCup =
         (activeCompId === 'C1' && matchesCupTeam(comps['C1'], home)) ||
         (activeCompId === 'C3' && matchesCupTeam(comps['C3'], home)) ||
@@ -1320,7 +1364,7 @@ function DiceFootballApp() {
 
     setMatchState(null);
     setMatchState({
-      home, away, scoreH: 0, scoreA: 0, oppH: home.opp, oppA: away.opp, turn: 'H', phase: 'att', isDiv2Context,
+      home, away, scoreH: 0, scoreA: 0, oppH: home.opp, oppA: away.opp, turn: 'H', phase: 'att', isDiv2Context: matchDiv === 2, matchDiv,
       logs: ['⚽ ¡Comienza el encuentro!', aggregate ? `📊 Global: ${aggregate.sh} - ${aggregate.sa}` : 'Al terreno de juego.'],
       lastDie: 1, finished: false, isKnockout: activeComp.type === 'knockout' || (activeComp.type === 'cup' && activeComp.phase !== 'groups'), penalties: null, aggregate
     });
@@ -1566,7 +1610,8 @@ function DiceFootballApp() {
     return { ...state, oppH: nextOppH, oppA: nextOppA, turn: nextTurn, phase: 'att' };
   };
 
-  const simulateDivisionMatchday = (teams: any[], matchday: number, history: any[], compId?: string, isDiv2?: boolean) => {
+  const simulateDivisionMatchday = (teams: any[], matchday: number, history: any[], compId?: string, divOrIsDiv2?: boolean | 1 | 2 | 3) => {
+    const targetDiv = typeof divOrIsDiv2 === 'number' ? divOrIsDiv2 : (divOrIsDiv2 ? 2 : 1);
     const schedule = generateLeagueSchedule(teams);
     if (matchday >= schedule.length) return null;
     const currentRound = Array.isArray(schedule) ? schedule[matchday] : [];
@@ -1576,8 +1621,8 @@ function DiceFootballApp() {
       let careerUserSide: 'H' | 'A' | null = null;
       let careerRerollAvailable = false;
       if (career?.active && careerTeam) {
-        const isCareerHome = h && (h.name === careerTeam.name) && (compId ? (compId === career.compId && (isDiv2 ? career.div === 2 : career.div === 1)) : (h.id === career.teamId && h.name === careerTeam.name));
-        const isCareerAway = a && (a.name === careerTeam.name) && (compId ? (compId === career.compId && (isDiv2 ? career.div === 2 : career.div === 1)) : (a.id === career.teamId && a.name === careerTeam.name));
+        const isCareerHome = h && (h.name === careerTeam.name) && (compId ? (compId === career.compId && career.div === targetDiv) : (h.id === career.teamId && h.name === careerTeam.name));
+        const isCareerAway = a && (a.name === careerTeam.name) && (compId ? (compId === career.compId && career.div === targetDiv) : (a.id === career.teamId && a.name === careerTeam.name));
 
         if (isCareerHome || isCareerAway) {
           const base = {
@@ -1651,7 +1696,7 @@ function DiceFootballApp() {
     currentMd: number,
     history: any[],
     compId: string,
-    isDiv2: boolean,
+    divOrIsDiv2: boolean | 1 | 2 | 3,
     targetMd?: number
   ) => {
     const safeTeams = Array.isArray(teams) ? teams : [];
@@ -1664,7 +1709,7 @@ function DiceFootballApp() {
     let guard = 0;
 
     while (md < goalMd && guard++ < 80) {
-      const res = simulateDivisionMatchday(updTeams, md, updHist, compId, isDiv2);
+      const res = simulateDivisionMatchday(updTeams, md, updHist, compId, divOrIsDiv2);
       if (!res || res.nextMatchday === md) break;
       updTeams = res.updatedTeams;
       md = res.nextMatchday;
@@ -1688,9 +1733,10 @@ function DiceFootballApp() {
     opts?: { targetMatchday?: number; markFinishedFlag?: boolean }
   ) => {
     if (!comp || comp.type !== 'league') return { comp, touched: false };
-    const r1 = advanceDivisionToMatchday(comp.teams || [], comp.matchday || 0, comp.history || [], compId, false, opts?.targetMatchday);
-    const r2 = advanceDivisionToMatchday(comp.teams2 || [], comp.matchday2 || 0, comp.history2 || [], compId, true, opts?.targetMatchday);
-    const touched = r1.touched || r2.touched;
+    const r1 = advanceDivisionToMatchday(comp.teams || [], comp.matchday || 0, comp.history || [], compId, 1, opts?.targetMatchday);
+    const r2 = advanceDivisionToMatchday(comp.teams2 || [], comp.matchday2 || 0, comp.history2 || [], compId, 2, opts?.targetMatchday);
+    const r3 = advanceDivisionToMatchday(comp.teams3 || [], comp.matchday3 || 0, comp.history3 || [], compId, 3, opts?.targetMatchday);
+    const touched = r1.touched || r2.touched || r3.touched;
     let nextComp = {
       ...comp,
       teams: r1.updatedTeams,
@@ -1700,13 +1746,18 @@ function DiceFootballApp() {
       teams2: r2.updatedTeams,
       matchday2: r2.nextMatchday,
       history2: r2.newHistory,
-      showWinner2: r2.isFinished ? true : comp.showWinner2
+      showWinner2: r2.isFinished ? true : comp.showWinner2,
+      teams3: r3.updatedTeams,
+      matchday3: r3.nextMatchday,
+      history3: r3.newHistory,
+      showWinner3: r3.isFinished ? true : comp.showWinner3
     };
     if (leagueSeasonOver(nextComp)) {
       nextComp = {
         ...nextComp,
         previousStandings: buildStandingsSnapshot(nextComp.teams) || nextComp.previousStandings || null,
         previousStandings2: buildStandingsSnapshot(nextComp.teams2) || nextComp.previousStandings2 || null,
+        previousStandings3: buildStandingsSnapshot(nextComp.teams3) || nextComp.previousStandings3 || null,
         ...(opts?.markFinishedFlag ? { isLeagueFinished: true } : {})
       };
     }
@@ -1923,7 +1974,7 @@ function DiceFootballApp() {
   } | null>(null);
 
   const careerComp = comps[career.compId] || comps[CAREER_LEAGUE_ID];
-  const careerTeamsKey = career.div === 2 ? 'teams2' : 'teams';
+  const careerTeamsKey = career.div === 3 ? 'teams3' : career.div === 2 ? 'teams2' : 'teams';
   const careerTeams = careerComp?.[careerTeamsKey] || [];
   const careerTeam = useMemo(() => {
     if (!career.active) return null;
@@ -1939,17 +1990,20 @@ function DiceFootballApp() {
     if (!found) {
       found = careerTeams.find(t => t.id === career.teamId);
     }
-    // 3. Coincidencia en la otra división de la misma liga (por ascensos o descensos)
+    // 3. Coincidencia en las otras divisiones de la misma liga (por ascensos o descensos)
     if (!found && careerComp) {
-      const otherKey = career.div === 2 ? 'teams' : 'teams2';
-      const otherList = careerComp[otherKey] || [];
-      found = otherList.find(t => t.id === career.teamId || (career.teamName && t.name === career.teamName));
+      for (const otherKey of ['teams', 'teams2', 'teams3']) {
+        if (otherKey === careerTeamsKey) continue;
+        const otherList = careerComp[otherKey] || [];
+        found = otherList.find(t => t.id === career.teamId || (career.teamName && t.name === career.teamName));
+        if (found) break;
+      }
     }
     // 4. Coincidencia en cualquier otra liga
     if (!found) {
       for (const c of Object.values(comps)) {
         if (!c || typeof c !== 'object') continue;
-        const allT = [...((c as any).teams || []), ...((c as any).teams2 || [])];
+        const allT = [...((c as any).teams || []), ...((c as any).teams2 || []), ...((c as any).teams3 || [])];
         const m = allT.find((t: any) => t.id === career.teamId || (career.teamName && t.name === career.teamName));
         if (m) {
           found = m;
@@ -1962,14 +2016,15 @@ function DiceFootballApp() {
       found = careerTeams[0];
     }
     return found || null;
-  }, [career.active, career.pendingWcPlayoff, career.teamId, career.teamName, career.div, careerTeams, careerComp, comps]);
+  }, [career.active, career.pendingWcPlayoff, career.teamId, career.teamName, career.div, careerTeamsKey, careerTeams, careerComp, comps]);
 
   // Sincronizar automáticamente el ID, nombre y división del club del mánager en el estado de la carrera
   useEffect(() => {
     if (career.active && !career.pendingWcPlayoff && careerComp && careerTeam) {
       const isInDiv1 = (careerComp.teams || []).some(t => t.id === careerTeam.id || t.name === careerTeam.name);
       const isInDiv2 = (careerComp.teams2 || []).some(t => t.id === careerTeam.id || t.name === careerTeam.name);
-      const correctDiv = isInDiv1 ? 1 : isInDiv2 ? 2 : career.div;
+      const isInDiv3 = (careerComp.teams3 || []).some(t => t.id === careerTeam.id || t.name === careerTeam.name);
+      const correctDiv = isInDiv1 ? 1 : isInDiv2 ? 2 : isInDiv3 ? 3 : career.div;
       if (career.teamId !== careerTeam.id || career.teamName !== careerTeam.name || (correctDiv && career.div !== correctDiv)) {
         setCareer(c => ({
           ...c,
@@ -1980,8 +2035,8 @@ function DiceFootballApp() {
       }
     }
   }, [career.active, career.pendingWcPlayoff, careerComp, careerTeam, career.teamId, career.teamName, career.div]);
-  const careerMdKey = career.div === 2 ? 'matchday2' : 'matchday';
-  const careerHistKey = career.div === 2 ? 'history2' : 'history';
+  const careerMdKey = career.div === 3 ? 'matchday3' : career.div === 2 ? 'matchday2' : 'matchday';
+  const careerHistKey = career.div === 3 ? 'history3' : career.div === 2 ? 'history2' : 'history';
   const careerMd = careerComp?.[careerMdKey] || 0;
   const careerSchedule = useMemo(() => (career.compId === 'C2' ? [] : generateLeagueSchedule(careerTeams)), [career.compId, careerTeams]);
   const careerStandings = useMemo(
@@ -2024,12 +2079,13 @@ function DiceFootballApp() {
     ? careerTeams.find(t => t.id === (careerIsHome ? careerFixture.awayId : careerFixture.homeId))
     : null;
   const careerWorldPending = pendingLeagueIds.filter(id => id !== career.compId).length;
-  // Candidatos para (re)empezar: si la temporada de Segunda ya está en marcha,
+  // Candidatos para (re)empezar: si la temporada de Tercera ya está en marcha,
   // los 5 últimos de la tabla real de Miscelánea; si no, los 5 más humildes.
   const careerCandidates = useMemo(() => {
     const miscelanea = comps[CAREER_LEAGUE_ID];
-    const pool = miscelanea?.teams2 || [];
-    const playedAny = (miscelanea?.matchday2 || 0) > 0 || pool.some(t => (t.p || 0) > 0);
+    const hasDiv3 = Array.isArray(miscelanea?.teams3) && miscelanea.teams3.length > 0;
+    const pool = hasDiv3 ? miscelanea.teams3 : (miscelanea?.teams2 || []);
+    const playedAny = (hasDiv3 ? (miscelanea?.matchday3 || 0) : (miscelanea?.matchday2 || 0)) > 0 || pool.some(t => (t.p || 0) > 0);
     let list;
     if (playedAny) {
       const standings = sortStandings(pool);
@@ -2135,7 +2191,7 @@ function DiceFootballApp() {
 
         const comp = prev[career.compId];
         if (comp) {
-          const key = career.div === 2 ? 'teams2' : 'teams';
+          const key = career.div === 3 ? 'teams3' : career.div === 2 ? 'teams2' : 'teams';
           const teams = comp[key] || [];
           if (teams.some((t: any) => t.id === career.teamId && statsDiffer(t))) {
             next[career.compId] = {
@@ -2225,7 +2281,11 @@ function DiceFootballApp() {
 
   const startCareer = (teamId, manager, compId = CAREER_LEAGUE_ID, boardStrictness: BoardStrictness = 'exigente') => {
     const targetCompId = compId || CAREER_LEAGUE_ID;
-    const team = (comps[targetCompId]?.teams2 || []).find(t => t.id === teamId);
+    const compObj = comps[targetCompId];
+    const hasDiv3 = Array.isArray(compObj?.teams3) && compObj.teams3.length > 0;
+    const startDiv = hasDiv3 ? CAREER_DIV : 2;
+    const teamPool = (hasDiv3 ? compObj?.teams3 : compObj?.teams2) || [];
+    const team = teamPool.find(t => t.id === teamId);
     if (!team) return;
     playSigningSound();
 
@@ -2240,7 +2300,7 @@ function DiceFootballApp() {
       manager,
       boardStrictness: boardStrictness || 'exigente',
       compId: targetCompId,
-      div: CAREER_DIV,
+      div: startDiv,
       teamId,
       tier: tierOf(team),
       pe: 0,
@@ -2255,7 +2315,7 @@ function DiceFootballApp() {
       seasonHistory: c.seasonHistory || [],
       firstTeamId: c.firstTeamId || teamId,
       firstTeamCompId: c.firstTeamCompId || targetCompId,
-      firstTeamDiv: c.firstTeamDiv || CAREER_DIV,
+      firstTeamDiv: c.firstTeamDiv || startDiv,
       signedForSeason: 0,
       joinedSeason: seasonState.season || 1,
       joinedMatchday: team.p || 0,
@@ -2273,7 +2333,7 @@ function DiceFootballApp() {
       originalTeamStats: {
         teamId: team.id,
         compId: targetCompId,
-        div: CAREER_DIV,
+        div: startDiv,
         att: team.att,
         opp: team.opp,
         def: team.def
@@ -2289,7 +2349,10 @@ function DiceFootballApp() {
   ) => {
     const targetCompId = config.compId || CAREER_LEAGUE_ID;
     const targetComp = comps[targetCompId];
-    const baseSlot = pickReplacementTargetForCustomClub(targetComp?.teams2 || []);
+    const hasDiv3 = Array.isArray(targetComp?.teams3) && targetComp.teams3.length > 0;
+    const divKey = hasDiv3 ? 'teams3' : 'teams2';
+    const startDiv = hasDiv3 ? CAREER_DIV : 2;
+    const baseSlot = pickReplacementTargetForCustomClub(targetComp?.[divKey] || []);
     if (!baseSlot) return;
 
     const foundedClub = buildCustomClubTeam(baseSlot, config);
@@ -2304,13 +2367,13 @@ function DiceFootballApp() {
         ? restoreClubOriginalStatsInComps(prev, career.originalTeamStats, careerTeam?.name)
         : prev;
       const comp = restored[targetCompId];
-      if (!comp || !Array.isArray(comp.teams2)) return restored;
-      const replacedTeams2 = comp.teams2.map((t: any) => (t?.id === baseSlot.id ? foundedClub : t));
+      if (!comp || !Array.isArray(comp[divKey])) return restored;
+      const replacedTeams = comp[divKey].map((t: any) => (t?.id === baseSlot.id ? foundedClub : t));
       return {
         ...restored,
         [targetCompId]: {
           ...comp,
-          teams2: replacedTeams2
+          [divKey]: replacedTeams
         }
       };
     });
@@ -2321,7 +2384,7 @@ function DiceFootballApp() {
       manager,
       boardStrictness: boardStrictness || 'exigente',
       compId: targetCompId,
-      div: CAREER_DIV,
+      div: startDiv,
       teamId: foundedClub.id,
       tier: tierOf(foundedClub),
       pe: 0,
@@ -2335,7 +2398,7 @@ function DiceFootballApp() {
       seasonHistory: c.seasonHistory || [],
       firstTeamId: c.firstTeamId || foundedClub.id,
       firstTeamCompId: c.firstTeamCompId || targetCompId,
-      firstTeamDiv: c.firstTeamDiv || CAREER_DIV,
+      firstTeamDiv: c.firstTeamDiv || startDiv,
       signedForSeason: 0,
       joinedSeason: seasonState.season || 1,
       joinedMatchday: foundedClub.p || 0,
@@ -2353,7 +2416,7 @@ function DiceFootballApp() {
       originalTeamStats: {
         teamId: foundedClub.id,
         compId: targetCompId,
-        div: CAREER_DIV,
+        div: startDiv,
         att: foundedClub.att,
         opp: foundedClub.opp,
         def: foundedClub.def
@@ -2611,6 +2674,7 @@ function DiceFootballApp() {
     setMatchState({
       home, away, scoreH: 0, scoreA: 0, oppH: home.opp, oppA: away.opp, turn: 'H', phase: 'att',
       isDiv2Context: career.div === 2,
+      matchDiv: (career.div || 1) as 1 | 2 | 3,
       logs: [
         '⚽ ¡Comienza el encuentro!',
         `Salida táctica: ${dist.att}-${dist.opp}-${dist.def}`,
@@ -2648,7 +2712,7 @@ function DiceFootballApp() {
 
     // Posición antes del partido
     const currentComp = comps[compId];
-    const currentTeams = currentComp ? (career.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
+    const currentTeams = currentComp ? (career.div === 3 ? currentComp.teams3 : career.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
     const sortedBefore = sortStandings(currentTeams);
     const posBeforeIdx = sortedBefore.findIndex(t => t.id === career.teamId);
     const posBefore = posBeforeIdx >= 0 ? posBeforeIdx + 1 : 1;
@@ -2727,11 +2791,16 @@ function DiceFootballApp() {
           [careerTeamsKey]: updatedTeams,
           [careerMdKey]: careerMd + 1,
           [careerHistKey]: [{ day: careerMd + 1, results: matchdayResults }, ...(userComp[careerHistKey] || [])],
-          ...(career.div === 2 ? { showWinner2: finished ? true : userComp.showWinner2 } : { showWinner: finished ? true : userComp.showWinner })
+          ...(career.div === 3
+            ? { showWinner3: finished ? true : userComp.showWinner3 }
+            : career.div === 2
+              ? { showWinner2: finished ? true : userComp.showWinner2 }
+              : { showWinner: finished ? true : userComp.showWinner })
         };
         if (leagueSeasonOver(updUserComp)) {
           updUserComp.previousStandings = buildStandingsSnapshot(updUserComp.teams) || updUserComp.previousStandings || null;
           updUserComp.previousStandings2 = buildStandingsSnapshot(updUserComp.teams2) || updUserComp.previousStandings2 || null;
+          updUserComp.previousStandings3 = buildStandingsSnapshot(updUserComp.teams3) || updUserComp.previousStandings3 || null;
         }
         next[compId] = updUserComp;
       }
@@ -2742,10 +2811,10 @@ function DiceFootballApp() {
         if (!comp || comp.type !== 'league') return;
         let upd = { ...comp };
         let touched = false;
-        const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, isDiv2?: boolean) => {
+        const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, targetDiv: 1 | 2 | 3) => {
           let guard = 0;
           while (divPendingAt(upd[teamsKey], upd[mdKey], targetLeagueMd) && guard++ < 60) {
-            const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], otherCompId, isDiv2);
+            const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], otherCompId, targetDiv);
             if (!res) break;
             touched = true;
             upd = {
@@ -2757,12 +2826,14 @@ function DiceFootballApp() {
             };
           }
         };
-        runDiv('teams', 'matchday', 'history', 'showWinner', false);
-        runDiv('teams2', 'matchday2', 'history2', 'showWinner2', true);
+        runDiv('teams', 'matchday', 'history', 'showWinner', 1);
+        runDiv('teams2', 'matchday2', 'history2', 'showWinner2', 2);
+        runDiv('teams3', 'matchday3', 'history3', 'showWinner3', 3);
         if (touched) {
           if (leagueSeasonOver(upd)) {
             upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
             upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
+            upd.previousStandings3 = buildStandingsSnapshot(upd.teams3) || upd.previousStandings3 || null;
           }
           next[otherCompId] = upd;
         }
@@ -2843,7 +2914,7 @@ function DiceFootballApp() {
 
     const effectiveTraining = trainingFeedback || ((career.trainedMatchKey === leagueMatchKey || (!career.trainedMatchKey && career.trainedMatchday === careerMd)) ? career.lastTrainingResult : null);
     const expPos = expectedPosition(currentTeams, career.teamId);
-    const tgtPos = (career.tier || 1) >= 4 ? 1 : (career.tier || 1) === 3 ? 4 : (career.div === 2 ? 3 : 10);
+    const tgtPos = (career.tier || 1) >= 4 ? 1 : (career.tier || 1) === 3 ? 4 : (career.div === 2 || career.div === 3 ? 3 : 10);
 
     const homeTeamName = careerIsHome ? careerTeam.name : (careerRival?.name || 'Rival');
     const awayTeamName = careerIsHome ? (careerRival?.name || 'Rival') : careerTeam.name;
@@ -3339,10 +3410,11 @@ function DiceFootballApp() {
             newImmunityWeeks = 3;
           } else {
             // Modal de alerta médica y detener simulación hasta que el usuario decida (sólo en interfaz de carrera)
+            const isDiv3 = career.div === 3;
             const isDiv2 = career.div === 2;
             const isChampionsOrElite = (career.tier >= 5) || (career.inChampions);
-            const physioCost = isDiv2 ? 12 : isChampionsOrElite ? 30 : 20;
-            const categoryLabel = isDiv2 ? 'Segunda División' : isChampionsOrElite ? 'Champions League / Élite' : 'Primera División';
+            const physioCost = isDiv3 ? 8 : isDiv2 ? 12 : isChampionsOrElite ? 30 : 20;
+            const categoryLabel = isDiv3 ? 'Tercera División' : isDiv2 ? 'Segunda División' : isChampionsOrElite ? 'Champions League / Élite' : 'Primera División';
 
             setSimulationInjuryAlert({
               affectedAttr: affected,
@@ -3371,7 +3443,7 @@ function DiceFootballApp() {
   const simulateLeagueToGlobal = (compId?: string) => {
     const targetComp = comps[compId || activeCompId];
     const currentWk = seasonState.currentWeek || 1;
-    const status = getCompetitionWeekStatus(targetComp || activeComp, currentWk, viewDiv === 2, comps, {
+    const status = getCompetitionWeekStatus(targetComp || activeComp, currentWk, viewDiv, comps, {
       seasonNumber: seasonState.season || 1
     });
     if (!status.canPlayOrSimulate) {
@@ -3438,7 +3510,7 @@ function DiceFootballApp() {
       return;
     }
 
-    const careerMd = (career.div === 2 ? comps[career.compId]?.matchday2 : comps[career.compId]?.matchday) || 0;
+    const careerMd = (career.div === 3 ? comps[career.compId]?.matchday3 : career.div === 2 ? comps[career.compId]?.matchday2 : comps[career.compId]?.matchday) || 0;
     const userPendingLeague = career.compId !== 'C2' && (hasLeague || !weekData) && career?.active && !career?.fired && careerTeam && careerFixture && !careerDivisionFinished && (careerMd < (expLeagueMd ?? (careerMd + 1))) && currentWk >= 3 && currentWk <= 40;
 
     // Preparación y resolución simultánea de los compromisos del mánager en esta semana
@@ -3565,7 +3637,7 @@ function DiceFootballApp() {
 
       // Posición previa y posterior calculada de forma consistente y sincrónica
       const currentComp = comps[career.compId];
-      const currentTeams = currentComp ? (career.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
+      const currentTeams = currentComp ? (career.div === 3 ? currentComp.teams3 : career.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
       const sortedBefore = sortStandings(currentTeams);
       const posBeforeIdx = sortedBefore.findIndex(t => t.id === career.teamId);
       const leaguePosBefore = posBeforeIdx >= 0 ? posBeforeIdx + 1 : 1;
@@ -4027,7 +4099,7 @@ function DiceFootballApp() {
 
     const prevBoardStateForWeek = (career?.active && !career?.fired && careerTeam)
       ? (() => {
-          const prevTeamsForWeek = comps[career.compId] ? (career.div === 2 ? comps[career.compId].teams2 : comps[career.compId].teams) || [] : [];
+          const prevTeamsForWeek = comps[career.compId] ? (career.div === 3 ? comps[career.compId].teams3 : career.div === 2 ? comps[career.compId].teams2 : comps[career.compId].teams) || [] : [];
           const prevSortedWeek = sortStandings(prevTeamsForWeek);
           const prevPosIdxWeek = prevSortedWeek.findIndex((t: any) => t.id === career.teamId);
           const prevPosWeek = prevPosIdxWeek >= 0 ? prevPosIdxWeek + 1 : 1;
@@ -4059,11 +4131,11 @@ function DiceFootballApp() {
           if (!comp || comp.type !== 'league') return;
           let upd = { ...comp };
           if (userPendingLeague && compId === career.compId && managerUpdatedTeams && managerRoundResults) {
-            const isTargetDiv2 = career.div === 2;
-            const teamsKey = isTargetDiv2 ? 'teams2' : 'teams';
-            const mdKey = isTargetDiv2 ? 'matchday2' : 'matchday';
-            const histKey = isTargetDiv2 ? 'history2' : 'history';
-            const winKey = isTargetDiv2 ? 'showWinner2' : 'showWinner';
+            const targetDiv: 1 | 2 | 3 = career.div === 3 ? 3 : career.div === 2 ? 2 : 1;
+            const teamsKey = targetDiv === 3 ? 'teams3' : targetDiv === 2 ? 'teams2' : 'teams';
+            const mdKey = targetDiv === 3 ? 'matchday3' : targetDiv === 2 ? 'matchday2' : 'matchday';
+            const histKey = targetDiv === 3 ? 'history3' : targetDiv === 2 ? 'history2' : 'history';
+            const winKey = targetDiv === 3 ? 'showWinner3' : targetDiv === 2 ? 'showWinner2' : 'showWinner';
             const isFin = careerMd + 1 >= (careerSchedule?.length || 38);
 
             upd = {
@@ -4074,17 +4146,19 @@ function DiceFootballApp() {
               [winKey]: isFin ? true : upd[winKey]
             };
 
-            // Simular la otra división de esta liga si correspondía
-            if (isTargetDiv2) {
-              const r1 = advanceDivisionToMatchday(upd.teams || [], upd.matchday || 0, upd.history || [], compId, false, targetMd);
-              upd = { ...upd, teams: r1.updatedTeams, matchday: r1.nextMatchday, history: r1.newHistory, showWinner: r1.isFinished ? true : upd.showWinner };
-            } else {
-              const r2 = advanceDivisionToMatchday(upd.teams2 || [], upd.matchday2 || 0, upd.history2 || [], compId, true, targetMd);
-              upd = { ...upd, teams2: r2.updatedTeams, matchday2: r2.nextMatchday, history2: r2.newHistory, showWinner2: r2.isFinished ? true : upd.showWinner2 };
-            }
+            // Simular las otras divisiones de esta liga si correspondía
+            ([1, 2, 3] as const).filter(d => d !== targetDiv).forEach(otherDiv => {
+              const tK = otherDiv === 3 ? 'teams3' : otherDiv === 2 ? 'teams2' : 'teams';
+              const mK = otherDiv === 3 ? 'matchday3' : otherDiv === 2 ? 'matchday2' : 'matchday';
+              const hK = otherDiv === 3 ? 'history3' : otherDiv === 2 ? 'history2' : 'history';
+              const wK = otherDiv === 3 ? 'showWinner3' : otherDiv === 2 ? 'showWinner2' : 'showWinner';
+              const res = advanceDivisionToMatchday(upd[tK] || [], upd[mK] || 0, upd[hK] || [], compId, otherDiv, targetMd);
+              upd = { ...upd, [tK]: res.updatedTeams, [mK]: res.nextMatchday, [hK]: res.newHistory, [wK]: res.isFinished ? true : upd[wK] };
+            });
             if (leagueSeasonOver(upd)) {
               upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
               upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
+              upd.previousStandings3 = buildStandingsSnapshot(upd.teams3) || upd.previousStandings3 || null;
             }
           } else {
             upd = completeLeagueToSeasonEnd(upd, compId, { targetMatchday: targetMd }).comp;
@@ -4233,7 +4307,7 @@ function DiceFootballApp() {
     if (matchesCount > 0) {
       const newRepForCheck = clampRep((career.reputation || 10) + totalSimRep);
       const nextSeasonLogForCheck = [...newLogs, ...(career.seasonLog || [])].slice(0, 60);
-      const leagueTeamsForCheck = managerUpdatedTeams || (nextCompsSnapshot[career.compId] ? (career.div === 2 ? nextCompsSnapshot[career.compId].teams2 : nextCompsSnapshot[career.compId].teams) || [] : []);
+      const leagueTeamsForCheck = managerUpdatedTeams || (nextCompsSnapshot[career.compId] ? (career.div === 3 ? nextCompsSnapshot[career.compId].teams3 : career.div === 2 ? nextCompsSnapshot[career.compId].teams2 : nextCompsSnapshot[career.compId].teams) || [] : []);
       const playedForCheck = leagueTeamsForCheck.find((t: any) => t.id === career.teamId)?.p ?? (careerMd + 1);
       const totalRoundsForCheck = Math.max(0, ((leagueTeamsForCheck.length || 20) - 1) * 2);
       const leagueNamesForCheck = Object.fromEntries(LEAGUE_IDS.map(id => [id, nextCompsSnapshot[id]?.name]));
@@ -4294,9 +4368,9 @@ function DiceFootballApp() {
         });
 
         const currentComp = nextCompsSnapshot[c.compId] || comps[c.compId];
-        const currentTeams = managerUpdatedTeams || (currentComp ? (c.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : []);
+        const currentTeams = managerUpdatedTeams || (currentComp ? (c.div === 3 ? currentComp.teams3 : c.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : []);
         const expPos = expectedPosition(currentTeams, c.teamId);
-        const tgtPos = (c.tier || 1) >= 4 ? 1 : (c.tier || 1) === 3 ? 4 : (c.div === 2 ? 3 : 10);
+        const tgtPos = (c.tier || 1) >= 4 ? 1 : (c.tier || 1) === 3 ? 4 : (c.div === 2 || c.div === 3 ? 3 : 10);
         const newRep = clampRep((c.reputation || 10) + totalSimRep);
 
         const resolvedAppState = resolveCareerApplicationAndOffers(c, {
@@ -4489,7 +4563,7 @@ function DiceFootballApp() {
       setCareer(c => {
         if (!c.active) return c;
         const currentComp = nextCompsSnapshot[c.compId] || comps[c.compId];
-        const currentTeams = currentComp ? (c.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
+        const currentTeams = currentComp ? (c.div === 3 ? currentComp.teams3 : c.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
         const hasPendingAppsOrOffers = Boolean(c.activeApplication || (c.offers && c.offers.length > 0));
         const resolvedAppState = hasPendingAppsOrOffers
           ? resolveCareerApplicationAndOffers(c, {
@@ -4600,7 +4674,7 @@ function DiceFootballApp() {
             if (!c.active) return c;
             let nextState = { ...c };
             const currentComp = comps[c.compId];
-            const currentTeams = currentComp ? (c.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
+            const currentTeams = currentComp ? (c.div === 3 ? currentComp.teams3 : c.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
             const completed = [...(c.completedOfficeWeeks || [])];
             for (let wk = currentWk; wk < targetWk; wk++) {
               if (!completed.includes(wk)) completed.push(wk);
@@ -5752,7 +5826,7 @@ function DiceFootballApp() {
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
     const userLeagueComp = postCompsAfterCl[career.compId] || comps[career.compId];
-    const careerMdNow = (career.div === 2 ? userLeagueComp?.matchday2 : userLeagueComp?.matchday) || 0;
+    const careerMdNow = (career.div === 3 ? userLeagueComp?.matchday3 : career.div === 2 ? userLeagueComp?.matchday2 : userLeagueComp?.matchday) || 0;
     const userPendingLeagueThisWeek = hasLeagueThisWeek && !careerDivisionFinished && (careerMdNow < (expLeagueMd ?? (careerMdNow + 1)));
     const postClSummary = resolveCupSummaryForTeam(postC1, careerTeam?.name, 'C1');
     const isStillAliveInClAfter = Boolean(postClSummary?.alive && !postClSummary?.champion && !isCupTournamentFinished(postC1));
@@ -5770,14 +5844,14 @@ function DiceFootballApp() {
             if (!comp || comp.type !== 'league') return;
             let upd = { ...comp };
             let touched = false;
-            const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, isDiv2?: boolean) => {
+            const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, targetDiv: 1 | 2 | 3) => {
               let guard = 0;
-              const isUserDivision = career?.active && career.compId === compId && (isDiv2 ? career.div === 2 : career.div === 1);
+              const isUserDivision = career?.active && career.compId === compId && career.div === targetDiv;
               if (isUserDivision && !careerDivisionFinished && ((upd[mdKey] || 0) < expLeagueMd)) return;
               const total = divTotalRounds(upd[teamsKey]);
               while ((upd[mdKey] || 0) < expLeagueMd && (upd[mdKey] || 0) < total && guard++ < 40) {
                 const prevMd = upd[mdKey] || 0;
-                const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, isDiv2);
+                const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, targetDiv);
                 if (!res || res.nextMatchday === prevMd) break;
                 touched = true;
                 upd = {
@@ -5790,12 +5864,14 @@ function DiceFootballApp() {
                 if (res.isFinished) break;
               }
             };
-            runDiv('teams', 'matchday', 'history', 'showWinner', false);
-            runDiv('teams2', 'matchday2', 'history2', 'showWinner2', true);
+            runDiv('teams', 'matchday', 'history', 'showWinner', 1);
+            runDiv('teams2', 'matchday2', 'history2', 'showWinner2', 2);
+            runDiv('teams3', 'matchday3', 'history3', 'showWinner3', 3);
             if (touched) {
               if (leagueSeasonOver(upd)) {
                 upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
                 upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
+                upd.previousStandings3 = buildStandingsSnapshot(upd.teams3) || upd.previousStandings3 || null;
               }
               next[compId] = upd;
               changed = true;
@@ -6475,12 +6551,12 @@ function DiceFootballApp() {
           const comp = next[compId];
           if (!comp || comp.type !== 'league') return;
           let upd = { ...comp };
-          const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, isDiv2?: boolean) => {
+          const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, targetDiv: 1 | 2 | 3) => {
             let guard = 0;
             const total = divTotalRounds(upd[teamsKey]);
             while ((upd[mdKey] || 0) < expLeagueMd && (upd[mdKey] || 0) < total && guard++ < 40) {
               const prevMd = upd[mdKey] || 0;
-              const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, isDiv2);
+              const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, targetDiv);
               if (!res || res.nextMatchday === prevMd) break;
               upd = {
                 ...upd,
@@ -6492,8 +6568,9 @@ function DiceFootballApp() {
               if (res.isFinished) break;
             }
           };
-          runDiv('teams', 'matchday', 'history', 'showWinner', false);
-          runDiv('teams2', 'matchday2', 'history2', 'showWinner2', true);
+          runDiv('teams', 'matchday', 'history', 'showWinner', 1);
+          runDiv('teams2', 'matchday2', 'history2', 'showWinner2', 2);
+          runDiv('teams3', 'matchday3', 'history3', 'showWinner3', 3);
           next[compId] = upd;
         });
       }
@@ -7122,7 +7199,7 @@ function DiceFootballApp() {
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
     const userLeagueComp = postCompsAfterUel[career.compId] || comps[career.compId];
-    const careerMdNow = (career.div === 2 ? userLeagueComp?.matchday2 : userLeagueComp?.matchday) || 0;
+    const careerMdNow = (career.div === 3 ? userLeagueComp?.matchday3 : career.div === 2 ? userLeagueComp?.matchday2 : userLeagueComp?.matchday) || 0;
     const userPendingLeagueThisWeek = hasLeagueThisWeek && !careerDivisionFinished && (careerMdNow < (expLeagueMd ?? (careerMdNow + 1)));
     const userPendingClThisWeek = isCareerAliveInC1 && ((postC1AfterSync?.matchday || 0) < latestExpCl);
     const postUelSummaryAfter = resolveCupSummaryForTeam(postC3, careerTeam?.name, 'C3');
@@ -7140,14 +7217,14 @@ function DiceFootballApp() {
             if (!comp || comp.type !== 'league') return;
             let upd = { ...comp };
             let touched = false;
-            const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, isDiv2?: boolean) => {
+            const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, targetDiv: 1 | 2 | 3) => {
               let guard = 0;
-              const isUserDivision = career?.active && career.compId === compId && (isDiv2 ? career.div === 2 : career.div === 1);
+              const isUserDivision = career?.active && career.compId === compId && career.div === targetDiv;
               if (isUserDivision && !careerDivisionFinished && ((upd[mdKey] || 0) < expLeagueMd)) return;
               const total = divTotalRounds(upd[teamsKey]);
               while ((upd[mdKey] || 0) < expLeagueMd && (upd[mdKey] || 0) < total && guard++ < 40) {
                 const prevMd = upd[mdKey] || 0;
-                const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, isDiv2);
+                const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, targetDiv);
                 if (!res || res.nextMatchday === prevMd) break;
                 touched = true;
                 upd = {
@@ -7160,12 +7237,14 @@ function DiceFootballApp() {
                 if (res.isFinished) break;
               }
             };
-            runDiv('teams', 'matchday', 'history', 'showWinner', false);
-            runDiv('teams2', 'matchday2', 'history2', 'showWinner2', true);
+            runDiv('teams', 'matchday', 'history', 'showWinner', 1);
+            runDiv('teams2', 'matchday2', 'history2', 'showWinner2', 2);
+            runDiv('teams3', 'matchday3', 'history3', 'showWinner3', 3);
             if (touched) {
               if (leagueSeasonOver(upd)) {
                 upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
                 upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
+                upd.previousStandings3 = buildStandingsSnapshot(upd.teams3) || upd.previousStandings3 || null;
               }
               next[compId] = upd;
               changed = true;
@@ -7618,7 +7697,7 @@ function DiceFootballApp() {
     playSigningSound();
     const isCountryOffer = offer.compId === 'C2';
     const resolvedDiv = isCountryOffer ? 1 : (offer.div || 1);
-    const teams = resolvedDiv === 2 ? comps[offer.compId]?.teams2 : comps[offer.compId]?.teams;
+    const teams = resolvedDiv === 3 ? comps[offer.compId]?.teams3 : resolvedDiv === 2 ? comps[offer.compId]?.teams2 : comps[offer.compId]?.teams;
     const team = (teams || []).find((t: any) => t.id === offer.teamId || t.name === offer.teamName);
     const newTeamName = team?.name || offer.teamName;
     const resolvedTeamId = team?.id || offer.teamId;
@@ -7661,6 +7740,8 @@ function DiceFootballApp() {
             careerTeamName: newTeamName,
             userTeamId: resolvedTeamId
           };
+        } else if (resolvedDiv === 3) {
+          next[offer.compId] = { ...next[offer.compId], userTeamId3: resolvedTeamId };
         } else if (resolvedDiv === 2) {
           next[offer.compId] = { ...next[offer.compId], userTeamId2: resolvedTeamId };
         } else {
@@ -8041,7 +8122,7 @@ function DiceFootballApp() {
       }
 
       const currentComp = comps[c.compId];
-      const currentTeams = currentComp ? (c.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
+      const currentTeams = currentComp ? (c.div === 3 ? currentComp.teams3 : c.div === 2 ? currentComp.teams2 : currentComp.teams) || [] : [];
       const resolvedAppState = resolveCareerApplicationAndOffers(c, {
         currentTeams,
         matchdayLabel: careerMd,
@@ -8137,13 +8218,24 @@ function DiceFootballApp() {
     if (!career.active || !career.teamId || career.compId === 'C2') return;
     const comp = comps[career.compId];
     if (!comp || comp.type !== 'league') return;
-    const inCurrent = (career.div === 2 ? comp.teams2 : comp.teams)?.some(t => t.id === career.teamId);
+    const currentKey = career.div === 3 ? 'teams3' : career.div === 2 ? 'teams2' : 'teams';
+    const inCurrent = comp[currentKey]?.some(t => t.id === career.teamId);
     if (inCurrent) return;
-    const otherDiv = career.div === 2 ? 1 : 2;
-    const otherTeams = otherDiv === 2 ? comp.teams2 : comp.teams;
-    const moved = otherTeams?.find(t => t.id === career.teamId);
-    if (!moved) return;
-    const teamsKey = otherDiv === 2 ? 'teams2' : 'teams';
+    let movedDiv: 1 | 2 | 3 | null = null;
+    let moved: any = null;
+    for (const d of [1, 2, 3] as const) {
+      const k = d === 3 ? 'teams3' : d === 2 ? 'teams2' : 'teams';
+      if (k === currentKey) continue;
+      const foundMoved = comp[k]?.find(t => t.id === career.teamId);
+      if (foundMoved) {
+        movedDiv = d;
+        moved = foundMoved;
+        break;
+      }
+    }
+    if (!moved || !movedDiv) return;
+    const otherDiv = movedDiv;
+    const teamsKey = otherDiv === 3 ? 'teams3' : otherDiv === 2 ? 'teams2' : 'teams';
     // Reseteo obligatorio de puntos y estadísticas del club al cambiar de división
     setComps(prev => ({
       ...prev,
@@ -8677,10 +8769,10 @@ function DiceFootballApp() {
 
   const processMatchday = () => {
     if (activeComp.type === 'league') {
-      const isDiv2Context = matchState.isDiv2Context;
-      const tArray = isDiv2Context ? activeComp.teams2 : activeComp.teams;
-      const tMatchday = isDiv2Context ? activeComp.matchday2 : activeComp.matchday;
-      const tHistory = isDiv2Context ? activeComp.history2 : activeComp.history;
+      const matchDiv: 1 | 2 | 3 = matchState.matchDiv || (matchState.isDiv2Context ? 2 : 1);
+      const tArray = matchDiv === 3 ? activeComp.teams3 : matchDiv === 2 ? activeComp.teams2 : activeComp.teams;
+      const tMatchday = matchDiv === 3 ? activeComp.matchday3 : matchDiv === 2 ? activeComp.matchday2 : activeComp.matchday;
+      const tHistory = matchDiv === 3 ? activeComp.history3 : matchDiv === 2 ? activeComp.history2 : activeComp.history;
 
       const schedule = generateLeagueSchedule(tArray);
       const currentRound = Array.isArray(schedule) ? schedule[tMatchday] : [];
@@ -8710,7 +8802,13 @@ function DiceFootballApp() {
 
       // Datos de la división que el usuario jugó
       const playedDivUpdate: any = {};
-      if (isDiv2Context) {
+      if (matchDiv === 3) {
+        playedDivUpdate.teams3 = updatedTeams;
+        playedDivUpdate.history3 = newHistory;
+        playedDivUpdate.matchday3 = nextMatchday;
+        playedDivUpdate.showWinner3 = isFinished;
+        if (isFinished) setChampionModalDiv(3);
+      } else if (matchDiv === 2) {
         playedDivUpdate.teams2 = updatedTeams;
         playedDivUpdate.history2 = newHistory;
         playedDivUpdate.matchday2 = nextMatchday;
@@ -8724,29 +8822,28 @@ function DiceFootballApp() {
         if (isFinished) setChampionModalDiv(1);
       }
 
-      // Simular simultáneamente la OTRA división
-      const otherTeams = isDiv2Context ? activeComp.teams : activeComp.teams2;
-      const otherMatchday = isDiv2Context ? activeComp.matchday : activeComp.matchday2;
-      const otherHistory = isDiv2Context ? activeComp.history : activeComp.history2;
-      const otherSchedule = generateLeagueSchedule(otherTeams);
-      const otherNotFinished = otherMatchday < otherSchedule.length;
+      // Simular simultáneamente las OTRAS divisiones
+      ([1, 2, 3] as const).filter(d => d !== matchDiv).forEach(otherDiv => {
+        const tK = otherDiv === 3 ? 'teams3' : otherDiv === 2 ? 'teams2' : 'teams';
+        const mK = otherDiv === 3 ? 'matchday3' : otherDiv === 2 ? 'matchday2' : 'matchday';
+        const hK = otherDiv === 3 ? 'history3' : otherDiv === 2 ? 'history2' : 'history';
+        const wK = otherDiv === 3 ? 'showWinner3' : otherDiv === 2 ? 'showWinner2' : 'showWinner';
+        const otherTeams = activeComp[tK];
+        const otherMatchday = activeComp[mK] || 0;
+        const otherHistory = activeComp[hK] || [];
+        const otherSchedule = generateLeagueSchedule(otherTeams);
+        const otherNotFinished = otherMatchday < otherSchedule.length;
 
-      if (otherTeams && otherTeams.length > 0 && otherNotFinished) {
-        const otherResult = simulateDivisionMatchday(otherTeams, otherMatchday, otherHistory, activeCompId, !isDiv2Context);
-        if (otherResult) {
-          if (isDiv2Context) {
-            playedDivUpdate.teams = otherResult.updatedTeams;
-            playedDivUpdate.history = otherResult.newHistory;
-            playedDivUpdate.matchday = otherResult.nextMatchday;
-            playedDivUpdate.showWinner = otherResult.isFinished;
-          } else {
-            playedDivUpdate.teams2 = otherResult.updatedTeams;
-            playedDivUpdate.history2 = otherResult.newHistory;
-            playedDivUpdate.matchday2 = otherResult.nextMatchday;
-            playedDivUpdate.showWinner2 = otherResult.isFinished;
+        if (otherTeams && otherTeams.length > 0 && otherNotFinished) {
+          const otherResult = simulateDivisionMatchday(otherTeams, otherMatchday, otherHistory, activeCompId, otherDiv);
+          if (otherResult) {
+            playedDivUpdate[tK] = otherResult.updatedTeams;
+            playedDivUpdate[hK] = otherResult.newHistory;
+            playedDivUpdate[mK] = otherResult.nextMatchday;
+            playedDivUpdate[wK] = otherResult.isFinished;
           }
         }
-      }
+      });
 
       updateActiveComp(playedDivUpdate);
 
@@ -8874,23 +8971,30 @@ function DiceFootballApp() {
     // Archivamos a los campeones sin disparar setComps redundantes
     archiveCompetition(activeCompId, 1, null, activeComp, true);
     archiveCompetition(activeCompId, 2, null, activeComp, true);
+    if (Array.isArray(activeComp.teams3) && activeComp.teams3.length > 0) {
+      archiveCompetition(activeCompId, 3, null, activeComp, true);
+    }
 
     const ns = computeLeagueNewSeason(activeComp);
     if (!ns) return;
 
     const nextTeams1 = ns.teams;
     let nextTeams2 = ns.teams2;
+    let nextTeams3 = ns.teams3;
 
     const rot = rotateMiscelaneaBottom3WithBank({
       compId: activeCompId,
       prevTeams1: activeComp.teams || [],
       prevTeams2Sorted: sortStandings(activeComp.teams2 || []),
+      prevTeams3Sorted: sortStandings(activeComp.teams3 || []),
       nextTeams1: nextTeams1 || [],
       nextTeams2: nextTeams2 || [],
+      nextTeams3,
       bankState: clubBank,
       occupiedLeagueKeys: collectLeagueTeamNameKeys(comps)
     });
     nextTeams2 = rot.teams2;
+    if (Array.isArray(rot.teams3)) nextTeams3 = rot.teams3;
     if (rot.bankState !== clubBank) {
       const savedBank = saveClubBank(rot.bankState);
       setClubBank(savedBank);
@@ -8899,21 +9003,28 @@ function DiceFootballApp() {
     const seasonNow = seasonState.season || 1;
     const rec1 = buildSeasonRecord(activeComp.teams, seasonNow);
     const rec2 = buildSeasonRecord(activeComp.teams2, seasonNow);
+    const rec3 = buildSeasonRecord(activeComp.teams3, seasonNow);
 
     updateActiveComp({
       championsHistory: pushRecord(rec1, activeComp.championsHistory),
       championsHistory2: pushRecord(rec2, activeComp.championsHistory2),
+      championsHistory3: pushRecord(rec3, activeComp.championsHistory3),
       // Guardamos la tabla final terminada como "anterior competición" (una sola, reemplaza a la previa)
       previousStandings: buildStandingsSnapshot(activeComp.teams),
       previousStandings2: buildStandingsSnapshot(activeComp.teams2),
+      previousStandings3: buildStandingsSnapshot(activeComp.teams3),
       teams: nextTeams1,
       teams2: nextTeams2,
+      ...(Array.isArray(nextTeams3) ? { teams3: nextTeams3 } : {}),
       matchday: 0,
       matchday2: 0,
+      matchday3: 0,
       history: [],
       history2: [],
+      history3: [],
       showWinner: false,
-      showWinner2: false
+      showWinner2: false,
+      showWinner3: false
     });
   };
 
@@ -8924,6 +9035,7 @@ function DiceFootballApp() {
     const defaultData = (getDefaultComps && getDefaultComps()[targetCompId]) || {};
     const prevHistory = comps[targetCompId]?.championsHistory || [];
     const prevHistory2 = comps[targetCompId]?.championsHistory2 || [];
+    const prevHistory3 = comps[targetCompId]?.championsHistory3 || [];
 
     if (targetCompId === 'C2') {
       const seasonNow = seasonState.season || 1;
@@ -8978,16 +9090,21 @@ function DiceFootballApp() {
       updateCompById(targetCompId, {
         teams: defaultData.teams || [],
         teams2: defaultData.teams2 || [],
+        teams3: defaultData.teams3 || [],
         matchday: 0,
         matchday2: 0,
+        matchday3: 0,
         history: [],
         history2: [],
+        history3: [],
         showWinner: false,
         showWinner2: false,
+        showWinner3: false,
         phase: defaultData.phase || 'groups',
         bracket: null,
         championsHistory: prevHistory,
-        championsHistory2: prevHistory2
+        championsHistory2: prevHistory2,
+        championsHistory3: prevHistory3
       });
     }
     setCompView('main');
@@ -8995,9 +9112,10 @@ function DiceFootballApp() {
   };
 
   const compIsLeague = activeComp?.type === 'league';
-  const compIsDiv2 = viewDiv === 2 && compIsLeague;
-  const compCurrentTeams = compIsDiv2 ? activeComp?.teams2 : activeComp?.teams;
-  const compShowWinner = compIsDiv2 ? Boolean(activeComp?.showWinner2) : Boolean(activeComp?.showWinner);
+  const compDiv: 1 | 2 | 3 = compIsLeague && (viewDiv === 3 || viewDiv === 2) ? viewDiv : 1;
+  const compIsDiv2 = compDiv === 2;
+  const compCurrentTeams = compDiv === 3 ? activeComp?.teams3 : compDiv === 2 ? activeComp?.teams2 : activeComp?.teams;
+  const compShowWinner = compDiv === 3 ? Boolean(activeComp?.showWinner3) : compDiv === 2 ? Boolean(activeComp?.showWinner2) : Boolean(activeComp?.showWinner);
   const isChampionModalOpen = Boolean(
     view === 'competition' &&
     compView === 'main' &&
@@ -9024,12 +9142,13 @@ function DiceFootballApp() {
     };
   }, []);
 
-  const openChampionModal = (targetDiv?: 1 | 2) => {
+  const openChampionModal = (targetDiv?: 1 | 2 | 3) => {
     if (!activeComp) return;
     setChampionModalTab('stats');
     if (compIsLeague) {
-      setChampionModalDiv(targetDiv ?? (compIsDiv2 ? 2 : 1));
-      updateActiveComp(compIsDiv2 ? { showWinner2: true } : { showWinner: true });
+      const resolvedDiv: 1 | 2 | 3 = targetDiv ?? compDiv;
+      setChampionModalDiv(resolvedDiv);
+      updateActiveComp(resolvedDiv === 3 ? { showWinner3: true } : resolvedDiv === 2 ? { showWinner2: true } : { showWinner: true });
     } else {
       setChampionModalDiv(1);
       updateActiveComp({ showWinner: true });
@@ -9041,7 +9160,7 @@ function DiceFootballApp() {
     setChampionModalDiv(1);
     if (activeComp) {
       if (compIsLeague) {
-        updateActiveComp({ showWinner: false, showWinner2: false });
+        updateActiveComp({ showWinner: false, showWinner2: false, showWinner3: false });
       } else {
         updateActiveComp({ showWinner: false });
       }
@@ -9417,15 +9536,14 @@ function DiceFootballApp() {
   const resolvedCareerCompTeamId = useMemo(() => {
     if (!career.active || !careerTeam?.name || !activeComp) return null;
     if (activeCompId === career.compId) {
-      if (compIsDiv2 && career.div === 2) return career.teamId;
-      if (!compIsDiv2 && career.div === 1) return career.teamId;
+      if (compDiv === career.div) return career.teamId;
     }
     if (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') {
       const found = (activeComp?.teams || []).find((t: any) => t.name === careerTeam.name);
       return found ? found.id : null;
     }
     return null;
-  }, [compIsDiv2, career.active, career.compId, career.div, career.teamId, careerTeam?.name, activeCompId, activeComp]);
+  }, [compDiv, career.active, career.compId, career.div, career.teamId, careerTeam?.name, activeCompId, activeComp]);
 
   const compWinner = useMemo(() => {
     if (!activeComp || !compCurrentTeams || compCurrentTeams.length === 0) return null;
@@ -9988,6 +10106,7 @@ function DiceFootballApp() {
                 setActiveCompId={setActiveCompId}
                 compIsLeague={compIsLeague}
                 compIsDiv2={compIsDiv2}
+                viewDiv={compDiv}
                 compCurrentTeams={compCurrentTeams}
                 compSortedTeams={compSortedTeams}
                 compWinner={compWinner}

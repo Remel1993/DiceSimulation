@@ -103,17 +103,21 @@ export function restoreCompsSnapshot(
       }
       const hasValidTeams1 = Array.isArray(savedComp.teams) && savedComp.teams.length > 0;
       const hasValidTeams2 = Array.isArray(savedComp.teams2) && savedComp.teams2.length > 0;
+      const hasValidTeams3 = Array.isArray(savedComp.teams3) && savedComp.teams3.length > 0;
 
       const isUnstartedMisc =
         (key === 'L7' || key === 'L8') &&
         Number(savedComp.matchday || 0) === 0 &&
         Number(savedComp.matchday2 || 0) === 0 &&
+        Number(savedComp.matchday3 || 0) === 0 &&
         (!Array.isArray(savedComp.history) || savedComp.history.length === 0) &&
         (!Array.isArray(savedComp.history2) || savedComp.history2.length === 0) &&
+        (!Array.isArray(savedComp.history3) || savedComp.history3.length === 0) &&
         !(Array.isArray(savedComp.teams) && savedComp.teams.some((t: any) => t?.isCustom)) &&
         !(Array.isArray(savedComp.teams2) && savedComp.teams2.some((t: any) => t?.isCustom)) &&
+        !(Array.isArray(savedComp.teams3) && savedComp.teams3.some((t: any) => t?.isCustom)) &&
         (!preserveCareerTeamName ||
-          [...(defaultComps[key].teams || []), ...(defaultComps[key].teams2 || [])].some(
+          [...(defaultComps[key].teams || []), ...(defaultComps[key].teams2 || []), ...(defaultComps[key].teams3 || [])].some(
             (t: any) => t?.name === preserveCareerTeamName
           ));
 
@@ -127,6 +131,7 @@ export function restoreCompsSnapshot(
         ...savedComp,
         teams: hasValidTeams1 ? syncList(savedComp.teams, defaultComps[key].teams) : defaultComps[key].teams,
         teams2: hasValidTeams2 ? syncList(savedComp.teams2, defaultComps[key].teams2) : defaultComps[key].teams2,
+        teams3: hasValidTeams3 ? syncList(savedComp.teams3, defaultComps[key].teams3) : defaultComps[key].teams3,
         id: key
       };
     }
