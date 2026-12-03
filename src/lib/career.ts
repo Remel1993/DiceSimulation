@@ -2049,7 +2049,7 @@ export const buildOffers = ({
     // Calcular posición y puntos actuales o finales del club candidato
     const comp = comps[c.compId];
     const teamsList = c.div === 2 ? comp?.teams2 : comp?.teams;
-    const sorted = [...(teamsList || [])].sort((a, b) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)));
+    const sorted = sortStandings(teamsList || []);
     const clubIdx = sorted.findIndex(t => t.id === c.team.id);
     const clubPos = clubIdx >= 0 ? clubIdx + 1 : Math.ceil((sorted.length || 20) / 2);
     const clubPts = clubIdx >= 0 ? sorted[clubIdx].pts : (c.tier * 12);
@@ -2251,7 +2251,7 @@ export const getMarketVacancies = (comps = {}, career = {}, currentPosition = 9)
       const teams = div === 2 ? comp.teams2 : comp.teams;
       if (!Array.isArray(teams) || teams.length === 0) return;
 
-      const sorted = [...teams].sort((a, b) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)));
+      const sorted = sortStandings(teams);
       const total = sorted.length;
 
       sorted.forEach((team, idx) => {
@@ -2399,7 +2399,7 @@ export const generateRumors = (comps = {}, career = {}) => {
       const teams = div === 2 ? comp.teams2 : comp.teams;
       if (!Array.isArray(teams) || teams.length === 0) return;
 
-      const sorted = [...teams].sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga));
+      const sorted = sortStandings(teams);
       const total = sorted.length;
 
       // 1. Estatus de Técnico en Peligro (Tier 1/2/3 con derrotas o en zona de descenso)
@@ -3148,6 +3148,11 @@ export const DEFAULT_CAREER = {
   // Sistema de Entrenamiento & Salud
   medicalImmunityWeeks: 0,
   trainedMatchday: -1,
+  trainedMatchKey: null as string | null,
+  trainedLeagueMatchKey: null as string | null,
+  trainedClMatchKey: null as string | null,
+  trainedUelMatchKey: null as string | null,
+  trainedWcMatchKey: null as string | null,
   // Semanas especiales de oficina completadas
   completedOfficeWeeks: [],
   // Modal de resolución pendiente de candidatura
@@ -3205,6 +3210,87 @@ export const getChampionsMatchKey = (season: number = 1, phase: string = 'groups
  */
 export const getEuropaLeagueMatchKey = (season: number = 1, phase: string = 'Dieciseisavos', matchday: number = 0) => {
   return `uel-${season}-${phase}-${matchday}`;
+};
+
+export type InjuryScope = 'league' | 'C1' | 'C3' | 'C2';
+
+export interface ActiveInjuryLike {
+  attr?: 'att' | 'opp' | 'def' | string;
+  label?: string;
+  matchday?: number;
+  matchKey?: string | null;
+  scope?: InjuryScope;
+  penalty?: number;
+}
+
+export const inferInjuryScope = (injury?: ActiveInjuryLike | null): InjuryScope => {
+  if (!injury) return 'league';
+  if (injury.scope === 'C1' || injury.scope === 'C3' || injury.scope === 'C2' || injury.scope === 'league') {
+    return injury.scope;
+  }
+  const key = injury.matchKey || '';
+  if (key.startsWith('cl-')) return 'C1';
+  if (key.startsWith('uel-')) return 'C3';
+  if (key.startsWith('wc-')) return 'C2';
+  return 'league';
+};
+
+export const isInjuryValidForScope = (
+  injury: ActiveInjuryLike | null | undefined,
+  {
+    scope,
+    matchKey,
+    careerMd
+  }: {
+    scope: InjuryScope;
+    matchKey?: string | null;
+    careerMd?: number;
+  }
+): boolean => {
+  if (!injury || !injury.attr) return false;
+  if (inferInjuryScope(injury) !== scope) return false;
+  if (injury.matchKey) {
+    return Boolean(matchKey && injury.matchKey === matchKey);
+  }
+  if (scope === 'league' && careerMd != null) {
+    return injury.matchday === careerMd;
+  }
+  return false;
+};
+
+export const shouldKeepActiveInjury = (
+  injury: ActiveInjuryLike | null | undefined,
+  keys: {
+    leagueMatchKey?: string | null;
+    clMatchKey?: string | null;
+    uelMatchKey?: string | null;
+    wcMatchKey?: string | null;
+    careerMd?: number;
+  }
+): boolean => {
+  if (!injury) return false;
+  const injScope = inferInjuryScope(injury);
+  const scopeMatchKey =
+    injScope === 'C1'
+      ? keys.clMatchKey
+      : injScope === 'C3'
+        ? keys.uelMatchKey
+        : injScope === 'C2'
+          ? keys.wcMatchKey
+          : keys.leagueMatchKey;
+  return isInjuryValidForScope(injury, {
+    scope: injScope,
+    matchKey: scopeMatchKey,
+    careerMd: keys.careerMd
+  });
+};
+
+export const clearActiveInjuryForScope = <T extends ActiveInjuryLike>(
+  injury: T | null | undefined,
+  scope: InjuryScope
+): T | null => {
+  if (!injury) return null;
+  return inferInjuryScope(injury) === scope ? null : injury;
 };
 
 /**
@@ -4049,6 +4135,7 @@ export const resolveSignedForSeasonOnOffer = ({
   divisionFinished = false,
   allLeaguesFinished = false,
   isEndOfSeasonOffer = false,
+  isMidSeasonClubTransition = false,
   prevSignedForSeason = 0
 }: {
   currentSeason: number;
@@ -4056,10 +4143,19 @@ export const resolveSignedForSeasonOnOffer = ({
   divisionFinished?: boolean;
   allLeaguesFinished?: boolean;
   isEndOfSeasonOffer?: boolean;
+  isMidSeasonClubTransition?: boolean;
   prevSignedForSeason?: number;
 }) => {
   const season = Math.max(1, Number(currentSeason) || 1);
   const wk = Math.max(1, Number(currentWeek) || 1);
+  if (isMidSeasonClubTransition && !allLeaguesFinished && wk < 40) {
+    return {
+      isEndOfSeason: false,
+      contractStart: wk <= 2 ? season : season + 1,
+      signedForSeason: prevSignedForSeason === season ? 0 : (prevSignedForSeason || 0),
+      transferredInSeason: season
+    };
+  }
   const isEndOfSeason = Boolean(isEndOfSeasonOffer || divisionFinished || allLeaguesFinished || wk >= 40);
 
   if (isEndOfSeason) {
@@ -4377,4 +4473,151 @@ export const buildWorldCupNonQualifiedOffers = ({
     allOffers: [...nationalOffers, ...clubOffers]
   };
 };
+
+export const resolveTrainingScopeFromMatchKey = (
+  matchKey?: string | null
+): 'league' | 'C1' | 'C3' | 'C2' => {
+  const key = String(matchKey || '');
+  if (key.startsWith('cl-')) return 'C1';
+  if (key.startsWith('uel-')) return 'C3';
+  if (key.startsWith('wc-') || key.startsWith('wc-info-')) return 'C2';
+  return 'league';
+};
+
+export const hasTrainedForMatchKey = (
+  career: any,
+  matchKey?: string | null,
+  careerMd?: number
+): boolean => {
+  if (!career) return false;
+  if (!matchKey) {
+    return typeof careerMd === 'number' && career.trainedMatchday === careerMd;
+  }
+  const scope = resolveTrainingScopeFromMatchKey(matchKey);
+  if (scope === 'C1') {
+    return career.trainedClMatchKey === matchKey || career.trainedMatchKey === matchKey;
+  }
+  if (scope === 'C3') {
+    return career.trainedUelMatchKey === matchKey || career.trainedMatchKey === matchKey;
+  }
+  if (scope === 'C2') {
+    return career.trainedWcMatchKey === matchKey || career.trainedMatchKey === matchKey;
+  }
+  if (career.trainedLeagueMatchKey) {
+    return career.trainedLeagueMatchKey === matchKey;
+  }
+  if (career.trainedMatchKey) {
+    return career.trainedMatchKey === matchKey;
+  }
+  return typeof careerMd === 'number' && career.trainedMatchday === careerMd;
+};
+
+export const markTrainedForMatchKey = (
+  career: any,
+  matchKey?: string | null,
+  careerMd?: number
+): {
+  trainedMatchKey: string | null;
+  trainedMatchday: number;
+  trainedLeagueMatchKey: string | null;
+  trainedClMatchKey: string | null;
+  trainedUelMatchKey: string | null;
+  trainedWcMatchKey: string | null;
+} => {
+  const prevKey = career?.trainedMatchKey ?? null;
+  const prevLeague = career?.trainedLeagueMatchKey ?? null;
+  const prevCl = career?.trainedClMatchKey ?? null;
+  const prevUel = career?.trainedUelMatchKey ?? null;
+  const prevWc = career?.trainedWcMatchKey ?? null;
+  const prevMd = typeof career?.trainedMatchday === 'number' ? career.trainedMatchday : -1;
+
+  if (!matchKey) {
+    return {
+      trainedMatchKey: prevKey,
+      trainedMatchday: typeof careerMd === 'number' ? careerMd : prevMd,
+      trainedLeagueMatchKey: prevLeague,
+      trainedClMatchKey: prevCl,
+      trainedUelMatchKey: prevUel,
+      trainedWcMatchKey: prevWc
+    };
+  }
+
+  const scope = resolveTrainingScopeFromMatchKey(matchKey);
+  return {
+    trainedMatchKey: matchKey,
+    trainedMatchday: scope === 'league' && typeof careerMd === 'number' ? careerMd : prevMd,
+    trainedLeagueMatchKey: scope === 'league' ? matchKey : prevLeague,
+    trainedClMatchKey: scope === 'C1' ? matchKey : prevCl,
+    trainedUelMatchKey: scope === 'C3' ? matchKey : prevUel,
+    trainedWcMatchKey: scope === 'C2' ? matchKey : prevWc
+  };
+};
+
+export const resolveCareerCupMatchOutcome = ({
+  competitionType,
+  phase,
+  isHome,
+  scoreH,
+  scoreA,
+  penalties
+}: {
+  competitionType: 'champions' | 'europa' | 'worldcup';
+  phase?: string | null;
+  isHome: boolean;
+  scoreH: number;
+  scoreA: number;
+  penalties?: { scoreH?: number | null; scoreA?: number | null } | null;
+}) => {
+  const myGf = isHome ? scoreH : scoreA;
+  const myGa = isHome ? scoreA : scoreH;
+  const rawResult: 'W' | 'D' | 'L' = myGf > myGa ? 'W' : myGf === myGa ? 'D' : 'L';
+  const penH = penalties?.scoreH;
+  const penA = penalties?.scoreA;
+  const hasShootout =
+    penH !== null &&
+    penH !== undefined &&
+    penA !== null &&
+    penA !== undefined &&
+    Number.isFinite(Number(penH)) &&
+    Number.isFinite(Number(penA)) &&
+    Number(penH) !== Number(penA);
+  const myPen = isHome ? Number(penH) : Number(penA);
+  const rivalPen = isHome ? Number(penA) : Number(penH);
+  const shootoutWon = hasShootout && myPen > rivalPen;
+  const shootoutLost = hasShootout && myPen < rivalPen;
+  const isFinalPhase = phase === 'Final';
+  const isChampion = isFinalPhase && (rawResult === 'W' || shootoutWon);
+
+  // When a single-match Final or decisive shootout is won on penalties, award victory rewards & morale.
+  const rewardResult: 'W' | 'D' | 'L' = (isFinalPhase && shootoutWon) ? 'W' : shootoutWon ? 'W' : rawResult;
+
+  let matchPeGained = 0;
+  let repGained = 0;
+  if (competitionType === 'champions') {
+    matchPeGained = rewardResult === 'W' ? (isFinalPhase ? 6 : 3) : rewardResult === 'D' ? 2 : 0;
+    repGained = rewardResult === 'W' ? (isFinalPhase ? 2.5 : 0.8) : rewardResult === 'D' ? 0.3 : -0.1;
+  } else if (competitionType === 'europa') {
+    matchPeGained = rewardResult === 'W' ? (isFinalPhase ? 5 : 3) : rewardResult === 'D' ? 2 : 0;
+    repGained = rewardResult === 'W' ? (isFinalPhase ? 2.0 : 0.6) : rewardResult === 'D' ? 0.2 : -0.1;
+  } else {
+    matchPeGained = rewardResult === 'W' ? (isFinalPhase ? 6 : 3) : rewardResult === 'D' ? 2 : 0;
+    repGained = rewardResult === 'W' ? (isFinalPhase ? 3.0 : 1.0) : rewardResult === 'D' ? 0.3 : -0.2;
+  }
+
+  return {
+    myGf,
+    myGa,
+    rawResult,
+    rewardResult,
+    hasShootout,
+    myPen: hasShootout ? myPen : null,
+    rivalPen: hasShootout ? rivalPen : null,
+    shootoutWon,
+    shootoutLost,
+    isChampion,
+    matchPeGained,
+    repGained
+  };
+};
+
 

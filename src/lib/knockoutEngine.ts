@@ -32,11 +32,7 @@ export const buildUELKnockout = (compsState: any, forceNames: string[] = []) => 
     
     // Prioridad 1: Si la liga ha terminado en la temporada actual, usar la tabla final real
     if (isLeagueFinished(comp)) {
-      sourceTeams = [...comp.teams].sort((a: any, b: any) => 
-        (b.pts || 0) - (a.pts || 0) || 
-        ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)) ||
-        (b.gf || 0) - (a.gf || 0)
-      );
+      sourceTeams = sortStandings(comp.teams);
     } else if (Array.isArray(comp?.previousStandings) && comp.previousStandings.length >= 6) {
       // Prioridad 2: Si la nueva temporada está en juego, usar la clasificación oficial de la última temporada finalizada
       sourceTeams = [...comp.previousStandings];
@@ -80,11 +76,15 @@ export const buildUELKnockout = (compsState: any, forceNames: string[] = []) => 
 
     const wrapTeam = (raw: any, rank: number) => {
       const auth = getAuthenticTeamStats(raw);
+      const hasValidLiveStats =
+        Number.isFinite(Number(raw?.att)) && Number(raw?.att) > 0 &&
+        Number.isFinite(Number(raw?.opp)) && Number(raw?.opp) > 0 &&
+        Number.isFinite(Number(raw?.def)) && Number(raw?.def) > 0;
       return {
         ...raw,
-        att: auth.att,
-        opp: auth.opp,
-        def: auth.def,
+        att: hasValidLiveStats ? Number(raw.att) : auth.att,
+        opp: hasValidLiveStats ? Number(raw.opp) : auth.opp,
+        def: hasValidLiveStats ? Number(raw.def) : auth.def,
         color1: auth.color1 || raw.color1,
         color2: auth.color2 || raw.color2,
         isFlag: raw.isFlag ?? false,
@@ -134,9 +134,16 @@ export const buildUELKnockout = (compsState: any, forceNames: string[] = []) => 
     const cand = extracted[i];
     if (cand && cand.name && !existingLeagueTeamNames.has(cand.name)) {
       const auth = getAuthenticTeamStats(cand);
+      const hasValidCandStats =
+        Number.isFinite(Number(cand?.att)) && Number(cand?.att) > 0 &&
+        Number.isFinite(Number(cand?.opp)) && Number(cand?.opp) > 0 &&
+        Number.isFinite(Number(cand?.def)) && Number(cand?.def) > 0;
       repescados.push({
         ...cand,
         ...auth,
+        att: hasValidCandStats ? Number(cand.att) : auth.att,
+        opp: hasValidCandStats ? Number(cand.opp) : auth.opp,
+        def: hasValidCandStats ? Number(cand.def) : auth.def,
         id: 17 + i,
         isRepesca: true,
         isPlaceholder: false,
@@ -264,11 +271,15 @@ export const buildCLPool = (compsState: any, forceNames: string[] = []) => {
       const live = src.teams.find((t: any) => t.id === row.id) || src.teams.find((t: any) => t.name === row.name);
       const base = live || row;
       const auth = getAuthenticTeamStats(base);
+      const hasValidLiveStats =
+        Number.isFinite(Number(base?.att)) && Number(base?.att) > 0 &&
+        Number.isFinite(Number(base?.opp)) && Number(base?.opp) > 0 &&
+        Number.isFinite(Number(base?.def)) && Number(base?.def) > 0;
       return {
         ...base,
-        att: auth.att,
-        opp: auth.opp,
-        def: auth.def,
+        att: hasValidLiveStats ? Number(base.att) : auth.att,
+        opp: hasValidLiveStats ? Number(base.opp) : auth.opp,
+        def: hasValidLiveStats ? Number(base.def) : auth.def,
         color1: auth.color1 || base.color1,
         color2: auth.color2 || base.color2,
         isFlag: base.isFlag ?? false,

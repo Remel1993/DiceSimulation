@@ -17,6 +17,8 @@ import {
   getSpecialOfficeWeeks, calculateCurrentSeasonWeek, getContractObjectivesForTeam,
   calculateBoardConfidence, resolveCareerBoardState, getMatchesManagedAtClub, clPhaseLabel, uelPhaseLabel, wcPhaseLabel, getChampionsScheduledWeeks,
   getTierDisplayName, getEuropaLeagueScheduledWeeks, BOARD_STRICTNESS_OPTIONS, computeWorldCupTeamMatchStats,
+  hasTrainedForMatchKey,
+  isInjuryValidForScope,
   type BoardStrictness
 } from '../lib/career';
 import {
@@ -690,11 +692,11 @@ export const CareerView = ({
     def: Math.max(career.baseDist?.def || 1, team?.def || 1)
   }), [career.baseDist, team?.att, team?.opp, team?.def]);
   const currentMatchday = career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0);
-  const activeInjury = career.activeInjury && (
-    (currentMatchKey && career.activeInjury.matchKey)
-      ? career.activeInjury.matchKey === currentMatchKey
-      : career.activeInjury.matchday === currentMatchday
-  ) ? career.activeInjury : null;
+  const activeInjury = isInjuryValidForScope(career.activeInjury, {
+    scope: career.compId === 'C2' ? 'C2' : 'league',
+    matchKey: currentMatchKey,
+    careerMd: currentMatchday
+  }) ? career.activeInjury : null;
   const moraleStatus = useMemo(() => getMoraleStatus(career.morale), [career.morale]);
   const moraleArrow = useMemo(() => getMoraleArrow(moraleStatus.score), [moraleStatus.score]);
   const moraleMods = useMemo(
@@ -793,9 +795,7 @@ export const CareerView = ({
                 : null;
   const season = seasonState?.season || 1;
   const seasonsLeft = Math.max(0, (career.contractStart || season) + (career.contractSeasons || CONTRACT_SEASONS) - season);
-  const hasTrainedThisMatchday = (career.trainedMatchKey && currentMatchKey)
-    ? career.trainedMatchKey === currentMatchKey
-    : career.trainedMatchday === currentMatchday;
+  const hasTrainedThisMatchday = hasTrainedForMatchKey(career, currentMatchKey, currentMatchday);
 
   const totalRoundsCount = Math.max(0, ((standings?.length || 20) - 1) * 2);
 
@@ -1290,8 +1290,9 @@ export const CareerView = ({
       if (clComp.phase !== 'groups') {
         const userGroup = (clComp.groups || []).find((g: any) => g.teamIds?.includes(careerClTeam.id));
         if (userGroup) {
-          const groupTeams = clTeams.filter((t: any) => userGroup.teamIds?.includes(t.id))
-            .sort((a: any, b: any) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)) || (b.gf || 0) - (a.gf || 0));
+          const groupTeams = sortStandings(
+            clTeams.filter((t: any) => userGroup.teamIds?.includes(t.id))
+          );
           const top2 = groupTeams.slice(0, 2).map((t: any) => t.id);
           if (!top2.includes(careerClTeam.id)) {
             clEliminatedPhase = 'Fase de Grupos';
@@ -1652,11 +1653,13 @@ export const CareerView = ({
   const isClActiveForMe = Boolean(isClQualified && !clTournamentFinished && clInfo?.alive);
   const isUelActiveForMe = Boolean(isUelQualified && !uelFinished && uelInfo?.alive);
   const hasPendingEuropeanMatches = isClActiveForMe || isUelActiveForMe;
+  const careerGameMode = seasonState?.gameMode === 'worldcup' ? 'worldcup' : 'technical';
   const isGlobalSeasonOver = isGlobalSeasonComplete({
     currentWeek: careerCurrentWeek,
     comps: allComps || { C1: clComp, C3: uelComp },
     allLeaguesFinished,
-    careerWorldCupEliminated: isWcEliminated
+    careerWorldCupEliminated: isWcEliminated,
+    gameMode: careerGameMode
   });
 
   useEffect(() => {
@@ -1678,11 +1681,12 @@ export const CareerView = ({
       comps: allComps || { C1: clComp, C3: uelComp },
       reviewDone,
       contractSigned,
-      careerWorldCupEliminated: isWcEliminated
+      careerWorldCupEliminated: isWcEliminated,
+      gameMode: careerGameMode
     })) {
       setShowEndSeasonModal(true);
     }
-  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned, isWcEliminated]);
+  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned, isWcEliminated, careerGameMode]);
 
   const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isWorldCup), [log]);
   const wcOnlyLog = useMemo(() => log.filter((l: any) => l.isWorldCup), [log]);

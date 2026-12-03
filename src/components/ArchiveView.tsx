@@ -5,6 +5,7 @@ import { Shield } from '@/components/ui/GameUI';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
 import { ChampionsHistoryModal } from '@/components/ChampionsHistoryModal';
 import { resolveTeamVisuals, sanitizeArchive } from '@/lib/palmaresHelper';
+import { sortStandings } from '@/lib/leagueEngine';
 import { useBackHandler } from '@/lib/backNavigation';
 
 export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSelectedArchiveEntry, comps = {}, embedded = false }: {
@@ -202,7 +203,7 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                 <div className="bg-[#041109]/85 rounded-sm p-2.5 border border-white/10 text-left">
                   <h4 className='text-[9.5px] font-black uppercase text-slate-200 mb-1.5 flex items-center gap-1.5'><BarChart3 size={12}/> Top 4 Clasificación</h4>
                   <div className="space-y-1">
-                    {[...selectedArchiveEntry.teams].sort((a,b)=>b.pts-a.pts || (b.gf-b.ga)-(a.gf-a.ga)).slice(0, 4).map((t, i) => (
+                    {sortStandings(selectedArchiveEntry.teams).slice(0, 4).map((t, i) => (
                       <div key={`arch-top-${t.id || t.name || i}-${i}`} className={`flex items-center justify-between text-[10px] px-2 py-1.5 rounded-xs ${i===0 ? 'bg-yellow-500/20 text-yellow-100 font-black' : 'bg-black/30 text-slate-200 font-bold'}`}>
                           <div className="flex items-center gap-2 min-w-0">
                               <span className="w-4 text-slate-400">{i+1}</span>

@@ -25,7 +25,13 @@ import {
   buildCareerArchiveEntry,
   mergeCareerSnapshotWithEndSummary,
   expectedPosition,
-  strengthOf
+  strengthOf,
+  isInjuryValidForScope,
+  shouldKeepActiveInjury,
+  clearActiveInjuryForScope,
+  hasTrainedForMatchKey,
+  markTrainedForMatchKey,
+  resolveCareerCupMatchOutcome
 } from './career';
 import {
   getLeagueMatchdayForWeek,
@@ -39,8 +45,10 @@ import {
   EUROPA_LEAGUE_MATCH_WEEKS
 } from './seasonCalendar';
 import { buildCLPool, buildUELKnockout, getAutoFillData } from './knockoutEngine';
-import { sanitizeEuropaLeagueTeams } from './championsSanitizer';
+import { sanitizeEuropaLeagueTeams, extractChampionsRepescados } from './championsSanitizer';
 import { LEAGUE_IDS, generateLeagueSchedule, pruneCompsForStorage, sortStandings, computeLeagueNewSeason } from './leagueEngine';
+import { buildSeasonRecord } from './palmaresHelper';
+import { generateNews } from './newsGenerator';
 import { PRESETS, PRESETS_2 } from './presets';
 
 const buildMockLeagues = () => {
@@ -2029,6 +2037,231 @@ test('shouldEndWorldCupCareerCycle ends C2 World Cup careers unless a new offer 
     false
   );
 });
+
+test('injury scope helpers isolate league, C1, C3, and C2 injuries during double matchweeks', () => {
+  const keys = {
+    leagueMatchKey: 'league-2-1-8',
+    clMatchKey: 'cl-2-groups-3',
+    uelMatchKey: null,
+    wcMatchKey: null,
+    careerMd: 8
+  };
+
+  // A league injury does NOT apply to Champions League, and stays preserved even when a CL match is also active this week
+  const leagueInjury = { attr: 'att', label: 'Ataque', matchday: 8, matchKey: 'league-2-1-8', scope: 'league' as const, penalty: 1 };
+  assert.equal(isInjuryValidForScope(leagueInjury, { scope: 'league', matchKey: keys.leagueMatchKey, careerMd: 8 }), true);
+  assert.equal(isInjuryValidForScope(leagueInjury, { scope: 'C1', matchKey: keys.clMatchKey, careerMd: 8 }), false);
+  assert.equal(shouldKeepActiveInjury(leagueInjury, keys), true);
+
+  // Finishing CL match must NOT wipe out an active league injury; only clearing 'league' removes it
+  assert.deepEqual(clearActiveInjuryForScope(leagueInjury, 'C1'), leagueInjury);
+  assert.equal(clearActiveInjuryForScope(leagueInjury, 'league'), null);
+
+  // Legacy injury without explicit scope infers scope from matchKey prefix ('uel-' -> 'C3')
+  const uelInjury = { attr: 'def', label: 'Defensa', matchday: 8, matchKey: 'uel-2-Octavos-2', penalty: 1 };
+  assert.equal(isInjuryValidForScope(uelInjury, { scope: 'C3', matchKey: 'uel-2-Octavos-2', careerMd: 8 }), true);
+  assert.equal(isInjuryValidForScope(uelInjury, { scope: 'league', matchKey: keys.leagueMatchKey, careerMd: 8 }), false);
+  assert.equal(shouldKeepActiveInjury(uelInjury, { ...keys, uelMatchKey: 'uel-2-Octavos-2' }), true);
+  assert.equal(shouldKeepActiveInjury(uelInjury, { ...keys, uelMatchKey: 'uel-2-Octavos-3' }), false);
+});
+
+test('resolveSignedForSeasonOnOffer keeps signedForSeason open on mid-season WC-to-club transitions', () => {
+  const res = resolveSignedForSeasonOnOffer({
+    currentSeason: 2,
+    currentWeek: 21,
+    divisionFinished: true,
+    allLeaguesFinished: false,
+    isEndOfSeasonOffer: false,
+    isMidSeasonClubTransition: true,
+    prevSignedForSeason: 2
+  });
+  assert.equal(res.isEndOfSeason, false);
+  assert.equal(res.signedForSeason, 0);
+  assert.equal(res.contractStart, 3);
+  assert.equal(res.transferredInSeason, 2);
+});
+
+test('buildCLPool and buildUELKnockout preserve custom/PE-upgraded team stats instead of resetting to presets', () => {
+  const comps = buildRealPresetLeagues();
+  comps.L1.matchday = (comps.L1.teams.length - 1) * 2;
+  // Boost first-place team (UCL) and 5th-place team (UEL) in L1 above their factory PRESETS stats
+  const uclClub = comps.L1.teams[0];
+  const uelClub = comps.L1.teams[4];
+  uclClub.att = 7;
+  uclClub.opp = 6;
+  uclClub.def = 6;
+  uelClub.att = 6;
+  uelClub.opp = 5;
+  uelClub.def = 5;
+
+  const clPool = buildCLPool(comps);
+  const foundCl = clPool.find((t: any) => t.name === uclClub.name);
+  assert.ok(foundCl);
+  assert.equal(foundCl.att, 7);
+  assert.equal(foundCl.opp, 6);
+  assert.equal(foundCl.def, 6);
+
+  const uelData = buildUELKnockout(comps);
+  const foundUel = uelData.teams.find((t: any) => t.name === uelClub.name);
+  assert.ok(foundUel);
+  assert.equal(foundUel.att, 6);
+  assert.equal(foundUel.opp, 5);
+  assert.equal(foundUel.def, 5);
+});
+
+test('per-competition training keys isolate Liga, UCL, UEL, and World Cup drills without cross-blocking or duplicate rolls', () => {
+  const leagueKey = 'league-2-1-8';
+  const clKey = 'cl-2-groups-3';
+  const uelKey = 'uel-2-Octavos-1';
+  const wcKey = 'wc-2-groups-2';
+
+  let career: any = {
+    trainedMatchday: -1,
+    trainedMatchKey: null,
+    trainedLeagueMatchKey: null,
+    trainedClMatchKey: null,
+    trainedUelMatchKey: null,
+    trainedWcMatchKey: null
+  };
+
+  // Train for Liga matchday 8
+  assert.equal(hasTrainedForMatchKey(career, leagueKey, 8), false);
+  career = { ...career, ...markTrainedForMatchKey(career, leagueKey, 8) };
+  assert.equal(hasTrainedForMatchKey(career, leagueKey, 8), true);
+
+  // Midweek UCL on the same week must STILL be trainable
+  assert.equal(hasTrainedForMatchKey(career, clKey, 8), false);
+  career = { ...career, ...markTrainedForMatchKey(career, clKey, 8) };
+  assert.equal(hasTrainedForMatchKey(career, clKey, 8), true);
+
+  // Returning to Liga after UCL training must remain marked as already trained (no second Liga roll!)
+  assert.equal(hasTrainedForMatchKey(career, leagueKey, 8), true);
+
+  // UEL and WC stay independent as well
+  assert.equal(hasTrainedForMatchKey(career, uelKey, 8), false);
+  career = { ...career, ...markTrainedForMatchKey(career, uelKey, 8) };
+  assert.equal(hasTrainedForMatchKey(career, uelKey, 8), true);
+  assert.equal(hasTrainedForMatchKey(career, wcKey, 8), false);
+});
+
+test('resolveCareerCupMatchOutcome rewards penalty-shootout Final wins as Champions across UCL, UEL, and World Cup', () => {
+  const clPenWin = resolveCareerCupMatchOutcome({
+    competitionType: 'champions',
+    phase: 'Final',
+    isHome: true,
+    scoreH: 1,
+    scoreA: 1,
+    penalties: { scoreH: 5, scoreA: 4 }
+  });
+  assert.equal(clPenWin.rawResult, 'D');
+  assert.equal(clPenWin.rewardResult, 'W');
+  assert.equal(clPenWin.shootoutWon, true);
+  assert.equal(clPenWin.isChampion, true);
+  assert.equal(clPenWin.matchPeGained, 6);
+  assert.equal(clPenWin.repGained, 2.5);
+
+  const uelPenWin = resolveCareerCupMatchOutcome({
+    competitionType: 'europa',
+    phase: 'Final',
+    isHome: false,
+    scoreH: 2,
+    scoreA: 2,
+    penalties: { scoreH: 3, scoreA: 4 }
+  });
+  assert.equal(uelPenWin.isChampion, true);
+  assert.equal(uelPenWin.rewardResult, 'W');
+  assert.equal(uelPenWin.matchPeGained, 5);
+  assert.equal(uelPenWin.repGained, 2.0);
+
+  const wcPenWin = resolveCareerCupMatchOutcome({
+    competitionType: 'worldcup',
+    phase: 'Final',
+    isHome: true,
+    scoreH: 0,
+    scoreA: 0,
+    penalties: { scoreH: 4, scoreA: 2 }
+  });
+  assert.equal(wcPenWin.isChampion, true);
+  assert.equal(wcPenWin.rewardResult, 'W');
+  assert.equal(wcPenWin.matchPeGained, 6);
+  assert.equal(wcPenWin.repGained, 3.0);
+
+  const clPenLoss = resolveCareerCupMatchOutcome({
+    competitionType: 'champions',
+    phase: 'Final',
+    isHome: true,
+    scoreH: 1,
+    scoreA: 1,
+    penalties: { scoreH: 3, scoreA: 5 }
+  });
+  assert.equal(clPenLoss.isChampion, false);
+  assert.equal(clPenLoss.shootoutLost, true);
+  assert.equal(clPenLoss.rewardResult, 'D');
+});
+
+test('extractChampionsRepescados and buildUELKnockout use canonical sortStandings alphabetical tiebreaker to prevent UCL/UEL overlaps', () => {
+  // Exact 3-way tie on pts, gd, gf for 2nd/3rd/4th in Group A — must match sortStandings order
+  const groupTeams = [
+    { id: 1, name: 'Leader FC', pts: 15, gf: 12, ga: 3, p: 6, w: 5, d: 0, l: 1 },
+    { id: 2, name: 'Zeta FC', pts: 7, gf: 8, ga: 8, p: 6, w: 2, d: 1, l: 3 },
+    { id: 3, name: 'Alpha FC', pts: 7, gf: 8, ga: 8, p: 6, w: 2, d: 1, l: 3 },
+    { id: 4, name: 'Delta FC', pts: 7, gf: 8, ga: 8, p: 6, w: 2, d: 1, l: 3 }
+  ];
+  const canonicalOrder = sortStandings(groupTeams);
+  assert.equal(canonicalOrder[1].name, 'Alpha FC'); // 2nd -> stays in UCL
+  assert.equal(canonicalOrder[2].name, 'Delta FC'); // 3rd -> drops to UEL
+
+  const repescados = extractChampionsRepescados({
+    phase: 'Octavos',
+    matchday: 6,
+    teams: groupTeams,
+    groups: [{ name: 'Grupo A', teamIds: [1, 2, 3, 4] }]
+  });
+  assert.equal(repescados.length, 1);
+  assert.equal(repescados[0].name, canonicalOrder[2].name);
+
+  // League exact tie between 4th (UCL) and 5th (UEL) — buildCLPool and buildUELKnockout must never duplicate or skip a club
+  const comps = buildMockLeagues();
+  const tiedTop = [
+    ...comps.L1.teams.slice(0, 3),
+    { ...comps.L1.teams[3], name: 'Zebra Athletic', pts: 85, gf: 69, ga: 31 },
+    { ...comps.L1.teams[4], name: 'Atlas Sporting', pts: 85, gf: 69, ga: 31 },
+    ...comps.L1.teams.slice(5)
+  ];
+  comps.L1.teams = tiedTop;
+  comps.L1.matchday = (comps.L1.teams.length - 1) * 2;
+
+  const clNames = new Set(buildCLPool(comps).map((t: any) => t.name));
+  const uelDirectNames = new Set(buildUELKnockout(comps).teams.slice(0, 16).map((t: any) => t.name));
+  assert.equal(clNames.has('Atlas Sporting'), true);
+  assert.equal(uelDirectNames.has('Zebra Athletic'), true);
+  assert.equal(clNames.has('Zebra Athletic'), false);
+  assert.equal(uelDirectNames.has('Atlas Sporting'), false);
+});
+
+test('buildSeasonRecord and generateNews apply canonical Pts -> DG -> GF -> Name tiebreakers consistently', () => {
+  const tiedTeams = [
+    { id: 1, name: 'Zeta United', p: 38, w: 25, d: 7, l: 6, gf: 70, ga: 30, pts: 82, att: 4, opp: 4, def: 4 },
+    { id: 2, name: 'Alba FC', p: 38, w: 25, d: 7, l: 6, gf: 70, ga: 30, pts: 82, att: 4, opp: 4, def: 4 },
+    { id: 3, name: 'Bravo FC', p: 38, w: 22, d: 8, l: 8, gf: 60, ga: 35, pts: 74, att: 3, opp: 3, def: 3 }
+  ];
+
+  const record = buildSeasonRecord(tiedTeams, 1);
+  assert.ok(record);
+  assert.equal(record!.champion.name, 'Alba FC');
+  assert.equal(record!.champion.name, sortStandings(tiedTeams)[0].name);
+
+  // Even when team order is reversed, canonical tiebreakers ensure the exact same leader in news
+  const newsA = generateNews(tiedTeams, [], 38, 'league', 'Liga Test');
+  const newsB = generateNews([...tiedTeams].reverse(), [], 38, 'league', 'Liga Test');
+  assert.ok(newsA.length > 0 && newsB.length > 0);
+  const titleNewsA = newsA.find((n: any) => n.team?.name === 'Alba FC');
+  const titleNewsB = newsB.find((n: any) => n.team?.name === 'Alba FC');
+  assert.ok(titleNewsA && titleNewsB);
+});
+
+
+
 
 
 

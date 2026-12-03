@@ -1,13 +1,14 @@
 // News generator and World Cup suggestions (offline-ready)
 import { findDerby } from '@/lib/presets';
+import { sortStandings } from '@/lib/leagueEngine';
 
 const pick = (arr: any[]) => arr[Math.floor(Math.random() * arr.length)];
 
 export const generateNews = (teams: any[], teams2: any[], matchday: number, compType: string, compName: string, history?: any[], schedule?: any[][], cupPhase?: string) => {
   if (!teams || teams.length === 0) return [];
 
-  const sorted = [...teams].sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga));
-  const sorted2 = teams2 && teams2.length > 0 ? [...teams2].sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga)) : [];
+  const sorted = sortStandings(teams);
+  const sorted2 = teams2 && teams2.length > 0 ? sortStandings(teams2) : [];
   const news: any[] = [];
   const totalTeams = sorted.length;
   const usedIds = new Set<number>();
@@ -70,7 +71,7 @@ export const generateNews = (teams: any[], teams2: any[], matchday: number, comp
       else { h.pts -= 1; a.pts -= 1; h.d -= 1; a.d -= 1; }
     }
     if (!touched) return null;
-    return [...map.values()].sort((x, y) => y.pts - x.pts || ((y.gf - y.ga) - (x.gf - x.ga)) || y.gf - x.gf);
+    return sortStandings([...map.values()]);
   };
   const prevTable = buildPrevTable();
   const prevPos = (teamId: number) => prevTable ? prevTable.findIndex(t => t.id === teamId) + 1 : 0;

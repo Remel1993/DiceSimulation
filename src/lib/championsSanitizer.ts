@@ -3,6 +3,7 @@
  */
 
 import { simMatchGoals } from './career';
+import { sortStandings } from './leagueEngine';
 import { PRESETS, PRESETS_2 } from './presets';
 
 export interface ChampionsBracketMatch {
@@ -292,13 +293,9 @@ export const extractChampionsRepescados = (c1Comp: any): any[] => {
   const addedNames = new Set<string>();
 
   groups.forEach((g: any, gi: number) => {
-    const groupTeams = c1Comp.teams
-      .filter((t: any) => g.teamIds && g.teamIds.includes(t.id))
-      .sort((a: any, b: any) => 
-        (b.pts || 0) - (a.pts || 0) ||
-        ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)) ||
-        (b.gf || 0) - (a.gf || 0)
-      );
+    const groupTeams = sortStandings(
+      c1Comp.teams.filter((t: any) => g.teamIds && g.teamIds.includes(t.id))
+    );
 
     const third = groupTeams[2] || groupTeams[0];
     if (third && !addedNames.has(third.name)) {

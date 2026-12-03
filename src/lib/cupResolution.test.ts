@@ -4,7 +4,8 @@ import {
   hasValidDistinctPenalties,
   resolveKnockoutMatchWinnerId,
   resolveCupFinalWinnerTeam,
-  resolvePostSemisCupTransition
+  resolvePostSemisCupTransition,
+  resolveCupKnockoutUserOverride
 } from './cupResolution';
 import { buildCupSeasonRecord } from './palmaresHelper';
 
@@ -127,3 +128,51 @@ test('World Cup Semis -> TercerPuesto/Final transition preserves 3rd place match
   assert.equal(afterThird.suppressEliminatedModal, true);
   assert.equal(afterThird.autoSimNextUserTeamPool, 'finalists');
 });
+
+test('resolveCupKnockoutUserOverride maps 2nd-leg (vuelta) goals and penalties back to bracket slots hId/aId', () => {
+  // Bracket slot hId=10 (Team A) vs aId=20 (Team B). 1st leg: Team A 1-1 Team B (sh=1, sa=1).
+  // 2nd leg (vuelta): Team B hosts Team A, so userMatchOverride has homeId=20, awayId=10.
+  const bracketMatch = { hId: 10, aId: 20, sh: 1, sa: 1 };
+
+  // Case 1: Team B (leg homeId=20) wins 2nd leg 3-0 (sh=3, sa=0) -> bracket slot aId=20 must get sh2=0, sa2=3 -> agg 1-4 -> Team B advances
+  const vueltaGoals = resolveCupKnockoutUserOverride(bracketMatch, {
+    homeId: 20,
+    awayId: 10,
+    sh: 3,
+    sa: 0
+  });
+  assert.deepEqual(vueltaGoals, { matchSh: 0, matchSa: 3, penH: null, penA: null });
+  const winnerAfterVueltaGoals = resolveKnockoutMatchWinnerId(
+    { ...bracketMatch, sh2: vueltaGoals.matchSh, sa2: vueltaGoals.matchSa, penH: vueltaGoals.penH, penA: vueltaGoals.penA },
+    true
+  );
+  assert.equal(winnerAfterVueltaGoals, 20);
+
+  // Case 2: 2nd leg ends 2-2 (agg 3-3) and Team A (leg awayId=10) wins penalties 4-2 (penH=2 for leg home 20, penA=4 for leg away 10)
+  const vueltaPenalties = resolveCupKnockoutUserOverride(bracketMatch, {
+    homeId: 20,
+    awayId: 10,
+    sh: 2,
+    sa: 2,
+    penH: 2,
+    penA: 4
+  });
+  assert.deepEqual(vueltaPenalties, { matchSh: 2, matchSa: 2, penH: 4, penA: 2 });
+  const winnerAfterVueltaPens = resolveKnockoutMatchWinnerId(
+    { ...bracketMatch, sh2: vueltaPenalties.matchSh, sa2: vueltaPenalties.matchSa, penH: vueltaPenalties.penH, penA: vueltaPenalties.penA },
+    true
+  );
+  assert.equal(winnerAfterVueltaPens, 10);
+
+  // Case 3: 1st leg (ida): homeId === hId=10, awayId === aId=20 preserves slot order directly
+  const idaScores = resolveCupKnockoutUserOverride(bracketMatch, {
+    homeId: 10,
+    awayId: 20,
+    sh: 2,
+    sa: 1,
+    penH: null,
+    penA: null
+  });
+  assert.deepEqual(idaScores, { matchSh: 2, matchSa: 1, penH: null, penA: null });
+});
+

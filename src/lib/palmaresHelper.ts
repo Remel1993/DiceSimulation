@@ -2,6 +2,7 @@
 import { PRESETS, PRESETS_2 } from '@/lib/presets';
 import { ALL_WORLD_CUP_TEAMS } from '@/lib/worldCup';
 import { getCountryCode } from '@/lib/countries';
+import { sortStandings } from '@/lib/leagueEngine';
 import { hasValidDistinctPenalties, resolveKnockoutMatchWinnerId } from './cupResolution';
 
 export interface ChampionRecord {
@@ -169,11 +170,7 @@ export const leaderBy = (teams: any[], pick: (t: any) => number, mode: 'max' | '
 // Construye el resumen (campeón + récords) de una división concreta
 export const buildSeasonRecord = (teams: any[], currentSeason: number): ChampionRecord | null => {
   if (!Array.isArray(teams) || teams.length < 2) return null;
-  const table = [...teams].sort(
-    (a, b) => (b.pts || 0) - (a.pts || 0)
-      || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0))
-      || (b.gf || 0) - (a.gf || 0)
-  );
+  const table = sortStandings(teams);
   const [champ, second, third, fourth] = table;
   if (!champ) return null;
   return {

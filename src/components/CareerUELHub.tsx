@@ -2,7 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { Trophy, Dices, Zap, Shield as ShieldIcon, ChevronRight, Calendar, Award, CheckCircle, CheckCircle2, XCircle, Clock, Sparkles, Layers, ArrowLeft, RotateCcw, ShieldCheck, Dumbbell, Target, Globe, Flame, Lock, Swords } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { tacticalOptions, sameDist, getEuropaLeagueMatchKey, getEuropaLeagueObjectiveTarget, UEL_PHASE_ORDER } from '../lib/career';
+import { tacticalOptions, sameDist, getEuropaLeagueMatchKey, getEuropaLeagueObjectiveTarget, UEL_PHASE_ORDER, isInjuryValidForScope, hasTrainedForMatchKey } from '../lib/career';
 import { sanitizeChampionsBracket, sanitizeEuropaLeagueTeams } from '../lib/championsSanitizer';
 import { useBackHandler } from '@/lib/backNavigation';
 import {
@@ -117,7 +117,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
   const uelEffectiveMatchKey = getEuropaLeagueMatchKey(career?.uelSeason || uelComp?.season || career?.season || 1, uelComp?.phase || 'Dieciseisavos', uelComp?.matchday || 0);
   const effectiveTactic = useMemo(() => {
     const tactic = career?.tactic ? { ...career.tactic } : { ...baseTactic };
-    if (career?.activeInjury && (!career.activeInjury.matchKey || career.activeInjury.matchKey === uelEffectiveMatchKey)) {
+    if (isInjuryValidForScope(career?.activeInjury, { scope: 'C3', matchKey: uelEffectiveMatchKey })) {
       const attr = career.activeInjury.attr as 'att' | 'opp' | 'def';
       if (attr) {
         tactic[attr] = Math.max(1, (tactic[attr] || 1) - 1);
@@ -138,14 +138,13 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
     return getEuropaLeagueMatchKey(s, p, md);
   }, [career?.season, career?.uelSeason, uelComp?.phase, uelComp?.matchday, uelComp?.season]);
 
-  const activeUelInjury = career?.activeInjury && (!career.activeInjury.matchKey || career.activeInjury.matchKey === uelMatchKey)
+  const activeUelInjury = isInjuryValidForScope(career?.activeInjury, { scope: 'C3', matchKey: uelMatchKey })
     ? career.activeInjury
     : null;
 
   const hasTrainedThisUelMatch = useMemo(() => {
-    return career?.trainedMatchKey === uelMatchKey ||
-      career?.trainedUelMatchKey === uelMatchKey;
-  }, [career?.trainedMatchKey, career?.trainedUelMatchKey, uelMatchKey]);
+    return hasTrainedForMatchKey(career, uelMatchKey);
+  }, [career, uelMatchKey]);
 
   // Determinar si el club no clasificó a UEFA Europa League esta temporada
   // Si el club que entrena el usuario no está entre los participantes de C3, no está clasificado
@@ -169,10 +168,17 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
           const myScore = isHome ? m.sh : m.sa;
           const rivalScore = isHome ? m.sa : m.sh;
           const rivalTeam = (isHome ? at : ht) || { name: 'Rival Europeo' };
-          const res = myScore > rivalScore ? 'W' : myScore === rivalScore ? 'D' : 'L';
+          const dayStr = String(h.day ?? '');
+          const hasPenalties = m.penH !== null && m.penH !== undefined && m.penA !== null && m.penA !== undefined && m.penH !== m.penA;
+          const myPen = isHome ? m.penH : m.penA;
+          const rivalPen = isHome ? m.penA : m.penH;
+          const res = myScore > rivalScore
+            ? 'W'
+            : myScore === rivalScore
+              ? (hasPenalties && dayStr.toLowerCase().includes('final') ? (myPen > rivalPen ? 'W' : 'L') : 'D')
+              : 'L';
 
           let aggregateInfo: any = null;
-          const dayStr = String(h.day ?? '');
           const isKnockout = ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis'].some(p => dayStr.includes(p));
           const phaseKey = ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis'].find(p => dayStr.includes(p));
 

@@ -1,5 +1,6 @@
 import { findDerby } from '@/lib/presets';
 import { getClSpots, expectedPosition, tierOf } from '@/lib/career';
+import { sortStandings } from '@/lib/leagueEngine';
 import { resolveWorldCupMatchForTeam } from './worldCup';
 
 export type CareerNewsSection =
@@ -122,7 +123,7 @@ function buildPreviousTable(teams: any[], lastDay: any) {
     }
   }
   if (!touched) return null;
-  return [...map.values()].sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf);
+  return sortStandings([...map.values()]);
 }
 
 export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
@@ -166,16 +167,14 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
       )
     : null;
   const wcGroupSorted = wcUserGroup && Array.isArray(wcComp?.teams)
-    ? [...wcComp.teams.filter((t: any) => wcUserGroup.teamIds.includes(t.id))].sort(
-        (a, b) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)) || (b.gf || 0) - (a.gf || 0)
-      )
+    ? sortStandings(wcComp.teams.filter((t: any) => wcUserGroup.teamIds.includes(t.id)))
     : [];
 
   const sorted = isWcMode
     ? (wcGroupSorted.length > 0 ? wcGroupSorted : (standings && standings.length <= 8 ? standings : []))
     : ((standings && standings.length > 0)
         ? standings
-        : [...((div === 2 ? comp?.teams2 : comp?.teams) || [])].sort((a, b) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0))));
+        : sortStandings((div === 2 ? comp?.teams2 : comp?.teams) || []));
   const totalTeams = isWcMode ? (sorted.length || 4) : (sorted.length || 20);
   const history = isWcMode ? (wcComp?.history || []) : ((div === 2 ? comp?.history2 : comp?.history) || []);
   const log = career?.seasonLog || [];
@@ -1231,9 +1230,9 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
     if (Array.isArray(wcComp?.groups) && wcAllTeams.length > 0) {
       const otherGroups = wcComp.groups.filter((g: any) => g.name !== wcUserGroup?.name).slice(0, 3);
       otherGroups.forEach((g: any, gIdx: number) => {
-        const gTeams = wcAllTeams
-          .filter((t: any) => Array.isArray(g.teamIds) && g.teamIds.includes(t.id))
-          .sort((a: any, b: any) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)) || ((b.att || 0) + (b.opp || 0) + (b.def || 0)) - ((a.att || 0) + (a.opp || 0) + (a.def || 0)));
+        const gTeams = sortStandings(
+          wcAllTeams.filter((t: any) => Array.isArray(g.teamIds) && g.teamIds.includes(t.id))
+        );
         const leader = gTeams[0];
         const runner = gTeams[1];
         if (!leader) return;
@@ -1290,11 +1289,7 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
     otherLeagues.forEach(({ oKey, other }) => {
       const oId = oKey;
       const oTeams: any[] = other.teams || [];
-      const oSorted = [...oTeams].sort((a, b) =>
-        (b.pts || 0) - (a.pts || 0) ||
-        ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)) ||
-        (b.gf || 0) - (a.gf || 0)
-      );
+      const oSorted = sortStandings(oTeams);
       const oTotal = oSorted.length;
       const oHistory: any[] = other.history || [];
       const oMd = other.matchday || 0;

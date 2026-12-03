@@ -2,7 +2,8 @@
 import React, { useState, useMemo } from 'react';
 import { Trophy, Dices, Shield as ShieldIcon, ChevronRight, Calendar, Award, CheckCircle, CheckCircle2, XCircle, Clock, Sparkles, Layers, ArrowLeft, RotateCcw, ShieldCheck, Dumbbell, Target, Lock, BarChart3, Swords } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { clPhaseLabel, getChampionsObjectiveTarget, CL_PHASE_ORDER, tacticalOptions, sameDist, generateLeagueSchedule, getChampionsMatchKey } from '../lib/career';
+import { clPhaseLabel, getChampionsObjectiveTarget, CL_PHASE_ORDER, tacticalOptions, sameDist, generateLeagueSchedule, getChampionsMatchKey, isInjuryValidForScope, hasTrainedForMatchKey } from '../lib/career';
+import { sortStandings } from '../lib/leagueEngine';
 import { sanitizeChampionsBracket } from '../lib/championsSanitizer';
 import { useBackHandler } from '@/lib/backNavigation';
 import {
@@ -84,7 +85,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
   const clEffectiveMatchKey = getChampionsMatchKey(career.season || career.clSeason || clComp?.season || 1, clComp?.phase || 'groups', clComp?.matchday || 0);
   const effectiveTactic = useMemo(() => {
     const tactic = career.tactic ? { ...career.tactic } : { ...baseTactic };
-    if (career.activeInjury && (!career.activeInjury.matchKey || career.activeInjury.matchKey === clEffectiveMatchKey)) {
+    if (isInjuryValidForScope(career.activeInjury, { scope: 'C1', matchKey: clEffectiveMatchKey })) {
       const attr = career.activeInjury.attr as 'att' | 'opp' | 'def';
       if (attr) {
         tactic[attr] = Math.max(1, (tactic[attr] || 1) - 1);
@@ -136,11 +137,18 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
           const myScore = isHome ? m.sh : m.sa;
           const rivalScore = isHome ? m.sa : m.sh;
           const rivalTeam = (isHome ? at : ht) || { name: 'Rival Europeo' };
-          const res = myScore > rivalScore ? 'W' : myScore === rivalScore ? 'D' : 'L';
+          const dayStr = String(h.day ?? '');
+          const hasPenalties = m.penH !== null && m.penH !== undefined && m.penA !== null && m.penA !== undefined && m.penH !== m.penA;
+          const myPen = isHome ? m.penH : m.penA;
+          const rivalPen = isHome ? m.penA : m.penH;
+          const res = myScore > rivalScore
+            ? 'W'
+            : myScore === rivalScore
+              ? (hasPenalties && dayStr.toLowerCase().includes('final') ? (myPen > rivalPen ? 'W' : 'L') : 'D')
+              : 'L';
 
           // Detectar si fue partido de eliminatoria de ida y vuelta
           let aggregateInfo: any = null;
-          const dayStr = String(h.day ?? '');
           const isKnockout = ['Octavos', 'Cuartos', 'Semis'].some(p => dayStr.includes(p));
           const phaseKey = ['Octavos', 'Cuartos', 'Semis'].find(p => dayStr.includes(p));
           
@@ -327,14 +335,13 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
     return getChampionsMatchKey(s, p, md);
   }, [career.season, career.clSeason, clComp?.phase, clComp?.matchday, clComp?.season]);
 
-  const activeClInjury = career.activeInjury && (!career.activeInjury.matchKey || career.activeInjury.matchKey === clMatchKey)
+  const activeClInjury = isInjuryValidForScope(career.activeInjury, { scope: 'C1', matchKey: clMatchKey })
     ? career.activeInjury
     : null;
 
   const hasTrainedThisClMatch = useMemo(() => {
-    return career.trainedMatchKey === clMatchKey ||
-      career.trainedClMatchKey === clMatchKey;
-  }, [career.trainedMatchKey, career.trainedClMatchKey, clMatchKey]);
+    return hasTrainedForMatchKey(career, clMatchKey);
+  }, [career, clMatchKey]);
 
   // Determinar si el club fue campeón de Champions
   const isChampion = useMemo(() => {
@@ -1245,9 +1252,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 <div className='space-y-1'>
                   {(() => {
                     const g = clComp.groups[activeGroupIdx];
-                    const gTeams = (clComp.teams || [])
-                      .filter((t: any) => g.teamIds?.some((id: any) => String(id) === String(t.id)))
-                      .sort((a: any, b: any) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)) || (b.gf || 0) - (a.gf || 0));
+                    const gTeams = sortStandings(
+                      (clComp.teams || []).filter((t: any) => g.teamIds?.some((id: any) => String(id) === String(t.id)))
+                    );
 
                     return gTeams.map((t: any, idx: number) => {
                       const isMe = Boolean(careerClTeam?.id && String(t.id) === String(careerClTeam.id));

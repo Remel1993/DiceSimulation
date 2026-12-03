@@ -500,13 +500,24 @@ test('Paso 4.1: isWorldCupCareerEnded y desbloqueo de balance/cierre en eliminac
     false
   );
 
-  // At Week 21 with unfinished leagues & cups, careerWorldCupEliminated=true unlocks global completion & auto modal
+  // At Week 21 with unfinished leagues & cups, careerWorldCupEliminated=true keeps global season open in 'technical' mode,
+  // completes global season in 'worldcup' mode, and allows auto-opening career modals in both modes.
   assert.equal(
     isGlobalSeasonComplete({
       currentWeek: 21,
       comps: { C1: c1Ongoing, C3: c3Ongoing, C2: wcAtOctavos },
       allLeaguesFinished: false,
       careerWorldCupEliminated: true
+    }),
+    false
+  );
+  assert.equal(
+    isGlobalSeasonComplete({
+      currentWeek: 21,
+      comps: { C1: c1Ongoing, C3: c3Ongoing, C2: wcAtOctavos },
+      allLeaguesFinished: false,
+      careerWorldCupEliminated: true,
+      gameMode: 'worldcup'
     }),
     true
   );
@@ -520,7 +531,23 @@ test('Paso 4.1: isWorldCupCareerEnded y desbloqueo de balance/cierre en eliminac
       comps: { C1: c1Ongoing, C3: c3Ongoing, C2: wcAtOctavos },
       reviewDone: false,
       contractSigned: false,
-      careerWorldCupEliminated: true
+      careerWorldCupEliminated: true,
+      gameMode: 'technical'
+    }),
+    true
+  );
+  assert.equal(
+    canAutoOpenCareerEndSeasonModals({
+      careerActive: true,
+      careerDivisionFinished: true,
+      allLeaguesFinished: false,
+      currentWeek: 21,
+      hasPendingUserEuropeanMatches: false,
+      comps: { C1: c1Ongoing, C3: c3Ongoing, C2: wcAtOctavos },
+      reviewDone: false,
+      contractSigned: false,
+      careerWorldCupEliminated: true,
+      gameMode: 'worldcup'
     }),
     true
   );

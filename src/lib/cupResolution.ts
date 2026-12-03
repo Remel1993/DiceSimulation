@@ -128,3 +128,43 @@ export const resolvePostSemisCupTransition = ({
     autoSimNextUserTeamPool: 'winners'
   };
 };
+
+export interface CupKnockoutUserOverrideInput {
+  homeId: number | string;
+  awayId: number | string;
+  sh: number;
+  sa: number;
+  penH?: number | null;
+  penA?: number | null;
+}
+
+export interface ResolvedCupKnockoutMatchScores {
+  /** Goals scored in this leg by bracket slot `m.hId` */
+  matchSh: number;
+  /** Goals scored in this leg by bracket slot `m.aId` */
+  matchSa: number;
+  /** Penalty shootout score for bracket slot `m.hId` */
+  penH: number | null;
+  /** Penalty shootout score for bracket slot `m.aId` */
+  penA: number | null;
+}
+
+/**
+ * Maps a user match override (which uses actual leg home/away teams: e.g. in a 2nd leg `isVuelta`,
+ * `homeId === m.aId` and `awayId === m.hId`) back onto canonical bracket slots (`m.hId` / `m.aId`).
+ */
+export const resolveCupKnockoutUserOverride = (
+  bracketMatch: { hId: number | string; aId: number | string },
+  userOverride: CupKnockoutUserOverrideInput
+): ResolvedCupKnockoutMatchScores => {
+  const hSlotIsOverrideHome = bracketMatch.hId === userOverride.homeId;
+  const aSlotIsOverrideHome = bracketMatch.aId === userOverride.homeId;
+
+  const matchSh = hSlotIsOverrideHome ? userOverride.sh : userOverride.sa;
+  const matchSa = aSlotIsOverrideHome ? userOverride.sh : userOverride.sa;
+  const penH = hSlotIsOverrideHome ? (userOverride.penH ?? null) : (userOverride.penA ?? null);
+  const penA = aSlotIsOverrideHome ? (userOverride.penH ?? null) : (userOverride.penA ?? null);
+
+  return { matchSh, matchSa, penH, penA };
+};
+

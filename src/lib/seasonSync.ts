@@ -64,14 +64,16 @@ export const isGlobalSeasonComplete = ({
   currentWeek,
   comps,
   allLeaguesFinished,
-  careerWorldCupEliminated = false
+  careerWorldCupEliminated = false,
+  gameMode = 'technical'
 }: {
   currentWeek: number;
   comps: Record<string, any>;
   allLeaguesFinished: boolean;
   careerWorldCupEliminated?: boolean;
+  gameMode?: 'technical' | 'worldcup';
 }): boolean => {
-  if (careerWorldCupEliminated) return true;
+  if (gameMode === 'worldcup' && careerWorldCupEliminated) return true;
   const wk = Number(currentWeek) || 1;
   if (!allLeaguesFinished) return false;
   if (!isCupTournamentFinished(comps?.C1)) return false;
@@ -166,7 +168,8 @@ export const canAutoOpenCareerEndSeasonModals = ({
   reviewDone,
   contractSigned,
   careerReviewOpen = false,
-  careerWorldCupEliminated = false
+  careerWorldCupEliminated = false,
+  gameMode = 'technical'
 }: {
   careerActive: boolean;
   careerDivisionFinished: boolean;
@@ -178,15 +181,18 @@ export const canAutoOpenCareerEndSeasonModals = ({
   contractSigned: boolean;
   careerReviewOpen?: boolean;
   careerWorldCupEliminated?: boolean;
+  gameMode?: 'technical' | 'worldcup';
 }): boolean => {
   if (!careerActive || !careerDivisionFinished) return false;
   if (reviewDone || contractSigned || careerReviewOpen) return false;
   if (hasPendingUserEuropeanMatches) return false;
+  if (careerWorldCupEliminated) return true;
   return isGlobalSeasonComplete({
     currentWeek,
     comps,
     allLeaguesFinished,
-    careerWorldCupEliminated
+    careerWorldCupEliminated,
+    gameMode
   });
 };
 
