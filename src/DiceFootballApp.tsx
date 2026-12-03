@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Play, Pause, RotateCcw, FastForward, Trophy, Shield as ShieldIcon, 
-  Settings, ChevronLeft, ChevronRight, Dices, Save, Check, History, 
+  Settings, ChevronLeft, ChevronRight, Dices, FolderOpen, Check, History, 
   Flame, Award, Edit3, X, Shuffle, ArrowRight, UserCheck, AlertCircle, 
   Trash2, Globe, Sparkles, TrendingUp, HelpCircle, Newspaper, Dice6, 
   Dice1, Dice2, Dice3, Dice4, Dice5, Eye, Swords, Star, Calendar, 
@@ -151,6 +151,18 @@ import { WorldCupPlayoffModal } from '@/components/WorldCupPlayoffModal';
 import TopWinnersTable from '@/components/TopWinnersTable';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
 import { CompetitionFinalizationModal } from '@/components/CompetitionFinalizationModal';
+import { CompetitionScreen } from '@/components/CompetitionScreen';
+import { AppGlobalModals } from '@/components/AppGlobalModals';
+import {
+  isAutostartRequested,
+  createDormantWorldCupComp,
+  readInitialSeasonMeta,
+  restoreCompsSnapshot
+} from '@/lib/appBootstrap';
+import {
+  simulateSingleCupStage,
+  simulateEntireCupToFinish
+} from '@/lib/cupProgression';
 import {
   resolveAppBackAction,
   computeDesiredHistoryDepth,
@@ -166,179 +178,6 @@ import careerStadiumBg from '@/assets/images/career_stadium_bg_1796057909034.jpg
 
 const appBackgroundBg = '/backgrounds/soccer-ball-grass.webp';
 const modalAndGenericStadiumBg = '/assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg';
-
-function isAutostartRequested(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return new URLSearchParams(window.location.search).get('autostart') === '1';
-  } catch {
-    return false;
-  }
-}
-
-function createDormantWorldCupComp(prevC2: any, seasonNumber: number) {
-  return {
-    id: 'C2',
-    name: prevC2?.name || 'Copa del Mundo',
-    type: 'cup',
-    isWorldCup: true,
-    teams: [],
-    groups: [],
-    bracket: null,
-    matchday: 0,
-    history: [],
-    phase: 'Inactivo',
-    showWinner: false,
-    inactiveForSeason: true,
-    nextWorldCupSeason: getNextWorldCupSeason(seasonNumber),
-    championsHistory: prevC2?.championsHistory || []
-  };
-}
-
-function readInitialSeasonMeta(): { season: number; gameMode: GameMode } {
-  try {
-    if (typeof window !== 'undefined') {
-      const saved = window.localStorage.getItem(SEASON_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object') {
-          return {
-            season: Number(parsed.season) || 1,
-            gameMode: parsed.gameMode === 'worldcup' ? 'worldcup' : 'technical'
-          };
-        }
-      }
-    }
-  } catch {}
-  return { season: 1, gameMode: 'technical' };
-}
-
-function restoreCompsSnapshot(
-  parsed: any,
-  overrides: CustomTeamOverridesMap,
-  preserveCareerTeamName?: string | null,
-  seasonNumber: number = 1,
-  gameMode: GameMode = 'technical'
-) {
-  const defaultComps = getDefaultComps();
-  const wcAllowed = gameMode === 'worldcup' || isWorldCupSeason(seasonNumber);
-  if (!parsed || typeof parsed !== 'object') {
-    const fresh = applyTeamOverridesToComps(defaultComps, overrides);
-    if (!wcAllowed) {
-      fresh['C2'] = createDormantWorldCupComp(fresh['C2'], seasonNumber);
-    }
-    return fresh;
-  }
-
-  const merged: any = { ...defaultComps };
-  const syncList = (list: any[], defaultList?: any[]) => {
-    if (!Array.isArray(list)) return defaultList || [];
-    if (defaultList && Array.isArray(defaultList) && defaultList.length > 0 && list.length !== defaultList.length) {
-      return defaultList;
-    }
-    return list.map((t: any) => {
-      if (preserveCareerTeamName && t?.name === preserveCareerTeamName) {
-        return t;
-      }
-      const preset = getPresetStatsForTeam(t?.name);
-      if (preset) {
-        return {
-          ...t,
-          att: preset.att,
-          opp: preset.opp,
-          def: preset.def,
-          color1: preset.color1 || t.color1,
-          color2: preset.color2 || t.color2,
-          league: preset.league || t.league
-        };
-      }
-      return t;
-    });
-  };
-
-  Object.keys(defaultComps).forEach(key => {
-    if (parsed[key]) {
-      const savedComp = parsed[key];
-      if (key === 'C2' && !wcAllowed) {
-        merged['C2'] = createDormantWorldCupComp(savedComp, seasonNumber);
-        return;
-      }
-      const hasValidTeams1 = Array.isArray(savedComp.teams) && savedComp.teams.length > 0;
-      const hasValidTeams2 = Array.isArray(savedComp.teams2) && savedComp.teams2.length > 0;
-
-      merged[key] = {
-        ...defaultComps[key],
-        ...savedComp,
-        teams: hasValidTeams1 ? syncList(savedComp.teams, defaultComps[key].teams) : defaultComps[key].teams,
-        teams2: hasValidTeams2 ? syncList(savedComp.teams2, defaultComps[key].teams2) : defaultComps[key].teams2,
-        id: key
-      };
-    }
-  });
-
-  if (!merged['C1']?.teams?.length || !merged['C1']?.groups) {
-    const clData = getAutoFillData('C1', merged);
-    if (clData) {
-      merged['C1'] = {
-        ...defaultComps['C1'],
-        ...merged['C1'],
-        ...clData,
-        id: 'C1',
-        name: 'Champions League',
-        type: 'cup'
-      };
-    }
-  }
-  if (merged['C1']?.bracket) {
-    merged['C1'].bracket = sanitizeChampionsBracket(merged['C1'].bracket, merged['C1'].teams);
-  }
-  if (merged['C3']) {
-    if (!merged['C3'].teams?.length || !merged['C3'].bracket || !merged['C3'].bracket.Dieciseisavos || merged['C3'].phase === 'groups') {
-      const uelData = getAutoFillData('C3', merged);
-      merged['C3'] = {
-        ...defaultComps['C3'],
-        ...merged['C3'],
-        ...uelData,
-        id: 'C3',
-        name: 'UEFA Europa League',
-        type: 'cup'
-      };
-    }
-    merged['C3'] = sanitizeEuropaLeagueTeams(merged['C3'], merged['C1']);
-    if (merged['C3']?.bracket) {
-      merged['C3'].bracket = sanitizeChampionsBracket(merged['C3'].bracket, merged['C3'].teams);
-    }
-  }
-  if (!wcAllowed) {
-    merged['C2'] = createDormantWorldCupComp(merged['C2'], seasonNumber);
-  } else if (!merged['C2']?.teams?.length || !merged['C2']?.groups) {
-    const wcData = getAutoFillData('C2', merged);
-    if (wcData) {
-      merged['C2'] = {
-        ...defaultComps['C2'],
-        ...merged['C2'],
-        ...wcData,
-        id: 'C2',
-        name: merged['C2']?.name || 'Copa del Mundo',
-        type: 'cup',
-        isWorldCup: true,
-        inactiveForSeason: false,
-        matchday: 0,
-        history: [],
-        phase: 'groups',
-        bracket: null,
-        showWinner: false
-      };
-    }
-  } else if (merged['C2']) {
-    merged['C2'] = {
-      ...merged['C2'],
-      inactiveForSeason: false
-    };
-  }
-
-  return applyTeamOverridesToComps(merged, overrides);
-}
 
 function DiceFootballApp() {
   const initialSeasonMetaRef = useRef<{ season: number; gameMode: GameMode } | null>(null);
@@ -361,13 +200,13 @@ function DiceFootballApp() {
   ));
   const [compView, setCompView] = useState('main');
   const [viewDiv, setViewDiv] = useState(1); 
-  const [showSaveModal, setShowSaveModal] = useState(false);
   const [championModalTab, setChampionModalTab] = useState<'stats' | 'results' | 'promotions' | 'bracket'>('stats');
   const [championModalDiv, setChampionModalDiv] = useState(1);
   const [bracketRoundFilter, setBracketRoundFilter] = useState<'ALL' | string>('ALL');
   const [championModalBracketFilter, setChampionModalBracketFilter] = useState<'ALL' | string>('ALL');
   const [standingsView, setStandingsView] = useState<'current' | 'previous'>('current');
-  const [careerTab, setCareerTab] = useState('main');
+  const [careerTab, setCareerTab] = useState<'main' | 'squad' | 'competitions' | 'market' | 'career'>('main');
+  const [careerMarketSubTab, setCareerMarketSubTab] = useState<'jobs' | 'inbox'>('jobs');
 
   const [eliminatedModal, setEliminatedModal] = useState<{ compId: string; phase: string; isRepesca?: boolean; userTeam?: any } | null>(null);
   const [resetConfirmModal, setResetConfirmModal] = useState(false);
@@ -532,307 +371,67 @@ function DiceFootballApp() {
   const championsFinished = isCupTournamentFinished(comps['C1']);
   const uelFinished = isCupTournamentFinished(comps['C3']);
 
-  // Cierre de temporada global: guarda clasificaciones finales, actualiza
-  // previousStandings y genera (congela) los 32 de la Champions.
-  const finishGlobalSeason = () => {
-    const seasonNow = seasonState.season || 1;
-    // Palmarés acumulativo (infinito): todos los campeones se guardan en una
-    // única escritura para que un cierre interrumpido no deje ligas sin registrar.
-    const seasonTitles: any[] = [];
-    LEAGUE_IDS.forEach(id => {
-      const c = comps[id];
-      if (!c) return;
-      const r1 = buildSeasonRecord(c.teams, seasonNow);
-      const r2 = buildSeasonRecord(c.teams2, seasonNow);
-      if (r1) seasonTitles.push({ compId: id, compName: c.name, type: 'league', div: 1, winner: r1.champion, runnerUp: r1.runnerUp, thirdPlace: r1.thirdPlace, records: r1.records, season: seasonNow });
-      if (r2) seasonTitles.push({ compId: id, compName: c.name, type: 'league', div: 2, winner: r2.champion, runnerUp: r2.runnerUp, thirdPlace: r2.thirdPlace, records: r2.records, season: seasonNow });
-    });
-    const c1 = comps['C1'];
-    if (c1) {
-      const clRecord = buildCupSeasonRecord(c1, seasonNow);
-      if (clRecord?.champion) {
-        seasonTitles.push({ compId: 'C1', compName: c1.name || 'Champions League', type: 'cup', div: 1, winner: clRecord.champion, runnerUp: clRecord.runnerUp, thirdPlace: clRecord.thirdPlace, finalMatch: clRecord.finalMatch, records: clRecord.records, season: seasonNow });
-      }
-    }
-    const c2 = comps['C2'];
-    if (c2) {
-      const wcRecord = buildCupSeasonRecord(c2, seasonNow);
-      if (wcRecord?.champion) {
-        seasonTitles.push({ compId: 'C2', compName: c2.name || 'Copa del Mundo', type: 'cup', div: 1, winner: wcRecord.champion, runnerUp: wcRecord.runnerUp, thirdPlace: wcRecord.thirdPlace, finalMatch: wcRecord.finalMatch, records: wcRecord.records, season: seasonNow });
-      }
-    }
-    const c3 = comps['C3'];
-    if (c3) {
-      const uelRecord = buildCupSeasonRecord(c3, seasonNow);
-      if (uelRecord?.champion) {
-        seasonTitles.push({ compId: 'C3', compName: c3.name || 'UEFA Europa League', type: 'cup', div: 1, winner: uelRecord.champion, runnerUp: uelRecord.runnerUp, thirdPlace: uelRecord.thirdPlace, finalMatch: uelRecord.finalMatch, records: uelRecord.records, season: seasonNow });
-      }
-    }
-    registerTitles(seasonTitles);
-    setComps(prev => {
-      const next = { ...prev };
-      LEAGUE_IDS.forEach(id => {
-        const c = next[id];
-        if (!c) return;
-        const withHistory = registerSeasonSummary(c, seasonState.season || 1);
-        next[id] = {
-          ...withHistory,
-          previousStandings: buildStandingsSnapshot(c.teams) || c.previousStandings || null,
-          previousStandings2: buildStandingsSnapshot(c.teams2) || c.previousStandings2 || null
-        };
-      });
-
-      // No sobreescribir una Champions League en curso. Solo inicializar si no existiese.
-      if (!next['C1'] || !next['C1'].teams || next['C1'].teams.length === 0) {
-        const careerQualifiedName = (() => {
-          if (!career.active || !career.teamId || career.div !== 1) return null;
-          const comp = next[career.compId];
-          const table = sortStandings(comp?.teams || []);
-          const pos = table.findIndex(t => t.id === career.teamId) + 1;
-          const maxSpots = getClSpots(career.compId);
-          return pos > 0 && pos <= maxSpots ? table[pos - 1].name : null;
-        })();
-        const cl = getAutoFillData('C1', next, careerQualifiedName ? [careerQualifiedName] : []);
-        if (cl) {
-          const mine = careerQualifiedName ? (cl.teams || []).find(t => t.name === careerQualifiedName) : null;
-          next['C1'] = {
-            ...next['C1'], ...cl,
-            name: next['C1']?.name || 'Champions League',
-            careerTeamName: careerQualifiedName || null,
-            careerTeamId: mine?.id || null,
-            userTeamId: mine?.id || cl.userTeamId
-          };
-        }
-      }
-      return next;
-    });
-    setCareer(c => (c.active ? { ...c, clSeason: seasonNow } : c));
-    setSeasonState(s => ({ ...s, phase: 'champions' }));
-  };
-
   // Resuelve de forma síncrona todas las ligas y copas pendientes de la temporada actual sin avanzar aún de año
   const resolveSeasonEndSnapshot = () => {
+    const baseComps = compsRef.current || comps;
     const seasonNow = seasonState.season || 1;
     const seasonTitles: any[] = [];
     const newArchiveEntries: any[] = [];
     let careerQualifiedCLName: string | null = null;
     let careerQualifiedUELName: string | null = null;
 
-    // Fast helper to finish any remaining matchdays in a division in one single pass
-    const fastFinishDivision = (teams: any[], currentMd: number, currentHist: any[], compId: string, isDiv2?: boolean) => {
-      const schedule = generateLeagueSchedule(teams);
-      const totalRounds = schedule.length;
-      if (currentMd >= totalRounds) {
-        return { updatedTeams: teams, nextMatchday: currentMd, newHistory: currentHist, isFinished: true };
-      }
-      const tMap = new Map(teams.map((t: any) => [t.id, { ...t }]));
-      const newHist = [...currentHist];
-      for (let md = currentMd; md < totalRounds; md++) {
-        const round = schedule[md] || [];
-        const results = round.map((m: any) => {
-          let h = tMap.get(m.homeId) || teams.find(t => t.id === m.homeId);
-          let a = tMap.get(m.awayId) || teams.find(t => t.id === m.awayId);
-          if (career?.active && careerTeam) {
-            const isCareerHome = h && (h.name === careerTeam.name) && (compId === career.compId && (isDiv2 ? career.div === 2 : career.div === 1));
-            const isCareerAway = a && (a.name === careerTeam.name) && (compId === career.compId && (isDiv2 ? career.div === 2 : career.div === 1));
-            if (isCareerHome || isCareerAway) {
-              const base = {
-                att: Math.max(career.baseDist?.att || 1, careerTeam.att || 1),
-                opp: Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1),
-                def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
-              };
-              const dist = career.tactic ? { ...career.tactic } : { ...base };
-              if (isCareerHome && h) h = { ...h, att: dist.att, opp: dist.opp, def: dist.def };
-              if (isCareerAway && a) a = { ...a, att: dist.att, opp: dist.opp, def: dist.def };
-            }
-          }
-          const { sh, sa } = simMatchGoals(h?.opp, h?.att, a?.def, a?.opp, a?.att, h?.def);
-          return { hId: m.homeId, aId: m.awayId, sh, sa };
-        });
-        results.forEach((res: any) => {
-          const hTeam = tMap.get(res.hId);
-          const aTeam = tMap.get(res.aId);
-          if (hTeam && aTeam) {
-            const wH = res.sh > res.sa ? 1 : 0;
-            const dH = res.sh === res.sa ? 1 : 0;
-            const lH = res.sh < res.sa ? 1 : 0;
-            hTeam.p = (hTeam.p || 0) + 1;
-            hTeam.w = (hTeam.w || 0) + wH;
-            hTeam.d = (hTeam.d || 0) + dH;
-            hTeam.l = (hTeam.l || 0) + lH;
-            hTeam.gf = (hTeam.gf || 0) + res.sh;
-            hTeam.ga = (hTeam.ga || 0) + res.sa;
-            hTeam.pts = (hTeam.pts || 0) + (wH * 3 + dH);
+    // Resolver copas pendientes para coronar y archivar a sus campeones antes del cambio de año
+    const { cl, uel, c2 } = resolvePendingCupsForClosure(baseComps, {
+      autoFillEuropeanIfMissing: false,
+      resolveWc: true,
+      skipWcIfUserInFinal: false
+    });
 
-            const wA = res.sa > res.sh ? 1 : 0;
-            const dA = res.sa === res.sh ? 1 : 0;
-            const lA = res.sa < res.sh ? 1 : 0;
-            aTeam.p = (aTeam.p || 0) + 1;
-            aTeam.w = (aTeam.w || 0) + wA;
-            aTeam.d = (aTeam.d || 0) + dA;
-            aTeam.l = (aTeam.l || 0) + lA;
-            aTeam.gf = (aTeam.gf || 0) + res.sa;
-            aTeam.ga = (aTeam.ga || 0) + res.sh;
-            aTeam.pts = (aTeam.pts || 0) + (wA * 3 + dA);
-          }
-        });
-        newHist.unshift({ day: md + 1, results });
-      }
-      const updatedTeams = teams.map((t: any) => tMap.get(t.id) || t);
-      return {
-        updatedTeams,
-        nextMatchday: totalRounds,
-        newHistory: newHist.slice(0, 38),
-        isFinished: true
-      };
+    const appendCupTitleAndArchive = (cup: any, compId: string, defaultName: string) => {
+      if (!cup) return;
+      const cupWinner = resolveCupFinalWinnerTeam(cup);
+      if (!cupWinner) return;
+      const cupRecord = buildCupSeasonRecord(cup, seasonNow, cupWinner);
+      seasonTitles.push({
+        compId,
+        compName: defaultName,
+        type: 'cup',
+        div: 1,
+        winner: cupRecord?.champion || cupWinner,
+        runnerUp: cupRecord?.runnerUp || null,
+        thirdPlace: cupRecord?.thirdPlace || null,
+        finalMatch: cupRecord?.finalMatch || null,
+        records: cupRecord?.records,
+        season: seasonNow
+      });
+      newArchiveEntries.push({
+        id: `arch_${compId}_1_s${seasonNow}_${Date.now()}`,
+        compId,
+        name: cup.name || defaultName,
+        date: new Date().toLocaleDateString(),
+        div: 1,
+        winner: cupWinner,
+        teams: cup.teams,
+        history: (cup.history || []).slice(0, 38),
+        bracket: cup.bracket,
+        groups: cup.groups,
+        type: 'cup',
+        season: seasonNow
+      });
     };
 
-    // Si la Champions League o Europa League no han concluido todavía al cerrar la temporada, resolverlas para coronar y archivar a sus campeones
-    let cl = comps['C1'];
-    if (cl && cl.teams?.length > 0 && !cl.showWinner && cl.phase !== 'Terminado') {
-      cl = simulateEntireCupToFinish(cl, 'C1');
-    }
-    if (cl) {
-      const clWinner = resolveCupFinalWinnerTeam(cl);
-      if (clWinner) {
-        const clRecord = buildCupSeasonRecord(cl, seasonNow, clWinner);
-        seasonTitles.push({
-          compId: 'C1',
-          compName: 'Champions League',
-          type: 'cup',
-          div: 1,
-          winner: clRecord?.champion || clWinner,
-          runnerUp: clRecord?.runnerUp || null,
-          thirdPlace: clRecord?.thirdPlace || null,
-          finalMatch: clRecord?.finalMatch || null,
-          records: clRecord?.records,
-          season: seasonNow
-        });
-        newArchiveEntries.push({
-          id: `arch_C1_1_s${seasonNow}_${Date.now()}`,
-          compId: 'C1',
-          name: cl.name || 'Champions League',
-          date: new Date().toLocaleDateString(),
-          div: 1,
-          winner: clWinner,
-          teams: cl.teams,
-          history: (cl.history || []).slice(0, 38),
-          bracket: cl.bracket,
-          groups: cl.groups,
-          type: 'cup',
-          season: seasonNow
-        });
-      }
-    }
-
-    // Si la UEFA Europa League finalizó o quedó inconclusa, asegurar su resolución y registro en el palmarés
-    let uel = comps['C3'];
-    if (uel && cl && Array.isArray(cl.groups)) {
-      uel = syncChampionsRepescadosToUEL(cl, uel);
-    }
-    if (uel && uel.teams?.length > 0 && !uel.showWinner && uel.phase !== 'Terminado') {
-      uel = simulateEntireCupToFinish(uel, 'C3', cl);
-    }
-    if (uel) {
-      const uelWinner = resolveCupFinalWinnerTeam(uel);
-      if (uelWinner) {
-        const uelRecord = buildCupSeasonRecord(uel, seasonNow, uelWinner);
-        seasonTitles.push({
-          compId: 'C3',
-          compName: 'UEFA Europa League',
-          type: 'cup',
-          div: 1,
-          winner: uelRecord?.champion || uelWinner,
-          runnerUp: uelRecord?.runnerUp || null,
-          thirdPlace: uelRecord?.thirdPlace || null,
-          finalMatch: uelRecord?.finalMatch || null,
-          records: uelRecord?.records,
-          season: seasonNow
-        });
-        newArchiveEntries.push({
-          id: `arch_C3_1_s${seasonNow}_${Date.now()}`,
-          compId: 'C3',
-          name: uel.name || 'UEFA Europa League',
-          date: new Date().toLocaleDateString(),
-          div: 1,
-          winner: uelWinner,
-          teams: uel.teams,
-          history: (uel.history || []).slice(0, 38),
-          bracket: uel.bracket,
-          groups: uel.groups,
-          type: 'cup',
-          season: seasonNow
-        });
-      }
-    }
-
-    // Si la Copa del Mundo (C2) fue inicializada en esta temporada, asegurar su resolución y registro en el palmarés
-    let c2 = comps['C2'];
-    if (c2 && !c2.inactiveForSeason && c2.teams?.length > 0 && !isCupTournamentFinished(c2)) {
-      c2 = simulateEntireCupToFinish(c2, 'C2');
-    }
+    appendCupTitleAndArchive(cl, 'C1', 'Champions League');
+    appendCupTitleAndArchive(uel, 'C3', 'UEFA Europa League');
     if (c2 && !c2.inactiveForSeason && c2.teams?.length > 0) {
-      const wcWinner = resolveCupFinalWinnerTeam(c2);
-      if (wcWinner) {
-        const wcRecord = buildCupSeasonRecord(c2, seasonNow, wcWinner);
-        seasonTitles.push({
-          compId: 'C2',
-          compName: c2.name || 'Copa del Mundo',
-          type: 'cup',
-          div: 1,
-          winner: wcRecord?.champion || wcWinner,
-          runnerUp: wcRecord?.runnerUp || null,
-          thirdPlace: wcRecord?.thirdPlace || null,
-          finalMatch: wcRecord?.finalMatch || null,
-          records: wcRecord?.records,
-          season: seasonNow
-        });
-        newArchiveEntries.push({
-          id: `arch_C2_1_s${seasonNow}_${Date.now()}`,
-          compId: 'C2',
-          name: c2.name || 'Copa del Mundo',
-          date: new Date().toLocaleDateString(),
-          div: 1,
-          winner: wcWinner,
-          teams: c2.teams,
-          history: (c2.history || []).slice(0, 38),
-          bracket: c2.bracket,
-          groups: c2.groups,
-          type: 'cup',
-          season: seasonNow
-        });
-      }
+      appendCupTitleAndArchive(c2, 'C2', c2.name || 'Copa del Mundo');
     }
 
-    // 1. Garantizar que TODAS las 8 ligas queden 100% terminadas de forma rápida
-    const finishedLeaguesState: any = { ...comps };
+    // 1. Garantizar que TODAS las 8 ligas queden 100% terminadas usando el motor compartido
+    const finishedLeaguesState: any = { ...baseComps };
     LEAGUE_IDS.forEach(id => {
-      let c = finishedLeaguesState[id];
+      const c = finishedLeaguesState[id];
       if (!c) return;
-      if (!leagueSeasonOver(c)) {
-        const res1 = fastFinishDivision(c.teams || [], c.matchday || 0, c.history || [], id, false);
-        const res2 = fastFinishDivision(c.teams2 || [], c.matchday2 || 0, c.history2 || [], id, true);
-        c = {
-          ...c,
-          teams: res1.updatedTeams,
-          matchday: res1.nextMatchday,
-          history: res1.newHistory,
-          showWinner: true,
-          teams2: res2.updatedTeams,
-          matchday2: res2.nextMatchday,
-          history2: res2.newHistory,
-          showWinner2: true
-        };
-      }
-
-      const snap1 = buildStandingsSnapshot(c.teams);
-      const snap2 = buildStandingsSnapshot(c.teams2);
-      finishedLeaguesState[id] = {
-        ...c,
-        previousStandings: snap1,
-        previousStandings2: snap2,
-        isLeagueFinished: true
-      };
+      finishedLeaguesState[id] = completeLeagueToSeasonEnd(c, id, { markFinishedFlag: true }).comp;
     });
 
     // 2. Determinar si el club del usuario en modo carrera clasificó a UCL o UEL
@@ -1406,15 +1005,6 @@ function DiceFootballApp() {
     }
   }, [comps, seasonState.phase]);
 
-  // Helper para asegurar persistencia manual
-  const manualSave = () => {
-    try { 
-      window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(pruneCompsForStorage(comps, 38))); 
-      flushActiveSlotRef.current?.();
-      setShowSaveModal(true);
-      setTimeout(() => setShowSaveModal(false), 2000);
-    } catch(e) {}
-  };
 
   const archiveCompetition = (compId: string, div: number, customWinner: any = null, compOverride: any = null, skipSetComps: boolean = false) => {
     const comp = compOverride || comps[compId];
@@ -2000,10 +1590,167 @@ function DiceFootballApp() {
     return { updatedTeams, nextMatchday, newHistory, isFinished };
   };
 
+  const advanceDivisionToMatchday = (
+    teams: any[],
+    currentMd: number,
+    history: any[],
+    compId: string,
+    isDiv2: boolean,
+    targetMd?: number
+  ) => {
+    const safeTeams = Array.isArray(teams) ? teams : [];
+    const total = divTotalRounds(safeTeams);
+    const goalMd = targetMd !== undefined ? Math.min(total, targetMd) : total;
+    let updTeams = safeTeams;
+    let md = currentMd || 0;
+    let updHist = Array.isArray(history) ? history : [];
+    let touched = false;
+    let guard = 0;
+
+    while (md < goalMd && guard++ < 80) {
+      const res = simulateDivisionMatchday(updTeams, md, updHist, compId, isDiv2);
+      if (!res || res.nextMatchday === md) break;
+      updTeams = res.updatedTeams;
+      md = res.nextMatchday;
+      updHist = res.newHistory;
+      touched = true;
+      if (res.isFinished) break;
+    }
+
+    return {
+      updatedTeams: updTeams,
+      nextMatchday: md,
+      newHistory: updHist.slice(0, 38),
+      isFinished: md >= total,
+      touched
+    };
+  };
+
+  const completeLeagueToSeasonEnd = (
+    comp: any,
+    compId: string,
+    opts?: { targetMatchday?: number; markFinishedFlag?: boolean }
+  ) => {
+    if (!comp || comp.type !== 'league') return { comp, touched: false };
+    const r1 = advanceDivisionToMatchday(comp.teams || [], comp.matchday || 0, comp.history || [], compId, false, opts?.targetMatchday);
+    const r2 = advanceDivisionToMatchday(comp.teams2 || [], comp.matchday2 || 0, comp.history2 || [], compId, true, opts?.targetMatchday);
+    const touched = r1.touched || r2.touched;
+    let nextComp = {
+      ...comp,
+      teams: r1.updatedTeams,
+      matchday: r1.nextMatchday,
+      history: r1.newHistory,
+      showWinner: r1.isFinished ? true : comp.showWinner,
+      teams2: r2.updatedTeams,
+      matchday2: r2.nextMatchday,
+      history2: r2.newHistory,
+      showWinner2: r2.isFinished ? true : comp.showWinner2
+    };
+    if (leagueSeasonOver(nextComp)) {
+      nextComp = {
+        ...nextComp,
+        previousStandings: buildStandingsSnapshot(nextComp.teams) || nextComp.previousStandings || null,
+        previousStandings2: buildStandingsSnapshot(nextComp.teams2) || nextComp.previousStandings2 || null,
+        ...(opts?.markFinishedFlag ? { isLeagueFinished: true } : {})
+      };
+    }
+    return { comp: nextComp, touched };
+  };
+
+  const resolvePendingCupsForClosure = (
+    baseComps: Record<string, any>,
+    opts?: {
+      autoFillEuropeanIfMissing?: boolean;
+      resolveWc?: boolean;
+      skipWcIfUserInFinal?: boolean;
+    }
+  ) => {
+    const next = { ...baseComps };
+    const autoFillEu = Boolean(opts?.autoFillEuropeanIfMissing);
+    const resolveWc = opts?.resolveWc !== false;
+
+    let cl = next['C1'];
+    if (autoFillEu && (!cl || !cl.teams || cl.teams.length === 0)) {
+      const autoData = getAutoFillData('C1', next);
+      if (autoData) cl = { ...next['C1'], ...autoData, id: 'C1', name: 'Champions League', type: 'cup' };
+    }
+    let finishedClComp: any = null;
+    let clWinner: any = null;
+    if (cl && cl.teams?.length > 0 && !isCupTournamentFinished(cl)) {
+      cl = simulateEntireCupToFinish(cl, 'C1');
+      if (isCupTournamentFinished(cl)) {
+        const resolved = resolveCupFinalWinnerTeam(cl);
+        if (resolved) {
+          clWinner = resolved;
+          finishedClComp = cl;
+        }
+      }
+      next['C1'] = cl;
+    }
+
+    let uel = next['C3'];
+    if (autoFillEu && (!uel || !uel.teams || uel.teams.length === 0)) {
+      const autoData = getAutoFillData('C3', next);
+      if (autoData) uel = { ...next['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
+    }
+    if (uel && cl && Array.isArray(cl.groups)) {
+      uel = syncChampionsRepescadosToUEL(cl, uel);
+      next['C3'] = uel;
+    }
+    let finishedUelComp: any = null;
+    let uelWinner: any = null;
+    if (uel && uel.teams?.length > 0 && !isCupTournamentFinished(uel)) {
+      uel = simulateEntireCupToFinish(uel, 'C3', cl);
+      if (isCupTournamentFinished(uel)) {
+        const resolved = resolveCupFinalWinnerTeam(uel);
+        if (resolved) {
+          uelWinner = resolved;
+          finishedUelComp = uel;
+        }
+      }
+      next['C3'] = uel;
+    }
+
+    let c2 = next['C2'];
+    let finishedWcComp: any = null;
+    let wcWinner: any = null;
+    const isUserWaitingWcFinal = Boolean(
+      opts?.skipWcIfUserInFinal &&
+      career?.active &&
+      career.compId === 'C2' &&
+      careerWcTeam &&
+      c2?.phase === 'Final' &&
+      (Array.isArray(c2.bracket?.Final) ? c2.bracket.Final : [c2.bracket?.Final].filter(Boolean))
+        .some((m: any) => m && (m.hId === careerWcTeam.id || m.aId === careerWcTeam.id))
+    );
+    if (resolveWc && c2 && !c2.inactiveForSeason && c2.teams?.length > 0 && !isCupTournamentFinished(c2) && !isUserWaitingWcFinal) {
+      c2 = simulateEntireCupToFinish(c2, 'C2');
+      if (isCupTournamentFinished(c2)) {
+        const resolved = resolveCupFinalWinnerTeam(c2);
+        if (resolved) {
+          wcWinner = resolved;
+          finishedWcComp = c2;
+        }
+      }
+      next['C2'] = c2;
+    }
+
+    return {
+      comps: next,
+      cl,
+      uel,
+      c2,
+      clWinner,
+      finishedClComp,
+      uelWinner,
+      finishedUelComp,
+      wcWinner,
+      finishedWcComp
+    };
+  };
+
   // Sincroniza (con el motor de dados existente) todas las jornadas pendientes
   // de las ligas indicadas hasta ponerlas al día con la jornada global / objetivo.
-  // Se hace en UNA sola actualización de estado para que nunca se resuelva
-  // dos veces la misma jornada, aunque se llame en cadena.
   const syncLeaguesToGlobal = (ids: string[], targetMatchday?: number) => {
     const targetMd = targetMatchday ?? globalMatchday;
     setComps(prev => {
@@ -2012,33 +1759,9 @@ function DiceFootballApp() {
       ids.forEach(compId => {
         const comp = prev[compId];
         if (!comp || comp.type !== 'league') return;
-        let upd = { ...comp };
-        let touched = false;
-        const runDiv = (teamsKey, mdKey, histKey, winKey, isDiv2?: boolean) => {
-          let guard = 0;
-          while (divPendingAt(upd[teamsKey], upd[mdKey], targetMd) && guard++ < 60) {
-            const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, isDiv2);
-            if (!res) break;
-            touched = true;
-            upd = {
-              ...upd,
-              [teamsKey]: res.updatedTeams,
-              [mdKey]: res.nextMatchday,
-              [histKey]: res.newHistory,
-              [winKey]: res.isFinished ? true : upd[winKey]
-            };
-          }
-        };
-        runDiv('teams', 'matchday', 'history', 'showWinner', false);
-        runDiv('teams2', 'matchday2', 'history2', 'showWinner2', true);
+        const { comp: updatedComp, touched } = completeLeagueToSeasonEnd(comp, compId, { targetMatchday: targetMd });
         if (touched) {
-          // Al terminar su calendario, la liga guarda una COPIA independiente
-          // de su clasificación final.
-          if (leagueSeasonOver(upd)) {
-            upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
-            upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
-          }
-          next[compId] = upd;
+          next[compId] = updatedComp;
           changed = true;
         }
       });
@@ -2432,245 +2155,13 @@ function DiceFootballApp() {
 
   const openCareerMarket = () => {
     if (career.active && careerTeam) {
-      setCareerTab('jobs');
+      setCareerMarketSubTab('jobs');
+      setCareerTab('market');
       setView('career');
     } else {
       setView('careerSelect');
     }
   };
-
-  const setupVillarrealScenario = () => {
-    // Buscar Villarreal CF en L1 o presets
-    const l1Comp = comps['L1'];
-    let vTeam = (l1Comp?.teams || []).find(t => t.name === 'Villarreal CF' || t.name?.toLowerCase().includes('villarreal'));
-    if (!vTeam) {
-      vTeam = {
-        id: 5,
-        name: 'Villarreal CF',
-        att: 5,
-        opp: 4,
-        def: 4,
-        color1: '#facc15',
-        color2: '#1e3a8a',
-        p: 38,
-        w: 19,
-        d: 9,
-        l: 10,
-        gf: 65,
-        ga: 44,
-        pts: 66
-      };
-    }
-
-    const totalMatchdays = 38;
-
-    // Actualizar todas las ligas para que estén completas
-    setComps(prev => {
-      const next = { ...prev };
-
-      // 1. Configurar L1 (La Liga Española) con Villarreal en 5º puesto
-      const existingL1 = prev['L1'] || {};
-      const teamsL1 = existingL1.teams && existingL1.teams.length > 0 ? [...existingL1.teams] : [];
-
-      // Puntos y registros calibrados para ubicar a Villarreal exactamente en 5º lugar (puesto Europa League / Champions)
-      // 1. Real Madrid (88 pts)
-      // 2. FC Barcelona (85 pts)
-      // 3. Atlético Madrid (76 pts)
-      // 4. Athletic Club (70 pts)
-      // 5. Villarreal CF (66 pts) -> 5º PUESTO
-      // 6. Real Sociedad (63 pts)
-      // 7. Real Betis (59 pts)
-      // ... resto
-      const orderedNames = [
-        'Real Madrid',
-        'FC Barcelona',
-        'Atlético Madrid',
-        'Athletic Club',
-        'Villarreal CF',
-        'Real Sociedad',
-        'Real Betis',
-        'Girona FC',
-        'Celta Vigo',
-        'Valencia CF',
-        'Sevilla FC',
-        'Osasuna',
-        'Getafe',
-        'Mallorca',
-        'Rayo Vallecano',
-        'Elche CF',
-        'Alavés',
-        'Levante UD',
-        'Real Oviedo',
-        'Espanyol'
-      ];
-
-      const simulatedPts = [88, 85, 76, 70, 66, 63, 59, 54, 51, 48, 45, 43, 41, 39, 37, 35, 33, 30, 27, 24];
-      const simulatedGF =  [82, 80, 68, 62, 65, 54, 52, 48, 46, 44, 42, 38, 35, 34, 33, 31, 30, 28, 25, 22];
-      const simulatedGA =  [30, 34, 32, 36, 44, 38, 42, 45, 48, 49, 52, 50, 53, 55, 58, 60, 62, 65, 70, 75];
-
-      let updatedTeamsL1 = [];
-      if (teamsL1.length > 0) {
-        // Mapear los equipos existentes ajustando sus estadísticas para que el orden final sea el deseado
-        // Buscamos cada equipo por nombre o id
-        const assigned = new Set();
-        orderedNames.forEach((targetName, idx) => {
-          let found = teamsL1.find(t => !assigned.has(t.id) && (t.name === targetName || t.name.toLowerCase().includes(targetName.toLowerCase())));
-          if (!found) {
-            found = teamsL1.find(t => !assigned.has(t.id));
-          }
-          if (found) {
-            assigned.add(found.id);
-            const pts = simulatedPts[idx] || (60 - idx * 2);
-            const gf = simulatedGF[idx] || 40;
-            const ga = simulatedGA[idx] || 40;
-            const w = Math.floor(pts / 3);
-            const d = pts % 3;
-            const l = Math.max(0, totalMatchdays - w - d);
-            updatedTeamsL1.push({
-              ...found,
-              p: totalMatchdays,
-              w,
-              d,
-              l,
-              gf,
-              ga,
-              pts
-            });
-          }
-        });
-
-        // Asegurar que si quedó alguno afuera se agregue
-        teamsL1.forEach(t => {
-          if (!assigned.has(t.id)) {
-            updatedTeamsL1.push({
-              ...t,
-              p: totalMatchdays,
-              w: 5,
-              d: 5,
-              l: 28,
-              gf: 20,
-              ga: 70,
-              pts: 20
-            });
-          }
-        });
-      }
-
-      next['L1'] = {
-        ...existingL1,
-        teams: updatedTeamsL1.length > 0 ? updatedTeamsL1 : existingL1.teams,
-        matchday: totalMatchdays,
-        showWinner: true
-      };
-
-      // 2. Marcar el resto de ligas como terminadas para permitir el paso de temporada y clasificaciones
-      LEAGUE_IDS.forEach(cId => {
-        if (cId !== 'L1' && next[cId]) {
-          const compTeams = next[cId].teams || [];
-          const mdCount = compTeams.length > 0 ? (compTeams.length - 1) * 2 : 38;
-          next[cId] = {
-            ...next[cId],
-            matchday: mdCount,
-            showWinner: true,
-            teams: compTeams.map((t, idx) => ({
-              ...t,
-              p: mdCount,
-              w: Math.max(0, mdCount - 10 - idx),
-              d: 5,
-              l: idx + 5,
-              gf: Math.max(20, 70 - idx * 2),
-              ga: 30 + idx * 2,
-              pts: Math.max(15, 80 - idx * 3)
-            }))
-          };
-        }
-      });
-
-      // 3. Completar copas continentales C1 y C3 para sincronizar la temporada en semana 40
-      let c1 = next['C1'];
-      if (!c1 || !c1.teams || c1.teams.length === 0) {
-        const autoData = getAutoFillData('C1', next);
-        if (autoData) c1 = { ...next['C1'], ...autoData, id: 'C1', name: 'Champions League', type: 'cup' };
-      }
-      if (c1 && c1.teams && c1.teams.length > 0) {
-        next['C1'] = simulateEntireCupToFinish(c1, 'C1');
-      }
-
-      let c3 = next['C3'];
-      if (!c3 || !c3.teams || c3.teams.length === 0) {
-        const autoData = getAutoFillData('C3', next);
-        if (autoData) c3 = { ...next['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
-      }
-      if (c3 && c3.teams && c3.teams.length > 0) {
-        next['C3'] = simulateEntireCupToFinish(c3, 'C3', next['C1']);
-      }
-
-      return next;
-    });
-
-    // 4. Configurar el estado de carrera para Villarreal
-    const vId = vTeam.id;
-    setCareer({
-      ...DEFAULT_CAREER,
-      active: true,
-      manager: career.manager || 'Mánager Submarino',
-      compId: 'L1',
-      div: 1,
-      teamId: vId,
-      tier: 2,
-      pe: 5,
-      reputation: 35, // Buena reputación en Primera División
-      seasonStartReputation: 35,
-      startedSeason: 1,
-      contractStart: 1,
-      contractSeasons: 2,
-      signedForSeason: 0,
-      lastProcessedSeason: 0,
-      medicalImmunityWeeks: 0,
-      trainedMatchday: -1,
-      trainedMatchKey: null,
-      trainedClMatchKey: null,
-      trainedUelMatchKey: null,
-      stats: {
-        matches: 38,
-        wins: 19,
-        draws: 9,
-        losses: 10,
-        gf: 65,
-        ga: 44
-      },
-      baseDist: { att: vTeam.att || 5, opp: vTeam.opp || 4, def: vTeam.def || 4 },
-      tactic: { att: vTeam.att || 5, opp: vTeam.opp || 4, def: vTeam.def || 4 },
-      seasonHistory: [],
-      firstTeamId: vId,
-      firstTeamCompId: 'L1',
-      firstTeamDiv: 1,
-      originalTeamStats: {
-        teamId: vId,
-        compId: 'L1',
-        div: 1,
-        att: vTeam.att || 5,
-        opp: vTeam.opp || 4,
-        def: vTeam.def || 4
-      }
-    });
-
-    // 5. Configurar seasonState en la última semana de la temporada (Semana 40: fin de liga)
-    setSeasonState(s => ({
-      ...s,
-      season: s.season || 1,
-      currentWeek: 40,
-      globalMatchday: 38,
-      phase: 'league'
-    }));
-
-    setView('career');
-  };
-
-  // Exponer a window para conveniencia o llamadas desde consola si se requiere
-  useEffect(() => {
-    (window as any).setupVillarrealScenario = setupVillarrealScenario;
-  }, [comps, career]);
 
   const startCareer = (teamId, manager, compId = CAREER_LEAGUE_ID, boardStrictness: BoardStrictness = 'exigente') => {
     const targetCompId = compId || CAREER_LEAGUE_ID;
@@ -4415,23 +3906,6 @@ function DiceFootballApp() {
           const comp = next[compId];
           if (!comp || comp.type !== 'league') return;
           let upd = { ...comp };
-          const runDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, isDiv2?: boolean) => {
-            let guard = 0;
-            const total = divTotalRounds(upd[teamsKey]);
-            while ((upd[mdKey] || 0) < targetMd && (upd[mdKey] || 0) < total && guard++ < 60) {
-              const prevMd = upd[mdKey] || 0;
-              const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, isDiv2);
-              if (!res || res.nextMatchday === prevMd) break;
-              upd = {
-                ...upd,
-                [teamsKey]: res.updatedTeams,
-                [mdKey]: res.nextMatchday,
-                [histKey]: res.newHistory,
-                [winKey]: res.isFinished ? true : upd[winKey]
-              };
-              if (res.isFinished) break;
-            }
-          };
           if (userPendingLeague && compId === career.compId && managerUpdatedTeams && managerRoundResults) {
             const isTargetDiv2 = career.div === 2;
             const teamsKey = isTargetDiv2 ? 'teams2' : 'teams';
@@ -4450,17 +3924,18 @@ function DiceFootballApp() {
 
             // Simular la otra división de esta liga si correspondía
             if (isTargetDiv2) {
-              runDiv('teams', 'matchday', 'history', 'showWinner', false);
+              const r1 = advanceDivisionToMatchday(upd.teams || [], upd.matchday || 0, upd.history || [], compId, false, targetMd);
+              upd = { ...upd, teams: r1.updatedTeams, matchday: r1.nextMatchday, history: r1.newHistory, showWinner: r1.isFinished ? true : upd.showWinner };
             } else {
-              runDiv('teams2', 'matchday2', 'history2', 'showWinner2', true);
+              const r2 = advanceDivisionToMatchday(upd.teams2 || [], upd.matchday2 || 0, upd.history2 || [], compId, true, targetMd);
+              upd = { ...upd, teams2: r2.updatedTeams, matchday2: r2.nextMatchday, history2: r2.newHistory, showWinner2: r2.isFinished ? true : upd.showWinner2 };
+            }
+            if (leagueSeasonOver(upd)) {
+              upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
+              upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
             }
           } else {
-            runDiv('teams', 'matchday', 'history', 'showWinner', false);
-            runDiv('teams2', 'matchday2', 'history2', 'showWinner2', true);
-          }
-          if (leagueSeasonOver(upd)) {
-            upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
-            upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
+            upd = completeLeagueToSeasonEnd(upd, compId, { targetMatchday: targetMd }).comp;
           }
           next[compId] = upd;
         });
@@ -4570,140 +4045,31 @@ function DiceFootballApp() {
         }
       }
 
-      // 3. Si alcanzamos o superamos la semana 42 (Cierre de Temporada), resolver cualquier liga o copa que quede pendiente al 100%
+      // 3. Si alcanzamos o superamos la semana 42 (Cierre de Temporada), resolver cualquier liga o copa pendiente con el motor unificado
       if (currentWk >= 42) {
         LEAGUE_IDS.forEach(id => {
-          let c = next[id];
-          if (!c) return;
-          if (!leagueSeasonOver(c)) {
-            const finishDiv = (teams: any[], currentMd: number, hist: any[], isDiv2?: boolean) => {
-              const schedule = generateLeagueSchedule(teams);
-              const total = schedule.length;
-              if (currentMd >= total) return { teams, nextMd: currentMd, history: hist };
-              const tMap = new Map(teams.map((t: any) => [t.id, { ...t }]));
-              const newHist = [...hist];
-              for (let md = currentMd; md < total; md++) {
-                const round = schedule[md] || [];
-                const results = round.map((m: any) => {
-                  const h = tMap.get(m.homeId) || teams.find((t: any) => t.id === m.homeId);
-                  const a = tMap.get(m.awayId) || teams.find((t: any) => t.id === m.awayId);
-                  const { sh, sa } = simMatchGoals(h?.opp, h?.att, a?.def, a?.opp, a?.att, h?.def);
-                  return { hId: m.homeId, aId: m.awayId, sh, sa };
-                });
-                results.forEach((res: any) => {
-                  const hTeam = tMap.get(res.hId);
-                  const aTeam = tMap.get(res.aId);
-                  if (hTeam && aTeam) {
-                    const wH = res.sh > res.sa ? 1 : 0;
-                    const dH = res.sh === res.sa ? 1 : 0;
-                    const lH = res.sh < res.sa ? 1 : 0;
-                    hTeam.p = (hTeam.p || 0) + 1;
-                    hTeam.w = (hTeam.w || 0) + wH;
-                    hTeam.d = (hTeam.d || 0) + dH;
-                    hTeam.l = (hTeam.l || 0) + lH;
-                    hTeam.gf = (hTeam.gf || 0) + res.sh;
-                    hTeam.ga = (hTeam.ga || 0) + res.sa;
-                    hTeam.pts = (hTeam.pts || 0) + (wH * 3 + dH);
-
-                    const wA = res.sa > res.sh ? 1 : 0;
-                    const dA = res.sh === res.sa ? 1 : 0;
-                    const lA = res.sa < res.sh ? 1 : 0;
-                    aTeam.p = (aTeam.p || 0) + 1;
-                    aTeam.w = (aTeam.w || 0) + wA;
-                    aTeam.d = (aTeam.d || 0) + dA;
-                    aTeam.l = (aTeam.l || 0) + lA;
-                    aTeam.gf = (aTeam.gf || 0) + res.sa;
-                    aTeam.ga = (aTeam.ga || 0) + res.sh;
-                    aTeam.pts = (aTeam.pts || 0) + (wA * 3 + dA);
-                  }
-                });
-                newHist.unshift({ day: md + 1, results });
-              }
-              return {
-                teams: teams.map((t: any) => tMap.get(t.id) || t),
-                nextMd: total,
-                history: newHist.slice(0, 38)
-              };
-            };
-
-            const r1 = finishDiv(c.teams || [], c.matchday || 0, c.history || [], false);
-            const r2 = finishDiv(c.teams2 || [], c.matchday2 || 0, c.history2 || [], true);
-            c = {
-              ...c,
-              teams: r1.teams,
-              matchday: r1.nextMd,
-              history: r1.history,
-              showWinner: true,
-              teams2: r2.teams,
-              matchday2: r2.nextMd,
-              history2: r2.history,
-              showWinner2: true,
-              previousStandings: buildStandingsSnapshot(r1.teams) || c.previousStandings || null,
-              previousStandings2: buildStandingsSnapshot(r2.teams) || c.previousStandings2 || null
-            };
-            next[id] = c;
-          }
+          const c = next[id];
+          if (!c || leagueSeasonOver(c)) return;
+          next[id] = completeLeagueToSeasonEnd(c, id).comp;
         });
 
-        // Asegurar conclusión de Champions si no ha finalizado
-        let c1 = next['C1'];
-        if (!c1 || !c1.teams || c1.teams.length === 0) {
-          const autoData = getAutoFillData('C1', next);
-          if (autoData) c1 = { ...next['C1'], ...autoData, id: 'C1', name: 'Champions League', type: 'cup' };
+        const closedCups = resolvePendingCupsForClosure(next, {
+          autoFillEuropeanIfMissing: true,
+          resolveWc: true,
+          skipWcIfUserInFinal: true
+        });
+        next = closedCups.comps;
+        if (closedCups.clWinner && closedCups.finishedClComp) {
+          clWinnerToArchive = closedCups.clWinner;
+          finishedClComp = closedCups.finishedClComp;
         }
-        if (c1 && c1.teams && c1.teams.length > 0 && !c1.showWinner && c1.phase !== 'Terminado') {
-          const finishedC1 = simulateEntireCupToFinish(c1, 'C1');
-          if (finishedC1.showWinner || finishedC1.phase === 'Terminado') {
-            const resolvedClWinner = resolveCupFinalWinnerTeam(finishedC1);
-            if (resolvedClWinner) {
-              clWinnerToArchive = resolvedClWinner;
-              finishedClComp = finishedC1;
-            }
-          }
-          next['C1'] = finishedC1;
+        if (closedCups.uelWinner && closedCups.finishedUelComp) {
+          uelWinnerToArchive = closedCups.uelWinner;
+          finishedUelComp = closedCups.finishedUelComp;
         }
-
-        // Asegurar conclusión de Europa League si no ha finalizado
-        let c3 = next['C3'];
-        if (!c3 || !c3.teams || c3.teams.length === 0) {
-          const autoData = getAutoFillData('C3', next);
-          if (autoData) c3 = { ...next['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
-        }
-        if (next['C1'] && Array.isArray(next['C1'].groups) && c3) {
-          c3 = syncChampionsRepescadosToUEL(next['C1'], c3);
-        }
-        if (c3 && c3.teams && c3.teams.length > 0 && !c3.showWinner && c3.phase !== 'Terminado') {
-          const finishedC3 = simulateEntireCupToFinish(c3, 'C3', next['C1']);
-          if (finishedC3.showWinner || finishedC3.phase === 'Terminado') {
-            const resolvedUelWinner = resolveCupFinalWinnerTeam(finishedC3);
-            if (resolvedUelWinner) {
-              uelWinnerToArchive = resolvedUelWinner;
-              finishedUelComp = finishedC3;
-            }
-          }
-          next['C3'] = finishedC3;
-        }
-
-        // Asegurar conclusión de Copa del Mundo (C2) sólo si fue inicializada y quedó activa
-        const c2 = next['C2'];
-        const isUserWaitingWcFinal = Boolean(
-          career?.active &&
-          career.compId === 'C2' &&
-          careerWcTeam &&
-          c2?.phase === 'Final' &&
-          (Array.isArray(c2.bracket?.Final) ? c2.bracket.Final : [c2.bracket?.Final].filter(Boolean))
-            .some((m: any) => m && (m.hId === careerWcTeam.id || m.aId === careerWcTeam.id))
-        );
-        if (c2 && c2.teams && c2.teams.length > 0 && !isCupTournamentFinished(c2) && !isUserWaitingWcFinal) {
-          const finishedC2 = simulateEntireCupToFinish(c2, 'C2');
-          if (isCupTournamentFinished(finishedC2)) {
-            const resolvedWcWinner = resolveCupFinalWinnerTeam(finishedC2);
-            if (resolvedWcWinner) {
-              wcWinnerToArchive = resolvedWcWinner;
-              finishedWcComp = finishedC2;
-            }
-          }
-          next['C2'] = finishedC2;
+        if (closedCups.wcWinner && closedCups.finishedWcComp) {
+          wcWinnerToArchive = closedCups.wcWinner;
+          finishedWcComp = closedCups.finishedWcComp;
         }
       }
 
@@ -5083,100 +4449,29 @@ function DiceFootballApp() {
       currentWk < 43
     ) {
       // El club ya terminó toda competición doméstica y europea esta temporada:
-      // cerramos el resto de torneos del curso para evitar semanas vacías y habilitar la Temporada N+1.
-      let clWinnerToArchive: any = null;
-      let finishedClComp: any = null;
-      let uelWinnerToArchive: any = null;
-      let finishedUelComp: any = null;
-      let wcWinnerToArchive: any = null;
-      let finishedWcComp: any = null;
-
-      setComps(prev => {
-        const next = { ...prev };
-        LEAGUE_IDS.forEach(id => {
-          const comp = next[id];
-          if (!comp || comp.type !== 'league') return;
-          if (!leagueSeasonOver(comp)) {
-            let upd = { ...comp };
-            const finishDiv = (teamsKey: string, mdKey: string, histKey: string, winKey: string, isDiv2?: boolean) => {
-              let guard = 0;
-              const total = divTotalRounds(upd[teamsKey]);
-              while ((upd[mdKey] || 0) < total && guard++ < 80) {
-                const prevMd = upd[mdKey] || 0;
-                const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], id, isDiv2);
-                if (!res || res.nextMatchday === prevMd) break;
-                upd = {
-                  ...upd,
-                  [teamsKey]: res.updatedTeams,
-                  [mdKey]: res.nextMatchday,
-                  [histKey]: res.newHistory,
-                  [winKey]: res.isFinished ? true : upd[winKey]
-                };
-                if (res.isFinished) break;
-              }
-            };
-            finishDiv('teams', 'matchday', 'history', 'showWinner', false);
-            finishDiv('teams2', 'matchday2', 'history2', 'showWinner2', true);
-            upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
-            upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
-            next[id] = upd;
-          }
-        });
-
-        let c1 = next['C1'];
-        if (!c1 || !c1.teams || c1.teams.length === 0) {
-          const autoData = getAutoFillData('C1', next);
-          if (autoData) c1 = { ...next['C1'], ...autoData, id: 'C1', name: 'Champions League', type: 'cup' };
-        }
-        if (c1 && c1.teams && c1.teams.length > 0 && !c1.showWinner && c1.phase !== 'Terminado') {
-          const finishedC1 = simulateEntireCupToFinish(c1, 'C1');
-          const resolvedClWinner = resolveCupFinalWinnerTeam(finishedC1);
-          if (resolvedClWinner) {
-            clWinnerToArchive = resolvedClWinner;
-            finishedClComp = finishedC1;
-          }
-          next['C1'] = finishedC1;
-        }
-
-        let c3 = next['C3'];
-        if (!c3 || !c3.teams || c3.teams.length === 0) {
-          const autoData = getAutoFillData('C3', next);
-          if (autoData) c3 = { ...next['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
-        }
-        if (next['C1'] && Array.isArray(next['C1'].groups) && c3) {
-          c3 = syncChampionsRepescadosToUEL(next['C1'], c3);
-        }
-        if (c3 && c3.teams && c3.teams.length > 0 && !c3.showWinner && c3.phase !== 'Terminado') {
-          const finishedC3 = simulateEntireCupToFinish(c3, 'C3', next['C1']);
-          const resolvedUelWinner = resolveCupFinalWinnerTeam(finishedC3);
-          if (resolvedUelWinner) {
-            uelWinnerToArchive = resolvedUelWinner;
-            finishedUelComp = finishedC3;
-          }
-          next['C3'] = finishedC3;
-        }
-
-        const c2 = next['C2'];
-        if (wcAllowedThisSeason && c2 && c2.teams && c2.teams.length > 0 && !c2.inactiveForSeason && !isCupTournamentFinished(c2)) {
-          const finishedC2 = simulateEntireCupToFinish(c2, 'C2');
-          const resolvedWcWinner = resolveCupFinalWinnerTeam(finishedC2);
-          if (resolvedWcWinner) {
-            wcWinnerToArchive = resolvedWcWinner;
-            finishedWcComp = finishedC2;
-          }
-          next['C2'] = finishedC2;
-        }
-        return next;
+      // cerramos el resto de torneos del curso usando el motor compartido para habilitar la Temporada N+1.
+      const nextComps: Record<string, any> = { ...(compsRef.current || comps) };
+      LEAGUE_IDS.forEach(id => {
+        const comp = nextComps[id];
+        if (!comp || comp.type !== 'league' || leagueSeasonOver(comp)) return;
+        nextComps[id] = completeLeagueToSeasonEnd(comp, id).comp;
       });
 
-      if (clWinnerToArchive && finishedClComp) {
-        archiveCompetition('C1', 1, clWinnerToArchive, finishedClComp, true);
+      const closedCups = resolvePendingCupsForClosure(nextComps, {
+        autoFillEuropeanIfMissing: true,
+        resolveWc: wcAllowedThisSeason,
+        skipWcIfUserInFinal: false
+      });
+      setComps(closedCups.comps);
+
+      if (closedCups.clWinner && closedCups.finishedClComp) {
+        archiveCompetition('C1', 1, closedCups.clWinner, closedCups.finishedClComp, true);
       }
-      if (uelWinnerToArchive && finishedUelComp) {
-        archiveCompetition('C3', 1, uelWinnerToArchive, finishedUelComp, true);
+      if (closedCups.uelWinner && closedCups.finishedUelComp) {
+        archiveCompetition('C3', 1, closedCups.uelWinner, closedCups.finishedUelComp, true);
       }
-      if (wcWinnerToArchive && finishedWcComp) {
-        archiveCompetition('C2', 1, wcWinnerToArchive, finishedWcComp, true);
+      if (closedCups.wcWinner && closedCups.finishedWcComp) {
+        archiveCompetition('C2', 1, closedCups.wcWinner, closedCups.finishedWcComp, true);
       }
       setMilestoneToast(null);
       setSeasonState(s => ({
@@ -5190,8 +4485,6 @@ function DiceFootballApp() {
 
     simulateSeasonWeek();
   };
-
-  const simulateAllPendingLeagues = simulateSeasonWeek;
 
   // Simula sincronizadamente las ligas europeas pendientes y las copas sin usuario vivo hasta el hito correspondiente
   // (deteniéndose si el club del usuario tiene ronda europea previa, o llegando a Sem. 41 lista para la Gran Final UCL)
@@ -5217,141 +4510,119 @@ function DiceFootballApp() {
     let wcWinnerToArchive: any = null;
     let finishedWcComp: any = null;
 
-    setComps(prev => {
-      const next = { ...prev };
-      let changed = false;
-      LEAGUE_IDS.forEach(compId => {
-        const comp = next[compId];
-        if (!comp || comp.type !== 'league') return;
-        let upd = { ...comp };
-        let touched = false;
-        const runDivToTarget = (teamsKey: string, mdKey: string, histKey: string, winKey: string, isDiv2?: boolean) => {
-          let guard = 0;
-          const total = divTotalRounds(upd[teamsKey]);
-          const capMd = Math.min(total, plan.targetLeagueMatchday);
-          while ((upd[mdKey] || 0) < capMd && guard++ < 80) {
-            const prevMd = upd[mdKey] || 0;
-            const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, isDiv2);
-            if (!res || res.nextMatchday === prevMd) break;
-            touched = true;
-            upd = {
-              ...upd,
-              [teamsKey]: res.updatedTeams,
-              [mdKey]: res.nextMatchday,
-              [histKey]: res.newHistory,
-              [winKey]: res.isFinished ? true : upd[winKey]
-            };
-            if (res.isFinished) break;
-          }
-        };
-        runDivToTarget('teams', 'matchday', 'history', 'showWinner', false);
-        runDivToTarget('teams2', 'matchday2', 'history2', 'showWinner2', true);
-        if (touched) {
-          if (leagueSeasonOver(upd)) {
-            upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
-            upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
-          }
-          next[compId] = upd;
-          changed = true;
-        }
+    const baseComps = compsRef.current || comps;
+    const next: Record<string, any> = { ...baseComps };
+    let changed = false;
+
+    LEAGUE_IDS.forEach(compId => {
+      const comp = next[compId];
+      if (!comp || comp.type !== 'league') return;
+      const { comp: updatedComp, touched } = completeLeagueToSeasonEnd(comp, compId, {
+        targetMatchday: plan.targetLeagueMatchday
       });
-
-      const currentSeasonNum = seasonState.season || 1;
-      const wcAllowedThisSeason = gameMode === 'worldcup' || isWorldCupSeason(currentSeasonNum);
-      const ceilingExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', plan.targetCupWeekCeiling);
-      const ceilingExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', plan.targetCupWeekCeiling);
-      const ceilingExpWc = wcAllowedThisSeason ? getLatestExpectedCupMatchdayUpToWeek('C2', plan.targetCupWeekCeiling) : 0;
-
-      let c1 = next['C1'];
-      if (ceilingExpCl > 0 && (!c1 || !c1.teams || c1.teams.length === 0)) {
-        const autoData = getAutoFillData('C1', next);
-        if (autoData) {
-          c1 = { ...next['C1'], ...autoData, id: 'C1', name: 'Champions League', type: 'cup' };
-          next['C1'] = c1;
-          changed = true;
-        }
+      if (touched) {
+        next[compId] = updatedComp;
+        changed = true;
       }
-      if (!careerAliveC1 && c1 && c1.teams && c1.teams.length > 0 && !isCupTournamentFinished(c1) && (c1.matchday || 0) < ceilingExpCl) {
-        let guard = 0;
-        while ((c1.matchday || 0) < ceilingExpCl && !isCupTournamentFinished(c1) && guard++ < 20) {
-          const prevMd = c1.matchday;
-          c1 = simulateSingleCupStage(c1, 'C1');
-          if (c1.matchday === prevMd) break;
-          changed = true;
-        }
-        if (isCupTournamentFinished(c1)) {
-          const resolvedClWinner = resolveCupFinalWinnerTeam(c1);
-          if (resolvedClWinner) {
-            clWinnerToArchive = resolvedClWinner;
-            finishedClComp = c1;
-          }
-        }
+    });
+
+    const currentSeasonNum = seasonState.season || 1;
+    const wcAllowedThisSeason = gameMode === 'worldcup' || isWorldCupSeason(currentSeasonNum);
+    const ceilingExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', plan.targetCupWeekCeiling);
+    const ceilingExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', plan.targetCupWeekCeiling);
+    const ceilingExpWc = wcAllowedThisSeason ? getLatestExpectedCupMatchdayUpToWeek('C2', plan.targetCupWeekCeiling) : 0;
+
+    let c1 = next['C1'];
+    if (ceilingExpCl > 0 && (!c1 || !c1.teams || c1.teams.length === 0)) {
+      const autoData = getAutoFillData('C1', next);
+      if (autoData) {
+        c1 = { ...next['C1'], ...autoData, id: 'C1', name: 'Champions League', type: 'cup' };
         next['C1'] = c1;
+        changed = true;
       }
-
-      let c3 = next['C3'];
-      if (ceilingExpUel > 0 && (!c3 || !c3.teams || c3.teams.length === 0)) {
-        const autoData = getAutoFillData('C3', next);
-        if (autoData) {
-          c3 = { ...next['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
-          next['C3'] = c3;
-          changed = true;
+    }
+    if (!careerAliveC1 && c1 && c1.teams && c1.teams.length > 0 && !isCupTournamentFinished(c1) && (c1.matchday || 0) < ceilingExpCl) {
+      let guard = 0;
+      while ((c1.matchday || 0) < ceilingExpCl && !isCupTournamentFinished(c1) && guard++ < 20) {
+        const prevMd = c1.matchday;
+        c1 = simulateSingleCupStage(c1, 'C1');
+        if (c1.matchday === prevMd) break;
+        changed = true;
+      }
+      if (isCupTournamentFinished(c1)) {
+        const resolvedClWinner = resolveCupFinalWinnerTeam(c1);
+        if (resolvedClWinner) {
+          clWinnerToArchive = resolvedClWinner;
+          finishedClComp = c1;
         }
       }
-      const isClDone = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
-      if (isClDone && c1 && Array.isArray(c1.groups) && c3) {
-        c3 = syncChampionsRepescadosToUEL(c1, c3);
+      next['C1'] = c1;
+    }
+
+    let c3 = next['C3'];
+    if (ceilingExpUel > 0 && (!c3 || !c3.teams || c3.teams.length === 0)) {
+      const autoData = getAutoFillData('C3', next);
+      if (autoData) {
+        c3 = { ...next['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
         next['C3'] = c3;
         changed = true;
       }
-      const canSimUel = !c3 || c3.phase === 'Dieciseisavos' || isClDone;
-      if (!careerAliveC3 && canSimUel && c3 && c3.teams && c3.teams.length > 0 && !isCupTournamentFinished(c3) && (c3.matchday || 0) < ceilingExpUel) {
-        let guard = 0;
-        while ((c3.matchday || 0) < ceilingExpUel && !isCupTournamentFinished(c3) && guard++ < 20) {
-          const prevMd = c3.matchday;
-          c3 = simulateSingleCupStage(c3, 'C3', c1);
-          if (c3.matchday === prevMd) break;
-          changed = true;
-        }
-        if (isCupTournamentFinished(c3)) {
-          const resolvedUelWinner = resolveCupFinalWinnerTeam(c3);
-          if (resolvedUelWinner) {
-            uelWinnerToArchive = resolvedUelWinner;
-            finishedUelComp = c3;
-          }
-        }
-        next['C3'] = c3;
+    }
+    const isClDone = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
+    if (isClDone && c1 && Array.isArray(c1.groups) && c3) {
+      c3 = syncChampionsRepescadosToUEL(c1, c3);
+      next['C3'] = c3;
+      changed = true;
+    }
+    const canSimUel = !c3 || c3.phase === 'Dieciseisavos' || isClDone;
+    if (!careerAliveC3 && canSimUel && c3 && c3.teams && c3.teams.length > 0 && !isCupTournamentFinished(c3) && (c3.matchday || 0) < ceilingExpUel) {
+      let guard = 0;
+      while ((c3.matchday || 0) < ceilingExpUel && !isCupTournamentFinished(c3) && guard++ < 20) {
+        const prevMd = c3.matchday;
+        c3 = simulateSingleCupStage(c3, 'C3', c1);
+        if (c3.matchday === prevMd) break;
+        changed = true;
       }
+      if (isCupTournamentFinished(c3)) {
+        const resolvedUelWinner = resolveCupFinalWinnerTeam(c3);
+        if (resolvedUelWinner) {
+          uelWinnerToArchive = resolvedUelWinner;
+          finishedUelComp = c3;
+        }
+      }
+      next['C3'] = c3;
+    }
 
-      let c2 = next['C2'];
-      if (wcAllowedThisSeason && ceilingExpWc > 0 && (!c2 || !c2.teams || c2.teams.length === 0)) {
-        const autoWc = getAutoFillData('C2', next);
-        if (autoWc) {
-          c2 = { ...next['C2'], ...autoWc, id: 'C2', name: 'Copa del Mundo', type: 'cup', isWorldCup: true, inactiveForSeason: false };
-          next['C2'] = c2;
-          changed = true;
-        }
-      }
-      if (wcAllowedThisSeason && !careerAliveC2 && c2 && c2.teams && c2.teams.length > 0 && !c2.inactiveForSeason && !isCupTournamentFinished(c2) && (c2.matchday || 0) < ceilingExpWc) {
-        let guard = 0;
-        while ((c2.matchday || 0) < ceilingExpWc && !isCupTournamentFinished(c2) && guard++ < 15) {
-          const prevMd = c2.matchday;
-          c2 = simulateSingleCupStage(c2, 'C2');
-          if (c2.matchday === prevMd) break;
-          changed = true;
-        }
-        if (isCupTournamentFinished(c2)) {
-          const resolvedWcWinner = resolveCupFinalWinnerTeam(c2);
-          if (resolvedWcWinner) {
-            wcWinnerToArchive = resolvedWcWinner;
-            finishedWcComp = c2;
-          }
-        }
+    let c2 = next['C2'];
+    if (wcAllowedThisSeason && ceilingExpWc > 0 && (!c2 || !c2.teams || c2.teams.length === 0)) {
+      const autoWc = getAutoFillData('C2', next);
+      if (autoWc) {
+        c2 = { ...next['C2'], ...autoWc, id: 'C2', name: 'Copa del Mundo', type: 'cup', isWorldCup: true, inactiveForSeason: false };
         next['C2'] = c2;
+        changed = true;
       }
+    }
+    if (wcAllowedThisSeason && !careerAliveC2 && c2 && c2.teams && c2.teams.length > 0 && !c2.inactiveForSeason && !isCupTournamentFinished(c2) && (c2.matchday || 0) < ceilingExpWc) {
+      let guard = 0;
+      while ((c2.matchday || 0) < ceilingExpWc && !isCupTournamentFinished(c2) && guard++ < 15) {
+        const prevMd = c2.matchday;
+        c2 = simulateSingleCupStage(c2, 'C2');
+        if (c2.matchday === prevMd) break;
+        changed = true;
+      }
+      if (isCupTournamentFinished(c2)) {
+        const resolvedWcWinner = resolveCupFinalWinnerTeam(c2);
+        if (resolvedWcWinner) {
+          wcWinnerToArchive = resolvedWcWinner;
+          finishedWcComp = c2;
+        }
+      }
+      next['C2'] = c2;
+    }
 
-      return changed ? next : prev;
-    });
+    if (changed) {
+      setComps(next);
+    }
 
     if (clWinnerToArchive && finishedClComp) {
       archiveCompetition('C1', 1, clWinnerToArchive, finishedClComp, true);
@@ -5810,97 +5081,6 @@ function DiceFootballApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [career.active, seasonState.currentWeek, comps['C1']?.teams?.length, comps['C1']?.groups?.length, comps['C1']?.matchday, comps['C1']?.bracket?.Octavos?.length, comps['C1']?.phase]);
 
-  // Simula hasta el final (100% de jornadas) todas las ligas europeas pendientes,
-  // únicamente cuando la temporada regular concluye o se solicita explícitamente el cierre de ligas
-  const finishAllLeaguesAndOpenChampions = () => {
-    const seasonNow = seasonState.season || 1;
-    setComps(prev => {
-      const next = { ...prev };
-      LEAGUE_IDS.forEach(compId => {
-        const comp = prev[compId];
-        if (!comp || comp.type !== 'league') return;
-        let upd = { ...comp };
-        const runDivToFinish = (teamsKey: string, mdKey: string, histKey: string, winKey: string, isDiv2?: boolean) => {
-          let guard = 0;
-          const total = divTotalRounds(upd[teamsKey]);
-          while ((upd[mdKey] || 0) < total && guard++ < 80) {
-            const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, isDiv2);
-            if (!res) break;
-            upd = {
-              ...upd,
-              [teamsKey]: res.updatedTeams,
-              [mdKey]: res.nextMatchday,
-              [histKey]: res.newHistory,
-              [winKey]: res.isFinished ? true : upd[winKey]
-            };
-          }
-        };
-        runDivToFinish('teams', 'matchday', 'history', 'showWinner', false);
-        runDivToFinish('teams2', 'matchday2', 'history2', 'showWinner2', true);
-
-        if (leagueSeasonOver(upd)) {
-          upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
-          upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
-        }
-        next[compId] = upd;
-      });
-
-      const seasonTitles = [];
-      LEAGUE_IDS.forEach(id => {
-        const c = next[id];
-        if (!c) return;
-        const r1 = buildSeasonRecord(c.teams, seasonNow);
-        const r2 = buildSeasonRecord(c.teams2, seasonNow);
-        if (r1) seasonTitles.push({ compId: id, compName: c.name, type: 'league', div: 1, winner: r1.champion, season: seasonNow });
-        if (r2) seasonTitles.push({ compId: id, compName: c.name, type: 'league', div: 2, winner: r2.champion, season: seasonNow });
-      });
-      registerTitles(seasonTitles);
-
-      LEAGUE_IDS.forEach(id => {
-        const c = next[id];
-        if (!c) return;
-        const withHistory = registerSeasonSummary(c, seasonNow);
-        next[id] = {
-          ...withHistory,
-          previousStandings: buildStandingsSnapshot(c.teams) || c.previousStandings || null,
-          previousStandings2: buildStandingsSnapshot(c.teams2) || c.previousStandings2 || null
-        };
-      });
-
-      // ¿El club del modo carrera se clasificó? (1ª División, top 4 o top 8 en Miscelánea)
-      const careerQualifiedName = (() => {
-        if (!career.active || !career.teamId || career.div !== 1) return null;
-        const comp = next[career.compId];
-        const table = sortStandings(comp?.teams || []);
-        const pos = table.findIndex(t => t.id === career.teamId) + 1;
-        const maxSpots = getClSpots(career.compId);
-        return pos > 0 && pos <= maxSpots ? table[pos - 1].name : null;
-      })();
-
-      const cl = getAutoFillData('C1', next, careerQualifiedName ? [careerQualifiedName] : []);
-      if (cl) {
-        const mine = careerQualifiedName ? (cl.teams || []).find(t => t.name === careerQualifiedName) : null;
-        next['C1'] = {
-          ...next['C1'], ...cl,
-          name: next['C1']?.name || 'Champions League',
-          careerTeamName: careerQualifiedName || null,
-          careerTeamId: mine?.id || null,
-          userTeamId: mine?.id || cl.userTeamId
-        };
-      }
-      return next;
-    });
-
-    setCareer(c => (c.active ? { ...c, clSeason: seasonNow } : c));
-    setSeasonState(s => ({ ...s, phase: 'champions', currentWeek: Math.max(s.currentWeek || 1, 41), globalMatchday: 38 }));
-    setActiveCompId('C1');
-    setCompView('main');
-    if (!career.active) {
-      setView('competition');
-    } else {
-      setView('career');
-    }
-  };
 
   // Manda al técnico a la Champions en el Modo Carrera / Entrenador
   const openCareerChampions = () => {
@@ -7979,349 +7159,6 @@ function DiceFootballApp() {
     executeCareerUelSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim, uelComp);
   };
 
-  // Simulación de una sola etapa / jornada de una copa (Champions, Europa League o Mundial)
-  const simulateSingleCupStage = (initialComp: any, compId: string = 'C1', c1Override: any = null, userMatchOverride: any = null) => {
-    if (!initialComp || initialComp.type === 'league') return initialComp;
-    let comp = JSON.parse(JSON.stringify(initialComp));
-    const targetId = comp.id || compId || (comp.name?.includes('Champions') || (Array.isArray(comp.groups) && comp.groups.length === 8) ? 'C1' : 'C2');
-    comp.id = targetId;
-    const isChampions = (targetId === 'C1' || targetId === 'C3' || comp.name?.includes('Champions') || comp.name?.includes('Europa')) && targetId !== 'C2' && !comp.name?.includes('Mundial') && !comp.name?.includes('World');
-    const isWorldCup = targetId === 'C2' || comp.name?.includes('Mundial') || comp.name?.includes('World');
-
-    if (comp.phase === 'Terminado' || comp.showWinner) return comp;
-
-    // Control cronológico estricto: UEL Octavos no puede disputarse si Champions League aún está en fase de grupos y los emparejamientos están incompletos
-    if (targetId === 'C3' && comp.phase !== 'Dieciseisavos') {
-      const c1 = c1Override || comps['C1'];
-      const octavosMatches = comp.bracket?.Octavos || [];
-      const octavosMissingTeams = Array.isArray(octavosMatches) && octavosMatches.some((m: any) => m.aId === null || m.hId === null);
-      const isC1Done = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
-      if (octavosMissingTeams && !isC1Done) {
-        return comp;
-      }
-    }
-
-    if (comp.phase === 'groups') {
-      const maxMatchdays = isWorldCup ? 3 : 6;
-      const results: any[] = [];
-
-      (comp.groups || []).forEach((group: any) => {
-        const groupTeams = (comp.teams || []).filter((t: any) => group.teamIds?.includes(t.id));
-        const schedule = generateLeagueSchedule(groupTeams, !isWorldCup);
-        const currentRound = schedule[(comp.matchday || 0) % maxMatchdays];
-        if (currentRound) {
-          currentRound.forEach((m: any) => {
-            const isUserMatch = userMatchOverride && (
-              (m.homeId === userMatchOverride.homeId && m.awayId === userMatchOverride.awayId) ||
-              (m.homeId === userMatchOverride.awayId && m.awayId === userMatchOverride.homeId)
-            );
-
-            if (isUserMatch) {
-              const isDirect = m.homeId === userMatchOverride.homeId;
-              const matchSh = isDirect ? userMatchOverride.sh : userMatchOverride.sa;
-              const matchSa = isDirect ? userMatchOverride.sa : userMatchOverride.sh;
-              results.push({ hId: m.homeId, aId: m.awayId, sh: matchSh, sa: matchSa, penH: null, penA: null });
-            } else {
-              const h = (comp.teams || []).find((t: any) => t.id === m.homeId);
-              const a = (comp.teams || []).find((t: any) => t.id === m.awayId);
-              const { sh, sa } = simMatchGoals(h?.opp, h?.att, a?.def, a?.opp, a?.att, h?.def);
-              results.push({ hId: m.homeId, aId: m.awayId, sh, sa, penH: null, penA: null });
-            }
-          });
-        }
-      });
-
-      const updatedTeams = (comp.teams || []).map((t: any) => {
-        const res = results.find(r => r.hId === t.id || r.aId === t.id);
-        if (!res) return t;
-        const isHome = res.hId === t.id;
-        const gf = isHome ? res.sh : res.sa;
-        const ga = isHome ? res.sa : res.sh;
-        const w = gf > ga ? 1 : 0;
-        const d = gf === ga ? 1 : 0;
-        const l = gf < ga ? 1 : 0;
-        return {
-          ...t,
-          p: (t.p || 0) + 1,
-          w: (t.w || 0) + w,
-          d: (t.d || 0) + d,
-          l: (t.l || 0) + l,
-          gf: (t.gf || 0) + gf,
-          ga: (t.ga || 0) + ga,
-          pts: (t.pts || 0) + (w * 3 + d)
-        };
-      });
-
-      const nextMatchday = (comp.matchday || 0) + 1;
-      const isEndOfGroups = nextMatchday >= maxMatchdays;
-      let newBracket = comp.bracket;
-      if (isEndOfGroups) {
-        newBracket = generateKnockoutBrackets({ ...comp, teams: updatedTeams });
-      }
-
-      comp = {
-        ...comp,
-        teams: updatedTeams,
-        history: [{ day: 'Jornada ' + nextMatchday, results }, ...(comp.history || [])],
-        matchday: nextMatchday,
-        phase: isEndOfGroups ? (newBracket?.Octavos ? 'Octavos' : (newBracket?.Dieciseisavos ? 'Dieciseisavos' : 'Cuartos')) : 'groups',
-        bracket: newBracket
-      };
-    } else {
-      // Knockout
-      const phase = comp.phase;
-      const isVuelta = isChampions && (comp.matchday || 0) % 2 !== 0 && phase !== 'Final';
-      const newBracket = { ...comp.bracket };
-      const matchesToProcess = Array.isArray(newBracket[phase]) ? newBracket[phase] : [newBracket[phase]].filter(Boolean);
-      const allResults: any[] = [];
-
-      matchesToProcess.forEach((m: any) => {
-        if (!m) return;
-        const homeId = isVuelta ? m.aId : m.hId;
-        const awayId = isVuelta ? m.hId : m.aId;
-        const h = (comp.teams || []).find((t: any) => t.id === homeId);
-        const a = (comp.teams || []).find((t: any) => t.id === awayId);
-
-        const isUserMatch = userMatchOverride && (
-          (homeId === userMatchOverride.homeId && awayId === userMatchOverride.awayId) ||
-          (homeId === userMatchOverride.awayId && awayId === userMatchOverride.homeId) ||
-          (m.hId === userMatchOverride.homeId && m.aId === userMatchOverride.awayId) ||
-          (m.hId === userMatchOverride.awayId && m.aId === userMatchOverride.homeId)
-        );
-
-        let matchSh: number;
-        let matchSa: number;
-        let penH: any = null, penA: any = null;
-
-        if (isUserMatch) {
-          const resolved = resolveCupKnockoutUserOverride(m, userMatchOverride);
-          matchSh = resolved.matchSh;
-          matchSa = resolved.matchSa;
-          penH = resolved.penH;
-          penA = resolved.penA;
-        } else {
-          const { sh: simH, sa: simA } = simMatchGoals(h?.opp, h?.att, a?.def, a?.opp, a?.att, h?.def);
-          matchSh = isVuelta ? simA : simH;
-          matchSa = isVuelta ? simH : simA;
-        }
-
-        const isDraw = (isChampions && isVuelta && phase !== 'Final' && phase !== 'TercerPuesto')
-          ? ((m.sh || 0) + matchSh === (m.sa || 0) + matchSa)
-          : (matchSh === matchSa);
-
-        const isDecisive = !isChampions || isVuelta || phase === 'Final' || phase === 'TercerPuesto';
-        if (isDecisive && isDraw && !hasValidDistinctPenalties({ penH, penA })) {
-          const penShootout = simPenaltyShootout(h?.att || 1, a?.def || 1, a?.att || 1, h?.def || 1);
-          penH = isVuelta ? penShootout.scoreA : penShootout.scoreH;
-          penA = isVuelta ? penShootout.scoreH : penShootout.scoreA;
-        }
-
-        if (isVuelta) {
-          m.sh2 = matchSh;
-          m.sa2 = matchSa;
-        } else {
-          m.sh = matchSh;
-          m.sa = matchSa;
-        }
-        if (hasValidDistinctPenalties({ penH, penA })) {
-          m.penH = penH;
-          m.penA = penA;
-        }
-        allResults.push(isVuelta
-          ? { hId: m.aId, aId: m.hId, sh: matchSa, sa: matchSh, penH: penA, penA: penH }
-          : { hId: m.hId, aId: m.aId, sh: matchSh, sa: matchSa, penH, penA }
-        );
-      });
-
-      let nextPhase = phase;
-      let showWinner = false;
-      if (!isChampions || isVuelta || phase === 'Final') {
-        const isTwoLeggedRound = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
-        const winners = matchesToProcess.map((m: any) => resolveKnockoutMatchWinnerId(m, isTwoLeggedRound));
-
-        if (phase === 'Dieciseisavos') {
-          nextPhase = 'Octavos';
-          const repescadoTeams = (comp.teams || []).filter((t: any) => t.isRepesca || (t.clOrigin && t.clOrigin.includes('Repesca')));
-          newBracket.Octavos = Array(8).fill(0).map((_, i) => ({
-            id: 'O' + (i + 1),
-            hId: winners[i] ?? null,
-            aId: repescadoTeams[i]?.id ?? (17 + i),
-            sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-          }));
-        } else if (phase === 'Octavos') {
-          nextPhase = 'Cuartos';
-          newBracket.Cuartos = Array(4).fill(0).map((_, i) => ({
-            id: 'C' + (i + 1),
-            hId: winners[i * 2] ?? null,
-            aId: winners[i * 2 + 1] ?? null,
-            sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-          }));
-        } else if (phase === 'Cuartos') {
-          nextPhase = 'Semis';
-          newBracket.Semis = Array(2).fill(0).map((_, i) => ({
-            id: 'S' + (i + 1),
-            hId: winners[i * 2] ?? null,
-            aId: winners[i * 2 + 1] ?? null,
-            sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-          }));
-        } else if (phase === 'Semis') {
-          const losers = matchesToProcess.map((m: any, i: number) => {
-            return m.hId === winners[i] ? m.aId : m.hId;
-          });
-          newBracket.Final = [{
-            id: 'F1',
-            hId: winners[0] ?? null,
-            aId: winners[1] ?? null,
-            sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-          }];
-          if (isWorldCup) {
-            newBracket.TercerPuesto = [{
-              id: 'TP1',
-              hId: losers[0] ?? null,
-              aId: losers[1] ?? null,
-              sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-            }];
-            nextPhase = 'TercerPuesto';
-          } else {
-            nextPhase = 'Final';
-          }
-        } else if (phase === 'TercerPuesto') {
-          nextPhase = 'Final';
-        } else {
-          nextPhase = 'Terminado';
-          showWinner = true;
-        }
-      }
-
-      const dayLabel = phase === 'Final'
-        ? 'Gran Final'
-        : phase === 'TercerPuesto'
-        ? 'Tercer Puesto'
-        : (phase + (isChampions ? (isVuelta ? ' (Vuelta)' : ' (Ida)') : ''));
-
-      comp = {
-        ...comp,
-        history: [{ day: dayLabel, results: allResults }, ...(comp.history || [])],
-        matchday: (comp.matchday || 0) + 1,
-        phase: nextPhase,
-        bracket: newBracket,
-        showWinner
-      };
-    }
-
-    if (isChampions && comp.bracket) {
-      comp.bracket = sanitizeChampionsBracket(comp.bracket, comp.teams);
-    }
-
-    return comp;
-  };
-
-  // Simulación completa de una copa / torneo hasta su finalización en una sola ejecución pura
-  const simulateEntireCupToFinish = (initialComp: any, compId: string = 'C1', c1Override: any = null) => {
-    if (!initialComp || initialComp.type === 'league') return initialComp;
-    let comp = initialComp;
-    let guard = 0;
-    while (guard++ < 40) {
-      if (comp.phase === 'Terminado' || comp.showWinner) break;
-      const prevPhase = comp.phase;
-      const prevMd = comp.matchday;
-      comp = simulateSingleCupStage(comp, compId, c1Override);
-      if (comp.phase === prevPhase && comp.matchday === prevMd) {
-        break;
-      }
-    }
-    return comp;
-  };
-
-  // Simulación de todo el torneo Champions League restante hasta coronar al campeón
-  const simulateAllCareerChampions = () => {
-    const seasonNow = seasonState.season || 1;
-    let clWinnerToArchive: any = null;
-    let finishedClComp: any = null;
-
-    setComps(prev => {
-      let next = { ...prev };
-      let c1 = next['C1'];
-
-      // Si C1 no tiene equipos inicializados, inicializar Champions de manera segura sin alterar ligas
-      if (!c1?.teams?.length) {
-        const careerQualifiedName = (() => {
-          if (!career.active || !career.teamId || career.div !== 1) return null;
-          if (career.clQualified) return careerTeam?.name || null;
-          const comp = next[career.compId];
-          const table = sortStandings(comp?.teams || []);
-          const pos = table.findIndex(t => t.id === career.teamId) + 1;
-          const maxSpots = getClSpots(career.compId);
-          return (pos > 0 && pos <= maxSpots) ? (careerTeam?.name || null) : null;
-        })();
-
-        const cl = getAutoFillData('C1', next, careerQualifiedName ? [careerQualifiedName] : []);
-        if (cl) {
-          const mine = careerQualifiedName ? (cl.teams || []).find(t => t.name === careerQualifiedName) : null;
-          c1 = {
-            ...next['C1'],
-            ...cl,
-            id: 'C1',
-            name: next['C1']?.name || 'Champions League',
-            type: 'cup',
-            phase: 'groups',
-            matchday: 0,
-            showWinner: false,
-            careerTeamName: careerQualifiedName || null,
-            careerTeamId: mine?.id || null,
-            userTeamId: mine?.id || cl.userTeamId
-          };
-          next['C1'] = c1;
-        }
-      }
-
-      if (!c1 || c1.phase === 'Terminado' || c1.showWinner) return next;
-      const finishedC1 = simulateEntireCupToFinish(c1, 'C1');
-      if (finishedC1.showWinner || finishedC1.phase === 'Terminado') {
-        const resolvedClWinner = resolveCupFinalWinnerTeam(finishedC1);
-        if (resolvedClWinner) {
-          clWinnerToArchive = resolvedClWinner;
-          finishedClComp = finishedC1;
-        }
-      }
-
-      // Sincronizar los 8 repescados reales a la UEFA Europa League (C3)
-      let c3 = next['C3'];
-      if (finishedC1 && Array.isArray(finishedC1.groups)) {
-        if (!c3 || !c3.teams || c3.teams.length === 0) {
-          const autoData = getAutoFillData('C3', next);
-          if (autoData) {
-            c3 = { ...next['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
-          }
-        }
-        if (c3) {
-          c3 = syncChampionsRepescadosToUEL(finishedC1, c3);
-          next['C3'] = c3;
-        }
-      }
-
-      return {
-        ...next,
-        C1: finishedC1
-      };
-    });
-
-    if (clWinnerToArchive && finishedClComp) {
-      archiveCompetition('C1', 1, clWinnerToArchive, finishedClComp, true);
-    }
-
-    setCareer(c => (c.active ? { ...c, clSeason: seasonNow } : c));
-    // Solo avanzar la semana si ya estamos en la Semana 41 (Gran Final UCL); nunca saltar de Sem. 10 a Sem. 41 desincronizando las ligas
-    setSeasonState(s => {
-      const curWk = s.currentWeek || 1;
-      if (curWk === 41) {
-        return { ...s, phase: 'champions', currentWeek: 42 };
-      }
-      return s;
-    });
-  };
-
-
   // Balance de temporada: objetivos, reputación, PE, contrato y mercado de entrenadores
   const buildCareerReviewSummary = (
     compsOverride?: Record<string, any>,
@@ -8369,32 +7206,11 @@ function DiceFootballApp() {
       LEAGUE_IDS.forEach(compId => {
         const comp = finishedCompsSnapshot[compId];
         if (!comp || comp.type !== 'league' || leagueSeasonOver(comp)) return;
-        let upd = { ...comp };
-        const runDivToFinish = (teamsKey: string, mdKey: string, histKey: string, winKey: string, isDiv2?: boolean) => {
-          let guard = 0;
-          const total = divTotalRounds(upd[teamsKey]);
-          while ((upd[mdKey] || 0) < total && guard++ < 80) {
-            const prevMd = upd[mdKey] || 0;
-            const res = simulateDivisionMatchday(upd[teamsKey], upd[mdKey] || 0, upd[histKey] || [], compId, isDiv2);
-            if (!res || res.nextMatchday === prevMd) break;
-            upd = {
-              ...upd,
-              [teamsKey]: res.updatedTeams,
-              [mdKey]: res.nextMatchday,
-              [histKey]: res.newHistory,
-              [winKey]: res.isFinished ? true : upd[winKey]
-            };
-            if (res.isFinished) break;
-          }
-        };
-        runDivToFinish('teams', 'matchday', 'history', 'showWinner', false);
-        runDivToFinish('teams2', 'matchday2', 'history2', 'showWinner2', true);
-        if (leagueSeasonOver(upd)) {
-          upd.previousStandings = buildStandingsSnapshot(upd.teams) || upd.previousStandings || null;
-          upd.previousStandings2 = buildStandingsSnapshot(upd.teams2) || upd.previousStandings2 || null;
+        const { comp: updatedComp, touched } = completeLeagueToSeasonEnd(comp, compId);
+        if (touched) {
+          finishedCompsSnapshot[compId] = updatedComp;
+          changed = true;
         }
-        finishedCompsSnapshot[compId] = upd;
-        changed = true;
       });
       if (changed) {
         resolvedComps = finishedCompsSnapshot;
@@ -9833,6 +8649,7 @@ function DiceFootballApp() {
   };
 
   const handleTotalReset = (compId) => {
+    if (career?.active) return;
     setCupAutoSim(false);
     const targetCompId = compId || activeCompId;
     const defaultData = (getDefaultComps && getDefaultComps()[targetCompId]) || {};
@@ -10365,2012 +9182,6 @@ function DiceFootballApp() {
     }
   }, [view, activeCompId, activeComp?.phase, activeComp?.bracket, activeComp?.teams?.length, activeComp?.groups, activeComp?.inactiveForSeason, compIsLeague]);
 
-  const renderCompetitionView = () => {
-    if (!activeComp) {
-      return (
-        <div className='flex-grow flex flex-col items-center justify-center text-center p-4'>
-          <div className='w-14 h-14 bg-[#06180d]/58 rounded-md flex items-center justify-center mb-3 border border-white/10 shadow-lg'>
-            <Trophy size={28} className='text-slate-400' />
-          </div>
-          <h2 className='text-sm sm:text-base font-black italic uppercase mb-1 text-white'>Competición no disponible</h2>
-          <p className='text-[9.5px] font-bold text-slate-300 uppercase tracking-wider mb-4'>Vuelve al menú principal para seleccionar una competición.</p>
-          <button data-sfx='back' onClick={() => (gameMode === 'worldcup' ? handleOpenWelcome() : setView('hub'))} className='w-full max-w-xs bg-[#06180d]/58 hover:bg-slate-800/80 border border-white/15 text-slate-100 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-transform cursor-pointer'>
-            {gameMode === 'worldcup' ? 'Volver al Menú Inicial' : 'Volver al Inicio'}
-          </button>
-        </div>
-      );
-    }
-    const currentWeek = seasonState?.currentWeek || 1;
-    const isChampionsDate = isCupDateActiveForWeek({ compId: 'C1', currentWeek, comp: comps['C1'], allComps: comps });
-    const nextClWeek = getNextChampionsWeek(currentWeek);
-    const isEuropaDate = isCupDateActiveForWeek({ compId: 'C3', currentWeek, comp: comps['C3'], allComps: comps });
-    const nextUelWeek = getNextEuropaLeagueWeek(currentWeek);
-    const hasStarted = activeComp.type === 'league' 
-      ? (activeComp.matchday > 0 || activeComp.matchday2 > 0 || activeComp.history?.length > 0)
-      : (activeComp.matchday > 0 || activeComp.history?.length > 0);
-
-    const isLeague = compIsLeague;
-    const isDiv2 = compIsDiv2;
-
-    // Selectores dinámicos basados en la división actual
-    const currentTeams = compCurrentTeams;
-    const currentMatchday = isDiv2 ? activeComp.matchday2 : activeComp.matchday;
-    const currentHistory = isDiv2 ? activeComp.history2 : activeComp.history;
-    const currentShowWinner = isDiv2 ? activeComp.showWinner2 : activeComp.showWinner;
-
-    const sortedTeams = compSortedTeams;
-
-    const currentUserTeamId = resolvedCareerCompTeamId ?? (isDiv2 ? (activeComp.userTeamId2 || activeComp.teams2?.[0]?.id) : activeComp.userTeamId);
-    const userTeam = (currentTeams && currentTeams.length > 0) ? (currentTeams.find(t => t.id === currentUserTeamId) || (career.active ? null : currentTeams[0])) : null;
-
-    const winner = compWinner;
-
-    const cupTournamentEnded = !isLeague && isCupTournamentFinished(activeComp);
-    const cupChampionTeam = cupTournamentEnded ? winner : null;
-
-    if (!currentTeams || currentTeams.length === 0) {
-      const isWorldCupLoad = activeCompId === 'C2' || Boolean(activeComp?.isWorldCup);
-      const seasonNow = seasonState?.season || 1;
-      const isDormantWcOffYear = isWorldCupLoad && gameMode !== 'worldcup' && (Boolean(activeComp?.inactiveForSeason) || !isWorldCupSeason(seasonNow));
-      const nextWcSeason = getNextWorldCupSeason(seasonNow);
-      return (
-        <div className='flex-1 min-h-0 flex items-center justify-center p-2.5 sm:p-4 shortland:p-2 overflow-hidden'>
-          <div
-            role='dialog'
-            aria-label={activeComp?.name || 'Cargar competición'}
-            className='w-full max-w-md bg-[#06180d]/76 sim-modal-shell border border-emerald-400/35 rounded-md shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden relative sim-view-enter'
-          >
-            <div className={`h-1 w-full bg-gradient-to-r from-transparent ${isWorldCupLoad ? 'via-cyan-400' : 'via-amber-400'} to-transparent`} />
-
-            <div className='flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#092815]/68 border-b border-emerald-400/20'>
-              <div className='flex items-center gap-2 min-w-0'>
-                <button
-                  type='button'
-                  data-sfx='back'
-                  onClick={() => (gameMode === 'worldcup' ? handleOpenWelcome() : setView('hub'))}
-                  aria-label={gameMode === 'worldcup' ? 'Volver al Menú Inicial' : 'Volver al Inicio'}
-                  className='p-1.5 bg-[#041109]/90 hover:bg-slate-800 rounded-sm text-amber-300 hover:text-white active:scale-95 transition-all border border-amber-400/35 shrink-0 cursor-pointer'
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <div className='min-w-0'>
-                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
-                    {activeComp?.name}
-                  </h2>
-                  <p className='text-[8.5px] font-bold uppercase tracking-wider text-emerald-300/90 leading-tight break-words mt-0.5'>
-                    {isDormantWcOffYear
-                      ? `Cada 4 temp. · Próx. T.${nextWcSeason}`
-                      : isWorldCupLoad
-                      ? 'Edición Oficial · Sin Sorteo'
-                      : 'Configuración'}
-                  </p>
-                </div>
-              </div>
-              <span className={`shrink-0 px-2 py-0.5 rounded-sm text-[8.5px] font-black uppercase tracking-wider border ${
-                isDormantWcOffYear
-                  ? 'bg-slate-800/90 text-slate-300 border-white/15'
-                  : isWorldCupLoad
-                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
-                  : 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-              }`}>
-                {isDormantWcOffYear ? `T.${nextWcSeason}` : isWorldCupLoad ? '32 Sel.' : 'Oficial'}
-              </span>
-            </div>
-
-            <div className='p-3 sm:p-4 shortland:p-2.5 space-y-2.5 shortland:space-y-2'>
-              <div className='flex items-center gap-3 bg-[#041109]/85 border border-emerald-400/20 rounded-sm p-2.5 shortland:p-2'>
-                <div className='w-11 h-11 shortland:w-9 shortland:h-9 rounded-sm bg-white border border-slate-200/90 p-1 flex items-center justify-center shrink-0 shadow-sm'>
-                  {activeCompId ? (
-                    <CompetitionLogo compId={activeCompId} size={30} showBackground={false} />
-                  ) : (
-                    <Trophy size={22} className='text-slate-800' />
-                  )}
-                </div>
-                <div className='min-w-0 flex-1'>
-                  <p className='text-[11px] sm:text-xs font-black uppercase italic text-white leading-tight break-words'>
-                    {isDormantWcOffYear
-                      ? `Próximo Mundial: Temp. ${nextWcSeason}`
-                      : isWorldCupLoad
-                      ? 'Copa del Mundo'
-                      : 'Participantes Oficiales'}
-                  </p>
-                  <p className='text-[9.5px] font-bold text-slate-300 leading-snug mt-0.5'>
-                    {isDormantWcOffYear
-                      ? `Se disputa cada 4 temporadas (T.4, T.8, T.12...). Actual: Temp. ${seasonNow}.`
-                      : isWorldCupLoad
-                      ? '32 selecciones oficiales en 8 grupos (A–H).'
-                      : 'Sorteo automático con clubes oficiales.'}
-                  </p>
-                </div>
-              </div>
-
-              <div className='grid grid-cols-3 gap-1.5'>
-                <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
-                  <p className='text-xs font-black italic text-white tabular-nums leading-none'>
-                    {isWorldCupLoad ? '32' : activeCompId === 'C3' ? '24' : '32'}
-                  </p>
-                  <p className='text-[7.5px] font-bold uppercase tracking-wider text-slate-400 mt-1'>
-                    {isWorldCupLoad ? 'Selecciones' : 'Clubes'}
-                  </p>
-                </div>
-                <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
-                  <p className='text-xs font-black italic text-cyan-300 tabular-nums leading-none'>
-                    {isDormantWcOffYear ? `T.${nextWcSeason}` : isWorldCupLoad ? '8' : activeCompId === 'C3' ? 'K.O.' : '8'}
-                  </p>
-                  <p className='text-[7.5px] font-bold uppercase tracking-wider text-slate-400 mt-1'>
-                    {isDormantWcOffYear ? 'Próx. Sede' : isWorldCupLoad ? 'Grupos A–H' : activeCompId === 'C3' ? 'Eliminatoria' : 'Grupos'}
-                  </p>
-                </div>
-                <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
-                  <p className='text-xs font-black italic text-amber-300 leading-none'>
-                    {isWorldCupLoad ? 'FIFA' : 'UEFA'}
-                  </p>
-                  <p className='text-[7.5px] font-bold uppercase tracking-wider text-slate-400 mt-1'>
-                    {isDormantWcOffYear ? 'Cada 4 Temp.' : 'Sorteo Auto'}
-                  </p>
-                </div>
-              </div>
-
-              <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-2 gap-1.5 pt-0.5'>
-                <button
-                  type='button'
-                  data-sfx='back'
-                  onClick={() => (gameMode === 'worldcup' ? handleOpenWelcome() : setView('hub'))}
-                  className='order-2 sm:order-1 land:order-1 bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-slate-200 py-2.5 shortland:py-2 px-3 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer'
-                >
-                  <ChevronLeft size={14} className='shrink-0' /> {gameMode === 'worldcup' ? 'Menú Inicial' : 'Volver al Inicio'}
-                </button>
-                {isDormantWcOffYear ? (
-                  <button
-                    type='button'
-                    onClick={() => setIsSeasonCalendarOpen(true)}
-                    className='order-1 sm:order-2 land:order-2 bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 border border-blue-400/40 py-2.5 shortland:py-2 px-3 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider shadow-lg transition-all active:scale-95 flex justify-center items-center gap-1.5 cursor-pointer'
-                  >
-                    <Calendar size={14} className='shrink-0 text-blue-300' /> Ver Calendario
-                  </button>
-                ) : !isLeague && (
-                  <button
-                    type='button'
-                    onClick={() => {
-                      let compsState: any = null;
-                      try {
-                        const saved = window.localStorage.getItem(`${APP_ID}_comps`);
-                        if (saved) compsState = JSON.parse(saved);
-                      } catch (e) {}
-                      updateActiveComp({ ...getAutoFillData(activeCompId, compsState || comps || getDefaultComps()), inactiveForSeason: false });
-                    }}
-                    className='order-1 sm:order-2 land:order-2 cn-primary-cta py-2.5 shortland:py-2 px-3 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider shadow-lg transition-all active:scale-95 flex justify-center items-center gap-1.5 cursor-pointer'
-                  >
-                    <Shuffle size={14} className='shrink-0' /> Cargar Equipos Oficiales
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    const getGroupMatch = () => {
-      if (!currentTeams || currentTeams.length === 0) return null;
-      const safeUserId = userTeam?.id;
-      const safeCompTeams = Array.isArray(activeComp.teams) ? activeComp.teams : [];
-      if (isLeague) {
-        const round = generateLeagueSchedule(currentTeams)[currentMatchday] || [];
-        return (safeUserId != null ? round.find(m => m.homeId === safeUserId || m.awayId === safeUserId) : null) || round[0] || null;
-      }
-
-      if (activeComp.phase === 'groups' && Array.isArray(activeComp.groups)) {
-        const isWC = activeCompId === 'C2';
-        const group = safeUserId != null
-          ? activeComp.groups.find(g => Array.isArray(g?.teamIds) && g.teamIds.includes(safeUserId))
-          : null;
-        if (group) {
-          const round = generateLeagueSchedule(safeCompTeams.filter(t => Array.isArray(group.teamIds) && group.teamIds.includes(t.id)), !isWC)[activeComp.matchday % (isWC ? 3 : 6)] || [];
-          return round.find(m => m.homeId === safeUserId || m.awayId === safeUserId) || round[0] || null;
-        }
-        for (const g of activeComp.groups) {
-          if (!Array.isArray(g?.teamIds)) continue;
-          const m = (generateLeagueSchedule(safeCompTeams.filter(t => g.teamIds.includes(t.id)), !isWC)[activeComp.matchday % (isWC ? 3 : 6)] || [])[0];
-          if (m) return m;
-        }
-      } else if (activeComp.bracket) {
-        const phaseRaw = activeComp.bracket[activeComp.phase];
-        const matchArray = (Array.isArray(phaseRaw) ? phaseRaw : [phaseRaw]).filter(Boolean);
-        const isVuelta = (activeCompId === 'C1' || activeCompId === 'C3') && activeComp.matchday % 2 !== 0 && activeComp.phase !== 'Final';
-        const userMatch = safeUserId != null
-          ? matchArray.find(m => m && (m.hId === safeUserId || m.aId === safeUserId))
-          : null;
-        if (userMatch) return (isVuelta && userMatch.sh2 === null) || (!isVuelta && userMatch.sh === null) ? userMatch : null;
-        return matchArray.find(m => m && (isVuelta ? m.sh2 === null : m.sh === null)) || null;
-      }
-      return null;
-    };
-
-    const currentMatch = getGroupMatch();
-    let homeId = currentMatch?.homeId || currentMatch?.hId;
-    let awayId = currentMatch?.awayId || currentMatch?.aId;
-
-    if ((activeCompId === 'C1' || activeCompId === 'C3') && activeComp.matchday % 2 !== 0 && activeComp.phase !== 'Final' && activeComp.phase !== 'groups' && currentMatch?.hId) {
-      const temp = homeId; homeId = awayId; awayId = temp;
-    }
-
-    const homeTeam = currentTeams.find(t => t.id === homeId);
-    const awayTeam = currentTeams.find(t => t.id === awayId);
-
-    // Sistema de validación de ascensos (solo Ligas)
-    const isMax1 = isLeague && activeComp.teams && activeComp.matchday >= generateLeagueSchedule(activeComp.teams).length;
-    const isMax2 = isLeague && activeComp.teams2 && activeComp.matchday2 >= generateLeagueSchedule(activeComp.teams2).length;
-    const readyForPromotion = isLeague && (isMax1 || isMax2);
-    // La nueva temporada global sólo está completa cuando TODAS las ligas y las finales europeas (UCL y UEL) y un Mundial activo concluyeron.
-    const seasonReadyForNewSeason = isGlobalSeasonComplete({
-      currentWeek,
-      comps,
-      allLeaguesFinished,
-      gameMode
-    }) || (allLeaguesFinished && championsFinished && uelFinished && !isWorldCupActive(comps?.['C2']));
-    const leagueTotal = isLeague ? divTotalRounds(currentTeams) : 0;
-    const leagueDivDone = isLeague && leagueTotal > 0 && currentMatchday >= leagueTotal;
-    const canPlayGlobalMatchday = isLeague ? (!leagueDivDone && currentMatchday < globalMatchday) : true;
-    const compWeekStatus = getCompetitionWeekStatus(activeComp, currentWeek, isDiv2, comps, {
-      seasonNumber: seasonState?.season || 1,
-      ignoreCalendarSchedule: gameMode === 'worldcup' && activeCompId === 'C2'
-    });
-    const leaguePendingNow = isLeague && leaguePendingAt(activeComp, globalMatchday) && compWeekStatus.canPlayOrSimulate;
-
-    if (compView === 'playing') {
-      if (!matchState) return null;
-      return (
-        <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
-          <div className='flex justify-between items-center shrink-0'>
-            <button
-              data-sfx='back'
-              onClick={cancelActiveMatch}
-              aria-label='Atrás'
-              className='min-h-[32px] px-2.5 py-1 bg-[#082012]/65 hover:bg-slate-800/80 border border-amber-400/35 rounded-md text-amber-200 hover:text-white active:scale-95 transition-colors duration-150 flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider'
-            >
-              <ChevronLeft size={14} />
-              <span>Atrás</span>
-            </button>
-            <div className='flex items-center gap-2 min-w-0'>
-              <div className='px-2 py-0.5 bg-red-900/65 rounded-sm text-[9px] font-black uppercase italic border border-red-500/40 text-red-200 shadow-sm shrink-0'>En Vivo</div>
-              <span className='text-[9.5px] font-black uppercase italic text-slate-200 tracking-wider leading-tight break-words'>
-                {activeComp.phase === 'Final' ? '🏆 Gran Final' : activeComp.phase === 'TercerPuesto' ? '🥉 3º Puesto' : isLeague || activeComp.phase === 'groups' ? `📅 Jornada ${currentMatchday + 1}` : `⚔️ ${activeComp.phase}${(activeCompId === 'C1' || activeCompId === 'C3') ? (activeComp.matchday % 2 === 0 ? ' — Ida' : ' — Vuelta') : ''}`}
-              </span>
-            </div>
-            <div className='w-14 shrink-0' />
-          </div>
-
-          {/* MARCADOR HORIZONTAL COMPACTO */}
-          <div className='cn-stadium-panel rounded-lg px-2.5 sm:px-4 py-1.5 shortland:py-1 shortland:px-2 border border-emerald-400/25 relative shadow-xl shrink-0'>
-            {matchState.aggregate && (
-              <div className='absolute -top-2 left-1/2 -translate-x-1/2 bg-blue-600/95 px-2.5 py-0.5 rounded-sm border border-blue-400 shadow z-10'>
-                <span className='text-[8.5px] font-black uppercase italic text-white tracking-wider whitespace-nowrap'>Global: {matchState.aggregate.sh + matchState.scoreH} - {matchState.aggregate.sa + matchState.scoreA}</span>
-              </div>
-            )}
-            <div className='flex items-center justify-between gap-2'>
-              <div className='flex-1 flex items-center gap-2 min-w-0'>
-                <Shield color1={matchState.home?.color1} color2={matchState.home?.color2} initial={matchState.home?.name} size='sm' isFlag={matchState.home?.isFlag} />
-                <div className='min-w-0'>
-                  {matchState.phase === 'penalties' && <PenaltyDots history={matchState.penalties?.historyH} />}
-                  <p className='text-xs sm:text-sm font-black uppercase italic leading-tight break-words text-white'>{matchState.home?.name}</p>
-                  <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm'>{(matchState.home?.att ?? 3) + '/' + (matchState.home?.opp ?? 3) + '/' + (matchState.home?.def ?? 3)}</p>
-                </div>
-              </div>
-
-              <div className='px-2 sm:px-3 flex flex-col items-center shrink-0'>
-                <div className='text-2xl sm:text-3xl shortland:text-xl font-black italic tracking-tight flex gap-2 tabular-nums text-white leading-none'><span>{matchState.scoreH}</span><span className='text-slate-400'>-</span><span>{matchState.scoreA}</span></div>
-                {!matchState.finished && matchState.phase !== 'penalties' && <div className='text-[8.5px] font-black text-amber-300 uppercase italic mt-0.5 bg-black/45 px-2 py-0.5 rounded-sm'>{matchState.oppH} vs {matchState.oppA} tiros</div>}
-                {matchState.phase === 'penalties' && (
-                  <div className='mt-0.5 flex flex-col items-center'>
-                    <span className='text-[8.5px] font-black text-rose-400 uppercase italic inline-flex items-center gap-1'>
-                      <FmPenaltyTargetIcon size={10} className='text-rose-400' />
-                      Penaltis ({matchState.penalties.scoreH}-{matchState.penalties.scoreA})
-                    </span>
-                    <div className='text-[8px] font-bold text-slate-200 uppercase bg-black/50 px-1.5 rounded-sm inline-flex items-center gap-1'>
-                      {matchState.penalties.phase === 'att' ? (
-                        <>
-                          <FmMatchBallIcon size={10} className='text-emerald-400' />
-                          <span>Disparo</span>
-                        </>
-                      ) : (
-                        <>
-                          <FmGoalkeeperSaveIcon size={10} className='text-amber-300' />
-                          <span>Portero</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className='flex-1 flex items-center justify-end gap-2 min-w-0 text-right'>
-                <div className='min-w-0'>
-                  {matchState.phase === 'penalties' && <PenaltyDots history={matchState.penalties?.historyA} />}
-                  <p className='text-xs sm:text-sm font-black uppercase italic leading-tight break-words text-white'>{matchState.away?.name}</p>
-                  <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm'>{(matchState.away?.att ?? 3) + '/' + (matchState.away?.opp ?? 3) + '/' + (matchState.away?.def ?? 3)}</p>
-                </div>
-                <Shield color1={matchState.away?.color1} color2={matchState.away?.color2} initial={matchState.away?.name} size='sm' isFlag={matchState.away?.isFlag} />
-              </div>
-            </div>
-          </div>
-
-          {/* CAMPO + DADO (IZQ) Y CRÓNICA EN VIVO (DER) */}
-          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
-            <div className='flex-1 min-h-[150px] land:h-full land:col-span-7 bg-[#166534]/38 rounded-lg border border-emerald-300/30 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_28px_rgba(0,0,0,0.65)] land:min-h-0 p-2.5 shortland:p-1.5'>
-              <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/25 -translate-y-1/2'></div>
-              <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/25 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
-              <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/25 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
-
-              {!matchState.finished ? (
-                <div className='z-10 flex flex-col items-center gap-2 shortland:gap-1.5'>
-                  <LiveDice3D
-                    value={matchState.lastDie}
-                    rolling={rolling}
-                    rollSeq={matchState.rollSeq || 0}
-                    latestLog={matchState.logs?.[0]}
-                  />
-                  <button data-sfx='action' data-running={rolling ? 'true' : undefined} onClick={handleRoll} disabled={rolling} className='cn-primary-cta px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.45)] active:scale-90 transition-transform duration-150 disabled:opacity-50 cursor-pointer'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
-                </div>
-              ) : (
-                <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-[#04140a]/72 rounded-lg border border-emerald-400/35 max-w-xs w-full shadow-2xl'>
-                  <FmFinishFlagIcon size={28} className='text-emerald-300 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(16,185,129,0.5)]' />
-                  <h3 className='text-sm font-black uppercase italic mb-2 text-white'>¡Fin del Partido!</h3>
-                  <button onClick={processMatchday} className='w-full cn-primary-cta py-2 rounded-md text-xs font-black uppercase italic tracking-widest active:scale-95 transition-transform duration-150 shadow-md'>Finalizar</button>
-                </div>
-              )}
-            </div>
-
-            <div className='shrink-0 h-[135px] land:h-full land:col-span-5 cn-stadium-panel rounded-lg p-2.5 shortland:p-2 flex flex-col shadow-lg land:min-h-0 overflow-hidden'>
-              <p className='text-[9px] font-black uppercase tracking-widest text-amber-300 mb-1 pb-1 border-b border-white/10 shrink-0'>Crónica del Partido</p>
-              <div className='space-y-1.5 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-1 flex-1 min-h-0'>
-                {matchState.logs.map((log, i) => (
-                  <div key={i} className={'text-[10px] font-semibold italic flex gap-2 leading-snug ' + (i === 0 ? 'text-white font-bold' : 'text-slate-300')}>
-                    <FmMatchLogIcon log={log} size={12} className='mt-0.5 shrink-0' />
-                    <p>{stripLeadingLogEmoji(log)}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 sm:py-2 gap-1.5 sm:gap-2 overflow-hidden relative'>
-
-        {/* SAVE MODAL */}
-        {/* SAVE MODAL */}
-        <AnimatePresence>
-          {showSaveModal && (
-            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.12 }} className='fixed top-3 right-3 z-[80]'>
-              <div className='bg-[#06180d]/85 px-3 py-2 rounded-md border border-emerald-400/50 shadow-[0_8px_24px_rgba(0,0,0,0.65)] flex items-center gap-2'>
-                <div className='w-6 h-6 bg-emerald-500/25 border border-emerald-400/40 rounded-sm flex items-center justify-center'>
-                  <Check size={13} className='text-emerald-300' />
-                </div>
-                <div>
-                  <p className='text-[10px] font-black uppercase italic text-white leading-none'>¡Guardado!</p>
-                  <p className='text-[7.5px] font-bold text-emerald-300 uppercase tracking-wider mt-0.5'>Progreso almacenado</p>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* ELIMINATED & REPESCA MODAL - Switch team or jump to Europa League */}
-        <AnimatePresence>
-          {eliminatedModal && activeComp && activeComp.type !== 'league' && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-black/55'>
-              <motion.div initial={{ scale: 0.97, y: 8 }} animate={{ scale: 1, y: 0 }} transition={{ duration: 0.12 }} className={`bg-[#06180d]/84 sim-modal-shell w-full max-w-sm land:max-w-md rounded-md border shadow-2xl relative overflow-hidden max-h-[94dvh] flex flex-col ${eliminatedModal.isRepesca ? 'border-amber-500/45 shadow-amber-500/20' : 'border-red-500/40'}`}>
-                <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent ${eliminatedModal.isRepesca ? 'via-amber-500' : 'via-red-500'} to-transparent`} />
-                <div className='p-3.5 text-center shrink-0 border-b border-white/10'>
-                  {eliminatedModal.isRepesca ? (
-                    <>
-                      <div className='flex items-center justify-center gap-2.5 mb-1.5'>
-                        <div className='w-10 h-10 rounded-sm bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0'>
-                          <CompetitionLogo compId='C3' size={26} />
-                        </div>
-                        <div className='text-left'>
-                          <h2 className='text-base font-black italic uppercase text-amber-400 leading-tight'>¡Repesca a Europa League!</h2>
-                          <p className='text-[10.5px] font-bold text-slate-200'>
-                            <span className='text-amber-300 uppercase font-black'>{eliminatedModal.userTeam?.name || 'tu club'}</span> · 3.º en Champions
-                          </p>
-                        </div>
-                      </div>
-                      <p className='text-[9.5px] font-medium text-amber-200/85 bg-amber-950/40 p-2 rounded-sm border border-amber-500/25'>
-                        🛡️ Obtienes plaza de repesca para disputar la <span className='font-black text-amber-300'>UEFA Europa League</span>.
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <div className='flex items-center justify-center gap-2 mb-1'>
-                        <AlertTriangle size={22} className='text-red-400 shrink-0' />
-                        <h2 className='text-base font-black italic uppercase text-red-400'>¡Eliminado!</h2>
-                      </div>
-                      <p className='text-[10.5px] font-bold text-slate-300'>Eliminado en <span className='text-red-300 uppercase'>{eliminatedModal.phase}</span> · Elige un club para seguir.</p>
-                    </>
-                  )}
-                </div>
-                <div className='overflow-y-auto flex-1 min-h-0 p-3 custom-scrollbar'>
-                  {eliminatedModal.isRepesca && (
-                    <div className='mb-4 space-y-2'>
-                      <button
-                        onClick={() => {
-                          const uTeam = eliminatedModal.userTeam;
-                          setComps(prev => {
-                            const next = { ...prev };
-                            let uel = next['C3'];
-                            if (!uel || !Array.isArray(uel.teams) || uel.teams.length === 0) {
-                              uel = getAutoFillData('C3', next, uTeam?.name ? [uTeam.name] : []);
-                            }
-                            let uelTeams = [...(uel.teams || [])];
-                            let found = uelTeams.find((t: any) => t.name === uTeam?.name || t.id === uTeam?.id);
-                            let targetUserTeamId = found ? found.id : 1;
-                            if (!found && uTeam) {
-                              if (uelTeams.length > 0) {
-                                uelTeams[0] = { ...uTeam, id: uelTeams[0].id, clOrigin: 'Champions League (3º Repesca)' };
-                                targetUserTeamId = uelTeams[0].id;
-                              } else {
-                                uelTeams = [{ ...uTeam, id: 1, clOrigin: 'Champions League (3º Repesca)' }];
-                                targetUserTeamId = 1;
-                              }
-                            }
-                            next['C3'] = {
-                              ...uel,
-                              teams: uelTeams,
-                              userTeamId: targetUserTeamId
-                            };
-                            return next;
-                          });
-                          setEliminatedModal(null);
-                          setActiveCompId('C3');
-                          setCompView('main');
-                          setView('competition');
-                        }}
-                        className='w-full flex items-center justify-center gap-2 p-2.5 rounded-sm cn-primary-cta font-black uppercase text-[10.5px] tracking-wider shadow-lg active:scale-95 transition-all cursor-pointer'
-                      >
-                        <CompetitionLogo compId='C3' size={16} />
-                        <span>Jugar Europa League con {eliminatedModal.userTeam?.name}</span>
-                      </button>
-                      <div className='flex items-center gap-2 my-2'>
-                        <div className='h-px bg-white/10 flex-grow' />
-                        <span className='text-[8px] font-black uppercase text-slate-400 tracking-wider'>O continuar en Champions</span>
-                        <div className='h-px bg-white/10 flex-grow' />
-                      </div>
-                    </div>
-                  )}
-
-                  <div className='grid gap-1.5'>
-                    {(() => {
-                      const bracket = activeComp.bracket;
-                      const nextPhase = activeComp.phase;
-                      let remainingTeams: any[] = [];
-
-                      if (bracket && bracket[nextPhase]) {
-                        const nextMatches = Array.isArray(bracket[nextPhase]) ? bracket[nextPhase] : [bracket[nextPhase]];
-                        const remainingIds = new Set<number>();
-                        nextMatches.forEach((m: any) => { if (m?.hId) remainingIds.add(m.hId); if (m?.aId) remainingIds.add(m.aId); });
-                        remainingTeams = (activeComp.teams || []).filter((t: any) => remainingIds.has(t.id));
-                      } else if (bracket) {
-                        const allIds = new Set<number>();
-                        ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'Final'].forEach(p => {
-                          const matches = bracket[p];
-                          if (matches) {
-                            const arr = Array.isArray(matches) ? matches : [matches];
-                            arr.forEach((m: any) => { if (m?.hId) allIds.add(m.hId); if (m?.aId) allIds.add(m.aId); });
-                          }
-                        });
-                        remainingTeams = (activeComp.teams || []).filter((t: any) => allIds.has(t.id));
-                      }
-
-                      return remainingTeams.map((t: any) => (
-                        <button key={t.id} onClick={() => {
-                          updateActiveComp({ userTeamId: t.id });
-                          setEliminatedModal(null);
-                        }} className='flex items-center gap-2.5 p-2 rounded-sm border border-white/10 bg-slate-800/50 hover:bg-blue-600/30 hover:border-blue-400/50 active:scale-95 transition-all cursor-pointer'>
-                          <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
-                          <div className='text-left'>
-                            <p className='text-[10px] font-black uppercase italic text-white'>{t.name}</p>
-                            <p className='text-[8px] font-bold text-slate-300'>{t.att}/{t.opp}/{t.def}</p>
-                          </div>
-                        </button>
-                      ));
-                    })()}
-                  </div>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* RESET CONFIRM MODAL */}
-        <AnimatePresence>
-          {resetConfirmModal && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-4 bg-black/55'>
-              <motion.div initial={{ scale: 0.97, y: 8 }} animate={{ scale: 1, y: 0 }} transition={{ duration: 0.12 }} className='bg-[#06180d]/84 sim-modal-shell w-full max-w-sm rounded-md border border-red-500/40 shadow-2xl relative overflow-hidden p-4 text-center space-y-3'>
-                <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-red-500 to-transparent' />
-                <div className='flex items-center justify-center gap-2.5'>
-                  <div className='w-9 h-9 bg-red-500/20 border border-red-500/35 rounded-sm flex items-center justify-center shrink-0'>
-                    <RotateCcw size={18} className='text-red-400' />
-                  </div>
-                  <h2 className='text-base font-black italic uppercase text-red-400'>¿Reiniciar Temporada?</h2>
-                </div>
-                {isLeague ? (
-                  <div className='space-y-2'>
-                    <p className='text-[11px] font-bold text-slate-200'>Se reiniciarán <span className='text-white'>ambas divisiones</span> de {activeComp.name}:</p>
-                    <div className='grid grid-cols-2 gap-2'>
-                      <div className='bg-blue-900/30 border border-blue-500/25 px-2.5 py-1.5 rounded-sm'>
-                        <p className='text-[9px] font-black text-blue-400 uppercase'>1ª División</p>
-                        <p className='text-[8.5px] text-slate-300 font-bold'>Jornada {activeComp.matchday}</p>
-                      </div>
-                      <div className='bg-emerald-900/30 border border-emerald-500/25 px-2.5 py-1.5 rounded-sm'>
-                        <p className='text-[9px] font-black text-emerald-400 uppercase'>2ª División</p>
-                        <p className='text-[8.5px] text-slate-300 font-bold'>Jornada {activeComp.matchday2 || 0}</p>
-                      </div>
-                    </div>
-                    <p className='text-[9px] font-bold text-red-400/90'>⚠️ Todo el progreso y resultados se perderán.</p>
-                  </div>
-                ) : (
-                  <div>
-                    <p className='text-[11px] font-bold text-slate-200'>Se reiniciará todo el torneo de <span className='text-white'>{activeComp.name}</span>.</p>
-                    <p className='text-[9px] font-bold text-red-400/90 mt-1'>⚠️ Equipos, grupos y resultados se restaurarán.</p>
-                  </div>
-                )}
-                <div className='grid grid-cols-2 gap-2 pt-0.5'>
-                  <button type='button' onClick={() => setResetConfirmModal(false)} className='bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'>Cancelar</button>
-                  <button type='button' onClick={() => { handleTotalReset(activeCompId); setResetConfirmModal(false); }} className='bg-gradient-to-r from-red-700 to-red-600 border border-red-400/50 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-lg flex items-center justify-center gap-1.5 cursor-pointer'>
-                    <RotateCcw size={13} className='text-red-200'/> Reiniciar
-                  </button>
-                </div>
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {showChampionsHistory && (
-          <ChampionsHistoryModal
-            championsHistory={(isLeague ? (isDiv2 ? activeComp?.championsHistory2 : activeComp?.championsHistory) : activeComp?.championsHistory) || []}
-            archive={archive}
-            comps={comps}
-            title={`Palmarés · ${activeComp?.name || 'Competición'}${isLeague ? ` · ${isDiv2 ? '2ª' : '1ª'} Div.` : ''}`}
-            compId={activeCompId}
-            div={isLeague && isDiv2 ? 2 : 1}
-            showTopWinners={true}
-            onClose={() => setShowChampionsHistory(false)}
-          />
-        )}
-
-        {/* NEWS MODAL */}
-
-        <AnimatePresence>
-          {showNewsModal && (() => {
-            const currentMd = isDiv2 ? (activeComp.matchday2 || 0) : (activeComp.matchday || 0);
-            const currentTms = isDiv2 ? (activeComp.teams2 || []) : (activeComp.teams || []);
-            const currentHist = isDiv2 ? (activeComp.history2 || []) : (activeComp.history || []);
-            const currentSched = currentTms.length > 0 ? generateLeagueSchedule(currentTms) : [];
-            const newsItems = generateNews(
-              currentTms,
-              activeComp.teams2 || [],
-              currentMd,
-              activeComp.type,
-              activeComp.name,
-              currentHist,
-              currentSched,
-              activeComp.phase
-            );
-            return (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-black/55' onClick={() => setShowNewsModal(false)}>
-                <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 12, opacity: 0 }} transition={{ duration: 0.12 }} onClick={e => e.stopPropagation()} className='bg-[#06180d]/84 sim-modal-shell w-full max-w-2xl rounded-md border border-amber-500/30 shadow-2xl relative overflow-hidden max-h-[90dvh] shortland:max-h-[96dvh] flex flex-col'>
-                  <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent' />
-                  <div className='p-3 sm:p-4 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
-                    <div className='flex items-center justify-between mb-2.5 shortland:mb-1.5 shrink-0'>
-                      <div className='flex items-center gap-2'>
-                        <div className='w-8 h-8 bg-amber-500/20 rounded-sm border border-amber-400/35 flex items-center justify-center'>
-                          <FmPressIcon size={17} className='text-amber-300' />
-                        </div>
-                        <div>
-                          <h2 className='text-sm sm:text-base font-black italic uppercase text-white'>Noticias</h2>
-                          <p className='text-[8.5px] font-bold text-slate-400 uppercase tracking-widest'>Jornada {isDiv2 ? (activeComp.matchday2 || 0) : (activeComp.matchday || 0)} · {activeComp.name}</p>
-                        </div>
-                      </div>
-                      <button type='button' onClick={() => setShowNewsModal(false)} aria-label='Cerrar noticias' className='p-1.5 bg-slate-800/80 hover:bg-slate-700 rounded-sm border border-white/10 active:scale-95 transition-all cursor-pointer'>
-                        <X size={15} className='text-slate-300' />
-                      </button>
-                    </div>
-
-                    <div className='grid grid-cols-1 md:grid-cols-2 gap-2 overflow-y-auto overscroll-y-contain touch-pan-y flex-1 min-h-0 pr-1 custom-scrollbar'>
-                      {newsItems.length === 0 ? (
-                        <div className='md:col-span-2 text-center py-8'>
-                          <FmPressIcon size={26} className='text-slate-500 mx-auto mb-2' />
-                          <p className='text-[11px] font-bold text-slate-400 uppercase italic'>No hay noticias aún. ¡Juega algunas jornadas!</p>
-                        </div>
-                      ) : (
-                        newsItems.map((news, i) => (
-                          <div
-                            key={i}
-                            className='bg-black/45 rounded-sm p-2.5 border transition-all hover:border-opacity-60'
-                            style={{ borderColor: news.team?.color1 || '#ffffff', borderWidth: '1px', borderLeftWidth: '3px' }}
-                          >
-                            <div className='flex items-start gap-2'>
-                              <div className='mt-0.5 shrink-0'>
-                                <NewsIcon type={news.type} />
-                              </div>
-                              <div className='flex-grow min-w-0'>
-                                <h3 className='text-[11px] font-black italic text-white leading-snug mb-0.5'>{news.title}</h3>
-                                <p className='text-[10px] font-semibold text-slate-300 leading-snug'>{news.desc}</p>
-                                {news.team && (
-                                  <div className='flex items-center gap-1.5 mt-1'>
-                                    <div className='w-2.5 h-2.5 rounded-xs' style={{ background: `linear-gradient(135deg, ${news.team.color1}, ${news.team.color2})` }} />
-                                    <span className='text-[8.5px] font-black text-slate-400 uppercase tracking-wider'>{news.team.name}</span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-
-                    <button type='button' onClick={() => setShowNewsModal(false)} className='w-full mt-2.5 shortland:hidden shrink-0 bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-100 py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'>
-                      Cerrar
-                    </button>
-                  </div>
-                </motion.div>
-              </motion.div>
-            );
-          })()}
-        </AnimatePresence>
-
-        <AnimatePresence>
-          {currentShowWinner && compView === 'main' && (
-            <CompetitionFinalizationModal
-              activeComp={activeComp}
-              activeCompId={activeCompId}
-              isLeague={isLeague}
-              winner={winner}
-              currentUserTeamId={currentUserTeamId}
-              championModalDiv={championModalDiv as 1 | 2}
-              setChampionModalDiv={(d) => setChampionModalDiv(d)}
-              championModalTab={championModalTab}
-              setChampionModalTab={setChampionModalTab}
-              championModalBracketFilter={championModalBracketFilter}
-              setChampionModalBracketFilter={setChampionModalBracketFilter}
-              closeChampionModal={closeChampionModal}
-              setShowChampionsHistory={setShowChampionsHistory}
-              readyForPromotion={readyForPromotion}
-              seasonReadyForNewSeason={seasonReadyForNewSeason}
-              startNewGlobalSeason={startNewGlobalSeason}
-              handlePromotionAndNewSeason={handlePromotionAndNewSeason}
-              handleTotalReset={handleTotalReset}
-              updateActiveComp={updateActiveComp}
-              setMatchState={setMatchState}
-              setActiveCompId={setActiveCompId}
-              setCompView={setCompView}
-              setView={setView}
-              allLeaguesFinished={allLeaguesFinished}
-              uelFinished={uelFinished}
-              championsFinished={championsFinished}
-              comps={comps}
-              career={career}
-              careerTeam={careerTeam}
-              isWorldCupActive={isWorldCupActive}
-              isStandaloneWorldCup={gameMode === 'worldcup' && activeCompId === 'C2'}
-              sortStandings={sortStandings}
-              getAuthenticTeamStats={getAuthenticTeamStats}
-              ui={{ Shield, FormBadges, getLast5 }}
-            />
-          )}
-        </AnimatePresence>
-
-        {/* HEADER COMPACTO HORIZONTAL */}
-        <header className='flex items-center justify-between gap-2 cn-stadium-panel px-2.5 py-1.5 shortland:px-2 shortland:py-1 rounded-lg shrink-0'>
-          <div className='flex items-center gap-2 min-w-0'>
-            <button
-              data-sfx='back'
-              onClick={() => {
-                setCupAutoSim(false);
-                if (gameMode === 'worldcup') {
-                  handleOpenWelcome();
-                } else {
-                  setView('hub');
-                }
-              }}
-              aria-label={gameMode === 'worldcup' ? 'Volver al menú inicial' : 'Volver al menú principal'}
-              className='p-1.5 bg-[#041109]/85 hover:bg-slate-800 rounded-md text-amber-300 hover:text-white border border-amber-400/35 active:scale-95 transition-all shrink-0'
-              title={gameMode === 'worldcup' ? 'Volver al Menú Inicial' : 'Volver al Menú Principal'}
-            ><ChevronLeft size={15} /></button>
-            {activeCompId && (
-              <div
-                className='w-8 h-8 rounded-md bg-white border border-slate-200/90 shadow-md p-0.5 flex items-center justify-center shrink-0'
-                title={activeComp?.name || 'Competición'}
-                aria-label={activeComp?.name || 'Competición'}
-              >
-                <CompetitionLogo compId={activeCompId} size={24} showBackground={false} />
-              </div>
-            )}
-            <div className='hidden sm:block min-w-0'>
-              <h2 className='text-xs sm:text-sm font-black italic uppercase drop-shadow-md text-white leading-tight break-words'>{activeComp?.name}</h2>
-              <span className='text-[8.5px] font-black text-emerald-300 uppercase tracking-widest block leading-tight break-words'>
-                {isLeague
-                  ? `Temp. ${seasonState.season} · J.Global ${globalMatchday} · ${isDiv2 ? '2ª Div' : '1ª Div'}`
-                  : gameMode === 'worldcup' && activeCompId === 'C2'
-                    ? `Edición ${Math.max(1, seasonState.season || 1, activeComp?.season || 1)} · ${cupTournamentEnded ? '🏆 Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase)}`
-                    : (cupTournamentEnded ? '🏆 Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase))}
-              </span>
-            </div>
-          </div>
-
-          <div className='flex items-center gap-1.5 shrink-0'>
-            {isLeague && (
-              <div className='flex bg-[#041109]/85 p-0.5 rounded-md border border-white/15 mr-0.5'>
-                <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all border ${!isDiv2 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª Div</button>
-                <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all border ${isDiv2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª Div</button>
-              </div>
-            )}
-            <MusicTriggerButton compact />
-            <button
-              onClick={() => setShowChampionsHistory(true)}
-              className='flex items-center gap-1 px-2 py-1.5 bg-amber-400/15 text-amber-300 rounded-md border border-amber-300/35 text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all shadow shrink-0'
-              title='Palmarés e Historial'
-            >
-              <FmTrophyLaurelIcon size={14} className='text-amber-300' /> <span className='hidden sm:inline'>Palmarés</span>
-            </button>
-            <button
-              onClick={manualSave}
-              className='p-1.5 bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/35 rounded-md border border-cyan-400/35 active:scale-95 shrink-0'
-              title='Guardar Estado'
-            >
-              <Save size={14}/>
-            </button>
-          </div>
-        </header>
-
-        {/* WORKSPACE FTS / FM FIJO: RAIL LATERAL IZQUIERDO EN HORIZONTAL (land:) + DOCK INFERIOR EN VERTICAL */}
-        <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
-
-          {/* RAIL DE NAVEGACIÓN LATERAL FTS */}
-          <nav className='order-last land:order-first land:w-[132px] shortland:w-[108px] lg:w-[152px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar cn-stadium-panel p-1 sm:p-1.5 shortland:p-1 rounded-lg'>
-            <div className={`grid ${activeComp.type !== 'league' ? 'grid-cols-7' : 'grid-cols-6'} land:grid-cols-1 gap-1`}>
-              <button onClick={() => setCompView('stats')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-amber-500/20 border border-emerald-400/20 hover:border-amber-400/45 text-white transition-colors duration-150 active:scale-95'>
-                <BarChart3 size={13} className='text-amber-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Tabla</span>
-              </button>
-              <button onClick={() => setCompView('calendar')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-blue-500/20 border border-emerald-400/20 hover:border-blue-400/45 text-white transition-colors duration-150 active:scale-95'>
-                <Calendar size={13} className='text-blue-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Fechas</span>
-              </button>
-              <button onClick={() => setCompView('results')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-yellow-500/20 border border-emerald-400/20 hover:border-yellow-400/45 text-white transition-colors duration-150 active:scale-95'>
-                <History size={13} className='text-yellow-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Result.</span>
-              </button>
-              {activeComp.type !== 'league' && (
-                <button onClick={() => setCompView('bracket')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-purple-500/20 border border-emerald-400/20 hover:border-purple-400/45 text-white transition-colors duration-150 active:scale-95'>
-                  <Swords size={13} className='text-purple-400 shrink-0' />
-                  <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Llaves</span>
-                </button>
-              )}
-              <button onClick={() => setCompView('teamSelect')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-cyan-500/20 border border-emerald-400/20 hover:border-cyan-400/45 text-white transition-colors duration-150 active:scale-95'>
-                <Users size={13} className='text-cyan-400 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Club</span>
-              </button>
-              <button onClick={() => setShowNewsModal(true)} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-orange-500/20 border border-emerald-400/20 hover:border-orange-400/45 text-white transition-colors duration-150 active:scale-95'>
-                <FmPressIcon size={14} className='text-orange-300' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Prensa</span>
-              </button>
-              <button onClick={() => setCompView('config')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/55 hover:bg-indigo-500/20 border border-emerald-400/20 hover:border-indigo-400/45 text-white transition-colors duration-150 active:scale-95'>
-                <Settings size={13} className='text-indigo-300 shrink-0' />
-                <span className='text-[8px] land:text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider whitespace-nowrap'>Ajustes</span>
-              </button>
-            </div>
-          </nav>
-
-          {/* ÁREA PRINCIPAL EN 2 COLUMNAS (3 ESCALAS VERTICALES EN HORIZONTAL CON SCROLL INDEPENDIENTE) */}
-          <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
-          {/* COLUMNA CENTRAL: PROGRESO Y PRÓXIMO PARTIDO / FIN DE TORNEO */}
-          <div className='shrink-0 max-h-[54dvh] overflow-y-auto overscroll-y-contain touch-pan-y land:max-h-none land:h-full land:min-h-0 custom-scrollbar land:col-span-6 space-y-1.5 pr-0.5'>
-            {isLeague && (
-              <section className='cn-stadium-panel rounded-lg p-2 shadow-lg'>
-                <div className='flex items-center justify-between gap-2'>
-                  <div className='min-w-0'>
-                    <div className='flex items-center gap-1.5 flex-wrap'>
-                      <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400'>🌎 T.{seasonState.season} · J.Global {globalMatchday}</p>
-                      <span className='text-[8.5px] font-black uppercase italic text-white leading-tight break-words'>· {leagueProgressLabel(activeComp, globalMatchday)}</span>
-                    </div>
-                    <p className='text-[9px] font-bold uppercase tracking-wider text-slate-300 mt-0.5 leading-tight break-words'>
-                      {leagueDivDone ? `${isDiv2 ? '2ª' : '1ª'} Div. finalizada` : `${isDiv2 ? '2ª' : '1ª'} Div: Jornada ${Math.min(currentMatchday + 1, leagueTotal || 1)}/${leagueTotal}`}
-                      {!leaguePendingNow && !allLeaguesFinished && (
-                        <span className='text-emerald-400 ml-1.5'>
-                          · ✓ {pendingLeagueIds.length === 0 ? `J.${globalMatchday - 1} ok` : `J.${globalMatchday} resuelta`}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  {leaguePendingNow && (
-                    <button data-sfx='action' onClick={() => simulateLeagueToGlobal(activeCompId)} className='bg-slate-800/80 hover:bg-slate-700/80 px-2.5 py-1 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center gap-1 border border-white/15 text-slate-200 shrink-0'>
-                      <Dices size={12} className='text-slate-300' /> Simular
-                    </button>
-                  )}
-                </div>
-                {readyForPromotion && !leagueDivDone && !currentShowWinner && (
-                  <button
-                    type='button'
-                    onClick={() => openChampionModal(isDiv2 ? 1 : 2)}
-                    className='mt-1.5 w-full py-1.5 px-2.5 rounded-md bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-400/35 text-yellow-200 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5'
-                  >
-                    <Trophy size={12} className='text-yellow-400' /> Ver Campeón de {isDiv2 ? '1ª' : '2ª'} División
-                  </button>
-                )}
-              </section>
-            )}
-
-            {/* BANNER INFORMATIVO UEFA EUROPA LEAGUE */}
-            {activeCompId === 'C3' && !cupTournamentEnded && (
-              <div className='bg-gradient-to-r from-amber-950/48 via-[#061d10]/52 to-orange-950/48 rounded-lg p-2.5 border border-amber-500/35 shadow-lg flex items-center gap-2.5'>
-                <div className='w-7 h-7 rounded-md bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-300 shrink-0'>
-                  <CompetitionLogo compId='C3' size={16} showBackground={false} />
-                </div>
-                <div className='min-w-0 flex-1 text-[9.5px] text-slate-300 leading-snug'>
-                  <p className='text-amber-300 font-black uppercase text-[9.5px]'>Eliminatoria Directa</p>
-                  <p className='leading-snug break-words'>
-                    {activeComp.phase === 'Dieciseisavos'
-                      ? '16 clubes a ida y vuelta; los 8 ganadores pasan ante repescados UCL.'
-                      : activeComp.phase === 'Octavos'
-                      ? 'Octavos: 8 clasificados vs 8 repescados de UCL.'
-                      : 'Ronda final a eliminatoria directa.'}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* AVISO DE SORTEO AUTOMÁTICO COPA DEL MUNDO Y ACCESO DIRECTO PARA ANEXAR PAÍSES */}
-            {activeCompId === 'C2' && !cupTournamentEnded && (activeComp.matchday || 0) === 0 && (
-              <div
-                data-testid='wc-autodraw-notice'
-                className='bg-gradient-to-r from-cyan-950/50 via-[#061d10]/52 to-emerald-950/48 rounded-lg p-2.5 border border-cyan-400/40 shadow-lg flex flex-col gap-2'
-              >
-                <div className='flex items-start gap-2.5 min-w-0'>
-                  <div className='w-7 h-7 rounded-md bg-white/95 flex items-center justify-center border border-cyan-300/60 shadow-sm shrink-0 mt-0.5 p-0.5'>
-                    <CompetitionLogo compId='C2' size={18} showBackground={false} />
-                  </div>
-                  <div className='min-w-0 flex-1 text-[9.5px] text-slate-300 leading-snug'>
-                    <p className='text-cyan-300 font-black uppercase text-[9.5px] leading-tight'>Sorteo Completado</p>
-                    <p className='leading-snug break-words mt-0.5'>
-                      32 selecciones en 8 grupos (A–H). Edita o anexa países antes del debut.
-                    </p>
-                  </div>
-                </div>
-                <div className='grid grid-cols-2 gap-1.5 w-full'>
-                  <button
-                    type='button'
-                    data-testid='wc-open-config-btn'
-                    onClick={() => setCompView('config')}
-                    className='w-full px-2 py-1.5 rounded-md cn-primary-cta text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
-                  >
-                    <Shuffle size={11} className='shrink-0 text-emerald-300' /> <span className='leading-tight'>Sorteo / Anexar</span>
-                  </button>
-                  <button
-                    type='button'
-                    data-testid='wc-reroll-draw-btn'
-                    onClick={() => {
-                      const isWcCareer = Boolean(career?.active && career.compId === 'C2' && careerTeam?.name);
-                      const wcProtected = isWcCareer ? [careerTeam.name] : [];
-                      const redrawn = getAutoFillData('C2', comps, wcProtected);
-                      if (redrawn) {
-                        const protectedMatch = isWcCareer
-                          ? (redrawn.teams || []).find((t: any) => t.name === careerTeam.name) || null
-                          : null;
-                        updateActiveComp({
-                          ...redrawn,
-                          matchday: 0,
-                          phase: 'groups',
-                          history: [],
-                          bracket: null,
-                          showWinner: false,
-                          careerTeamId: protectedMatch ? protectedMatch.id : null,
-                          careerTeamName: protectedMatch ? protectedMatch.name : null,
-                          userTeamId: protectedMatch ? protectedMatch.id : (redrawn.teams?.[0]?.id || 1)
-                        });
-                        if (protectedMatch) {
-                          setCareer(c => (c.active && c.compId === 'C2'
-                            ? { ...c, teamId: protectedMatch.id, teamName: protectedMatch.name }
-                            : c));
-                        }
-                      }
-                    }}
-                    className='w-full px-2 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-400/30 text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
-                  >
-                    <Dices size={11} className='shrink-0' /> <span className='leading-tight'>Resortear</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* TARJETA DE LIGA FINALIZADA */}
-            {isLeague && leagueDivDone && !currentShowWinner && (() => {
-              const divChampion = sortedTeams[0];
-              return (
-                <section className='bg-gradient-to-br from-amber-950/48 via-[#061c10]/58 to-emerald-950/48 rounded-lg p-3 shadow-xl relative overflow-hidden border border-yellow-500/40 space-y-2 text-center'>
-                  <div className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[9px] font-black uppercase tracking-wider'>
-                    <Trophy size={11} className='text-yellow-400' /> Liga Finalizada · {isDiv2 ? '2ª Div' : '1ª Div'}
-                  </div>
-
-                  {divChampion && (
-                    <div className='flex items-center justify-center gap-2.5 text-left bg-black/35 p-2 rounded-md border border-white/10'>
-                      <Shield color1={divChampion.color1} color2={divChampion.color2} initial={divChampion.name} size='sm' isFlag={divChampion.isFlag} />
-                      <div className='min-w-0'>
-                        <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>{divChampion.name}</h3>
-                        <p className='text-[9.5px] font-black uppercase tracking-wider text-amber-400'>¡Campeón de {activeComp.name}!</p>
-                        <p className='text-[9.5px] font-bold text-emerald-300'>{divChampion.pts} PTS · {divChampion.w}G {divChampion.d}E {divChampion.l}P</p>
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    type='button'
-                    onClick={() => openChampionModal(isDiv2 ? 2 : 1)}
-                    className='w-full py-2 px-3 rounded-md bg-gradient-to-r from-yellow-500/25 to-amber-500/25 hover:from-yellow-500/35 hover:to-amber-500/35 border border-yellow-400/50 text-yellow-200 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-2 shadow'
-                  >
-                    <Sparkles size={13} className='text-yellow-300' /> Ver Campeón y Ascensos
-                  </button>
-
-                  <div className='grid grid-cols-3 gap-1.5'>
-                    <button type='button' onClick={() => setCompView('stats')} className='py-1.5 px-2 rounded-md bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-slate-200 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
-                      <BarChart3 size={12} className='text-emerald-400' /> Tabla
-                    </button>
-                    <button type='button' onClick={() => setCompView('results')} className='py-1.5 px-2 rounded-md bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-slate-200 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
-                      <History size={12} className='text-yellow-400' /> Result.
-                    </button>
-                    <button type='button' onClick={() => setShowChampionsHistory(true)} className='py-1.5 px-2 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
-                      <Trophy size={12} className='text-amber-400' /> Palmarés
-                    </button>
-                  </div>
-
-                  {readyForPromotion && (
-                    seasonReadyForNewSeason ? (
-                      <div className='space-y-1.5'>
-                        <button
-                          type='button'
-                          onClick={() => {
-                            setChampionModalTab('stats');
-                            setChampionModalDiv(1);
-                            startNewGlobalSeason();
-                          }}
-                          className='w-full py-2 rounded-md cn-primary-cta font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
-                        >
-                          <RotateCcw size={13} className='text-emerald-300' /> Iniciar Nueva Temporada Global
-                        </button>
-                      </div>
-                    ) : (
-                      <div className='space-y-1.5'>
-                        {!career.active && (
-                          <button
-                            type='button'
-                            onClick={() => {
-                              setChampionModalTab('stats');
-                              setChampionModalDiv(1);
-                              handlePromotionAndNewSeason();
-                            }}
-                            className='w-full py-2 rounded-md cn-primary-cta font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
-                          >
-                            <RotateCcw size={13} /> Aplicar Ascensos y Nueva Temporada
-                          </button>
-                        )}
-                        {allLeaguesFinished && !uelFinished && (
-                          <button
-                            type='button'
-                            onClick={() => {
-                              setChampionModalTab('stats');
-                              setChampionModalDiv(1);
-                              setMatchState(null);
-                              updateActiveComp({ showWinner: false, showWinner2: false });
-                              setActiveCompId('C3');
-                              setCompView('main');
-                              setView('competition');
-                            }}
-                            className='w-full bg-slate-900/60 hover:bg-slate-800/70 text-white py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-amber-500/30'
-                          >
-                            <Trophy size={13} className='text-amber-300' /> Ir a Europa League
-                          </button>
-                        )}
-                        {allLeaguesFinished && !championsFinished && (
-                          <button
-                            type='button'
-                            onClick={() => {
-                              setChampionModalTab('stats');
-                              setChampionModalDiv(1);
-                              setMatchState(null);
-                              updateActiveComp({ showWinner: false, showWinner2: false });
-                              setActiveCompId('C1');
-                              setCompView('main');
-                              setView('competition');
-                            }}
-                            className='w-full bg-slate-900/60 hover:bg-slate-800/70 text-white py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-500/30'
-                          >
-                            <Trophy size={13} className='text-amber-300' /> Ir a Champions League
-                          </button>
-                        )}
-                        {allLeaguesFinished && isWorldCupActive(comps?.['C2']) && (
-                          <button
-                            type='button'
-                            onClick={() => {
-                              setChampionModalTab('stats');
-                              setChampionModalDiv(1);
-                              setMatchState(null);
-                              updateActiveComp({ showWinner: false, showWinner2: false });
-                              setActiveCompId('C2');
-                              setCompView('main');
-                              setView('competition');
-                            }}
-                            className='w-full bg-slate-900/60 hover:bg-slate-800/70 text-white py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-sky-500/30'
-                          >
-                            <Globe size={13} className='text-sky-300' /> Ir a Copa Mundial
-                          </button>
-                        )}
-                      </div>
-                    )
-                  )}
-                </section>
-              );
-            })()}
-
-            {/* TARJETA DE TORNEO CONCLUIDO */}
-            {!isLeague && cupTournamentEnded && !currentShowWinner && (
-              <section className='bg-gradient-to-br from-amber-950/48 via-[#061c10]/58 to-yellow-950/48 rounded-lg p-3 shadow-xl relative overflow-hidden border border-yellow-500/40 space-y-2 text-center'>
-                <div className='inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 text-[9px] font-black uppercase tracking-wider'>
-                  <Trophy size={11} className='text-yellow-400' /> Torneo Concluido
-                </div>
-
-                {cupChampionTeam && (
-                  <div className='flex items-center justify-center gap-2.5 text-left bg-black/35 p-2 rounded-md border border-white/10'>
-                    <Shield color1={cupChampionTeam.color1} color2={cupChampionTeam.color2} initial={cupChampionTeam.name} size='sm' isFlag={cupChampionTeam.isFlag} />
-                    <div className='min-w-0'>
-                      <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>{cupChampionTeam.name}</h3>
-                      <p className='text-[9.5px] font-black uppercase tracking-wider text-amber-400'>¡Campeón de {activeComp.name}!</p>
-                    </div>
-                  </div>
-                )}
-
-                <div className='grid grid-cols-3 gap-1.5'>
-                  <button type='button' onClick={() => openChampionModal()} className='py-1.5 px-2 rounded-md bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/45 text-yellow-200 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
-                    <Sparkles size={12} className='text-yellow-300' /> Resumen
-                  </button>
-                  <button type='button' onClick={() => setCompView('bracket')} className='py-1.5 px-2 rounded-md bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 text-slate-200 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
-                    <Swords size={12} className='text-purple-400' /> Llaves
-                  </button>
-                  <button onClick={() => setShowChampionsHistory(true)} className='py-1.5 px-2 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[9px] font-black uppercase italic active:scale-95 flex items-center justify-center gap-1'>
-                    <Trophy size={12} className='text-amber-400' /> Palmarés
-                  </button>
-                </div>
-
-                <button
-                  onClick={() => {
-                    if (gameMode !== 'worldcup' && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason) {
-                      startNewGlobalSeason();
-                    } else {
-                      handleTotalReset(activeCompId);
-                    }
-                  }}
-                  className='w-full py-2 rounded-md cn-primary-cta font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
-                >
-                  <RotateCcw size={13} className='text-emerald-300' /> {gameMode !== 'worldcup' && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason ? 'Iniciar Nueva Temporada Global' : activeCompId === 'C2' ? 'Iniciar Nueva Copa del Mundo' : 'Iniciar Nueva Edición'}
-                </button>
-              </section>
-            )}
-
-            {/* PRÓXIMO PARTIDO ACTIVO */}
-            {!currentShowWinner && !cupTournamentEnded && !leagueDivDone && currentMatch && (
-              <section className='cn-stadium-panel rounded-lg p-2 sm:p-2.5 shadow-[0_12px_28px_rgba(4,20,10,0.45)] relative overflow-hidden border-amber-400/35'>
-                {/* VS HORIZONTAL COMPACTO EN LANDSCAPE PARA GARANTIZAR 100% BOTONES VISIBLES */}
-                <div className='flex items-center justify-between gap-2 bg-black/30 rounded-md px-2.5 py-1.5 border border-white/10 mb-1.5'>
-                  <div className='flex items-center gap-2 min-w-0 flex-1'>
-                    <Shield color1={homeTeam?.color1} color2={homeTeam?.color2} initial={homeTeam?.name} size='sm' isFlag={homeTeam?.isFlag} />
-                    <div className='min-w-0'>
-                      <p className='text-[10px] font-black uppercase italic leading-tight break-words text-white'>{homeTeam?.name}</p>
-                      <div className='flex items-center gap-1'>
-                        <span className='text-[8px] font-bold text-slate-400 tabular-nums'>{homeTeam?.att}/{homeTeam?.opp}/{homeTeam?.def}</span>
-                        {homeTeam?.id === userTeam?.id && <span className='text-[7px] font-black bg-sky-500/30 px-1 rounded-sm uppercase text-sky-200'>Tú</span>}
-                      </div>
-                    </div>
-                  </div>
-                  <div className='flex flex-col items-center shrink-0 px-1'>
-                    <span className='text-[10px] font-black text-sky-300 italic leading-none'>VS</span>
-                  </div>
-                  <div className='flex items-center justify-end gap-2 min-w-0 flex-1 text-right'>
-                    <div className='min-w-0'>
-                      <p className='text-[10px] font-black uppercase italic leading-tight break-words text-white'>{awayTeam?.name}</p>
-                      <div className='flex items-center justify-end gap-1'>
-                        {awayTeam?.id === userTeam?.id && <span className='text-[7px] font-black bg-sky-500/30 px-1 rounded-sm uppercase text-sky-200'>Tú</span>}
-                        <span className='text-[8px] font-bold text-slate-400 tabular-nums'>{awayTeam?.att}/{awayTeam?.opp}/{awayTeam?.def}</span>
-                      </div>
-                    </div>
-                    <Shield color1={awayTeam?.color1} color2={awayTeam?.color2} initial={awayTeam?.name} size='sm' isFlag={awayTeam?.isFlag} />
-                  </div>
-                </div>
-
-                {(() => {
-                  if (!compWeekStatus.canPlayOrSimulate) {
-                    return (
-                      <div className='p-2 rounded-md bg-gradient-to-br from-slate-900/95 via-slate-900/80 to-amber-950/40 border border-amber-500/40 text-center space-y-1.5'>
-                        <div className='flex items-center justify-between gap-2'>
-                          <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-sm border ${
-                            compWeekStatus.badgeColor === 'emerald' ? 'bg-emerald-950/60 border-emerald-400/40 text-emerald-300' :
-                            compWeekStatus.badgeColor === 'blue' ? 'bg-blue-950/60 border-blue-400/40 text-blue-300' :
-                            compWeekStatus.badgeColor === 'amber' ? 'bg-amber-950/60 border-amber-400/40 text-amber-300' :
-                            'bg-slate-800/80 border-white/20 text-slate-300'
-                          }`}>
-                            {compWeekStatus.badge}
-                          </span>
-                          <span className='text-[8px] font-black uppercase text-slate-300 bg-black/40 px-2 py-0.5 rounded-sm border border-white/5'>
-                            Semana {currentWeek}
-                          </span>
-                        </div>
-
-                        <div className='space-y-0.5 text-left bg-black/40 px-2 py-1.5 rounded-md border border-white/10'>
-                          <div className='flex items-center gap-1.5 text-[9.5px] font-black uppercase italic text-white'>
-                            <Calendar size={11} className='text-amber-400 shrink-0' />
-                            <span className='leading-tight break-words'>{compWeekStatus.title}</span>
-                          </div>
-                          <p className='text-[8.5px] text-slate-300 font-medium leading-snug break-words'>
-                            {compWeekStatus.message}
-                          </p>
-                        </div>
-
-                        <div className='flex items-center justify-between gap-2 text-[8px] font-bold text-slate-300 px-0.5'>
-                          <span className='shrink-0'>Próxima:</span>
-                          <span className='text-amber-300 font-black uppercase leading-tight break-words text-right'>
-                            {compWeekStatus.targetWeek ? `Sem. ${compWeekStatus.targetWeek} · ${compWeekStatus.scheduledRoundName}` : compWeekStatus.scheduledRoundName}
-                          </span>
-                        </div>
-
-                        <div className='flex gap-1.5'>
-                          <button
-                            data-sfx='back'
-                            onClick={() => setView('hub')}
-                            className='flex-1 bg-slate-800 hover:bg-slate-700 text-white py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all flex items-center justify-center gap-1'
-                          >
-                            <ChevronLeft size={11} /> Hub Temp.
-                          </button>
-                          <button
-                            onClick={() => setIsSeasonCalendarOpen(true)}
-                            className='flex-1 bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider border border-blue-400/40 active:scale-95 transition-all flex items-center justify-center gap-1'
-                          >
-                            <Calendar size={11} className='text-blue-300' /> Calendario
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div className='space-y-1.5'>
-                      <div className='px-2 py-1 rounded-sm bg-emerald-950/60 border border-emerald-400/30 flex items-center justify-between text-left'>
-                        <span className='text-[8.5px] font-black uppercase tracking-wider text-emerald-300 flex items-center gap-1'>
-                          <Sparkles size={10} className='text-amber-400' /> {compWeekStatus.badge}
-                        </span>
-                        <span className='text-[8.5px] font-bold text-slate-300'>
-                          {activeCompId === 'C2' || activeComp.isWorldCup
-                            ? (gameMode === 'worldcup' ? 'Copa del Mundo · Directa' : '32 Selecciones')
-                            : `Sem. ${currentWeek}/42`}
-                        </span>
-                      </div>
-
-                      <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
-                        <button onClick={() => startMatch(homeId, awayId, isDiv2)} className='cn-primary-cta py-2 px-2.5 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex flex-col items-center justify-center'>
-                          <span className='leading-tight break-words max-w-full'>{activeComp.phase === 'Final' ? 'Gran Final' : activeComp.phase === 'TercerPuesto' ? 'Partido por 3º Puesto' : ('Jugar ' + (isLeague || activeComp.phase === 'groups' ? 'Jornada ' + (currentMatchday + 1) : activeComp.phase + (activeCompId === 'C1' ? (activeComp.matchday % 2 === 0 ? ' (Ida)' : ' (Vuelta)') : '')))}</span>
-                          <span className='text-[7.5px] opacity-80 tracking-normal'>{homeTeam?.opp} vs {awayTeam?.opp} tiros</span>
-                        </button>
-
-                        {isLeague && leaguePendingNow && (
-                          <button data-sfx='action' onClick={() => simulateLeagueToGlobal(activeCompId)} className='bg-slate-800/90 hover:bg-slate-700/90 border border-white/15 text-slate-200 py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'>
-                            <Dices size={13} className='text-slate-300' /> Simular J.{currentMatchday + 1}
-                          </button>
-                        )}
-
-                        {!isLeague && (
-                          <button
-                            data-sfx='action'
-                            disabled={cupAutoSim}
-                            onClick={() => processCupRound(null)}
-                            className='w-full bg-slate-800/90 hover:bg-slate-700/90 disabled:opacity-50 border border-white/15 text-slate-200 py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'
-                          >
-                            <Dices size={13} className='text-slate-300' /> Simular {activeComp.phase === 'groups' ? 'Jornada' : 'Ronda'}
-                          </button>
-                        )}
-
-                        {!isLeague && activeCompId === 'C2' && gameMode === 'worldcup' && (
-                          <button
-                            type='button'
-                            data-testid='wc-sim-all-btn'
-                            data-sfx='action'
-                            data-running={cupAutoSim ? 'true' : undefined}
-                            onClick={() => setCupAutoSim(v => !v)}
-                            className={`sm:col-span-2 w-full py-2 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border ${
-                              cupAutoSim
-                                ? 'bg-rose-900/90 hover:bg-rose-800 text-rose-100 border-rose-400/50 shadow-lg'
-                                : 'bg-[#07242c]/90 hover:bg-[#0b3540] text-cyan-200 border-cyan-400/40 shadow'
-                            }`}
-                          >
-                            {cupAutoSim ? (
-                              <>
-                                <Pause size={13} /> Parar Simulación
-                              </>
-                            ) : (
-                              <>
-                                <FastForward size={13} /> Simular Todo
-                              </>
-                            )}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </section>
-            )}
-          </div>
-
-          {/* COLUMNA DERECHA: CLASIFICACIÓN EN VIVO / GRUPOS / ELIMINATORIAS */}
-          <div className='flex-1 min-h-0 flex flex-col overflow-hidden land:col-span-6 land:h-full'>
-            {isLeague && (
-              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
-                <div className='flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-white/10 shrink-0'>
-                  <h3 className='text-[10px] font-black uppercase text-slate-100 flex items-center gap-1.5 leading-tight break-words'><BarChart3 size={13} className='text-emerald-400 shrink-0' /> Clasificación {isDiv2 ? '2ª' : '1ª'} Div.</h3>
-                  <button onClick={() => setCompView('stats')} className='shrink-0 rounded-sm border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[8.5px] font-black uppercase tracking-wider text-sky-300 active:scale-95'>
-                    Tabla Completa
-                  </button>
-                </div>
-
-                <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
-                  <div className='grid grid-cols-[20px_1fr_28px_32px_36px] gap-1.5 px-2 pb-1 text-[8.5px] font-black uppercase text-slate-300 border-b border-white/10 sticky top-0 bg-[#062212]/90 z-10'>
-                    <span>#</span>
-                    <span>Club</span>
-                    <span className='text-center'>PJ</span>
-                    <span className='text-center'>DG</span>
-                    <span className='text-right text-emerald-400'>PTS</span>
-                  </div>
-                  {sortedTeams.map((t, i) => (
-                    <div key={t.id} className={'grid grid-cols-[20px_1fr_28px_32px_36px] items-center gap-1.5 px-2 py-1 rounded-sm ' + (t.id === activeComp.userTeamId ? 'bg-blue-600/35 border border-blue-400/45' : (isDiv2 && i < 3 ? 'bg-emerald-900/25 border border-emerald-500/20' : 'bg-black/30'))}>
-                      <span className={'text-[9.5px] font-black italic tabular-nums ' + (isDiv2 && i < 3 ? 'text-emerald-400' : 'text-slate-300')}>{i+1}</span>
-                      <div className='flex items-center gap-1.5 min-w-0'>
-                        <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                        <span className='text-[10px] font-bold uppercase italic text-white leading-tight break-words'>{t?.name}</span>
-                      </div>
-                      <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.p}</span>
-                      <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.gf - t.ga}</span>
-                      <span className='text-[9.5px] font-black text-emerald-400 text-right tabular-nums'>{t.pts}</span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {activeComp.type !== 'league' && activeComp.phase === 'groups' && Array.isArray(activeComp.groups) && activeCompId !== 'C3' && (
-              <div className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
-                <div className='flex items-center justify-between mb-1.5 pb-1 border-b border-white/10 shrink-0'>
-                  <h3 className='text-[10px] font-black uppercase text-blue-300 flex items-center gap-1.5'><ShieldIcon size={12} /> Grupos en Vivo</h3>
-                  <button onClick={() => setCompView('stats')} className='text-[8.5px] font-black uppercase text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-sm border border-sky-400/30'>Detalle</button>
-                </div>
-                <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 xl:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
-                  {activeComp.groups.map((group, gi) => {
-                    const isCL = activeCompId === 'C1';
-                    const sortedGroupTeams = sortStandings((activeComp.teams || []).filter(t => Array.isArray(group?.teamIds) && group.teamIds.includes(t.id)));
-                    return (
-                      <section key={gi} className='bg-black/35 rounded-md p-2 border border-white/10'>
-                        <div className='flex items-center justify-between mb-1'>
-                          <h4 className='text-[9.5px] font-black uppercase text-blue-400 leading-tight break-words'>{group?.name}</h4>
-                          {isCL && <span className='text-[8px] font-black uppercase text-amber-300 shrink-0'>3º→UEL</span>}
-                        </div>
-                        <div className='space-y-1'>
-                          {sortedGroupTeams.map((t, i) => {
-                            const isFirstTwo = i < 2;
-                            const isThirdCL = isCL && i === 2;
-                            return (
-                              <div key={t.id} className={'flex items-center gap-1.5 px-1.5 py-0.5 rounded-sm ' + (t.id === activeComp.userTeamId ? 'bg-blue-600/40 border border-blue-400/50' : 'bg-black/30')}>
-                                <span className={`text-[9px] font-black italic w-3 shrink-0 ${isFirstTwo ? 'text-emerald-400' : isThirdCL ? 'text-amber-400' : 'text-slate-500'}`}>{i+1}</span>
-                                <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                <span className='text-[9.5px] font-bold uppercase italic text-white flex-grow leading-tight break-words'>{t.name}</span>
-                                <span className='text-[9px] font-black text-emerald-400 tabular-nums shrink-0'>{t.pts}</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {activeComp.type !== 'league' && activeComp.phase !== 'groups' && activeComp.bracket && (() => {
-              const bracketPhaseKey = cupTournamentEnded || activeComp.phase === 'Terminado' ? 'Final' : activeComp.phase;
-              const phaseMatches = activeComp.bracket[bracketPhaseKey];
-              return (
-              <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
-                <div className='flex items-center justify-between mb-1.5 shrink-0'>
-                  <div>
-                    <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>
-                      {activeCompId === 'C3' ? 'UEFA Europa League' : cupTournamentEnded ? 'Cuadro Final' : 'Eliminatorias'}
-                    </p>
-                    <h3 className='text-xs font-black uppercase italic text-white flex items-center gap-1.5'>
-                      <Swords size={12} className='text-amber-400' />
-                      {cupTournamentEnded
-                        ? 'Final · Torneo Concluido'
-                        : bracketPhaseKey === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' :
-                          bracketPhaseKey === 'Octavos' ? 'Octavos de Final' :
-                          bracketPhaseKey === 'Cuartos' ? 'Cuartos de Final' :
-                          bracketPhaseKey === 'Semis' ? 'Semifinales' :
-                          bracketPhaseKey === 'TercerPuesto' ? '3º Puesto' : 'Gran Final'}
-                    </h3>
-                  </div>
-                  <button
-                    onClick={() => setCompView('bracket')}
-                    className='px-2 py-1 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[8.5px] font-black uppercase tracking-wider border border-amber-400/30 transition-all flex items-center gap-1'
-                  >
-                    <span>Ver Llaves</span>
-                    <ArrowRight size={10} />
-                  </button>
-                </div>
-
-                {phaseMatches && (
-                  <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
-                    {(Array.isArray(phaseMatches) ? phaseMatches : [phaseMatches]).map((m: any, mi: number) => {
-                      if (!m) return null;
-                      const h = activeComp.teams?.find(t => t.id === m.hId);
-                      const a = activeComp.teams?.find(t => t.id === m.aId);
-                      const isTwoLegged = (activeCompId === 'C1' || activeCompId === 'C3') && bracketPhaseKey !== 'Final' && bracketPhaseKey !== 'TercerPuesto';
-                      const hasIda = m.sh !== null && m.sh !== undefined;
-                      const hasVuelta = isTwoLegged && m.sh2 !== null && m.sh2 !== undefined;
-                      const isUserMatch = h?.id === activeComp.userTeamId || a?.id === activeComp.userTeamId;
-
-                      return (
-                        <div key={mi} className={`p-1.5 rounded-md border transition-all ${isUserMatch ? 'bg-amber-950/35 border-amber-500/50' : 'bg-slate-900/65 border-white/10'}`}>
-                          {m.label && (
-                            <p className='text-[8px] font-bold text-amber-300/80 uppercase tracking-wider mb-0.5 leading-tight break-words'>{m.label}</p>
-                          )}
-                          <div className='flex items-center justify-between gap-2'>
-                            <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                              <Shield color1={h?.color1} color2={h?.color2} initial={h?.name} size='xs' isFlag={h?.isFlag} />
-                              <span className={`text-[9.5px] font-black uppercase leading-tight break-words ${h?.id === activeComp.userTeamId ? 'text-amber-300' : 'text-slate-200'}`}>{h?.name || 'TBD'}</span>
-                            </div>
-                            <div className='text-[9.5px] font-black text-white tabular-nums shrink-0 px-1.5 py-0.5 bg-black/45 rounded-sm'>
-                              {hasIda ? (isTwoLegged ? `${m.sh}-${m.sa}${hasVuelta ? ` (${m.sh + m.sh2}-${m.sa + m.sa2})` : ''}` : `${m.sh}-${m.sa}`) : 'VS'}
-                            </div>
-                            <div className='flex items-center gap-1.5 min-w-0 flex-1 justify-end'>
-                              <span className={`text-[9.5px] font-black uppercase leading-tight break-words text-right ${a?.id === activeComp.userTeamId ? 'text-amber-300' : 'text-slate-200'}`}>{a?.name || 'TBD'}</span>
-                              <Shield color1={a?.color1} color2={a?.color2} initial={a?.name} size='xs' isFlag={a?.isFlag} />
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-              );
-            })()}
-          </div>
-          </div>
-        </div>
-
-        {/* SUBVISTAS EN VENTANA MODAL CON SCROLL INTERNO */}
-        <AnimatePresence>
-          {compView === 'stats' && (
-            <GameModal
-              title={`Estadísticas ${isDiv2 ? '(2ª Div)' : ''}`}
-              subtitle={activeComp?.name}
-              onClose={() => setCompView('main')}
-              maxWidth='max-w-4xl'
-              headerRight={isLeague ? (() => {
-                const showingPrev = standingsView === 'previous';
-                return (
-                  <div className='flex gap-1 bg-[#041109]/90 p-0.5 rounded-sm border border-white/10'>
-                    <button onClick={() => setStandingsView('current')} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${!showingPrev ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-400 hover:text-white border-transparent'}`}>Actual</button>
-                    <button onClick={() => setStandingsView('previous')} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${showingPrev ? 'bg-[#241c09] text-amber-200 border-amber-400/50 shadow-sm' : 'text-slate-400 hover:text-white border-transparent'}`}>Anterior</button>
-                  </div>
-                );
-              })() : undefined}
-            >
-
-        {isLeague && standingsView === 'previous' && !((isDiv2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length && (
-          <div className='bg-[#06180d]/54 border border-white/10 rounded-md p-4 text-center text-[10px] font-bold uppercase italic text-slate-400'>No hay una competición anterior disponible.</div>
-        )}
-
-        {isLeague ? (
-          (standingsView === 'previous' && !((isDiv2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length) ? null :
-          <div className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 overflow-x-auto custom-scrollbar relative shadow-lg'>
-
-            <table className='w-full text-left border-collapse min-w-[680px]'>
-              <thead className='bg-[#092214] sticky top-0 z-50 shadow-md'>
-                <tr className='text-[9.5px] font-black uppercase italic text-slate-400'>
-                  <th className='px-2.5 py-2 sticky z-50 bg-[#092214]' style={{ left: 0, minWidth: '36px' }}>Pos</th>
-                  <th className='px-2.5 py-2 sticky z-50 bg-[#092214]' style={{ left: '36px', minWidth: '184px' }}>Equipo</th>
-                  <th className='px-2.5 py-2 sticky z-50 bg-[#092214] text-center border-r border-white/10' style={{ left: '220px', minWidth: '38px' }}>PJ</th>
-                  <th className='px-2 py-2 text-center'>G</th><th className='px-2 py-2 text-center'>E</th><th className='px-2 py-2 text-center'>P</th><th className='px-2 py-2 text-center'>GF</th><th className='px-2 py-2 text-center'>GC</th><th className='px-2 py-2 text-center'>DG</th><th className='px-2.5 py-2 text-center text-emerald-400'>Pts</th><th className='px-2.5 py-2 text-center' style={{ minWidth: '110px' }}>Últ. 5</th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-white/5'>
-                {(() => {
-                  const prevTable = (isDiv2 ? activeComp.previousStandings2 : activeComp.previousStandings) || [];
-                  const rows = standingsView === 'previous' ? prevTable : sortedTeams;
-                  return Array.isArray(rows) && rows.map((t, i) => {
-                  const isUser = standingsView !== 'previous' && t.id === activeComp.userTeamId;
-                  const isPromo = standingsView !== 'previous' && isDiv2 && i < 3;
-                  const isRelegation = standingsView !== 'previous' && !isDiv2 && i >= rows.length - 3;
-                  const rowBg = isUser ? 'bg-blue-600/30' : (isPromo ? 'bg-emerald-900/20' : (isRelegation ? 'bg-red-900/20' : ''));
-
-                  return (
-                    <tr key={t.id} className={rowBg}>
-                      <td className={'px-2.5 py-2 text-[10.5px] font-black italic sticky z-40 bg-[#092214] ' + (isPromo ? 'text-emerald-400' : isRelegation ? 'text-red-400' : 'text-slate-300')} style={{ left: 0 }}>{i+1}</td>
-                      <td className='px-2.5 py-2 flex items-center gap-2 sticky z-40 bg-[#092214]' style={{ left: '36px', minWidth: '184px' }}><Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} /><span className='text-[10.5px] font-bold uppercase italic whitespace-nowrap leading-tight'>{t?.name}</span></td>
-                      <td className='px-2.5 py-2 text-center text-[10.5px] font-bold sticky z-40 bg-[#092214] border-r border-white/10' style={{ left: '220px' }}>{t.p}</td>
-                      <td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.w}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.d}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.l}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.gf}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.ga}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.gf - t.ga}</td><td className='px-2.5 py-2 text-center text-[10.5px] font-black text-emerald-400'>{t.pts}</td><td className='px-2.5 py-2'><FormBadges form={standingsView === 'previous' ? [] : getLast5(t.id, currentHistory)} /></td>
-                    </tr>
-                  )
-                });
-                })()}
-
-              </tbody>
-            </table>
-          </div>
-        ) : activeCompId === 'C3' ? (
-          /* VISTA EXCLUSIVA DE PARTICIPANTES UEFA EUROPA LEAGUE */
-          <div className='space-y-3'>
-            {/* Banner de formato */}
-            <div className='bg-[#06180d]/56 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/35 shadow-md flex items-center justify-between gap-2'>
-              <div className='min-w-0'>
-                <span className='text-[8px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
-                  <CompetitionLogo compId='C3' size={12} showBackground={false} /> UEFA Europa League
-                </span>
-                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 leading-tight break-words'>24 Clubes en Eliminatoria Directa</h3>
-              </div>
-              <button
-                onClick={() => setCompView('bracket')}
-                className='px-2.5 py-1.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[8.5px] font-black uppercase tracking-wider border border-amber-400/35 transition-colors duration-150 flex items-center gap-1 shrink-0 cursor-pointer'
-              >
-                <span>Ver Llaves</span>
-                <ArrowRight size={11} />
-              </button>
-            </div>
-
-            {/* 16 CLUBES DE LIGA (DISPUTAN DIECISEISAVOS) */}
-            <div className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 p-2.5 sm:p-3 shortland:p-2 shadow-md'>
-              <div className='flex items-center justify-between mb-2 pb-1.5 border-b border-white/10'>
-                <h3 className='text-[10.5px] font-black uppercase text-amber-300 flex items-center gap-1.5'>
-                  <ShieldIcon size={13} /> 16 Clubes de Liga (Dieciseisavos de Final)
-                </h3>
-                <span className='text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-400/30 shrink-0'>
-                  5.º - 8.º Puestos
-                </span>
-              </div>
-              <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-3 gap-1.5'>
-                {(activeComp.teams || []).slice(0, 16).map((t: any, idx: number) => {
-                  const isUser = t.id === activeComp.userTeamId;
-                  return (
-                    <div key={t.id || idx} className={`flex items-center justify-between p-2 rounded-sm border ${isUser ? 'bg-[#082012]/95 border-amber-400/60' : 'bg-[#041109]/85 border-white/10'}`}>
-                      <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                        <span className='text-[8.5px] font-black text-slate-500 w-3.5 tabular-nums'>{idx + 1}</span>
-                        <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                        <div className='min-w-0 flex-1'>
-                          <span className={`text-[9.5px] font-bold uppercase leading-tight break-words block ${isUser ? 'text-amber-300 font-black' : 'text-white'}`}>{t.name}</span>
-                          <span className='text-[7px] text-slate-400 uppercase font-medium block leading-tight break-words'>{t.clOrigin || 'Liga Nacional'}</span>
-                        </div>
-                      </div>
-                      <div className='flex items-center gap-1 shrink-0 text-[7.5px] font-black text-slate-300 bg-black/50 px-1.5 py-0.5 rounded-xs border border-white/10 tabular-nums'>
-                        <span className='text-red-400'>{t.att}A</span>
-                        <span className='text-amber-400'>{t.opp}T</span>
-                        <span className='text-blue-400'>{t.def}D</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 8 CLUBES REPESCADOS DE CHAMPIONS (ENTRAN EN OCTAVOS) */}
-            <div className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 p-2.5 sm:p-3 shortland:p-2 shadow-md'>
-              <div className='flex items-center justify-between mb-2 pb-1.5 border-b border-white/10'>
-                <h3 className='text-[10.5px] font-black uppercase text-blue-300 flex items-center gap-1.5'>
-                  <Trophy size={13} className='text-blue-400' /> 8 Repescados de Champions League (Octavos)
-                </h3>
-                <span className='text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-blue-500/20 text-blue-300 border border-blue-400/30 shrink-0'>
-                  3.º de Grupo UCL
-                </span>
-              </div>
-              <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-3 gap-1.5'>
-                {(activeComp.teams || []).slice(16, 24).map((t: any, idx: number) => {
-                  const isUser = t.id === activeComp.userTeamId;
-                  return (
-                    <div key={t.id || idx} className={`flex items-center justify-between p-2 rounded-sm border ${isUser ? 'bg-[#082012]/95 border-blue-400/60' : 'bg-[#041109]/85 border-white/10'}`}>
-                      <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                        <span className='text-[8.5px] font-black text-blue-400 w-3.5 tabular-nums'>{idx + 1}</span>
-                        <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                        <div className='min-w-0 flex-1'>
-                          <span className={`text-[9.5px] font-bold uppercase leading-tight break-words block ${isUser ? 'text-blue-300 font-black' : 'text-white'}`}>{t.name}</span>
-                          <span className='text-[7px] text-blue-300/80 uppercase font-medium block leading-tight break-words'>{t.clOrigin || 'Champions League (3.º)'}</span>
-                        </div>
-                      </div>
-                      <div className='flex items-center gap-1 shrink-0 text-[7.5px] font-black text-slate-300 bg-black/50 px-1.5 py-0.5 rounded-xs border border-white/10 tabular-nums'>
-                        <span className='text-red-400'>{t.att}A</span>
-                        <span className='text-amber-400'>{t.opp}T</span>
-                        <span className='text-blue-400'>{t.def}D</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className='grid grid-cols-1 lg:grid-cols-2 gap-2.5'>
-            {/* Lógica original de Copas y Eliminatorias */}
-            {(activeComp.groups || []).map((group, gi) => (
-              <div key={gi} className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 overflow-x-auto custom-scrollbar relative shadow-lg'>
-                <div className='bg-[#092214] px-2.5 py-1.5 border-b border-white/10 sticky left-0 z-50'><h3 className='text-[10px] font-black uppercase text-blue-400 flex items-center gap-1.5'><ShieldIcon size={11} /> {group.name}</h3></div>
-                <table className='w-full text-left border-collapse min-w-[680px]'>
-                  <thead className='bg-[#092214] sticky top-0 z-50'>
-                    <tr className='text-[8px] font-black uppercase italic text-slate-400'>
-                      <th className='px-2 py-1.5 sticky z-50 bg-[#092214]' style={{ left: 0, minWidth: '36px' }}>Pos</th>
-                      <th className='px-2 py-1.5 sticky z-50 bg-[#092214]' style={{ left: '36px', minWidth: '170px' }}>Equipo</th>
-                      <th className='px-2 py-1.5 sticky z-50 bg-[#092214] text-center border-r border-white/10' style={{ left: '206px', minWidth: '36px' }}>PJ</th>
-                      <th className='px-2 py-1.5 text-center'>G</th><th className='px-2 py-1.5 text-center'>E</th><th className='px-2 py-1.5 text-center'>P</th><th className='px-2 py-1.5 text-center'>GF</th><th className='px-2 py-1.5 text-center'>GC</th><th className='px-2 py-1.5 text-center'>DG</th><th className='px-2 py-1.5 text-center text-emerald-400'>Pts</th><th className='px-2 py-1.5 text-center' style={{ minWidth: '110px' }}>Últ. 5</th>
-                    </tr>
-                  </thead>
-                  <tbody className='divide-y divide-white/5'>
-                    {Array.isArray(activeComp.teams) && sortStandings(activeComp.teams.filter(t => Array.isArray(group?.teamIds) && group.teamIds.includes(t.id))).map((t, i) => {
-                      const isCL = activeCompId === 'C1';
-                      const isUEL = activeCompId === 'C3';
-                      const isFirstTwo = i < 2;
-                      const isThirdCL = isCL && i === 2;
-                      return (
-                        <tr key={t.id} className={t.id === activeComp.userTeamId ? 'bg-blue-600/30' : ''}>
-                          <td className='px-2 py-1.5 text-[9.5px] font-black italic sticky z-40 bg-[#092214]' style={{ left: 0 }}>
-                            <span className={isFirstTwo ? 'text-emerald-400' : isThirdCL ? 'text-amber-400' : 'text-slate-500'}>{i+1}</span>
-                          </td>
-                          <td className='px-2 py-1.5 flex items-center gap-1.5 sticky z-40 bg-[#092214]' style={{ left: '36px', minWidth: '170px' }}>
-                            <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                            <div className='flex items-center gap-1 min-w-0'>
-                              <span className='text-[9.5px] font-bold uppercase italic whitespace-nowrap leading-tight'>{t?.name}</span>
-                              {isThirdCL && (
-                                <span className='text-[6px] font-black uppercase px-1 py-0.2 rounded-xs bg-amber-500/25 text-amber-300 border border-amber-400/30 shrink-0'>
-                                  Repesca
-                                </span>
-                              )}
-                              {isFirstTwo && (
-                                <span className={`text-[6px] font-black uppercase px-1 py-0.2 rounded-xs shrink-0 ${isCL ? 'bg-blue-500/25 text-blue-300 border border-blue-400/30' : isUEL ? 'bg-amber-500/25 text-amber-300 border border-amber-400/30' : 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'}`}>
-                                  Octavos
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className='px-2 py-1.5 text-center text-[9.5px] font-bold sticky z-40 bg-[#092214] border-r border-white/10' style={{ left: '206px' }}>{t.p}</td>
-                          <td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.w}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.d}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.l}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.gf}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.ga}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.gf - t.ga}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-black text-emerald-400'>{t.pts}</td><td className='px-2 py-1.5'><FormBadges form={getLast5(t.id, currentHistory)} /></td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ))}
-          </div>
-        )}
-            </GameModal>
-          )}
-          {compView === 'results' && (
-            <GameModal title={`Resultados ${isDiv2 ? '(2ª Div)' : ''}`} subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-3xl'>
-        {(!Array.isArray(currentHistory) || currentHistory.length === 0) ? (
-          <div className='text-center py-10 text-slate-300 bg-[#06180d]/45 rounded-lg border border-emerald-400/15 italic font-bold uppercase text-[11px] shadow-lg'>No hay partidos jugados aún.</div>
-        ) : (
-          <div className='grid grid-cols-1 land:grid-cols-2 gap-2.5'>
-            {currentHistory.map((h, i) => (
-              <div key={i} className='bg-[#06180d]/50 rounded-lg p-2.5 border border-emerald-400/20 shadow-lg'>
-                <h3 className='text-[10px] font-black uppercase text-blue-300 mb-2 drop-shadow-md'>
-                  {typeof h.day === 'number' || /^\d+$/.test(String(h.day)) ? `Jornada ${h.day}` : h.day}
-                </h3>
-                <div className='space-y-1.5'>
-                  {Array.isArray(h.results) && h.results.map((r, ri) => {
-                    const home = Array.isArray(currentTeams) ? currentTeams.find(t => t.id === r.hId) : null;
-                    const away = Array.isArray(currentTeams) ? currentTeams.find(t => t.id === r.aId) : null;
-                    return (
-                      <div key={ri} className='flex items-center justify-between bg-[#041109]/85 px-2 py-1.5 rounded-sm border border-white/10'>
-                        <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} /><span className='text-[9.5px] font-bold uppercase italic leading-tight break-words'>{home?.name}</span></div>
-                        <div className='bg-black/60 px-2 py-0.5 rounded-xs text-[10px] font-black italic tabular-nums flex flex-col items-center border border-white/10 shrink-0 mx-1.5'>
-                          <span>{r.sh} - {r.sa}</span>
-                          {r.penH != null && r.penA != null && <span className='text-[7.5px] text-blue-300'>(pen {r.penH}-{r.penA})</span>}
-                        </div>
-                        <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className='text-[9.5px] font-bold uppercase italic text-right leading-tight break-words'>{away?.name}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag} /></div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-            </GameModal>
-          )}
-          {compView === 'calendar' && (
-            <GameModal title={`Calendario ${isDiv2 ? '(2ª Div)' : ''}`} subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-3xl'>
-        <div className='space-y-2.5'>
-          {isLeague ? (
-            <div className='grid grid-cols-1 land:grid-cols-2 gap-2'>
-            {(() => {
-              const rounds = generateLeagueSchedule(currentTeams).map((round, ri) => ({ round, ri }));
-              return [...rounds.filter(r => r.ri === currentMatchday), ...rounds.filter(r => r.ri > currentMatchday), ...rounds.filter(r => r.ri < currentMatchday).reverse()];
-            })().map(({ round, ri }) => (
-              <div key={ri} className={'bg-[#06180d]/55 rounded-md p-2.5 border border-emerald-400/20 shadow-md ' + (ri === currentMatchday ? 'ring-1 ring-blue-500/60' : 'opacity-90')}>
-                <div className='flex justify-between items-center mb-2'>
-                  <h3 className='text-[9px] font-black uppercase text-slate-300'>Jornada {ri + 1} {ri === currentMatchday && '(Actual)'}</h3>
-                  <span className={'text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs ' + (ri < currentMatchday ? 'bg-emerald-500/25 text-emerald-300' : ri === currentMatchday ? 'bg-blue-500/35 text-blue-200' : 'bg-[#041109] text-slate-300')}>{ri < currentMatchday ? 'Finalizado' : ri === currentMatchday ? 'En Curso' : 'Próximo'}</span>
-                </div>
-                <div className='space-y-1'>
-                  {round.map((m, mi) => {
-                    const home = currentTeams.find(t => t.id === m.homeId); const away = currentTeams.find(t => t.id === m.awayId);
-                    const dayRecord = Array.isArray(currentHistory) ? currentHistory.find(h => h.day === (ri + 1)) : null;
-                    const result = Array.isArray(dayRecord?.results) ? dayRecord.results.find(r => (r.hId === m.homeId && r.aId === m.awayId) || (r.hId === m.awayId && r.aId === m.homeId)) : undefined;
-                    return (
-                      <div key={mi} className='flex items-center justify-between bg-[#041109]/85 px-2 py-1.5 rounded-sm border border-white/10'>
-                        <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} /><span className='text-[9px] font-bold uppercase italic leading-tight break-words'>{home?.name}</span></div>
-                        <div className='flex flex-col items-center shrink-0 mx-1.5'>{result ? <span className='text-[9.5px] font-black tabular-nums bg-black/50 px-1.5 py-0.5 rounded-xs border border-white/10'>{result.sh} - {result.sa}</span> : <span className='text-[8px] font-black text-slate-400 italic'>VS</span>}</div>
-                        <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className='text-[9px] font-bold uppercase italic text-right leading-tight break-words'>{away?.name}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag} /></div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))
-            }
-            </div>
-          ) : (
-            <div className='space-y-3'>
-              {activeCompId !== 'C3' && (activeComp.groups || []).length > 0 && (
-                <div className='space-y-2.5'>
-                  <h2 className='text-[11px] font-black uppercase text-slate-200 border-b border-white/15 pb-1'>Fase de Grupos</h2>
-                  {(activeComp.groups || []).map((group, gi) => {
-                    const groupTeams = (activeComp.teams || []).filter(t => Array.isArray(group?.teamIds) && group.teamIds.includes(t.id));
-                    const isWorldCup = activeCompId === 'C2';
-                    const groupSchedule = generateLeagueSchedule(groupTeams, !isWorldCup);
-                    const maxMatchdays = isWorldCup ? 3 : 6;
-                    return (
-                      <div key={gi} className='bg-[#06180d]/55 rounded-md p-2.5 border border-emerald-400/20 shadow-md'>
-                        <h3 className='text-[9.5px] font-black uppercase text-blue-400 mb-2 flex items-center gap-1.5'><ShieldIcon size={11} /> {group.name}</h3>
-                        <div className='grid grid-cols-1 land:grid-cols-2 gap-1.5'>
-                          {(() => {
-                            const rounds = groupSchedule.map((round, ri) => ({ round, ri }));
-                            const curIdx = activeComp.matchday % maxMatchdays;
-                            if (activeComp.phase !== 'groups') return [...rounds].reverse();
-                            return [...rounds.filter(r => r.ri === curIdx), ...rounds.filter(r => r.ri > curIdx), ...rounds.filter(r => r.ri < curIdx).reverse()];
-                          })().map(({ round, ri }) => {
-                            const isCur = activeComp.phase === 'groups' && ri === (activeComp.matchday % maxMatchdays);
-                            const isPast = activeComp.phase !== 'groups' || (activeComp.phase === 'groups' && ri < (activeComp.matchday % maxMatchdays));
-
-                            return (
-                              <div key={ri} className={'p-2 rounded-sm bg-[#041109]/85 border border-white/10 ' + (isCur ? 'border-blue-400/50' : 'opacity-85')}>
-                                <div className='flex justify-between items-center mb-1.5'>
-                                  <span className='text-[8px] font-black uppercase text-slate-300 italic'>Jornada {ri + 1}</span>
-                                  <span className={'text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs ' + (isPast ? 'bg-emerald-500/25 text-emerald-300' : isCur ? 'bg-blue-500/35 text-blue-200' : 'bg-black/50 text-slate-300')}>{isPast ? 'Finalizado' : isCur ? 'En Curso' : 'Próximo'}</span>
-                                </div>
-                                {round.map((m, mi) => {
-                                  const home = (activeComp.teams || []).find(t => t.id === m.homeId); const away = (activeComp.teams || []).find(t => t.id === m.awayId);
-                                  const cupDayRecord = Array.isArray(activeComp.history) ? activeComp.history.find(h => h.day === 'Jornada ' + (ri + 1)) : null;
-                                  const result = Array.isArray(cupDayRecord?.results) ? cupDayRecord.results.find(r => (r.hId === m.homeId && r.aId === m.awayId) || (r.hId === m.awayId && r.aId === m.homeId)) : undefined;
-
-                                  return (
-                                    <div key={mi} className='flex items-center justify-between py-1 border-b border-white/10 last:border-0'>
-                                      <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag} /><span className='text-[8.5px] font-bold uppercase italic leading-tight break-words'>{home?.name}</span></div>
-                                      <div className='flex flex-col items-center shrink-0 mx-1'>
-                                        {result ? (
-                                          <div className='flex flex-col items-center'>
-                                            <span className='text-[9.5px] font-black tabular-nums bg-black/50 px-1.5 rounded-xs border border-white/10'>{result.sh} - {result.sa}</span>
-                                            {result.penH != null && result.penA != null && <span className='text-[7px] text-blue-300 font-bold'>(pen {result.penH}-{result.penA})</span>}
-                                          </div>
-                                        ) : <span className='text-[7.5px] font-black text-slate-400 italic'>VS</span>}
-                                      </div>
-                                      <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className='text-[8.5px] font-bold uppercase italic text-right leading-tight break-words'>{away?.name}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag} /></div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {activeComp.bracket && (
-                <div className='space-y-2.5'>
-                  <h2 className='text-[11px] font-black uppercase text-slate-200 border-b border-white/15 pb-1'>Eliminatorias</h2>
-                  {(() => {
-                    const po = ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final'];
-                    if (cupTournamentEnded || activeComp.phase === 'Terminado') return [...po].reverse();
-                    const curIdx = po.indexOf(activeComp.phase);
-                    if (curIdx === -1) return po; 
-                    return [...po.slice(curIdx, curIdx + 1), ...po.slice(curIdx + 1), ...po.slice(0, curIdx).reverse()];
-                  })().map(phase => {
-                    const matches = activeComp.bracket[phase];
-                    if (!matches || (Array.isArray(matches) && matches.length === 0)) return null;
-                    const matchArray = Array.isArray(matches) ? matches : [matches];
-                    const phases = ['groups', 'Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final'];
-                    const isCupDone = cupTournamentEnded || activeComp.phase === 'Terminado';
-                    const currentPhaseIdx = phases.indexOf(activeComp.phase);
-                    const phaseIdx = phases.indexOf(phase);
-                    const status = isCupDone ? 'Finalizado' : phaseIdx < currentPhaseIdx ? 'Finalizado' : phaseIdx === currentPhaseIdx ? 'En Curso' : 'Próximo';
-
-                    return (
-                      <div key={phase} className={'bg-[#06180d]/55 rounded-md p-2.5 border border-emerald-400/20 shadow-md ' + (status === 'En Curso' ? 'ring-1 ring-blue-500/60' : 'opacity-90')}>
-                        <div className='flex justify-between items-center mb-2'>
-                          <h3 className='text-[9.5px] font-black uppercase text-slate-200'>{phase === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' : phase === 'TercerPuesto' ? '3º Puesto' : phase}</h3>
-                          <span className={'text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs ' + (status === 'Finalizado' ? 'bg-emerald-500/25 text-emerald-300' : status === 'En Curso' ? 'bg-blue-500/35 text-blue-200' : 'bg-[#041109] text-slate-300')}>{status}</span>
-                        </div>
-                        <div className='grid grid-cols-1 land:grid-cols-2 gap-1.5'>
-                          {matchArray.map((m, mi) => {
-                            if (!m) return null;
-                            const home = (activeComp.teams || []).find(t => t.id === m.hId); const away = (activeComp.teams || []).find(t => t.id === m.aId);
-                            const isChampions = activeCompId === 'C1' || activeCompId === 'C3';
-                            const isTwoLegged = isChampions && phase !== 'Final';
-                            const isPlayedIda = m.sh !== null && m.sh !== undefined;
-                            const isPlayedVuelta = isTwoLegged && m.sh2 !== null && m.sh2 !== undefined;
-                            const totH = (m.sh || 0) + (m.sh2 || 0);
-                            const totA = (m.sa || 0) + (m.sa2 || 0);
-
-                            const passWinnerId = resolveKnockoutMatchWinnerId(m, isTwoLegged);
-                            const passWinner = passWinnerId != null ? (activeComp.teams || []).find(t => t.id === passWinnerId) || null : null;
-
-                            return (
-                              <div key={mi} className='flex flex-col bg-[#041109]/85 p-2 rounded-sm gap-1.5 border border-white/10'>
-                                <div className='flex items-center justify-between'>
-                                  <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={home?.color1} color2={home?.color2} initial={home?.name || '?'} size='xs' isFlag={home?.isFlag} /><span className={`text-[8.5px] font-bold uppercase italic leading-tight break-words ${passWinner?.id === home?.id ? 'text-amber-300 font-black' : home ? 'text-slate-200' : 'text-slate-500'}`}>{home?.name || 'Por definir'}</span></div>
-                                  <div className='flex flex-col items-center shrink-0 mx-1.5'>
-                                    {isPlayedIda ? (
-                                      <div className='flex flex-col items-center gap-0.5'>
-                                        <div className='flex items-center gap-1 bg-black/50 px-1.5 py-0.5 rounded-xs border border-white/10'>
-                                          <span className='text-[9.5px] font-black tabular-nums'>{m.sh} - {m.sa}</span>
-                                          {isTwoLegged && <span className='text-[6.5px] font-bold text-slate-400 uppercase italic'>Ida</span>}
-                                        </div>
-                                        {!isTwoLegged && m.penH !== null && m.penH !== undefined && (
-                                          <span className='text-[7px] text-amber-300 font-black'>({m.penH}-{m.penA} pen)</span>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <span className='text-[7.5px] font-black text-slate-500 italic'>{isTwoLegged ? 'VS (Ida)' : 'VS'}</span>
-                                    )}
-                                  </div>
-                                  <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className={`text-[8.5px] font-bold uppercase italic text-right leading-tight break-words ${passWinner?.id === away?.id ? 'text-amber-300 font-black' : away ? 'text-slate-200' : 'text-slate-500'}`}>{away?.name || 'Por definir'}</span><Shield color1={away?.color1} color2={away?.color2} initial={away?.name || '?'} size='xs' isFlag={away?.isFlag} /></div>
-                                </div>
-
-                                {isTwoLegged && (
-                                  <div className='flex items-center justify-between border-t border-white/10 pt-1.5'>
-                                    <div className='flex items-center gap-1.5 flex-1 min-w-0'><Shield color1={away?.color1} color2={away?.color2} initial={away?.name || '?'} size='xs' isFlag={away?.isFlag} /><span className={`text-[8.5px] font-bold uppercase italic leading-tight break-words ${passWinner?.id === away?.id ? 'text-amber-300 font-black' : away ? 'text-slate-200' : 'text-slate-500'}`}>{away?.name || 'Por definir'}</span></div>
-                                    <div className='flex flex-col items-center shrink-0 mx-1.5'>
-                                      {isPlayedVuelta ? (
-                                        <div className='flex flex-col items-center'>
-                                          <div className='flex items-center gap-1 bg-black/50 px-1.5 rounded-xs border border-white/10'><span className='text-[9.5px] font-black tabular-nums'>{m.sh2} - {m.sa2}</span><span className='text-[6.5px] font-bold text-slate-400 uppercase italic'>Vuelta</span></div>
-                                          <div className='flex items-center gap-1 mt-0.5'>
-                                            <span className='text-[7.5px] font-black text-amber-300 uppercase italic bg-amber-500/20 border border-amber-500/30 px-1 rounded-xs'>Global: {totH} - {totA}</span>
-                                            {m.penH !== undefined && m.penH !== null && <span className='text-[6.5px] text-blue-200 font-bold'>(pen {m.penH}-{m.penA})</span>}
-                                          </div>
-                                        </div>
-                                      ) : <span className='text-[7.5px] font-black text-slate-500 italic'>VS (Vuelta)</span>}
-                                    </div>
-                                    <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end'><span className={`text-[8.5px] font-bold uppercase italic text-right leading-tight break-words ${passWinner?.id === home?.id ? 'text-amber-300 font-black' : home ? 'text-slate-200' : 'text-slate-500'}`}>{home?.name || 'Por definir'}</span><Shield color1={home?.color1} color2={home?.color2} initial={home?.name || '?'} size='xs' isFlag={home?.isFlag} /></div>
-                                  </div>
-                                )}
-
-                                {passWinner && (
-                                  <div className='mt-0.5 pt-1 border-t border-white/10 flex items-center justify-center gap-1.5 bg-emerald-900/30 rounded-xs py-0.5 px-1.5'>
-                                    <span className='text-[7px] font-black uppercase text-emerald-300 italic shrink-0'>{phase === 'Final' ? '🏆 Campeón:' : 'Pasa:'}</span>
-                                    <Shield color1={passWinner.color1} color2={passWinner.color2} initial={passWinner.name} size='xs' isFlag={passWinner.isFlag} />
-                                    <span className='text-[8px] font-black uppercase italic text-white leading-tight break-words'>{passWinner.name}</span>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-            </GameModal>
-          )}
-          {compView === 'bracket' && (
-            <GameModal title='Eliminatorias' subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-4xl'>
-        {!activeComp.bracket ? (
-          <div className='text-center py-8 text-slate-300 font-black bg-[#06180d]/55 rounded-md border border-emerald-400/20 uppercase italic text-[10px] shadow-md'>Las eliminatorias se generarán al finalizar la fase de grupos.</div>
-        ) : (
-          <div className='space-y-2.5'>
-            {/* SELECTOR DE RONDA EN CHIPS */}
-            <div className='flex items-center gap-1 overflow-x-auto pb-1 custom-scrollbar -mx-1 px-1 touch-auto'>
-              {['ALL', 'Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final']
-                .filter(p => p === 'ALL' || activeComp.bracket[p])
-                .map(rk => (
-                  <button
-                    key={rk}
-                    type='button'
-                    onClick={() => setBracketRoundFilter(rk)}
-                    className={`px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
-                      bracketRoundFilter === rk
-                        ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-sm border border-purple-400/50'
-                        : 'bg-[#041109]/85 text-slate-400 hover:text-white border border-white/10'
-                    }`}
-                  >
-                    {rk === 'ALL' ? 'Todas las Rondas' : rk === 'Dieciseisavos' ? 'Dieciseisavos' : rk === 'TercerPuesto' ? '3º Puesto' : rk}
-                  </button>
-                ))}
-            </div>
-
-            <div className='flex items-center justify-between px-0.5 text-[7.5px] font-black uppercase text-slate-400'>
-              <span>Rondas Eliminatorias</span>
-              <span className='bg-[#041109]/85 px-1.5 py-0.5 rounded-xs border border-white/10 text-slate-300'>
-                {bracketRoundFilter === 'ALL' ? '← Desliza lateral y verticalmente →' : 'Vista de Ronda'}
-              </span>
-            </div>
-
-            <div className={`${
-              bracketRoundFilter === 'ALL'
-                ? 'flex gap-2.5 overflow-x-auto custom-scrollbar pb-3 scroll-smooth -mx-1 px-1 touch-auto'
-                : 'grid grid-cols-1 land:grid-cols-2 gap-2'
-            }`}>
-            {['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final']
-              .filter(p => activeComp.bracket[p] && (bracketRoundFilter === 'ALL' || bracketRoundFilter === p))
-              .map(phase => {
-              const isChampions = activeCompId === 'C1' || activeCompId === 'C3';
-              const isTwoLegged = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
-              return (
-                <div key={phase} className={`${bracketRoundFilter === 'ALL' ? 'min-w-[240px] sm:min-w-[265px] flex-shrink-0' : 'w-full'} space-y-1.5`}>
-                  <div className='flex items-center justify-between bg-[#06180d]/56 px-2.5 py-1.5 rounded-sm border border-white/10'>
-                    <h3 className='text-[9.5px] font-black uppercase text-blue-300'>{phase === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' : phase === 'TercerPuesto' ? '3º Puesto' : phase}</h3>
-                    {isTwoLegged ? (
-                      <div className='flex items-center gap-1.5 text-[7px] font-black uppercase tracking-wider text-slate-400'>
-                        <span className='w-4.5 text-center'>Ida</span>
-                        <span className='w-4.5 text-center'>Vta</span>
-                        <span className='w-5.5 text-center text-amber-300'>Glob</span>
-                      </div>
-                    ) : (
-                      <span className='text-[7px] font-bold text-amber-300 uppercase'>{phase === 'Final' ? 'Final' : phase === 'TercerPuesto' ? '3º Puesto' : '1 Partido'}</span>
-                    )}
-                  </div>
-                  <div className='grid grid-cols-1 gap-1.5'>
-                    {(Array.isArray(activeComp.bracket[phase]) ? activeComp.bracket[phase] : [activeComp.bracket[phase]]).filter(m => m !== null).map((m, mi) => {
-                      const h = (activeComp.teams || []).find(t => t.id === m.hId);
-                      const a = (activeComp.teams || []).find(t => t.id === m.aId);
-                      const hasIda = m.sh !== null && m.sh !== undefined;
-                      const hasVuelta = isTwoLegged && m.sh2 !== null && m.sh2 !== undefined;
-                      const totH = (m.sh || 0) + (m.sh2 || 0);
-                      const totA = (m.sa || 0) + (m.sa2 || 0);
-                      const winnerId = resolveKnockoutMatchWinnerId(m, isTwoLegged);
-                      const winner = winnerId != null ? (activeComp.teams || []).find(t => t.id === winnerId) || null : null;
-
-                      return (
-                        <div key={mi} className='bg-[#041109]/85 rounded-sm p-2 border border-white/10 flex flex-col gap-1 shadow-sm'>
-                          {/* Fila Equipo 1 */}
-                          <div className='flex justify-between items-center py-0.5'>
-                            <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1'>
-                              <Shield color1={h?.color1} color2={h?.color2} initial={h?.name || '?'} size='xs' isFlag={h?.isFlag} />
-                              <span className={`text-[8.5px] font-black uppercase italic leading-tight break-words ${winner?.id === h?.id ? 'text-amber-300 font-black' : h ? 'text-slate-200' : 'text-slate-500'}`}>
-                                {h?.name || 'Por definir'}
-                              </span>
-                            </div>
-                            {isTwoLegged ? (
-                              <div className='flex items-center gap-1 tabular-nums text-[8.5px] shrink-0 font-bold'>
-                                <span className={`w-4.5 text-center py-0.5 rounded-xs ${hasIda ? 'bg-black/50 text-slate-200' : 'text-slate-600'}`}>{hasIda ? m.sh : '—'}</span>
-                                <span className={`w-4.5 text-center py-0.5 rounded-xs ${hasVuelta ? 'bg-black/50 text-slate-200' : 'text-slate-600'}`}>{hasVuelta ? m.sh2 : '—'}</span>
-                                <span className={`w-5.5 text-center py-0.5 rounded-xs font-black ${hasVuelta ? (winner?.id === h?.id ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300') : 'text-slate-600'}`}>
-                                  {hasVuelta ? totH : '—'}
-                                </span>
-                                {hasVuelta && m.penH !== null && m.penH !== undefined && (
-                                  <span className='text-amber-400 text-[7px] font-black'>({m.penH})</span>
-                                )}
-                              </div>
-                            ) : (
-                              <div className='flex items-center gap-1 tabular-nums text-[9px] font-black'>
-                                <span className={`px-2 py-0.5 rounded-xs ${hasIda ? (winner?.id === h?.id ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-200') : 'text-slate-600'}`}>
-                                  {hasIda ? m.sh : '—'}
-                                </span>
-                                {m.penH !== null && m.penH !== undefined && <span className='text-amber-400 text-[7px]'>({m.penH})</span>}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Fila Equipo 2 */}
-                          <div className='flex justify-between items-center py-0.5 border-t border-white/10'>
-                            <div className='flex items-center gap-1.5 flex-1 min-w-0 pr-1'>
-                              <Shield color1={a?.color1} color2={a?.color2} initial={a?.name || '?'} size='xs' isFlag={a?.isFlag} />
-                              <span className={`text-[8.5px] font-black uppercase italic leading-tight break-words ${winner?.id === a?.id ? 'text-amber-300 font-black' : a ? 'text-slate-200' : 'text-slate-500'}`}>
-                                {a?.name || 'Por definir'}
-                              </span>
-                            </div>
-                            {isTwoLegged ? (
-                              <div className='flex items-center gap-1 tabular-nums text-[8.5px] shrink-0 font-bold'>
-                                <span className={`w-4.5 text-center py-0.5 rounded-xs ${hasIda ? 'bg-black/50 text-slate-200' : 'text-slate-600'}`}>{hasIda ? m.sa : '—'}</span>
-                                <span className={`w-4.5 text-center py-0.5 rounded-xs ${hasVuelta ? 'bg-black/50 text-slate-200' : 'text-slate-600'}`}>{hasVuelta ? m.sa2 : '—'}</span>
-                                <span className={`w-5.5 text-center py-0.5 rounded-xs font-black ${hasVuelta ? (winner?.id === a?.id ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300') : 'text-slate-600'}`}>
-                                  {hasVuelta ? totA : '—'}
-                                </span>
-                                {hasVuelta && m.penA !== null && m.penA !== undefined && (
-                                  <span className='text-amber-400 text-[7px] font-black'>({m.penA})</span>
-                                )}
-                              </div>
-                            ) : (
-                              <div className='flex items-center gap-1 tabular-nums text-[9px] font-black'>
-                                <span className={`px-2 py-0.5 rounded-xs ${hasIda ? (winner?.id === a?.id ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-200') : 'text-slate-600'}`}>
-                                  {hasIda ? m.sa : '—'}
-                                </span>
-                                {m.penA !== null && m.penA !== undefined && <span className='text-amber-400 text-[7px]'>({m.penA})</span>}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Indicador de Ganador / Clasificado */}
-                          {winner ? (
-                            <div className='mt-0.5 pt-1 border-t border-white/10 flex items-center justify-between gap-2 text-[7.5px] font-black uppercase text-emerald-400'>
-                              <span className='shrink-0'>{phase === 'Final' ? '🏆 Campeón:' : phase === 'TercerPuesto' ? '🥉 3º Puesto:' : 'Pasa:'}</span>
-                              <span className='text-amber-300 leading-tight break-words text-right'>{winner.name}</span>
-                            </div>
-                          ) : null}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          </div>
-        )}
-            </GameModal>
-          )}
-          {compView === 'teamSelect' && (
-            <GameModal
-              title={`Seleccionar Equipo ${isDiv2 ? '(2ª Div)' : ''}`}
-              subtitle={activeComp?.name}
-              onClose={() => setCompView('main')}
-              maxWidth='max-w-3xl'
-              headerRight={isLeague ? (
-                <div className='flex bg-[#041109]/90 p-0.5 rounded-sm border border-white/10'>
-                  <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${!isDiv2 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª Div</button>
-                  <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${isDiv2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª Div</button>
-                </div>
-              ) : undefined}
-            >
-              <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-3 gap-1.5'>
-                {Array.isArray(currentTeams) && currentTeams.map(t => (
-                  <button key={t.id} onClick={() => { updateActiveComp(isDiv2 ? { userTeamId2: t.id } : { userTeamId: t.id }); setCompView('main'); }} className={'flex items-center gap-2 p-2 rounded-sm border transition-colors duration-150 active:scale-95 cursor-pointer ' + (t.id === currentUserTeamId ? 'bg-[#0a233d] border-blue-400/55 shadow-sm' : 'bg-[#041109]/55 border-white/15 hover:border-white/35')}>
-                    <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                    <div className='text-left min-w-0'>
-                      <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>{t?.name}</p>
-                      <p className='text-[8px] font-bold text-slate-300 uppercase bg-black/40 px-1 py-0.2 rounded-xs inline-block mt-0.5 tabular-nums'>{t?.att + '/' + t?.opp + '/' + t?.def}</p>
-                    </div>
-                    {t.id === currentUserTeamId && <div className='ml-auto bg-blue-500/30 border border-blue-400/50 p-1 rounded-xs shrink-0'><Check size={11} className="text-white"/></div>}
-                  </button>
-                ))}
-              </div>
-            </GameModal>
-          )}
-          {compView === 'config' && (
-            <GameModal title='Ajustes y Equipos' subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-3xl'>
-              <ConfigPanel
-                embedded={true}
-                initialComp={activeComp}
-                compId={activeCompId}
-                onSave={(draftData) => { updateActiveComp(draftData); setCompView('main'); }}
-                onCancel={() => setCompView('main')}
-                onTotalReset={handleTotalReset}
-              />
-            </GameModal>
-          )}
-        </AnimatePresence>
-      </div>
-    );
-  };
-
   const isViewingWorldCup = Boolean(
     view === 'competition' && (
       activeCompId === 'C2' ||
@@ -12557,7 +9368,6 @@ function DiceFootballApp() {
 
   const resetTransientModalsAndMatch = (nextWeekForNotice: number) => {
     setCupAutoSim(false);
-    setShowSaveModal(false);
     setResetConfirmModal(false);
     setShowNewsModal(false);
     setShowChampionsHistory(false);
@@ -12571,6 +9381,7 @@ function DiceFootballApp() {
     setActiveCompId(null);
     setCompView('main');
     setCareerTab('main');
+    setCareerMarketSubTab('jobs');
     const marketNotice = getTransferMarketNotice(nextWeekForNotice);
     setMilestoneToast(
       marketNotice?.type === 'OPENING'
@@ -12828,12 +9639,9 @@ function DiceFootballApp() {
                     pendingLeagueIds={pendingLeagueIds}
                     allLeaguesFinished={allLeaguesFinished}
                     championsFinished={championsFinished}
-                    onSimulateLeague={simulateLeagueToGlobal}
-                    onSimulateAll={simulateAllPendingLeagues}
                     onSimulateWeek={simulateSeasonWeek}
                     onSimulateUntilNextMatch={simulateUntilNextMatch}
                     onNewSeason={startNewGlobalSeason}
-                    onSimulateChampions={simulateAllCareerChampions}
                     onOpenSeasonCalendar={() => setIsSeasonCalendarOpen(true)}
                     milestoneToast={milestoneToast}
                     onDismissMilestoneToast={() => setMilestoneToast(null)}
@@ -12845,7 +9653,76 @@ function DiceFootballApp() {
                   />
                 </div>
               )}
-          {view === 'competition' && <div key='comp' className='flex-1 min-h-0 flex flex-col overflow-hidden sim-view-enter'>{renderCompetitionView()}</div>}
+          {view === 'competition' && (
+            <div key='comp' className='flex-1 min-h-0 flex flex-col overflow-hidden sim-view-enter'>
+              <CompetitionScreen
+                activeComp={activeComp}
+                activeCompId={activeCompId}
+                setActiveCompId={setActiveCompId}
+                compIsLeague={compIsLeague}
+                compIsDiv2={compIsDiv2}
+                compCurrentTeams={compCurrentTeams}
+                compSortedTeams={compSortedTeams}
+                compWinner={compWinner}
+                resolvedCareerCompTeamId={resolvedCareerCompTeamId}
+                comps={comps}
+                setComps={setComps}
+                seasonState={seasonState}
+                globalMatchday={globalMatchday}
+                pendingLeagueIds={pendingLeagueIds}
+                allLeaguesFinished={allLeaguesFinished}
+                championsFinished={championsFinished}
+                uelFinished={uelFinished}
+                compView={compView}
+                setCompView={setCompView}
+                setView={setView}
+                setViewDiv={setViewDiv}
+                gameMode={gameMode}
+                career={career}
+                setCareer={setCareer}
+                careerTeam={careerTeam}
+                matchState={matchState}
+                setMatchState={setMatchState}
+                rolling={rolling}
+                handleRoll={handleRoll}
+                processMatchday={processMatchday}
+                cancelActiveMatch={cancelActiveMatch}
+                startMatch={startMatch}
+                simulateLeagueToGlobal={simulateLeagueToGlobal}
+                processCupRound={processCupRound}
+                cupAutoSim={cupAutoSim}
+                setCupAutoSim={setCupAutoSim}
+                updateActiveComp={updateActiveComp}
+                handleOpenWelcome={handleOpenWelcome}
+                setIsSeasonCalendarOpen={setIsSeasonCalendarOpen}
+                openChampionModal={openChampionModal}
+                closeChampionModal={closeChampionModal}
+                handlePromotionAndNewSeason={handlePromotionAndNewSeason}
+                startNewGlobalSeason={startNewGlobalSeason}
+                handleTotalReset={handleTotalReset}
+                eliminatedModal={eliminatedModal}
+                setEliminatedModal={setEliminatedModal}
+                resetConfirmModal={resetConfirmModal}
+                setResetConfirmModal={setResetConfirmModal}
+                showChampionsHistory={showChampionsHistory}
+                setShowChampionsHistory={setShowChampionsHistory}
+                showNewsModal={showNewsModal}
+                setShowNewsModal={setShowNewsModal}
+                standingsView={standingsView}
+                setStandingsView={setStandingsView}
+                bracketRoundFilter={bracketRoundFilter}
+                setBracketRoundFilter={setBracketRoundFilter}
+                championModalDiv={championModalDiv}
+                setChampionModalDiv={setChampionModalDiv}
+                championModalTab={championModalTab}
+                setChampionModalTab={setChampionModalTab}
+                championModalBracketFilter={championModalBracketFilter}
+                setChampionModalBracketFilter={setChampionModalBracketFilter}
+                archive={archive}
+                sortStandings={sortStandings}
+              />
+            </div>
+          )}
           {view === 'careerSelect' && (
             <div key='careerSelect' className='career-glass-ui flex-1 min-h-0 flex flex-col overflow-hidden sim-view-enter'>
               <CareerSelectView
@@ -12854,7 +9731,6 @@ function DiceFootballApp() {
                 leagueName={comps[CAREER_LEAGUE_ID]?.name || 'Miscelánea'}
                 onBack={() => setView('hub')}
                 onStart={startCareer}
-                onSetupVillarrealScenario={setupVillarrealScenario}
                 pastCareers={pastCareers}
                 onDeletePastCareer={handleDeletePastCareer}
                 ui={careerUi}
@@ -12879,12 +9755,14 @@ function DiceFootballApp() {
                   worldPending={careerWorldPending}
                   tab={careerTab}
                   onTabChange={setCareerTab}
+                  marketSubTab={careerMarketSubTab}
+                  onMarketSubTabChange={setCareerMarketSubTab}
                   onBack={() => { setCareerTab('main'); setView('hub'); }}
                   onPlayMatch={startCareerMatch}
                   onSimulateMatch={simulateCareerMatchday}
                   currentMatchKey={currentMatchKey}
-                  onSimulateWorld={simulateAllPendingLeagues}
-                  onSimulateGlobalMatchday={simulateAllPendingLeagues}
+                  onSimulateWorld={simulateSeasonWeek}
+                  onSimulateGlobalMatchday={simulateSeasonWeek}
                   onSimulateAllRemainingLeagues={simulateAllRemainingLeagues}
                   onSetTactic={setCareerTactic}
                   onSpendPE={spendCareerPE}
@@ -12907,42 +9785,8 @@ function DiceFootballApp() {
                   onOpenUel={() => { setActiveCompId('C3'); setCompView('main'); setView('competition'); }}
                   onPlayUelMatch={startCareerUelMatch}
                   onSimulateUelMatch={simulateCareerUelMatch}
-                  onSimulateAllUel={() => {
-                    setComps(prev => {
-                      let next = { ...prev };
-                      let c3 = next['C3'];
-                      if (!c3 || !c3.teams || c3.teams.length === 0) {
-                        const autoData = getAutoFillData('C3', next);
-                        if (autoData) c3 = { ...next['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
-                      }
-                      const c1 = next['C1'];
-                      const isClDone = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
-                      if (isClDone && c1 && Array.isArray(c1.groups) && c3) {
-                        c3 = syncChampionsRepescadosToUEL(c1, c3);
-                      }
-                      if (c3 && c3.teams && c3.teams.length > 0 && !c3.showWinner && c3.phase !== 'Terminado') {
-                        const finishedC3 = simulateEntireCupToFinish(c3, 'C3', c1);
-                        if (finishedC3.showWinner || finishedC3.phase === 'Terminado') {
-                          const uelWinner = resolveCupFinalWinnerTeam(finishedC3);
-                          archiveCompetition('C3', 1, uelWinner, finishedC3);
-                        }
-                        next['C3'] = finishedC3;
-                      }
-                      return next;
-                    });
-                    setSeasonState(s => {
-                      const curWk = s.currentWeek || 1;
-                      if (curWk === 39) {
-                        return { ...s, currentWeek: 40 };
-                      }
-                      return s;
-                    });
-                  }}
                   onPlayChampionsMatch={startCareerChampionsMatch}
                   onSimulateChampionsMatch={simulateCareerChampionsMatch}
-                  onSimulateAllChampions={simulateAllCareerChampions}
-                  onDrawChampions={initOrDrawChampions}
-                  onPerformKnockoutDraw={performChampionsKnockoutDraw}
                   wcInfo={careerWcInfo}
                   wcComp={comps['C2']}
                   onPlayWcMatch={startCareerWcMatch}
@@ -12979,7 +9823,6 @@ function DiceFootballApp() {
                   onDismissAppResolutionModal={() => setCareer(c => ({ ...c, pendingAppResolutionModal: null }))}
                   onDeleteCareer={handleDeleteCareerHard}
                   onArchiveAndResetCareer={handleArchiveAndResetCareer}
-                  onSetupVillarrealScenario={setupVillarrealScenario}
                   onSetBoardStrictness={(strictness: BoardStrictness) => setCareer(c => ({ ...c, boardStrictness: strictness }))}
                   onMoraleTalk={handleLockerRoomTalk}
                   pastCareers={pastCareers}
@@ -12996,7 +9839,6 @@ function DiceFootballApp() {
                   leagueName={comps[CAREER_LEAGUE_ID]?.name || 'Miscelánea'}
                   onBack={() => setView('hub')}
                   onStart={startCareer}
-                  onSetupVillarrealScenario={setupVillarrealScenario}
                   pastCareers={pastCareers}
                   onDeletePastCareer={handleDeletePastCareer}
                   ui={careerUi}
@@ -13045,12 +9887,9 @@ function DiceFootballApp() {
                 pendingLeagueIds={pendingLeagueIds}
                 allLeaguesFinished={allLeaguesFinished}
                 championsFinished={championsFinished}
-                onSimulateLeague={simulateLeagueToGlobal}
-                onSimulateAll={simulateAllPendingLeagues}
                 onSimulateWeek={simulateSeasonWeek}
                 onSimulateUntilNextMatch={simulateUntilNextMatch}
                 onNewSeason={startNewGlobalSeason}
-                onSimulateChampions={simulateAllCareerChampions}
                 onOpenSeasonCalendar={() => setIsSeasonCalendarOpen(true)}
                 milestoneToast={milestoneToast}
                 onDismissMilestoneToast={() => setMilestoneToast(null)}
@@ -13062,186 +9901,47 @@ function DiceFootballApp() {
               />
             </div>
           )}
-        <AnimatePresence>
-          {view === 'rules' && (
-            <GameModal title='Reglamento Oficial' subtitle='Mecánica del juego' onClose={() => setView('hub')} maxWidth='max-w-3xl'>
-              <RulesView setView={setView} embedded={true} />
-            </GameModal>
-          )}
-          {view === 'archive' && (
-            <GameModal
-              title='Archivo Histórico'
-              subtitle='Campeones y palmarés'
-              onClose={() => { setSelectedArchiveEntry(null); setView('hub'); }}
-              maxWidth='max-w-3xl'
-            >
-              <ArchiveView selectedArchiveEntry={selectedArchiveEntry} setSelectedArchiveEntry={setSelectedArchiveEntry} setView={setView} archive={archive} comps={comps} embedded={true} />
-            </GameModal>
-          )}
-        </AnimatePresence>
-        <AnimatePresence>
-          {careerReview && (
-            <CareerSeasonReviewModal
-              review={careerReview}
-              onAcceptOffer={acceptCareerOffer}
-              onRenew={renewCareerContract}
-              onStay={closeCareerReview}
-              onDeclineFired={finishWorldCupCareer}
-              pendingNewSeason={pendingNewSeasonAfterReview}
-              onProceedNewSeason={proceedNewSeasonAfterReview}
-              onFinishWorldCup={finishWorldCupCareer}
-              onContinueWorldCup={(career?.signedForSeason === (seasonState.season || 1) || !isWorldCupSeason((seasonState.season || 1) + 1)) ? undefined : continueWorldCupCareer}
-              standings={career?.compId && career.compId !== 'C2' && comps?.[career.compId] ? sortStandings((career.div === 2 ? comps[career.compId]?.teams2 : comps[career.compId]?.teams) || []) : []}
-              wcTeam={careerWcTeam || careerTeam}
-              teamId={career?.teamId}
-              isDiv2={career?.div === 2}
-              compName={career?.compId ? comps?.[career.compId]?.name : ''}
-              ui={careerUi}
-            />
-          )}
-        </AnimatePresence>
-        <AnimatePresence>
-          {career?.active && career?.pendingWcPlayoff && view === 'career' && (
-            <WorldCupPlayoffModal
-              isOpen={Boolean(career?.active && career?.pendingWcPlayoff && view === 'career')}
-              playoff={career.pendingWcPlayoff}
-              onPlayMatch={playWorldCupPlayoffMatch}
-              onSkipToOffers={skipWorldCupPlayoffToOffers}
-              onConfirmWin={confirmWorldCupPlayoffWin}
-              onAcceptOffer={(offer) => acceptCareerOffer(offer)}
-              onExitToSelector={handleArchiveAndResetCareer}
-              ui={careerUi}
-            />
-          )}
-        </AnimatePresence>
-        <AnimatePresence>
-          {simulationInjuryAlert && view === 'career' && (
-            <SimulationInjuryAlertModal
-              isOpen={!!simulationInjuryAlert && view === 'career'}
-              affectedAttr={simulationInjuryAlert.affectedAttr}
-              attrLabel={simulationInjuryAlert.attrLabel}
-              die={simulationInjuryAlert.die}
-              physioCost={simulationInjuryAlert.physioCost}
-              categoryLabel={simulationInjuryAlert.categoryLabel}
-              career={career}
-              team={careerTeam}
-              onSelectOption={handleSimulationInjuryChoice}
-              onCancel={() => setSimulationInjuryAlert(null)}
-              ui={careerUi}
-            />
-          )}
-        </AnimatePresence>
-        <AnimatePresence>
-          {career?.pendingUltimatumModal && !career?.pendingDismissalModal && (view === 'career' || view === 'hub') && (
-            <CareerUltimatumModal
-              isOpen={!!career?.pendingUltimatumModal && !career?.pendingDismissalModal && (view === 'career' || view === 'hub')}
-              ultimatum={career.pendingUltimatumModal}
-              onDismiss={() => setCareer(c => ({ ...c, pendingUltimatumModal: null }))}
-              ui={careerUi}
-            />
-          )}
-        </AnimatePresence>
-        <AnimatePresence>
-          {career?.pendingDismissalModal && (view === 'career' || view === 'hub') && (
-            <CareerDismissalModal
-              isOpen={!!career?.pendingDismissalModal && (view === 'career' || view === 'hub')}
-              dismissal={career.pendingDismissalModal}
-              onViewRescueOffers={() => {
-                setCareer(c => ({ ...c, pendingDismissalModal: null }));
-                setCareerReview(null);
-                setCareerTab('inbox');
-                setView('career');
-              }}
-              onViewSeasonReview={careerReview ? () => {
-                setCareer(c => ({ ...c, pendingDismissalModal: null }));
-              } : undefined}
-              onDeclineAndArchive={handleArchiveAndResetCareer}
-              onDismiss={() => setCareer(c => ({ ...c, pendingDismissalModal: null }))}
-              ui={careerUi}
-            />
-          )}
-        </AnimatePresence>
-        <AnimatePresence>
-          {isSeasonCalendarOpen && (
-            <SeasonCalendarModal
-              isOpen={isSeasonCalendarOpen}
-              onClose={() => setIsSeasonCalendarOpen(false)}
-              currentWeek={seasonState?.currentWeek || 1}
-              seasonNumber={seasonState?.season || 1}
-            />
-          )}
-        </AnimatePresence>
-      </div>
-      </>
+          </div>
+        </>
       )}
-      <AnimatePresence>
-        {showExitConfirmModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.12 }}
-            className='fixed inset-0 z-[160] flex items-center justify-center p-4 bg-black/55'
-            onClick={() => setShowExitConfirmModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.97, y: 8, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.97, y: 8, opacity: 0 }}
-              transition={{ duration: 0.12 }}
-              role='dialog'
-              aria-modal='true'
-              aria-labelledby='exit-confirm-title'
-              onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-sm bg-[#06180d]/84 sim-modal-shell rounded-md border border-sky-400/35 shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden relative'
-            >
-              <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-sky-400 to-transparent' />
-              <div className='p-4 text-center space-y-3'>
-                <div className='flex items-center justify-center gap-2.5'>
-                  <div className='w-9 h-9 rounded-sm bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0'>
-                    <AlertCircle size={20} />
-                  </div>
-                  <h2 id='exit-confirm-title' className='text-base font-black uppercase italic text-white'>
-                    ¿Salir de Dice Simulation?
-                  </h2>
-                </div>
-                <p className='text-xs font-medium text-slate-200 leading-snug'>
-                  Tu progreso y partidas guardadas permanecen seguros en tu dispositivo.
-                </p>
-                <div className='grid grid-cols-2 gap-2 pt-1'>
-                  <button
-                    type='button'
-                    onClick={() => setShowExitConfirmModal(false)}
-                    className='py-2.5 px-3 rounded-sm bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-100 text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type='button'
-                    data-exit-confirm='true'
-                    onClick={confirmExitApp}
-                    className='py-2.5 px-3 rounded-sm bg-[#320a10] hover:bg-[#490f18] border border-rose-400/45 text-rose-100 text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
-                  >
-                    Sí, salir
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {exitReadyNotice && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            className='fixed bottom-4 left-1/2 -translate-x-1/2 z-[155] px-3 py-1.5 rounded-md bg-[#06180d]/82 sim-modal-shell border border-sky-400/40 text-slate-100 text-[10px] font-bold shadow-2xl pointer-events-none whitespace-nowrap'
-          >
-            Pulsa atrás de nuevo o cierra la pestaña para salir
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AppGlobalModals
+          view={view}
+          setView={setView}
+          selectedArchiveEntry={selectedArchiveEntry}
+          setSelectedArchiveEntry={setSelectedArchiveEntry}
+          archive={archive}
+          comps={comps}
+          seasonState={seasonState}
+          career={career}
+          setCareer={setCareer}
+          careerTeam={careerTeam}
+          careerWcTeam={careerWcTeam}
+          careerReview={careerReview}
+          setCareerReview={setCareerReview}
+          pendingNewSeasonAfterReview={pendingNewSeasonAfterReview}
+          acceptCareerOffer={acceptCareerOffer}
+          renewCareerContract={renewCareerContract}
+          closeCareerReview={closeCareerReview}
+          finishWorldCupCareer={finishWorldCupCareer}
+          continueWorldCupCareer={continueWorldCupCareer}
+          proceedNewSeasonAfterReview={proceedNewSeasonAfterReview}
+          playWorldCupPlayoffMatch={playWorldCupPlayoffMatch}
+          skipWorldCupPlayoffToOffers={skipWorldCupPlayoffToOffers}
+          confirmWorldCupPlayoffWin={confirmWorldCupPlayoffWin}
+          handleArchiveAndResetCareer={handleArchiveAndResetCareer}
+          simulationInjuryAlert={simulationInjuryAlert}
+          setSimulationInjuryAlert={setSimulationInjuryAlert}
+          handleSimulationInjuryChoice={handleSimulationInjuryChoice}
+          setCareerTab={setCareerTab}
+          setCareerMarketSubTab={setCareerMarketSubTab}
+          isSeasonCalendarOpen={isSeasonCalendarOpen}
+          setIsSeasonCalendarOpen={setIsSeasonCalendarOpen}
+          showExitConfirmModal={showExitConfirmModal}
+          setShowExitConfirmModal={setShowExitConfirmModal}
+          confirmExitApp={confirmExitApp}
+          exitReadyNotice={exitReadyNotice}
+          careerUi={careerUi}
+        />
       <OfflineIndicator />
     </div>
   );

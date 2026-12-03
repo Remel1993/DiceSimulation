@@ -1,4 +1,3 @@
-// @ts-nocheck
 // src/lib/palmares.ts (offline storage)
 
 export interface WinnerRow {

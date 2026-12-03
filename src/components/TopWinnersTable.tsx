@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Top Winners Table
 import { Star, Trophy } from "lucide-react";
 import { useMemo, useSyncExternalStore } from "react";

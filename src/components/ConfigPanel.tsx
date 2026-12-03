@@ -18,10 +18,10 @@ import {
   buildUELKnockout, buildCLPool, drawKnockoutGroups, 
   syncKnockoutGroupsAfterTeamEdit, getDefaultComps, getShuffleData 
 } from '@/lib/knockoutEngine';
-import { APP_ID, generateLeagueSchedule } from '@/lib/leagueEngine';
+import { generateLeagueSchedule } from '@/lib/leagueEngine';
 import { useBackHandler } from '@/lib/backNavigation';
 
-export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalReset, embedded = false }: any) => {
+export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, onTotalReset, embedded = false, careerActive = false }: any) => {
   const [draft, setDraft] = useState(() =>
     initialComp
       ? JSON.parse(JSON.stringify(initialComp))
@@ -44,6 +44,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
   const isWC = compId === 'C2' || draft.id === 'C2' || !!draft.isWorldCup || (draft.name || '').includes('Mundial') || (draft.name || '').includes('Copa del Mundo');
   const isCL = (compId === 'C1' || draft.id === 'C1' || (draft.name || '').includes('Champions')) && compId !== 'C3' && draft.id !== 'C3' && !(draft.name || '').includes('Europa');
   const isUEL = compId === 'C3' || draft.id === 'C3' || (draft.name || '').includes('Europa');
+  const cupEditLocked = Boolean(careerActive && (isCL || isUEL || isWC));
   const [newCountryName, setNewCountryName] = useState('');
   const [newCountryAtt, setNewCountryAtt] = useState(3);
   const [newCountryOpp, setNewCountryOpp] = useState(3);
@@ -57,6 +58,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
   const hasStarted = initialComp?.type === 'league'
     ? ((initialComp?.matchday || 0) > 0 || (initialComp?.matchday2 || 0) > 0 || (initialComp?.history?.length || 0) > 0)
     : ((initialComp?.matchday || 0) > 0 || (initialComp?.history?.length || 0) > 0);
+  const structuralDrawLocked = hasStarted || cupEditLocked;
 
   const handleSaveAttempt = () => {
     if (isWC || isCL) {
@@ -145,6 +147,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
   const handleAnnexCountry = (e?: any) => {
     e?.preventDefault();
+    if (structuralDrawLocked) return;
     const cleanName = (newCountryName || '').trim();
     if (!cleanName) return;
 
@@ -271,7 +274,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
   };
 
   const handleRemoveTeam = (teamId) => {
-    if (hasStarted) return;
+    if (structuralDrawLocked) return;
     const nextTeams = (draft.teams || []).filter((t: any) => t.id !== teamId);
     const synced = syncKnockoutGroupsAfterTeamEdit({
       prevDraft: draft,
@@ -293,7 +296,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
   };
 
   const handleGenerateAndDrawWC = () => {
-    if (hasStarted) return;
+    if (structuralDrawLocked) return;
     const fresh = buildDynamicWCPool({ randomize: true, customTeams: [] });
     const pool = fresh.slice(0, 32).map((t, i) => ({ ...t, id: i + 1, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
     pool.sort((a, b) => (b.att + b.opp + b.def) - (a.att + a.opp + a.def));
@@ -338,7 +341,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
   };
 
   const handleDrawUI = () => {
-    if (hasStarted) return;
+    if (structuralDrawLocked) return;
     const isWCTournament = isWC;
     let pool = [];
 
@@ -347,11 +350,8 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       pool = buildDynamicWCPool({ randomize: false, customTeams });
     } else {
       const customTeams = draft.teams && draft.teams.length > 0 ? [...draft.teams] : [];
-      let compsState: any = null;
-      try {
-        compsState = JSON.parse(window.localStorage.getItem(`${APP_ID}_comps`) || '{}');
-      } catch (e) {}
-      pool = customTeams.length >= 32 ? customTeams : buildCLPool(compsState || getDefaultComps());
+      const compsState = allComps || getDefaultComps();
+      pool = customTeams.length >= 32 ? customTeams : buildCLPool(compsState);
     }
 
     const initializedPool = pool.slice(0, 32).map((t, i) => ({ ...t, id: i + 1, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
@@ -536,9 +536,9 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
             {/* ÚNICA OPCIÓN DE SORTEO SOLICITADA */}
             <button
               onClick={() => handleDrawUI()}
-              disabled={hasStarted}
+              disabled={structuralDrawLocked}
               className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
-                hasStarted
+                structuralDrawLocked
                   ? 'opacity-40 cursor-not-allowed bg-blue-950/20 border border-blue-500/10 text-blue-400/50'
                   : 'bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 border border-blue-400/45 cursor-pointer'
               }`}
@@ -546,9 +546,11 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               <ShieldIcon size={14} className='text-yellow-300' /> Sorteo por Bombos
             </button>
 
-            {hasStarted && (
+            {structuralDrawLocked && (
               <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic'>
-                Torneo en curso: concluye o reinicia para sortear.
+                {cupEditLocked
+                  ? 'Modo Carrera activo: la estructura de Champions está bloqueada durante la carrera.'
+                  : 'Torneo en curso: concluye o reinicia para sortear.'}
               </p>
             )}
           </div>
@@ -576,18 +578,14 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
             <div className='bg-[#041109]/85 p-2 rounded-sm border border-white/10 space-y-1 text-[9px] font-bold text-slate-300'>
               <p className='text-amber-300 font-black uppercase flex items-center gap-1'><Layers size={11} /> Estructura de la Competición:</p>
-              <p>• <strong className='text-white'>16 Clubes de Liga (5º al 8º de ES, IT, EN, DE):</strong> Dieciseisavos (Ida y Vuelta).</p>
+              <p>• <strong className='text-white'>16 Clubes de Liga (5º y 6º de las 8 Ligas):</strong> Dieciseisavos (Ida y Vuelta).</p>
               <p>• <strong className='text-white'>8 Repescados de Champions League (3º de Grupo):</strong> Entran en Octavos.</p>
             </div>
 
             <button
               onClick={() => {
-                if (hasStarted) return;
-                let compsState: any = null;
-                try {
-                  compsState = JSON.parse(window.localStorage.getItem(`${APP_ID}_comps`) || '{}');
-                } catch (e) {}
-                const shuffled = getShuffleData('C3', compsState || getDefaultComps());
+                if (structuralDrawLocked) return;
+                const shuffled = getShuffleData('C3', allComps || getDefaultComps());
                 setDraft(prev => ({
                   ...prev,
                   ...shuffled
@@ -595,9 +593,9 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                 setAnnexToast('¡Cruces de Dieciseisavos reordenados con éxito!');
                 setTimeout(() => setAnnexToast(null), 3000);
               }}
-              disabled={hasStarted}
+              disabled={structuralDrawLocked}
               className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
-                hasStarted
+                structuralDrawLocked
                   ? 'opacity-40 cursor-not-allowed bg-amber-950/20 border border-amber-500/10 text-amber-400/50'
                   : 'bg-[#221808]/90 hover:bg-[#33240c] text-amber-200 border border-amber-400/45 cursor-pointer'
               }`}
@@ -605,9 +603,11 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               <Dices size={14} className='text-amber-300' /> Reordenar Cruces de Dieciseisavos
             </button>
 
-            {hasStarted && (
+            {structuralDrawLocked && (
               <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic'>
-                Torneo en curso: concluye o reinicia para reordenar.
+                {cupEditLocked
+                  ? 'Modo Carrera activo: los cruces de Europa League están bloqueados.'
+                  : 'Torneo en curso: concluye o reinicia para reordenar.'}
               </p>
             )}
           </div>
@@ -641,9 +641,9 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
               <button
                 onClick={() => handleDrawUI()}
-                disabled={hasStarted}
+                disabled={structuralDrawLocked}
                 className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
-                  hasStarted
+                  structuralDrawLocked
                     ? 'opacity-40 cursor-not-allowed bg-indigo-950/20 border border-indigo-500/10 text-indigo-400/50'
                     : 'bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 border border-blue-400/45 cursor-pointer'
                 }`}
@@ -653,9 +653,9 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               <button
                 type='button'
                 onClick={() => handleGenerateAndDrawWC()}
-                disabled={hasStarted}
+                disabled={structuralDrawLocked}
                 className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
-                  hasStarted
+                  structuralDrawLocked
                     ? 'opacity-40 cursor-not-allowed bg-emerald-950/20 border border-emerald-500/10 text-emerald-400/50'
                     : 'cn-primary-cta cursor-pointer'
                 }`}
@@ -664,22 +664,26 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               </button>
             </div>
 
-            {hasStarted && (
+            {structuralDrawLocked && (
               <p className='text-[8px] text-center text-amber-300 font-bold uppercase italic'>
-                Torneo en curso: concluye o reinicia para sortear.
+                {cupEditLocked
+                  ? 'Modo Carrera activo: las selecciones y grupos del Mundial están bloqueados.'
+                  : 'Torneo en curso: concluye o reinicia para sortear.'}
               </p>
             )}
           </div>
 
           {/* PANEL 2: ANEXAR / PERSONALIZAR PAÍSES DE FORMA INTUITIVA */}
-          <div className='land:col-span-7 bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-emerald-400/25 shadow-xl space-y-2'>
+          <div className={`land:col-span-7 bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-emerald-400/25 shadow-xl space-y-2 ${cupEditLocked ? 'opacity-55 pointer-events-none select-none' : ''}`}>
             <div className='flex items-center gap-2'>
               <div className='w-7 h-7 rounded-sm bg-blue-500/20 flex items-center justify-center border border-blue-500/35 text-blue-300 shrink-0'>
                 <Plus size={14} />
               </div>
               <div className='min-w-0'>
                 <h4 className='text-xs font-black uppercase italic text-white'>Anexar Selección</h4>
-                <p className='text-[8px] text-slate-400 font-bold uppercase tracking-wider leading-tight break-words'>Sugerencia o país manual</p>
+                <p className='text-[8px] text-slate-400 font-bold uppercase tracking-wider leading-tight break-words'>
+                  {cupEditLocked ? 'Bloqueado durante el Modo Carrera' : 'Sugerencia o país manual'}
+                </p>
               </div>
             </div>
 
@@ -693,8 +697,9 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                   <button
                     key={sug.name}
                     type='button'
+                    disabled={structuralDrawLocked}
                     onClick={() => handleSelectQuickCountry(sug)}
-                    className='shrink-0 bg-slate-800/85 hover:bg-slate-700/85 active:scale-95 transition-all text-slate-200 border border-white/10 rounded-xs px-2 py-1 text-[8.5px] font-bold flex items-center gap-1 cursor-pointer'
+                    className='shrink-0 bg-slate-800/85 hover:bg-slate-700/85 active:scale-95 transition-all text-slate-200 border border-white/10 rounded-xs px-2 py-1 text-[8.5px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
                   >
                     <span>{sug.flag}</span>
                     <span>{sug.name}</span>
@@ -778,7 +783,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                 </div>
               </div>
 
-              {(draft.teams || []).length >= 32 && !hasStarted && (
+              {(draft.teams || []).length >= 32 && !structuralDrawLocked && (
                 <div className='pt-1 border-t border-white/10 space-y-1'>
                   <label className='text-[8px] font-black uppercase text-amber-300 block'>
                     Ya hay 32 selecciones · Sustituir a:
@@ -800,9 +805,9 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
               <button
                 onClick={handleAnnexCountry}
-                disabled={!newCountryName.trim() || hasStarted}
+                disabled={!newCountryName.trim() || structuralDrawLocked}
                 className={`w-full py-2 rounded-sm font-black uppercase italic tracking-wider text-[10px] flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 ${
-                  newCountryName.trim() && !hasStarted
+                  newCountryName.trim() && !structuralDrawLocked
                     ? 'bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 border border-blue-400/45 cursor-pointer'
                     : 'bg-slate-800/50 text-slate-500 border border-white/5 cursor-not-allowed'
                 }`}
@@ -834,7 +839,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
           <div className='sm:col-span-2 lg:col-span-3 text-center py-5 bg-[#06180d]/50 rounded-md border border-dashed border-emerald-400/25 space-y-2'>
             <Globe size={22} className='mx-auto text-slate-500 opacity-70' />
             <p className='text-[10px] font-bold text-slate-300 uppercase italic'>No hay selecciones en la lista.</p>
-            {isWC && (
+            {isWC && !structuralDrawLocked && (
               <button
                 onClick={handleGenerateAndDrawWC}
                 className='px-3.5 py-1.5 cn-primary-cta rounded-sm text-[9px] font-black uppercase italic tracking-wider active:scale-95 cursor-pointer'
@@ -866,7 +871,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                       }
                     }}
                   />
-                  {isWC && !hasStarted && (
+                  {isWC && !structuralDrawLocked && (
                     <button
                       onClick={() => handleRemoveTeam(t.id)}
                       title='Eliminar selección'
@@ -908,15 +913,29 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
       <div className='mt-4 bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 border border-red-500/30 shadow-lg flex flex-col land:flex-row land:items-center land:justify-between gap-2.5'>
         <div>
           <h3 className='text-xs font-black text-red-400 uppercase italic flex items-center gap-1.5'><AlertTriangle size={13}/> Zona de Peligro</h3>
-          <p className='text-[9px] text-slate-400 font-bold mt-0.5'>Restaura los valores iniciales y equipos originales de la competición.</p>
+          <p className='text-[9px] text-slate-400 font-bold mt-0.5'>
+            {careerActive
+              ? 'Bloqueado durante el Modo Carrera activo para proteger el calendario de 42 semanas y estadísticas.'
+              : 'Restaura los valores iniciales y equipos originales de la competición.'}
+          </p>
         </div>
-        <button onClick={() => setShowResetConfirm(true)} className='w-full land:w-auto px-4 py-2 bg-gradient-to-r from-red-700/70 via-red-600/60 to-red-700/70 text-red-100 font-black uppercase tracking-wider text-[10px] rounded-sm border border-red-500/45 active:scale-95 transition-transform flex items-center justify-center gap-1.5 italic shrink-0 cursor-pointer'>
-           <RotateCcw size={13} className='text-red-200'/> Reiniciar Competición
+        <button
+          type='button'
+          disabled={Boolean(careerActive)}
+          onClick={() => { if (!careerActive) setShowResetConfirm(true); }}
+          title={careerActive ? 'No puedes reiniciar una competición individual con una Carrera DT activa' : undefined}
+          className={`w-full land:w-auto px-4 py-2 font-black uppercase tracking-wider text-[10px] rounded-sm border flex items-center justify-center gap-1.5 italic shrink-0 transition-transform ${
+            careerActive
+              ? 'bg-slate-800/70 text-slate-400 border-white/10 cursor-not-allowed opacity-60'
+              : 'bg-gradient-to-r from-red-700/70 via-red-600/60 to-red-700/70 text-red-100 border-red-500/45 active:scale-95 cursor-pointer'
+          }`}
+        >
+           <RotateCcw size={13} className={careerActive ? 'text-slate-400' : 'text-red-200'}/> {careerActive ? 'Bloqueado en Carrera' : 'Reiniciar Competición'}
         </button>
       </div>
 
       <AnimatePresence>
-        {showResetConfirm && (
+        {showResetConfirm && !careerActive && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[80] flex items-center justify-center p-2.5 sm:p-4 bg-[#030c06]/55'>
             <motion.div initial={{ scale: 0.96, y: 8 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.96, y: 8 }} transition={{ duration: 0.12 }} className='bg-[#06180d]/82 sim-modal-shell w-full max-w-sm rounded-md border border-red-500/40 shadow-2xl overflow-hidden'>
               <div className='bg-red-950/60 px-4 py-2.5 border-b border-red-500/25 flex items-center gap-2.5'>
@@ -935,7 +954,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                 <button type='button' onClick={() => setShowResetConfirm(false)} className='bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-slate-200 py-2.5 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'>
                   Cancelar
                 </button>
-                <button type='button' onClick={() => { onTotalReset(compId); setShowResetConfirm(false); }} className='bg-gradient-to-r from-red-700 to-red-600 border border-red-400/45 text-white py-2.5 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-lg flex items-center justify-center gap-1.5 cursor-pointer'>
+                <button type='button' onClick={() => { if (!careerActive) { onTotalReset(compId); setShowResetConfirm(false); } }} className='bg-gradient-to-r from-red-700 to-red-600 border border-red-400/45 text-white py-2.5 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-lg flex items-center justify-center gap-1.5 cursor-pointer'>
                   <RotateCcw size={13} className='text-red-200'/> Reiniciar
                 </button>
               </div>

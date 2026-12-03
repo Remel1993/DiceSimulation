@@ -1,0 +1,260 @@
+import React from 'react';
+import { ChevronLeft } from 'lucide-react';
+import { clPhaseLabel, uelPhaseLabel, wcPhaseLabel } from '@/lib/career';
+import { LiveDice3D } from '@/components/ui/LiveDice3D';
+import {
+  FmTrophyLaurelIcon,
+  FmFlameIcon,
+  FmGlobeIcon,
+  FmFinishFlagIcon,
+  FmMatchLogIcon,
+  stripLeadingLogEmoji
+} from '@/components/ui/FmIcons';
+import { MusicTriggerButton } from '@/components/MusicPlayer';
+
+export interface CareerMatchViewProps {
+  matchState: any;
+  rolling: boolean;
+  onRoll: () => void;
+  onMoraleReroll?: (() => void) | null;
+  onSkipMoraleReroll?: (() => void) | null;
+  onFinish: () => void;
+  onBack?: () => void;
+  ui: any;
+}
+
+export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
+  matchState,
+  rolling,
+  onRoll,
+  onMoraleReroll = null,
+  onSkipMoraleReroll = null,
+  onFinish,
+  onBack,
+  ui
+}) => {
+  const { Shield, PenaltyDots } = ui || {};
+  if (!matchState) return null;
+
+  const isChampions = matchState.isChampions || matchState.careerChampionsMatch;
+  const isEuropaLeague = matchState.isEuropaLeague || matchState.careerUelMatch;
+  const isWorldCup = matchState.isWorldCup || matchState.careerWcMatch;
+  const pendingMoraleReroll = matchState.pendingMoraleReroll || null;
+
+  return (
+    <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
+      <div className='flex justify-between items-center shrink-0'>
+        {onBack ? (
+          <button
+            type='button'
+            data-sfx='back'
+            onClick={onBack}
+            aria-label='Atrás'
+            className='min-h-[32px] px-2.5 py-1 bg-[#082012]/60 hover:bg-[#0e311d]/80 border border-emerald-400/25 rounded-md text-slate-100 active:scale-95 transition-transform flex items-center gap-1 text-[10px] font-black uppercase italic tracking-wider cursor-pointer'
+          >
+            <ChevronLeft size={14} />
+            <span>Atrás</span>
+          </button>
+        ) : (
+          <div className='w-14' />
+        )}
+        <div className='flex items-center gap-2 min-w-0'>
+          <div className={`px-2 py-0.5 rounded-sm text-[9px] font-black uppercase italic shadow-sm shrink-0 inline-flex items-center gap-1 ${
+            isChampions
+              ? 'bg-blue-900/70 text-white border border-blue-400/35'
+              : isEuropaLeague
+                ? 'bg-amber-900/70 text-amber-100 border border-amber-400/35'
+                : isWorldCup
+                  ? 'bg-cyan-900/70 text-cyan-100 border border-cyan-400/35'
+                  : 'bg-red-900/70 text-white border border-red-500/35'
+          }`}>
+            {isChampions ? (
+              <>
+                <FmTrophyLaurelIcon size={12} className='text-blue-200' />
+                <span>UEFA Champions League</span>
+              </>
+            ) : isEuropaLeague ? (
+              <>
+                <FmFlameIcon size={12} className='text-amber-300' />
+                <span>UEFA Europa League</span>
+              </>
+            ) : isWorldCup ? (
+              <>
+                <FmGlobeIcon size={12} className='text-cyan-200' />
+                <span>Copa del Mundo</span>
+              </>
+            ) : (
+              'En Directo'
+            )}
+          </div>
+          {matchState.careerMoraleRerollAvailable && (
+            <span
+              data-testid='match-morale-reroll-badge'
+              className={`px-2 py-0.5 rounded-sm text-[8px] font-black uppercase tracking-wider border shrink-0 hidden sm:inline-flex items-center gap-1 ${
+                matchState.careerMoraleRerollUsed
+                  ? 'bg-slate-800/80 text-slate-400 border-white/10'
+                  : 'bg-amber-500/20 text-amber-200 border-amber-400/45'
+              }`}
+            >
+              <FmFlameIcon size={11} className={matchState.careerMoraleRerollUsed ? 'text-slate-500' : 'text-amber-300'} />
+              {matchState.careerMoraleRerollUsed ? 'Último Aliento usado' : 'Último Aliento (1x)'}
+            </span>
+          )}
+          <span className='text-[9.5px] font-black uppercase italic text-slate-300 tracking-wider hidden sm:inline leading-tight break-words'>
+            {isChampions
+              ? `${matchState.championsPhase ? clPhaseLabel(matchState.championsPhase) : 'Noche Europea'}${
+                  matchState.isVuelta ? ' · Vuelta' : matchState.championsPhase === 'Final' ? ' · Final' : ' · Ida'
+                }`
+              : isEuropaLeague
+                ? `${matchState.uelPhase ? uelPhaseLabel(matchState.uelPhase) : 'Europa League'}${
+                    matchState.isVuelta ? ' · Vuelta' : matchState.uelPhase === 'Final' ? ' · Final' : ' · Ida'
+                  }`
+                : isWorldCup
+                  ? wcPhaseLabel(matchState.wcPhase || 'groups')
+                  : 'Jornada de Liga'}
+          </span>
+        </div>
+        <MusicTriggerButton compact />
+      </div>
+
+      {/* MARCADOR COMPACTO HORIZONTAL */}
+      <div className={`rounded-lg px-3 sm:px-4 py-1.5 shortland:py-1 shortland:px-2 border relative shadow-xl shrink-0 ${
+        isChampions
+          ? 'bg-gradient-to-br from-blue-950/55 via-slate-900/58 to-indigo-950/55 border-blue-500/40 shadow-blue-500/10'
+          : isEuropaLeague
+            ? 'bg-gradient-to-br from-amber-950/55 via-slate-900/58 to-orange-950/55 border-amber-500/40 shadow-amber-500/10'
+            : isWorldCup
+              ? 'bg-gradient-to-br from-cyan-950/55 via-slate-900/58 to-emerald-950/55 border-cyan-500/40 shadow-cyan-500/10'
+              : 'cn-stadium-panel border-sky-400/20'
+      }`}>
+        <div className='flex items-center'>
+          <div className='flex-1 flex items-center justify-end gap-2 text-right min-w-0'>
+            <div className='min-w-0'>
+              {matchState.phase === 'penalties' && PenaltyDots && <div className='flex justify-end mb-0.5'><PenaltyDots history={matchState.penalties?.historyH} /></div>}
+              <p className='text-xs sm:text-sm font-black uppercase italic leading-tight break-words text-white drop-shadow-md'>{matchState.home?.name}</p>
+              <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm mt-0.5 tabular-nums'>{(matchState.home?.att ?? 3) + '/' + (matchState.home?.opp ?? 3) + '/' + (matchState.home?.def ?? 3)}</p>
+            </div>
+            <Shield color1={matchState.home?.color1} color2={matchState.home?.color2} initial={matchState.home?.name} size='sm' isFlag={matchState.home?.isFlag} />
+          </div>
+
+          <div className='px-2.5 sm:px-5 flex flex-col items-center shrink-0 min-w-[96px] sm:min-w-[120px]'>
+            {matchState.aggregate && (
+              <div className='mb-0.5 bg-gradient-to-r from-blue-600/60 via-indigo-600/70 to-blue-600/60 border border-blue-400/50 px-2 py-0.5 rounded-sm flex items-center gap-1 shadow-lg'>
+                <span className='text-[8px] font-black uppercase italic text-amber-300 tracking-wider whitespace-nowrap'>
+                  Global: {matchState.aggregate.sh + matchState.scoreH}-{matchState.aggregate.sa + matchState.scoreA}
+                </span>
+              </div>
+            )}
+            <div className='text-2xl sm:text-3xl shortland:text-xl font-black italic tracking-tighter flex gap-2 tabular-nums drop-shadow-[0_0_15px_rgba(0,0,0,0.8)] text-white leading-none'>
+              <span>{matchState.scoreH}</span>
+              <span className='text-slate-400'>-</span>
+              <span>{matchState.scoreA}</span>
+            </div>
+            {!matchState.finished && (
+              <div className='text-[8.5px] font-black text-sky-300 uppercase italic mt-0.5 bg-black/45 px-2 py-0.5 rounded-sm tabular-nums whitespace-nowrap'>
+                {matchState.oppH} vs {matchState.oppA} tiros
+              </div>
+            )}
+          </div>
+
+          <div className='flex-1 flex items-center justify-start gap-2 text-left min-w-0'>
+            <Shield color1={matchState.away?.color1} color2={matchState.away?.color2} initial={matchState.away?.name} size='sm' isFlag={matchState.away?.isFlag} />
+            <div className='min-w-0'>
+              {matchState.phase === 'penalties' && PenaltyDots && <div className='flex justify-start mb-0.5'><PenaltyDots history={matchState.penalties?.historyA} /></div>}
+              <p className='text-xs sm:text-sm font-black uppercase italic leading-tight break-words text-white drop-shadow-md'>{matchState.away?.name}</p>
+              <p className='text-[8.5px] font-bold text-slate-300 bg-black/45 inline-block px-1.5 rounded-sm mt-0.5 tabular-nums'>{(matchState.away?.att ?? 3) + '/' + (matchState.away?.opp ?? 3) + '/' + (matchState.away?.def ?? 3)}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* COCKPIT 2 COLUMNAS: TERRENO + DADO IZQUIERDA | CRÓNICA EN VIVO DERECHA */}
+      <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
+        <div className='flex-1 min-h-[150px] land:h-full land:col-span-7 bg-[#166534]/38 rounded-lg border border-emerald-400/30 relative overflow-hidden flex flex-col items-center justify-center shadow-[inset_0_0_24px_rgba(0,0,0,0.45)] land:min-h-0 p-2.5 shortland:p-1.5'>
+          <div className='absolute top-1/2 left-0 w-full h-[2px] bg-white/20 -translate-y-1/2'></div>
+          <div className='absolute top-1/2 left-1/2 w-24 h-24 sm:w-32 sm:h-32 border-[2px] border-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
+          <div className='absolute top-1/2 left-1/2 w-2 h-2 bg-white/20 rounded-full -translate-x-1/2 -translate-y-1/2'></div>
+
+          {!matchState.finished ? (
+            <div className='z-10 flex flex-col items-center gap-2 shortland:gap-1.5'>
+              <LiveDice3D
+                value={matchState.lastDie}
+                rolling={rolling}
+                rollSeq={matchState.rollSeq || 0}
+                latestLog={matchState.logs?.[0]}
+              />
+              {pendingMoraleReroll ? (
+                <div
+                  data-testid='morale-reroll-prompt'
+                  className='bg-black/75 border border-amber-400/55 rounded-lg p-2.5 max-w-xs w-full text-center space-y-2 shadow-2xl'
+                >
+                  <p className='text-[9px] font-black uppercase tracking-wider text-amber-300 flex items-center justify-center gap-1'>
+                    <FmFlameIcon size={12} className='text-amber-300' />
+                    {pendingMoraleReroll.phase === 'att'
+                      ? '¡Ocasión fallada! ¿Usar Último Aliento?'
+                      : '¡Paradón rival! ¿Usar Último Aliento?'}
+                  </p>
+                  <div className='grid grid-cols-2 gap-1.5'>
+                    <button
+                      type='button'
+                      data-testid='morale-reroll-btn'
+                      data-sfx='action'
+                      data-running={rolling ? 'true' : undefined}
+                      onClick={() => onMoraleReroll && onMoraleReroll()}
+                      disabled={rolling}
+                      className='cn-primary-cta px-2.5 py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all disabled:opacity-50 cursor-pointer'
+                    >
+                      {rolling ? 'Repitiendo...' : 'Repetir Dado'}
+                    </button>
+                    <button
+                      type='button'
+                      data-testid='morale-skip-reroll-btn'
+                      onClick={() => onSkipMoraleReroll && onSkipMoraleReroll()}
+                      disabled={rolling}
+                      className='bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all disabled:opacity-50 cursor-pointer'
+                    >
+                      Seguir Turno
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  data-sfx='action'
+                  data-running={rolling ? 'true' : undefined}
+                  onClick={onRoll}
+                  disabled={rolling}
+                  className='cn-primary-cta px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest active:scale-90 transition-transform disabled:opacity-50 cursor-pointer'
+                >
+                  {rolling ? 'Lanzando...' : 'Lanzar Dado'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-[#04140a]/72 sim-modal-shell rounded-lg border border-emerald-400/30 max-w-xs w-full shadow-2xl'>
+              <FmFinishFlagIcon size={28} className='text-emerald-300 mx-auto mb-1 drop-shadow-[0_0_10px_rgba(16,185,129,0.45)]' />
+              <h3 className='text-sm font-black uppercase italic mb-2 text-white drop-shadow-md'>¡Fin del Partido!</h3>
+              <button
+                onClick={onFinish}
+                className='w-full cn-primary-cta py-2 rounded-md text-xs font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-md cursor-pointer'
+              >
+                Finalizar
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className='shrink-0 h-[135px] land:h-full land:col-span-5 cn-stadium-panel rounded-lg p-2.5 shortland:p-2 land:min-h-0 shadow-lg flex flex-col overflow-hidden'>
+          <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 border-b border-white/10 pb-1 mb-1.5 shrink-0'>Minuto a Minuto</p>
+          <div className='space-y-1.5 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-1 flex-1 min-h-0'>
+            {matchState.logs?.map((log: string, i: number) => (
+              <div key={i} className={'text-[10px] font-bold italic flex gap-2 leading-snug ' + (i === 0 ? 'text-white drop-shadow-md' : 'text-slate-300')}>
+                <FmMatchLogIcon log={log} size={12} className='mt-0.5 shrink-0' />
+                <p>{stripLeadingLogEmoji(log)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

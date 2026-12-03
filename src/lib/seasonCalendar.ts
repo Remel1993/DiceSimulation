@@ -156,7 +156,7 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         slot: "MITAD",
         esPartido: false,
         title: "Europa League · Seguimiento Clasificación",
-        desc: "Los puestos 5º al 8º de cada liga regular obtendrán billete a Dieciseisavos de UEL."
+        desc: "Los puestos 5º y 6º de cada una de las 8 ligas obtendrán billete a Dieciseisavos de UEL."
       }
     ]
   },
@@ -207,7 +207,7 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         slot: "MITAD",
         esPartido: false,
         title: "Europa League · Seguimiento Clasificación",
-        desc: "Seguimiento de las plazas de acceso 5º al 8º para la 1ª eliminatoria."
+        desc: "Seguimiento de las plazas de acceso 5º y 6º de las 8 ligas para la 1ª eliminatoria."
       }
     ]
   },

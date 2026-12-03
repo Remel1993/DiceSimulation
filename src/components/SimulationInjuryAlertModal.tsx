@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Simulation Injury Alert Modal
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';

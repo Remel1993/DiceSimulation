@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Training Drill Modal
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';

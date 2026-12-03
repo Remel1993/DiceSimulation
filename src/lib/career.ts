@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * MODO CARRERA — lógica pura basada en el GDD DiceLeague (V8 + V11 ampliado). Offline-ready.
  * Sin dependencias de React: sólo cálculo de tiers, PE, reputación,
@@ -293,6 +292,8 @@ export interface SeasonObjectiveItem {
   status: 'completed' | 'on_track' | 'at_risk' | 'failed';
   statusLabel: string;
   extra?: boolean;
+  rewardPe?: number;
+  rewardRep?: number;
 }
 
 /** Calcula los 3 a 4 objetivos exigidos por un club al firmar contrato */
@@ -537,7 +538,7 @@ export const seasonObjectives = ({
     repStatusLabel = `${reputation || 0}/${repTarget} pts`;
   }
 
-  const items = [
+  const items: SeasonObjectiveItem[] = [
     {
       key: 'position',
       category: 'Éxito Nacional',
@@ -2237,7 +2238,7 @@ export const evaluateApplication = ({
 };
 
 /* ================== VACANTES DE MERCADO PARA POSTULACIÓN =================== */
-export const getMarketVacancies = (comps = {}, career = {}, currentPosition = 9) => {
+export const getMarketVacancies = (comps: Record<string, any> = {}, career: any = {}, currentPosition = 9) => {
   const candidates = [];
   const compIds = Object.keys(comps || {}).filter(id => id.startsWith('L') && comps[id]?.type === 'league' && id !== 'C2' && id !== 'WC');
   const currentTier = career.tier || 1;
@@ -2385,7 +2386,7 @@ export const getRejectionReason = ({ requiredRep = 40, coachRep = 20, badStreak 
 };
 
 /* ======================= GENERADOR DINÁMICO DE RUMORES ======================= */
-export const generateRumors = (comps = {}, career = {}) => {
+export const generateRumors = (comps: Record<string, any> = {}, career: any = {}) => {
   const rumors = [];
   const compIds = Object.keys(comps || {}).filter(id => id.startsWith('L') && comps[id]?.type === 'league' && id !== 'C2' && id !== 'WC');
   const seenTeamIds = new Set();

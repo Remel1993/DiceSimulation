@@ -1196,7 +1196,10 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
               </button>
               <button
                 type='button'
+                disabled={Boolean(career?.active && !(!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason))}
+                title={career?.active && !seasonReadyForNewSeason ? 'Bloqueado durante el Modo Carrera activo: completa la temporada para iniciar la siguiente.' : undefined}
                 onClick={() => {
+                  if (career?.active && !seasonReadyForNewSeason) return;
                   setChampionModalTab('stats');
                   setChampionModalDiv(1);
                   if (!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason) {
@@ -1206,16 +1209,22 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                     updateActiveComp({ showWinner: false });
                   }
                 }}
-                className='flex-[2] cn-primary-cta py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                className={`flex-[2] py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg transition-all flex items-center justify-center gap-1.5 ${
+                  career?.active && !seasonReadyForNewSeason
+                    ? 'bg-slate-800/70 text-slate-400 border border-white/10 cursor-not-allowed opacity-65'
+                    : 'cn-primary-cta active:scale-95 cursor-pointer'
+                }`}
               >
                 <RotateCcw size={13} />
                 {!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason
                   ? 'Nueva Temporada Global'
-                  : isStandaloneWorldCup
-                    ? 'Nueva Copa del Mundo'
-                    : activeCompId === 'C2'
-                      ? 'Nueva Edición Mundial'
-                      : 'Nueva Edición'}
+                  : career?.active && !seasonReadyForNewSeason
+                    ? 'Carrera Activa · Bloqueado'
+                    : isStandaloneWorldCup
+                      ? 'Nueva Copa del Mundo'
+                      : activeCompId === 'C2'
+                        ? 'Nueva Edición Mundial'
+                        : 'Nueva Edición'}
               </button>
             </div>
           ) : (

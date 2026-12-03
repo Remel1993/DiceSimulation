@@ -30,18 +30,155 @@ interface WelcomeScreenProps {
   onResetAllTeamOverrides: () => void;
 }
 
-const SoccerBallIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
-  <svg viewBox='0 0 24 24' fill='none' className={className} aria-hidden='true'>
-    <circle cx='12' cy='12' r='10' fill='#ffffff' />
-    <polygon points='12,7 16,10 14.5,14.8 9.5,14.8 8,10' fill='#091910' />
+const WelcomeStadiumIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg viewBox='0 0 64 64' fill='none' className={className} aria-hidden='true'>
+    <defs>
+      <linearGradient id='welcomeStadiumGlow' x1='0' y1='0' x2='1' y2='1'>
+        <stop offset='0%' stopColor='#34d399' stopOpacity='0.45' />
+        <stop offset='75%' stopColor='#10b981' stopOpacity='0.14' />
+        <stop offset='100%' stopColor='#10b981' stopOpacity='0' />
+      </linearGradient>
+    </defs>
+    {/* Soft top-left duotone square backdrop matching original icon */}
+    <rect x='4' y='5' width='33' height='36' rx='2' fill='url(#welcomeStadiumGlow)' />
+
+    {/* Left & right flags + center scoreboard */}
     <path
-      d='M12 2V7M12 2L8 4.2M12 2L16 4.2M21.5 9L16 10M21.5 9L19.5 5M18 19.8L14.5 14.8M18 19.8L21 15.5M6 19.8L9.5 14.8M6 19.8L3 15.5M2.5 9L8 10M2.5 9L4.5 5'
-      stroke='#091910'
-      strokeWidth='1.35'
-      strokeLinecap='round'
+      d='M12 9.5L5.5 13L12 15.5Z'
+      fill='#064e3b'
+      stroke='#34d399'
+      strokeWidth='2.8'
       strokeLinejoin='round'
     />
-    <circle cx='12' cy='12' r='9.5' stroke='#091910' strokeWidth='1.2' />
+    <path d='M12 9.5V21.5' stroke='#d1fae5' strokeWidth='3.2' strokeLinecap='round' />
+
+    <path
+      d='M52 9.5L58.5 13L52 15.5Z'
+      fill='#064e3b'
+      stroke='#34d399'
+      strokeWidth='2.8'
+      strokeLinejoin='round'
+    />
+    <path d='M52 9.5V21.5' stroke='#d1fae5' strokeWidth='3.2' strokeLinecap='round' />
+
+    <path d='M26.5 15.5V19.5M37.5 15.5V19.5' stroke='#d1fae5' strokeWidth='3' strokeLinecap='round' />
+    <rect
+      x='22.5'
+      y='8.5'
+      width='19'
+      height='7'
+      rx='1.6'
+      fill='#062d1f'
+      stroke='#34d399'
+      strokeWidth='3'
+    />
+
+    {/* Stadium outer shell */}
+    <path
+      d='M4.5 26.5V45C4.5 52.5 16.5 56 32 56C47.5 56 59.5 52.5 59.5 45V26.5'
+      fill='#071f16'
+      stroke='#d1fae5'
+      strokeWidth='3.4'
+      strokeLinejoin='round'
+    />
+
+    {/* Mid exterior tier divider */}
+    <path
+      d='M4.5 36C4.5 42.5 16.5 45.5 32 45.5C47.5 45.5 59.5 42.5 59.5 36'
+      stroke='#d1fae5'
+      strokeWidth='3'
+      fill='none'
+    />
+
+    {/* 7 vertical facade windows/ribs */}
+    <path
+      d='M9.5 33.6V36.4M16.5 36V38.8M24 37.8V40.6M32 38.3V41.1M40 37.8V40.6M47.5 36V38.8M54.5 33.6V36.4'
+      stroke='#34d399'
+      strokeWidth='2.8'
+      strokeLinecap='round'
+    />
+
+    {/* Bottom center entrance gate */}
+    <path
+      d='M26 55.2V49.5H38V55.2'
+      fill='#10b981'
+      fillOpacity='0.22'
+      stroke='#d1fae5'
+      strokeWidth='3'
+      strokeLinejoin='round'
+    />
+
+    {/* Upper rim ellipse & inner bowl */}
+    <ellipse
+      cx='32'
+      cy='26.5'
+      rx='27.5'
+      ry='8'
+      fill='#08261a'
+      stroke='#d1fae5'
+      strokeWidth='3.4'
+    />
+    <path
+      d='M16 24.4L20 27.4M32 22V27M48 24.4L44 27.4'
+      stroke='#34d399'
+      strokeWidth='2.8'
+      strokeLinecap='round'
+    />
+    <path
+      d='M8 29C15 25 49 25 56 29'
+      stroke='#d1fae5'
+      strokeWidth='3'
+      strokeLinecap='round'
+      fill='none'
+    />
+  </svg>
+);
+
+const WelcomeLoadDiskIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg viewBox='0 0 64 64' fill='none' className={className} aria-hidden='true'>
+    {/* Floppy disk body with chamfered top-right corner */}
+    <path
+      d='M12 5H39L57 23V54A5 5 0 0 1 52 59H12A5 5 0 0 1 7 54V10A5 5 0 0 1 12 5Z'
+      fill='#08261a'
+      stroke='#d1fae5'
+      strokeWidth='3.4'
+      strokeLinejoin='round'
+    />
+
+    {/* Top shutter sleeve + divider + emerald notch */}
+    <path
+      d='M14 5V17A4 4 0 0 0 18 21H33A4 4 0 0 0 37 17V5'
+      fill='#10b981'
+      fillOpacity='0.16'
+      stroke='#d1fae5'
+      strokeWidth='3'
+      strokeLinejoin='round'
+    />
+    <path d='M20 5V21' stroke='#d1fae5' strokeWidth='2.8' />
+    <path
+      d='M24.5 5V13.5A2.5 2.5 0 0 0 27 16H29.5A2.5 2.5 0 0 0 32 13.5V5Z'
+      fill='#34d399'
+    />
+
+    {/* Bottom label pocket */}
+    <path
+      d='M16 59V45A4 4 0 0 1 20 41H44A4 4 0 0 1 48 45V59'
+      fill='#10b981'
+      fillOpacity='0.16'
+      stroke='#d1fae5'
+      strokeWidth='3'
+      strokeLinejoin='round'
+    />
+
+    {/* Upward load arrow (flipped upward per user request) */}
+    <path
+      d='M32 27.2L41.2 36.4A1.7 1.7 0 0 1 40 39.3H36.3V51.4A2 2 0 0 1 34.3 53.4H29.7A2 2 0 0 1 27.7 51.4V39.3H24A1.7 1.7 0 0 1 22.8 36.4Z'
+      fill='#34d399'
+      stroke='#08261a'
+      strokeWidth='3.2'
+      strokeLinejoin='round'
+      style={{ paintOrder: 'stroke' }}
+    />
   </svg>
 );
 
@@ -303,7 +440,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               >
                 <div className='skew-x-[12deg] flex items-center w-full'>
                   <div className='w-7 sm:w-8 shortland:w-6 flex items-center justify-center shrink-0'>
-                    <SoccerBallIcon className='w-5 h-5 sm:w-6 sm:h-6 shortland:w-5 shortland:h-5 drop-shadow-sm group-hover:scale-110 transition-transform' />
+                    <WelcomeStadiumIcon className='w-6 h-6 sm:w-[26px] sm:h-[26px] shortland:w-5 shortland:h-5 drop-shadow-sm group-hover:scale-110 transition-transform' />
                   </div>
                   <div className='h-5 sm:h-6 shortland:h-5 w-[1.5px] bg-emerald-400/35 mx-2.5 sm:mx-3 shortland:mx-2.5 shrink-0' aria-hidden='true' />
                   <span className='text-sm sm:text-base shortland:text-sm font-black italic uppercase tracking-wider text-slate-100 group-hover:text-white drop-shadow'>
@@ -319,7 +456,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               >
                 <div className='skew-x-[12deg] flex items-center w-full'>
                   <div className='w-7 sm:w-8 shortland:w-6 flex items-center justify-center shrink-0'>
-                    <FolderOpen size={20} className='sm:w-[22px] sm:h-[22px] shortland:w-5 shortland:h-5 text-slate-200 group-hover:text-emerald-300 transition-colors' />
+                    <WelcomeLoadDiskIcon className='w-6 h-6 sm:w-[26px] sm:h-[26px] shortland:w-5 shortland:h-5 drop-shadow-sm group-hover:scale-110 transition-transform' />
                   </div>
                   <div className='h-5 sm:h-6 shortland:h-5 w-[1.5px] bg-emerald-400/35 mx-2.5 sm:mx-3 shortland:mx-2.5 shrink-0' aria-hidden='true' />
                   <div className='flex items-center justify-between flex-1 min-w-0 pr-1'>

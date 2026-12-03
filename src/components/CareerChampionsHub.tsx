@@ -17,8 +17,6 @@ interface CareerChampionsHubProps {
   team: any;
   clComp: any;
   clInfo: any;
-  onDrawChampions?: (forceRegen?: boolean) => void;
-  onPerformKnockoutDraw?: () => void;
   onOpenNewSeason?: () => void;
   onBackToCareer?: () => void;
   onOpenDrill?: () => void;
@@ -36,8 +34,6 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
   team,
   clComp,
   clInfo,
-  onDrawChampions,
-  onPerformKnockoutDraw,
   onOpenNewSeason,
   onBackToCareer,
   onOpenDrill,
