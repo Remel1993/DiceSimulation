@@ -9,6 +9,7 @@ import { CONTRACT_SEASONS, signingRepBonus } from '../lib/career';
 import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
 import { FmBriefcaseIcon, FmManagerIcon } from './ui/FmIcons';
+import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 
 interface ApplicationResolutionModalProps {
   isOpen: boolean;
@@ -112,15 +113,16 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
         role="dialog"
         aria-modal="true"
         aria-label={isAccepted ? 'Propuesta de Contrato Formal' : 'Resolución de Candidatura'}
-        className={`w-full ${isAccepted ? 'max-w-md land:max-w-xl' : 'max-w-sm land:max-w-md'} max-h-[96dvh] sim-modal-shell rounded-md border flex flex-col overflow-hidden shadow-2xl ${
+        className={`relative w-full ${isAccepted ? 'max-w-md land:max-w-xl' : 'max-w-sm land:max-w-md'} max-h-[96dvh] sim-modal-shell rounded-md border flex flex-col overflow-hidden shadow-2xl ${
           isAccepted
             ? 'bg-[#06180d]/82 border-amber-400/45 shadow-[0_0_40px_rgba(245,158,11,0.18)]'
             : 'bg-[#06180d]/82 border-red-500/45 shadow-[0_0_40px_rgba(239,68,68,0.18)]'
         }`}
       >
+        <ModalBackgroundLayer kind="market" />
         {/* Cabecera del Modal */}
         <div
-          className={`shrink-0 px-3 py-2.5 border-b flex items-center justify-between gap-2 ${
+          className={`relative z-10 shrink-0 px-3 py-2.5 border-b flex items-center justify-between gap-2 ${
             isAccepted
               ? 'bg-emerald-950/50 border-emerald-500/25'
               : 'bg-red-950/50 border-red-500/25'
@@ -168,7 +170,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
         </div>
 
         {/* Cuerpo del Modal */}
-        <div className={`p-3 space-y-2.5 overflow-hidden ${isAccepted ? 'grid grid-cols-1 land:grid-cols-12 gap-2.5 space-y-0' : ''}`}>
+        <div className={`relative z-10 p-3 space-y-2.5 overflow-hidden ${isAccepted ? 'grid grid-cols-1 land:grid-cols-12 gap-2.5 space-y-0' : ''}`}>
           {/* Carta + Objetivos */}
           <div className={isAccepted ? 'land:col-span-7 space-y-2' : 'space-y-2'}>
             <div
@@ -283,10 +285,11 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               transition={{ duration: 0.11 }}
-              className="w-full max-w-xs bg-[#06180d]/84 sim-modal-shell rounded-md border border-amber-400/45 p-4 text-center space-y-3 shadow-2xl"
+              className="relative overflow-hidden w-full max-w-xs bg-[#06180d]/84 sim-modal-shell rounded-md border border-amber-400/45 p-4 text-center space-y-3 shadow-2xl"
             >
-              <FmManagerIcon size={26} className="text-amber-300 mx-auto" />
-              <div>
+              <ModalBackgroundLayer kind="market" />
+              <FmManagerIcon size={26} className="relative z-10 text-amber-300 mx-auto" />
+              <div className="relative z-10">
                 <h4 className="text-sm font-black uppercase italic text-white">
                   ¿Firmar con {resolution.teamName}?
                 </h4>
@@ -294,7 +297,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                   Contrato de {CONTRACT_SEASONS} temp. con mando inmediato.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="relative z-10 grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmAccept(false)}
@@ -328,10 +331,11 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               transition={{ duration: 0.11 }}
-              className="w-full max-w-xs bg-[#06180d]/84 sim-modal-shell rounded-md border border-red-500/45 p-4 text-center space-y-3 shadow-2xl"
+              className="relative overflow-hidden w-full max-w-xs bg-[#06180d]/84 sim-modal-shell rounded-md border border-red-500/45 p-4 text-center space-y-3 shadow-2xl"
             >
-              <AlertTriangle size={26} className="text-red-400 mx-auto" />
-              <div>
+              <ModalBackgroundLayer kind="market" />
+              <AlertTriangle size={26} className="relative z-10 text-red-400 mx-auto" />
+              <div className="relative z-10">
                 <h4 className="text-sm font-black uppercase italic text-white">
                   ¿Rechazar propuesta de {resolution.teamName}?
                 </h4>
@@ -339,7 +343,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                   Se descartará de forma permanente.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="relative z-10 grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   data-sfx="back"

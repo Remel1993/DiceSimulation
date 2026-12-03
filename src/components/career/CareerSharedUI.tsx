@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Target } from 'lucide-react';
 import { FmManagerIcon } from '@/components/ui/FmIcons';
+import { ModalBackgroundLayer } from '@/components/ui/ModalBackgroundLayer';
 
 export interface PanelProps {
   children: React.ReactNode;
@@ -85,9 +86,10 @@ export const ConfirmSignModal: React.FC<ConfirmSignModalProps> = ({
       animate={{ scale: 1, y: 0, opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.12 }}
-      className='w-full max-w-md max-h-[92dvh] flex flex-col bg-[#06180d]/82 sim-modal-shell rounded-lg border border-amber-500/45 p-3 sm:p-4 text-center shadow-2xl overflow-hidden'
+      className='relative w-full max-w-md max-h-[92dvh] flex flex-col bg-[#06180d]/82 sim-modal-shell rounded-lg border border-amber-500/45 p-3 sm:p-4 text-center shadow-2xl overflow-hidden'
     >
-      <div className='shrink-0 flex items-center justify-center gap-2.5 pb-2 border-b border-white/10'>
+      <ModalBackgroundLayer kind='market' />
+      <div className='relative z-10 shrink-0 flex items-center justify-center gap-2.5 pb-2 border-b border-white/10'>
         <div className='w-8 h-8 rounded-md bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 border border-amber-500/30'>
           <FmManagerIcon size={17} className='text-amber-300' />
         </div>
@@ -97,7 +99,7 @@ export const ConfirmSignModal: React.FC<ConfirmSignModalProps> = ({
         </div>
       </div>
 
-      <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar py-2 space-y-2 pr-0.5'>
+      <div className='relative z-10 flex-1 min-h-0 overflow-y-auto custom-scrollbar py-2 space-y-2 pr-0.5'>
         <p className='text-[9.5px] font-bold uppercase tracking-wider text-slate-300'>{detail}</p>
         {note && <p className='text-[9.5px] font-bold text-slate-300 leading-relaxed'>{note}</p>}
 
@@ -131,7 +133,7 @@ export const ConfirmSignModal: React.FC<ConfirmSignModalProps> = ({
         )}
       </div>
 
-      <div className='shrink-0 grid grid-cols-2 gap-2 pt-2 border-t border-white/10'>
+      <div className='relative z-10 shrink-0 grid grid-cols-2 gap-2 pt-2 border-t border-white/10'>
         <button onClick={onCancel} className='bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer border border-white/10'>
           Cancelar
         </button>

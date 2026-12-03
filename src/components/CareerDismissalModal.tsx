@@ -5,6 +5,7 @@ import { AlertOctagon, FileText, X, TrendingDown, ShieldAlert } from 'lucide-rea
 import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
 import { FmBriefcaseIcon } from './ui/FmIcons';
+import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 
 export interface CareerDismissalData {
   id?: string;
@@ -89,10 +90,11 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
         role='dialog'
         aria-modal='true'
         aria-label='Alerta de Despido de la Directiva'
-        className='w-full max-w-md land:max-w-lg max-h-[95dvh] rounded-md bg-[#06180d]/82 sim-modal-shell border border-rose-500/55 shadow-[0_0_45px_rgba(244,63,94,0.28)] flex flex-col overflow-hidden'
+        className='relative w-full max-w-md land:max-w-lg max-h-[95dvh] rounded-md bg-[#06180d]/82 sim-modal-shell border border-rose-500/55 shadow-[0_0_45px_rgba(244,63,94,0.28)] flex flex-col overflow-hidden'
       >
+        <ModalBackgroundLayer kind='dismissal' />
         {/* Cabecera */}
-        <div className='shrink-0 px-3 py-2.5 bg-gradient-to-r from-rose-950/75 via-red-950/65 to-[#06180d]/72 border-b border-rose-500/35 flex items-center justify-between gap-2'>
+        <div className='relative z-10 shrink-0 px-3 py-2.5 bg-gradient-to-r from-rose-950/75 via-red-950/65 to-[#06180d]/72 border-b border-rose-500/35 flex items-center justify-between gap-2'>
           <div className='flex items-center gap-2.5 min-w-0'>
             {Shield ? (
               <Shield
@@ -135,7 +137,7 @@ export const CareerDismissalModal: React.FC<CareerDismissalModalProps> = ({
         </div>
 
         {/* Contenido */}
-        <div className='p-3 space-y-2.5 overflow-y-auto overscroll-y-contain custom-scrollbar'>
+        <div className='relative z-10 p-3 space-y-2.5 overflow-y-auto overscroll-y-contain custom-scrollbar'>
           <div className='rounded-sm p-2.5 bg-rose-950/35 border border-rose-500/35 space-y-1'>
             <p className='text-[8.5px] font-black uppercase tracking-wider text-rose-300 flex items-center gap-1'>
               <AlertOctagon size={11} /> Comunicado de la Directiva

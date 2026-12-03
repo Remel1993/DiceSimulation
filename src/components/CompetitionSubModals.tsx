@@ -15,6 +15,7 @@ import { ChampionsHistoryModal } from './ChampionsHistoryModal';
 import { ConfigPanel } from './ConfigPanel';
 import { CompetitionLogo } from './CompetitionLogo';
 import { CompetitionFinalizationModal } from './CompetitionFinalizationModal';
+import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 
 export interface CompetitionSubModalsProps {
   activeComp: any;
@@ -330,8 +331,9 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
           return (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className='fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-black/55' onClick={() => setShowNewsModal(false)}>
               <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 12, opacity: 0 }} transition={{ duration: 0.12 }} onClick={e => e.stopPropagation()} className='bg-[#06180d]/84 sim-modal-shell w-full max-w-2xl rounded-md border border-amber-500/30 shadow-2xl relative overflow-hidden max-h-[90dvh] shortland:max-h-[96dvh] flex flex-col'>
-                <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent' />
-                <div className='p-3 sm:p-4 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
+                <ModalBackgroundLayer kind='press' />
+                <div className='relative z-10 top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent shrink-0' />
+                <div className='relative z-10 p-3 sm:p-4 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
                   <div className='flex items-center justify-between mb-2.5 shortland:mb-1.5 shrink-0'>
                     <div className='flex items-center gap-2'>
                       <div className='w-8 h-8 bg-amber-500/20 rounded-sm border border-amber-400/35 flex items-center justify-center'>

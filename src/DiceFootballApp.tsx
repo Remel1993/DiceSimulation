@@ -182,8 +182,15 @@ import {
 } from '@/lib/customClubCrests';
 
 import careerStadiumBg from '@/assets/images/career_stadium_bg_1796057909034.jpg';
+import championsStadiumLandscapeBg from '@/assets/images/champions_bg_landscape_1796278991377.jpg';
+import championsStadiumPortraitBg from '@/assets/images/champions_bg_vertical_1796278990781.jpg';
+import europaStadiumLandscapeBg from '@/assets/images/europa_bg_landscape_1796279232285.jpg';
+import europaStadiumPortraitBg from '@/assets/images/europa_bg_vertical_1796279231939.jpg';
+import hubStadiumLandscapeBg from '@/assets/images/hub_bg_landscape_1796279747328.jpg';
+import hubStadiumPortraitBg from '@/assets/images/hub_bg_vertical_1796279747831.jpg';
+import worldcupStadiumLandscapeBg from '@/assets/images/worldcup_bg_landscape_1796280194809.jpg';
+import worldcupStadiumPortraitBg from '@/assets/images/worldcup_bg_vertical_1796280194605.jpg';
 
-const appBackgroundBg = '/backgrounds/soccer-ball-grass.webp';
 const modalAndGenericStadiumBg = '/assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg';
 
 function DiceFootballApp() {
@@ -9681,18 +9688,63 @@ function DiceFootballApp() {
         <>
           {/* Global Hub/Competition Background (context-aware per tournament so each stage feels alive) */}
           {(() => {
-            const activeBgUrl = view === 'competition'
-              ? modalAndGenericStadiumBg
-              : (view === 'hub' || view === 'rules' || view === 'archive')
-                ? appBackgroundBg
-                : modalAndGenericStadiumBg;
+            const isChampionsBg = view === 'competition' && activeCompId === 'C1';
+            const isEuropaBg = view === 'competition' && activeCompId === 'C3';
+            const isWorldCupBg = view === 'competition' && activeCompId === 'C2';
+            const isHubBg = view === 'hub' || view === 'rules' || view === 'archive';
+
+            if (isChampionsBg || isEuropaBg || isWorldCupBg || isHubBg) {
+              const portraitSrc = isChampionsBg
+                ? championsStadiumPortraitBg
+                : isEuropaBg
+                  ? europaStadiumPortraitBg
+                  : isWorldCupBg
+                    ? worldcupStadiumPortraitBg
+                    : hubStadiumPortraitBg;
+              const landscapeSrc = isChampionsBg
+                ? championsStadiumLandscapeBg
+                : isEuropaBg
+                  ? europaStadiumLandscapeBg
+                  : isWorldCupBg
+                    ? worldcupStadiumLandscapeBg
+                    : hubStadiumLandscapeBg;
+              const altText = isChampionsBg
+                ? 'UEFA Champions League'
+                : isEuropaBg
+                  ? 'UEFA Europa League'
+                  : isWorldCupBg
+                    ? 'Copa del Mundo FIFA'
+                    : 'SimulaciónHub Estadio';
+
+              return (
+                <div
+                  className={`fixed inset-0 z-0 transition-opacity duration-200 pointer-events-none overflow-hidden ${
+                    isCareerActive ? 'opacity-0' : 'opacity-100'
+                  }`}
+                >
+                  <img
+                    src={portraitSrc}
+                    alt={altText}
+                    referrerPolicy='no-referrer'
+                    className='w-full h-full object-cover object-center portrait:block landscape:hidden'
+                  />
+                  <img
+                    src={landscapeSrc}
+                    alt={altText}
+                    referrerPolicy='no-referrer'
+                    className='w-full h-full object-cover object-center portrait:hidden landscape:block'
+                  />
+                </div>
+              );
+            }
+
             return (
               <div
                 className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-200 pointer-events-none ${
                   isCareerActive ? 'opacity-0' : 'opacity-100'
                 }`}
                 style={{
-                  backgroundImage: `url(${activeBgUrl}), url('${modalAndGenericStadiumBg}')`
+                  backgroundImage: `url('${modalAndGenericStadiumBg}')`
                 }}
               />
             );

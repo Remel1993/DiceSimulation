@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Radio, Pause, Play, ChevronLeft, ChevronRight, List, X } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
 import { FmFlameIcon, FmBriefcaseIcon, FmPressIcon } from './ui/FmIcons';
+import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 
 export interface Rumor {
   id: string;
@@ -187,9 +188,10 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
               role="dialog"
               aria-modal="true"
               aria-label="Mercado y Rumores de Prensa"
-              className="w-full max-w-md land:max-w-lg bg-[#06180d]/82 sim-modal-shell rounded-md border border-amber-500/40 p-3 sm:p-4 shadow-2xl max-h-[94dvh] flex flex-col overflow-hidden"
+              className="relative w-full max-w-md land:max-w-lg bg-[#06180d]/82 sim-modal-shell rounded-md border border-amber-500/40 p-3 sm:p-4 shadow-2xl max-h-[94dvh] flex flex-col overflow-hidden"
             >
-              <div className="flex items-center justify-between pb-2.5 border-b border-white/10 mb-2.5 shrink-0">
+              <ModalBackgroundLayer kind="market" />
+              <div className="relative z-10 flex items-center justify-between pb-2.5 border-b border-white/10 mb-2.5 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <div className="w-8 h-8 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35 shrink-0">
                     <Radio size={15} />
@@ -209,7 +211,7 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
                 </button>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-2 pr-1">
+              <div className="relative z-10 flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-2 pr-1">
                 {rumors.map((r, i) => (
                   <div
                     key={r.id ? `${r.id}-${i}` : `rumor-card-${i}`}
@@ -232,7 +234,7 @@ export const RumorsTicker: React.FC<RumorsTickerProps> = ({ rumors }) => {
               <button
                 type="button"
                 onClick={() => setShowAllModal(false)}
-                className="mt-2.5 shrink-0 w-full bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all border border-white/10 cursor-pointer"
+                className="relative z-10 mt-2.5 shrink-0 w-full bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all border border-white/10 cursor-pointer"
               >
                 Cerrar
               </button>

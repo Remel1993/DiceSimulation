@@ -16,6 +16,7 @@ import {
   FmGlobeIcon,
   FmLockerIcon
 } from '@/components/ui/FmIcons';
+import { ModalBackgroundLayer } from '@/components/ui/ModalBackgroundLayer';
 
 export type CareerNewsFilter =
   | 'ALL'
@@ -88,8 +89,9 @@ export const CareerPressNewsModal: React.FC<CareerPressNewsModalProps> = ({
         aria-label='Prensa de Carrera'
         className='bg-[#06180d]/80 sim-modal-shell w-full max-w-3xl rounded-md border border-amber-500/35 shadow-2xl relative overflow-hidden max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col'
       >
-        <div className='absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 via-amber-400 to-sky-400' />
-        <div className='p-3 sm:p-4 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
+        <ModalBackgroundLayer kind='press' />
+        <div className='relative z-10 top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 via-amber-400 to-sky-400 shrink-0' />
+        <div className='relative z-10 p-3 sm:p-4 shortland:p-2.5 flex flex-col flex-1 min-h-0'>
           <div className='flex items-center justify-between gap-2 mb-2.5 shortland:mb-1.5 shrink-0'>
             <div className='flex items-center gap-2 min-w-0'>
               <div className='w-8 h-8 bg-amber-500/20 border border-amber-400/35 rounded-sm flex items-center justify-center shrink-0'>

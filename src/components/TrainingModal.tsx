@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { peCostFor, MAX_SQUAD_CAPS } from '../lib/career';
 import { FmAttIcon, FmOportIcon, FmDefIcon, FmImmunityShieldIcon } from './ui/FmIcons';
+import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 
 export interface TrainingModalProps {
   isOpen: boolean;
@@ -162,8 +163,9 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
         aria-label="Centro de Entrenamiento"
         className="relative w-full max-w-md land:max-w-2xl bg-[#06180d]/82 sim-modal-shell sim-view-enter border border-emerald-400/30 rounded-md shadow-2xl overflow-hidden flex flex-col max-h-[96dvh]"
       >
+        <ModalBackgroundLayer kind="training" />
         {/* Cabecera compacta */}
-        <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-emerald-400/20 flex items-center justify-between gap-2 shrink-0 bg-[#0b2817]/72">
+        <div className="relative z-10 px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-emerald-400/20 flex items-center justify-between gap-2 shrink-0 bg-[#0b2817]/72">
           <div className="flex items-center gap-2 min-w-0">
             <Shield
               color1={team?.color1}
@@ -205,7 +207,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
         </div>
 
         {/* Cuerpo compacto sin necesidad de scroll */}
-        <div className="p-2.5 sm:p-3 shortland:p-2 space-y-2 shortland:space-y-1.5 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex-1 min-h-0">
+        <div className="relative z-10 p-2.5 sm:p-3 shortland:p-2 space-y-2 shortland:space-y-1.5 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex-1 min-h-0">
           {/* Resumen compacto de Fuerza y PE */}
           <div className="grid grid-cols-2 gap-1.5">
             <div className="bg-[#041109] rounded-sm px-2.5 py-1.5 border border-emerald-400/15">
@@ -379,7 +381,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
         </div>
 
         {/* Pie del modal siempre visible */}
-        <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-t border-emerald-400/20 bg-[#0b2817] shrink-0 flex items-center gap-2">
+        <div className="relative z-10 px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-t border-emerald-400/20 bg-[#0b2817]/82 shrink-0 flex items-center gap-2">
           <button
             type="button"
             onClick={onClose}

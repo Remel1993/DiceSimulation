@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { playInjuryAlert } from '@/lib/audio';
 import { FmImmunityShieldIcon, FmInjuryKitIcon } from './ui/FmIcons';
+import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 
 export interface TrainingDrillModalProps {
   isOpen: boolean;
@@ -256,11 +257,18 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
           aria-label="Entrenamiento Voluntario"
           className="relative w-full max-w-md land:max-w-2xl bg-[#06180d]/82 sim-modal-shell border border-emerald-400/30 rounded-md shadow-2xl flex flex-col max-h-[96dvh] overflow-hidden"
         >
+          <ModalBackgroundLayer
+            kind={
+              pendingDecision || (!rolling && drillOutcome?.type?.includes('injury'))
+                ? 'injury'
+                : 'training'
+            }
+          />
           {/* Barra superior de acento */}
-          <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-cyan-400 to-amber-500 shrink-0" />
+          <div className="relative z-10 h-1 w-full bg-gradient-to-r from-amber-400 via-cyan-400 to-amber-500 shrink-0" />
 
           {/* Cabecera compacta */}
-          <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-emerald-400/20 flex items-center justify-between gap-2 shrink-0 bg-[#0b2817]/72">
+          <div className="relative z-10 px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-b border-emerald-400/20 flex items-center justify-between gap-2 shrink-0 bg-[#0b2817]/72">
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-7 h-7 rounded-sm bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/35 shrink-0">
                 <Dumbbell size={15} />
@@ -289,7 +297,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
           </div>
 
           {/* Cuerpo compacto */}
-          <div className="p-2.5 sm:p-3 shortland:p-2 space-y-2 shortland:space-y-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar">
+          <div className="relative z-10 p-2.5 sm:p-3 shortland:p-2 space-y-2 shortland:space-y-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar">
             {/* Si hay decisión médica (Cara 6), priorizar vista directa sin scroll */}
             {pendingDecision && !rolling ? (
               <div className="space-y-2">
@@ -460,7 +468,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
           </div>
 
           {/* Pie de acción fijo siempre visible sin scroll */}
-          <div className="px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-t border-emerald-400/20 bg-[#0b2817] shrink-0">
+          <div className="relative z-10 px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-t border-emerald-400/20 bg-[#0b2817] shrink-0">
             {diceValue === null ? (
               <button
                 type="button"

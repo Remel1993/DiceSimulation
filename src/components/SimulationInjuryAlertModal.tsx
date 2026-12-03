@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { playInjuryAlert } from '@/lib/audio';
 import { FmInjuryKitIcon, FmImmunityShieldIcon, FmManagerIcon } from './ui/FmIcons';
+import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 
 export interface SimulationInjuryAlertModalProps {
   isOpen: boolean;
@@ -86,10 +87,11 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
         role='dialog'
         aria-modal='true'
         aria-label='Alerta Médica Previa a Simular'
-        className='w-full max-w-lg land:max-w-2xl bg-[#06180d]/82 sim-modal-shell rounded-md border border-red-500/45 shadow-2xl overflow-hidden max-h-[96dvh] flex flex-col'
+        className='relative w-full max-w-lg land:max-w-2xl bg-[#06180d]/82 sim-modal-shell rounded-md border border-red-500/45 shadow-2xl overflow-hidden max-h-[96dvh] flex flex-col'
       >
+        <ModalBackgroundLayer kind='injury' />
         {/* CABECERA COMPACTA DE ALERTA MÉDICA */}
-        <div className='shrink-0 px-3 py-2 shortland:py-1.5 bg-gradient-to-r from-red-950/75 via-red-900/45 to-[#041109]/72 border-b border-red-500/35 flex items-center justify-between gap-2'>
+        <div className='relative z-10 shrink-0 px-3 py-2 shortland:py-1.5 bg-gradient-to-r from-red-950/75 via-red-900/45 to-[#041109]/72 border-b border-red-500/35 flex items-center justify-between gap-2'>
           <div className='flex items-center gap-2 min-w-0'>
             <div className='w-8 h-8 rounded-sm bg-red-500/20 text-red-400 border border-red-500/40 flex items-center justify-center shrink-0'>
               <DieIcon value={die} className='w-5 h-5' />
@@ -111,7 +113,7 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
         </div>
 
         {/* CONTENIDO COMPACTO SIN NECESIDAD DE SCROLL */}
-        <div className='flex-1 min-h-0 p-2.5 sm:p-3 shortland:p-2 space-y-2 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
+        <div className='relative z-10 flex-1 min-h-0 p-2.5 sm:p-3 shortland:p-2 space-y-2 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
           <p className='text-[9.5px] font-bold text-slate-300 leading-snug bg-red-950/30 border border-red-500/25 rounded-sm px-2.5 py-1.5'>
             Dado <strong className='text-white'>{die}</strong> previo al partido. Elige respuesta médica:
           </p>

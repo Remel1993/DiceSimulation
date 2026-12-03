@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { getCountryCode } from '@/lib/countries';
 import { getActiveCustomCrest, type CustomCrestStyle } from '@/lib/customClubCrests';
+import { ModalBackgroundLayer, type ModalBgKind } from './ModalBackgroundLayer';
 
 export const getLast5 = (teamId: any, history: any[]) => {
   if (!Array.isArray(history) || !history.length) return [];
@@ -376,7 +377,8 @@ export const GameModal = ({
   headerRight,
   onClose,
   children,
-  maxWidth = 'max-w-5xl'
+  maxWidth = 'max-w-2xl',
+  bgKind,
 }: {
   title: string;
   subtitle?: string;
@@ -385,6 +387,7 @@ export const GameModal = ({
   onClose: () => void;
   children: React.ReactNode;
   maxWidth?: string;
+  bgKind?: ModalBgKind;
 }) => (
   <div
     className='fixed inset-0 z-[70] bg-[#030c06]/52 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'
@@ -395,9 +398,10 @@ export const GameModal = ({
       aria-modal='true'
       aria-label={title}
       onClick={(e) => e.stopPropagation()}
-      className={`w-full ${maxWidth} max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col bg-[#06180d]/78 sim-modal-shell border border-emerald-400/35 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden sim-view-enter`}
+      className={`relative w-full ${maxWidth} max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col bg-[#06180d]/78 sim-modal-shell border border-emerald-400/35 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden sim-view-enter`}
     >
-      <div className='shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#092815]/68 border-b border-emerald-400/20'>
+      {bgKind && <ModalBackgroundLayer kind={bgKind} />}
+      <div className='relative z-10 shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#092815]/68 border-b border-emerald-400/20'>
         <div className='flex items-center gap-2 min-w-0'>
           <button
             type='button'
@@ -432,7 +436,7 @@ export const GameModal = ({
           </button>
         </div>
       </div>
-      <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3 shortland:p-2'>
+      <div className='relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3 shortland:p-2'>
         {children}
       </div>
     </div>

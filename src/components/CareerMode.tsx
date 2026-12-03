@@ -63,6 +63,7 @@ import { useBackHandler } from '@/lib/backNavigation';
 import { CareerLegendProfile } from './CareerLegendProfile';
 import { EndSeasonModal } from './EndSeasonModal';
 import { ApplicationResolutionModal } from './ApplicationResolutionModal';
+import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 import { DeleteCareerModal } from './DeleteCareerModal';
 import { CareerHistoryArchiveModal } from './CareerHistoryArchiveModal';
 import { GameModal, NewsIcon } from './ui/GameUI';
@@ -3636,6 +3637,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
             subtitle={`${team?.name || ''} · T${season} Sem. ${displayCareerWeek}/42`}
             onClose={() => setTab('main')}
             maxWidth='max-w-4xl'
+            bgKind={tab === 'squad' ? 'squad' : tab === 'market' ? 'careerMarket' : tab === 'career' ? 'careerTab' : undefined}
           >
             <div className='space-y-2.5 shortland:space-y-1.5'>
           {tab === 'career' && (
@@ -3913,9 +3915,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
               role='dialog'
               aria-modal='true'
               aria-label='Candidatura Registrada'
-              className='w-full max-w-sm land:max-w-md max-h-[95dvh] bg-[#06180d]/82 sim-modal-shell rounded-md border border-cyan-400/45 p-3.5 sm:p-4 shadow-2xl space-y-2.5 overflow-hidden'
+              className='relative w-full max-w-sm land:max-w-md max-h-[95dvh] bg-[#06180d]/82 sim-modal-shell rounded-md border border-cyan-400/45 p-3.5 sm:p-4 shadow-2xl space-y-2.5 overflow-hidden'
             >
-              <div className='flex items-center gap-2.5 pb-2 border-b border-white/10'>
+              <ModalBackgroundLayer kind='market' />
+              <div className='relative z-10 flex items-center gap-2.5 pb-2 border-b border-white/10'>
                 <div className='w-9 h-9 rounded-sm bg-sky-500/20 text-sky-300 border border-sky-500/35 flex items-center justify-center shrink-0'>
                   <FmBriefcaseIcon size={18} className='text-sky-300' />
                 </div>
@@ -3932,7 +3935,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                 </div>
               </div>
 
-              <div className='bg-black/45 rounded-sm p-2.5 border border-white/10 space-y-1.5 text-left'>
+              <div className='relative z-10 bg-black/45 rounded-sm p-2.5 border border-white/10 space-y-1.5 text-left'>
                 <div className='flex items-center gap-1.5 text-sky-300 text-[9px] font-black uppercase'>
                   <Clock size={12} /> Evaluación: 3 Semanas
                 </div>
@@ -3944,7 +3947,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
               <button
                 type='button'
                 onClick={() => setSubmissionModal(null)}
-                className='w-full cn-primary-cta py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'
+                className='relative z-10 w-full cn-primary-cta py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'
               >
                 Entendido
               </button>

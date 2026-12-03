@@ -5,6 +5,7 @@ import { Flame, ShieldCheck, Target, X } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
 import type { UltimatumModalData } from '@/lib/career';
+import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 
 interface CareerUltimatumModalProps {
   isOpen: boolean;
@@ -60,15 +61,16 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
         role='dialog'
         aria-modal='true'
         aria-label={isPassed ? 'Ultimátum Superado' : 'Ultimátum de la Directiva'}
-        className={`w-full max-w-md land:max-w-lg max-h-[94dvh] rounded-md bg-[#06180d]/82 sim-modal-shell border flex flex-col overflow-hidden ${
+        className={`relative w-full max-w-md land:max-w-lg max-h-[94dvh] rounded-md bg-[#06180d]/82 sim-modal-shell border flex flex-col overflow-hidden ${
           isPassed
             ? 'border-emerald-500/55 shadow-[0_0_40px_rgba(16,185,129,0.24)]'
             : 'border-amber-500/60 shadow-[0_0_40px_rgba(245,158,11,0.28)]'
         }`}
       >
+        <ModalBackgroundLayer kind={isPassed ? 'jobSaved' : 'ultimatum'} />
         {/* Cabecera */}
         <div
-          className={`shrink-0 px-3 py-2.5 border-b flex items-center justify-between gap-2 ${
+          className={`relative z-10 shrink-0 px-3 py-2.5 border-b flex items-center justify-between gap-2 ${
             isPassed
               ? 'bg-gradient-to-r from-emerald-950/90 via-green-950/70 to-[#06180d] border-emerald-500/35'
               : 'bg-gradient-to-r from-amber-950/90 via-orange-950/75 to-[#06180d] border-amber-500/35'
@@ -127,7 +129,7 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
         </div>
 
         {/* Cuerpo */}
-        <div className='p-3 space-y-2.5 overflow-y-auto overscroll-y-contain custom-scrollbar'>
+        <div className='relative z-10 p-3 space-y-2.5 overflow-y-auto overscroll-y-contain custom-scrollbar'>
           <div
             className={`rounded-sm p-2.5 border space-y-1 ${
               isPassed
