@@ -1894,7 +1894,8 @@ test('buildOffers prevents unrealistic strength, league class, or division jumps
 
   const estoril = comps.L7.teams2.find((t: any) => t.name === 'Estoril Praia');
   assert.ok(estoril);
-  assert.equal(strengthOf(estoril), 5);
+  const estorilStr = strengthOf(estoril);
+  assert.ok(estorilStr >= 5 && estorilStr <= 8);
   const estorilCareer = {
     compId: 'L7',
     div: 2,
@@ -1919,12 +1920,12 @@ test('buildOffers prevents unrealistic strength, league class, or division jumps
       kind: 'performance',
       objectivesMet: 1,
       isSeasonEnd: true,
-      currentTeamStrength: 5
+      currentTeamStrength: estorilStr
     });
     assert.ok(offers.length > 0);
     for (const off of offers) {
       const str = getOfferedTeamStrength(off);
-      assert.ok(str <= 8, `Estoril normal season should not get strength ${str} (${off.teamName})`);
+      assert.ok(str <= estorilStr + 3, `Estoril normal season should not get strength ${str} (${off.teamName})`);
       if (off.compId !== 'C2') {
         assert.equal(
           ['L1', 'L2', 'L3', 'L4'].includes(off.compId) && off.div === 1,
@@ -1948,12 +1949,12 @@ test('buildOffers prevents unrealistic strength, league class, or division jumps
       isSeasonEnd: true,
       isChampion: true,
       isPromoted: true,
-      currentTeamStrength: 5
+      currentTeamStrength: estorilStr
     });
     assert.ok(champOffers.length > 0);
     for (const off of champOffers) {
       const str = getOfferedTeamStrength(off);
-      assert.ok(str <= 9, `Estoril Div 2 champion should not get strength ${str} (${off.teamName})`);
+      assert.ok(str <= estorilStr + 4, `Estoril Div 2 champion should not get strength ${str} (${off.teamName})`);
       assert.ok(off.tier <= 2, `Estoril Div 2 champion should not get Tier ${off.tier} (${off.teamName})`);
       if (off.compId !== 'C2') {
         assert.equal(

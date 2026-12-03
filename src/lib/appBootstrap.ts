@@ -104,6 +104,24 @@ export function restoreCompsSnapshot(
       const hasValidTeams1 = Array.isArray(savedComp.teams) && savedComp.teams.length > 0;
       const hasValidTeams2 = Array.isArray(savedComp.teams2) && savedComp.teams2.length > 0;
 
+      const isUnstartedMisc =
+        (key === 'L7' || key === 'L8') &&
+        Number(savedComp.matchday || 0) === 0 &&
+        Number(savedComp.matchday2 || 0) === 0 &&
+        (!Array.isArray(savedComp.history) || savedComp.history.length === 0) &&
+        (!Array.isArray(savedComp.history2) || savedComp.history2.length === 0) &&
+        !(Array.isArray(savedComp.teams) && savedComp.teams.some((t: any) => t?.isCustom)) &&
+        !(Array.isArray(savedComp.teams2) && savedComp.teams2.some((t: any) => t?.isCustom)) &&
+        (!preserveCareerTeamName ||
+          [...(defaultComps[key].teams || []), ...(defaultComps[key].teams2 || [])].some(
+            (t: any) => t?.name === preserveCareerTeamName
+          ));
+
+      if (isUnstartedMisc) {
+        merged[key] = { ...defaultComps[key], id: key };
+        return;
+      }
+
       merged[key] = {
         ...defaultComps[key],
         ...savedComp,

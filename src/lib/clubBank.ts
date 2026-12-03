@@ -27,88 +27,100 @@ export interface ClubBankState {
   clubs: ClubBankEntry[];
 }
 
+export const CLUB_BANK_VERSION = 2;
+
+const LEGACY_V1_SEEDED_KEYS = new Set([
+  'slovan bratislava',
+  'sabah fk',
+  'viking fk',
+  'lask',
+  'pafos fc',
+  'kairat almaty'
+]);
+
+// Los 6 clubes actualmente más débiles del universo Miscelánea quedan en el Banco para rotar
 export const SEEDED_BANK_CLUBS: ClubBankEntry[] = [
   {
-    id: 'bank_slovan_bratislava',
-    name: 'Slovan Bratislava',
-    code: 'SLO',
-    att: 3,
-    opp: 3,
-    def: 3,
-    color1: '#009fe3',
+    id: 'bank_boavista_fc',
+    name: 'Boavista FC',
+    code: 'BOA',
+    att: 1,
+    opp: 2,
+    def: 2,
+    color1: '#000000',
     color2: '#ffffff',
     targetLeague: 'ANY',
-    country: 'SVK',
+    country: 'POR',
     enabled: true,
     isSeeded: true
   },
   {
-    id: 'bank_sabah_fk',
-    name: 'Sabah FK',
-    code: 'SAB',
-    att: 2,
-    opp: 3,
+    id: 'bank_sivasspor',
+    name: 'Sivasspor',
+    code: 'SIV',
+    att: 1,
+    opp: 2,
     def: 2,
-    color1: '#111827',
-    color2: '#ec4899',
-    targetLeague: 'ANY',
-    country: 'AZE',
-    enabled: true,
-    isSeeded: true
-  },
-  {
-    id: 'bank_viking_fk',
-    name: 'Viking FK',
-    code: 'VIK',
-    att: 3,
-    opp: 3,
-    def: 2,
-    color1: '#0b2559',
+    color1: '#e30613',
     color2: '#ffffff',
     targetLeague: 'ANY',
-    country: 'NOR',
+    country: 'TUR',
     enabled: true,
     isSeeded: true
   },
   {
-    id: 'bank_lask',
-    name: 'LASK',
-    code: 'LAS',
-    att: 3,
-    opp: 3,
+    id: 'bank_antalyaspor',
+    name: 'Antalyaspor',
+    code: 'ANT',
+    att: 1,
+    opp: 2,
     def: 2,
-    color1: '#111111',
+    color1: '#e30613',
     color2: '#ffffff',
     targetLeague: 'ANY',
-    country: 'AUT',
+    country: 'TUR',
     enabled: true,
     isSeeded: true
   },
   {
-    id: 'bank_pafos_fc',
-    name: 'Pafos FC',
-    code: 'PAF',
-    att: 2,
-    opp: 3,
+    id: 'bank_kilmarnock_fc',
+    name: 'Kilmarnock FC',
+    code: 'KIL',
+    att: 1,
+    opp: 2,
     def: 2,
-    color1: '#00529f',
+    color1: '#0033a0',
     color2: '#ffffff',
     targetLeague: 'ANY',
-    country: 'CYP',
+    country: 'SCO',
     enabled: true,
     isSeeded: true
   },
   {
-    id: 'bank_kairat_almaty',
-    name: 'Kairat Almaty',
-    code: 'KAI',
+    id: 'bank_aberdeen_fc',
+    name: 'Aberdeen FC',
+    code: 'ABE',
     att: 2,
     opp: 2,
     def: 2,
-    color1: '#ffd100',
-    color2: '#111111',
+    color1: '#e30613',
+    color2: '#ffffff',
     targetLeague: 'ANY',
-    country: 'KAZ',
+    country: 'SCO',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_dundee_united',
+    name: 'Dundee United',
+    code: 'DNU',
+    att: 2,
+    opp: 2,
+    def: 2,
+    color1: '#f68712',
+    color2: '#000000',
+    targetLeague: 'ANY',
+    country: 'SCO',
     enabled: true,
     isSeeded: true
   }
@@ -169,7 +181,7 @@ export function normalizeBankEntry(raw: Partial<ClubBankEntry>, fallbackIdx = 0)
 
 export function createDefaultClubBank(): ClubBankState {
   return {
-    version: 1,
+    version: CLUB_BANK_VERSION,
     autoRotateMisc: true,
     clubs: SEEDED_BANK_CLUBS.map((c) => ({ ...c }))
   };
@@ -198,8 +210,23 @@ export function loadClubBank(storage: StorageLike | null = getDefaultStorage()):
       seenNames.add(key);
       clubs.push(normalized);
     });
+
+    const parsedVersion = Number(parsed.version) || 1;
+    if (parsedVersion < CLUB_BANK_VERSION) {
+      const customExtras = clubs.filter((c) => {
+        const k = normalizeTeamCodeKey(c.name);
+        return !LEGACY_V1_SEEDED_KEYS.has(k) && !SEEDED_BANK_CLUBS.some((s) => normalizeTeamCodeKey(s.name) === k);
+      });
+      const migrated: ClubBankState = {
+        version: CLUB_BANK_VERSION,
+        autoRotateMisc: parsed.autoRotateMisc !== false,
+        clubs: [...SEEDED_BANK_CLUBS.map((c) => ({ ...c })), ...customExtras]
+      };
+      return saveClubBank(migrated, storage);
+    }
+
     return {
-      version: 1,
+      version: CLUB_BANK_VERSION,
       autoRotateMisc: parsed.autoRotateMisc !== false,
       clubs
     };
@@ -220,7 +247,7 @@ export function saveClubBank(state: ClubBankState, storage: StorageLike | null =
     normalizedClubs.push(norm);
   });
   const clean: ClubBankState = {
-    version: 1,
+    version: CLUB_BANK_VERSION,
     autoRotateMisc: state?.autoRotateMisc !== false,
     clubs: normalizedClubs
   };
@@ -244,7 +271,7 @@ export function restoreSeededBankClubs(
     ? (current.clubs || []).filter((c) => !seededKeys.has(normalizeTeamCodeKey(c.name)))
     : [];
   return {
-    version: 1,
+    version: CLUB_BANK_VERSION,
     autoRotateMisc: current?.autoRotateMisc !== false,
     clubs: [...SEEDED_BANK_CLUBS.map((c) => ({ ...c })), ...customExtras]
   };

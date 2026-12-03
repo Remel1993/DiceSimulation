@@ -81,16 +81,16 @@ test('resolveTeamSpotlightInfo resolves live league club with standings, form, c
 
 test('resolveTeamSpotlightInfo resolves Club Bank seeded clubs with origin and attributes', () => {
   const info = resolveTeamSpotlightInfo({
-    target: { name: 'Sabah FK' },
+    target: { name: 'Boavista FC' },
     clubBank: { version: 2, autoRotateMisc: true, clubs: SEEDED_BANK_CLUBS },
     titles: [],
   });
 
-  assert.equal(info.name, 'Sabah FK');
-  assert.equal(info.code, 'SAB');
+  assert.equal(info.name, 'Boavista FC');
+  assert.equal(info.code, 'BOA');
   assert.equal(info.kindLabel, 'Banco de Equipos');
   assert.match(info.competitionLabel, /Banco de Equipos/);
-  assert.match(info.competitionLabel, /AZE/);
+  assert.match(info.competitionLabel, /POR/);
   assert.ok(info.inBankEntry);
   assert.equal(info.strength, info.att + info.opp + info.def);
 });
