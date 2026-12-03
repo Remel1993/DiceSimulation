@@ -185,7 +185,7 @@ export const SimulationInjuryAlertModal: React.FC<SimulationInjuryAlertModalProp
               </div>
               <span className={`w-full py-1.5 rounded-xs border text-center text-[9px] font-black uppercase italic ${
                 canAffordPhysio
-                  ? 'bg-cyan-400 text-[#041109] border-cyan-200/70'
+                  ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50'
                   : 'bg-slate-800 text-slate-500 border-white/10'
               }`}>
                 {canAffordPhysio ? `Pagar ${physioCost} PE` : 'PE Insuficientes'}

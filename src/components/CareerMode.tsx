@@ -111,7 +111,7 @@ const TabButton = ({ active, onClick, icon, label, badge }) => (
   <button
     onClick={onClick}
     className={`px-1 land:px-2 land:py-1.5 shortland:px-2 shortland:py-1 py-1.5 flex flex-col land:flex-row items-center justify-center land:justify-between gap-0.5 land:gap-1.5 rounded-md shrink-0 transition-all relative w-full ${
-      active ? 'cn-primary-cta shadow-[0_0_12px_rgba(251,191,36,0.28)]' : 'text-slate-200 hover:text-white hover:bg-amber-400/10 border border-transparent hover:border-amber-400/25'
+      active ? 'bg-[#0c321c]/90 text-white border border-emerald-400/45 shadow-sm' : 'text-slate-200 hover:text-white hover:bg-amber-400/10 border border-transparent hover:border-amber-400/25'
     }`}
   >
     <span className='flex flex-col land:flex-row items-center gap-0.5 land:gap-1.5 min-w-0'>
@@ -120,7 +120,7 @@ const TabButton = ({ active, onClick, icon, label, badge }) => (
     </span>
     {badge != null && badge !== 0 && badge !== '' && (
       <span className={`land:static absolute -top-0.5 right-0.5 px-1 py-0.5 rounded-sm text-[7px] font-black leading-none shadow-sm shrink-0 ${
-        active ? 'bg-[#041109] text-amber-300 border border-amber-400/40' : 'bg-cyan-400/90 text-[#041109]'
+        active ? 'bg-[#041109] text-amber-300 border border-amber-400/40' : 'bg-[#08262e] text-cyan-200 border border-cyan-400/40'
       }`}>
         {badge}
       </span>
@@ -293,10 +293,10 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
                         className={`py-1 px-1.5 rounded-sm text-[8.5px] font-black uppercase tracking-wider border transition-all cursor-pointer ${
                           active
                             ? opt.id === 'implacable'
-                              ? 'bg-rose-500 text-white border-rose-300 shadow-sm'
+                              ? 'bg-[#2b0c14] text-rose-200 border-rose-400/55 shadow-sm'
                               : opt.id === 'exigente'
-                              ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-sm'
-                              : 'bg-emerald-400 text-slate-950 border-emerald-200 shadow-sm'
+                              ? 'bg-[#241c09] text-amber-200 border-amber-400/55 shadow-sm'
+                              : 'bg-[#0c321c] text-emerald-200 border-emerald-400/55 shadow-sm'
                             : 'bg-[#041109]/80 text-slate-300 border-emerald-400/20 hover:text-white'
                         }`}
                       >
@@ -394,8 +394,9 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
               type='button'
               data-sfx='action'
               onClick={handleDrawClub}
+              data-running={isRolling ? 'true' : undefined}
               disabled={isRolling || starterPool.length === 0}
-              className='shrink-0 w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer border border-amber-300/60'
+              className='shrink-0 w-full cn-primary-cta py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer'
             >
               <Dices size={15} />
               {isRolling ? 'Sorteando club...' : 'Sortear mi Club'}
@@ -414,9 +415,9 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
               <button
                 type='button'
                 onClick={() => setConfirming(true)}
-                className='flex-1 bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer border border-amber-300/60'
+                className='flex-1 cn-primary-cta py-2 rounded-md text-[10.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer'
               >
-                <FileSignature size={15} className='text-slate-950 shrink-0' /> Firmar contrato
+                <FileSignature size={15} className='text-emerald-300 shrink-0' /> Firmar contrato
               </button>
             </div>
           )}
@@ -440,7 +441,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
               onClick={() => setLeagueFilter('ALL')}
               className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
                 leagueFilter === 'ALL'
-                  ? 'bg-amber-400 text-slate-950 border-amber-300'
+                  ? 'bg-[#241c09] text-amber-200 border-amber-400/50'
                   : 'bg-[#041109]/80 text-slate-300 border-emerald-400/20 hover:text-white'
               }`}
             >
@@ -453,7 +454,7 @@ export const CareerSelectView = ({ comps, candidates, leagueName, onBack, onStar
                 onClick={() => setLeagueFilter(tab.id)}
                 className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer border flex items-center gap-1 ${
                   leagueFilter === tab.id
-                    ? 'bg-amber-400 text-slate-950 border-amber-300'
+                    ? 'bg-[#241c09] text-amber-200 border-amber-400/50'
                     : 'bg-[#041109]/80 text-slate-300 border-emerald-400/20 hover:text-white'
                 }`}
               >
@@ -583,7 +584,7 @@ const ConfirmSignModal = ({ title, teamName, detail, note, contractObjectives = 
         <button onClick={onCancel} className='bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer border border-white/10'>
           Cancelar
         </button>
-        <button data-sfx='signing' onClick={onConfirm} className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-lg cursor-pointer border border-amber-300/60'>
+        <button data-sfx='signing' onClick={onConfirm} className='cn-primary-cta py-2 rounded-md text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'>
           Sí, firmar
         </button>
       </div>
@@ -1835,7 +1836,7 @@ export const CareerView = ({
                 />
                 <button
                   onClick={() => { onRenameManager(nameDraft); setEditingName(false); }}
-                  className='p-1 rounded-md bg-amber-400 text-[#041109] active:scale-95 transition-all'
+                  className='p-1 rounded-md bg-[#0c321c] border border-emerald-400/45 text-emerald-300 active:scale-95 transition-all'
                 >
                   <Check size={11} />
                 </button>
@@ -1974,7 +1975,7 @@ export const CareerView = ({
             {divisionFinished && (
               <button
                 onClick={() => setShowEndSeasonModal(true)}
-                className={`px-2 py-0.5 rounded-sm ${isNationalCareer ? 'bg-cyan-400 text-slate-950' : 'bg-amber-500 text-slate-950'} text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all shadow-md cursor-pointer`}
+                className={`px-2 py-0.5 rounded-sm ${isNationalCareer ? 'bg-[#08262e] text-cyan-200 border border-cyan-400/45' : 'bg-[#241c09] text-amber-200 border border-amber-400/45'} text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all shadow-sm cursor-pointer`}
               >
                 {isNationalCareer ? (wcFinished ? 'Mundial Finalizado' : 'Mundial Concluido') : 'Liga Finalizada'}
               </button>
@@ -2042,9 +2043,9 @@ export const CareerView = ({
           <div className='flex items-center gap-1.5 shrink-0'>
             <button
               onClick={() => setTab('market')}
-              className='bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 shadow-md cursor-pointer'
+              className='bg-[#221808]/95 hover:bg-[#33240c] text-amber-200 border border-amber-400/45 px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
             >
-              <FmBriefcaseIcon size={12} className='text-slate-950' /> Ofertas ({(career.offers || []).length})
+              <FmBriefcaseIcon size={12} className='text-amber-300' /> Ofertas ({(career.offers || []).length})
             </button>
             <button
               onClick={onOpenReview}
@@ -2095,34 +2096,34 @@ export const CareerView = ({
             <TabButton
               active={tab === 'main'}
               onClick={() => setTab('main')}
-              icon={<FmMatchBallIcon size={16} className={tab === 'main' ? 'text-[#041109]' : 'text-emerald-300'} />}
+              icon={<FmMatchBallIcon size={16} className='text-emerald-300' />}
               label='Partido'
             />
             <TabButton
               active={tab === 'squad'}
               onClick={() => setTab('squad')}
-              icon={<FmTacticsIcon size={16} className={tab === 'squad' ? 'text-[#041109]' : 'text-amber-300'} />}
+              icon={<FmTacticsIcon size={16} className='text-amber-300' />}
               label='Plantilla'
               badge={`${(career.tactic || base).att}-${(career.tactic || base).opp}-${(career.tactic || base).def}`}
             />
             <TabButton
               active={tab === 'competitions'}
               onClick={() => setTab('competitions')}
-              icon={<FmTrophyLaurelIcon size={16} className={tab === 'competitions' ? 'text-[#041109]' : 'text-yellow-300'} />}
+              icon={<FmTrophyLaurelIcon size={16} className='text-yellow-300' />}
               label='Torneos'
               badge={isNationalCareer ? (wcInfo?.phaseLabel || 'Mundial') : isClAlive ? 'UCL' : isUelAlive ? 'UEL' : isClQualified ? 'UCL' : isUelQualified ? 'UEL' : (hasLeagueStarted && position ? `${position}º` : 'Pre')}
             />
             <TabButton
               active={tab === 'market'}
               onClick={() => setTab('market')}
-              icon={<FmTransferArrowsIcon size={16} className={tab === 'market' ? 'text-[#041109]' : 'text-sky-300'} />}
+              icon={<FmTransferArrowsIcon size={16} className='text-sky-300' />}
               label='Mercado'
               badge={(career.offers || []).length > 0 ? career.offers.length : (isMarketOpen ? 'ON' : null)}
             />
             <TabButton
               active={tab === 'career'}
               onClick={() => setTab('career')}
-              icon={<FmManagerIcon size={16} className={tab === 'career' ? 'text-[#041109]' : 'text-cyan-300'} />}
+              icon={<FmManagerIcon size={16} className='text-cyan-300' />}
               label='Carrera'
               badge={`${coreMet}/${coreObjectives.length}`}
             />
@@ -2203,7 +2204,7 @@ export const CareerView = ({
                   <button
                     type='button'
                     onClick={() => setTab('market')}
-                    className='px-2 py-1 rounded-sm bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all cursor-pointer'
+                    className='px-2 py-1 rounded-sm bg-[#07242c]/95 hover:bg-[#0b3540] text-cyan-200 border border-cyan-400/45 text-[8.5px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all cursor-pointer'
                   >
                     Mercado
                   </button>
@@ -2269,7 +2270,7 @@ export const CareerView = ({
                       onClick={() => setTab('inbox')}
                       className='w-full cn-primary-cta py-2 px-3 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <FmBriefcaseIcon size={15} className='text-[#041109]' />
+                      <FmBriefcaseIcon size={15} className='text-emerald-300' />
                       <span>Ofertas de Rescate ({career.offers?.length || 0})</span>
                     </button>
                     {(onSimulateGlobalMatchday || onSimulateWorld) && (
@@ -2357,7 +2358,7 @@ export const CareerView = ({
                           className={`w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                             !contractSigned && onContinueWorldCup
                               ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35 shadow-md'
-                              : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md border border-amber-300/60'
+                              : 'cn-primary-cta'
                           }`}
                         >
                           <RotateCcw size={13} className='stroke-[2.5]' />
@@ -2372,7 +2373,7 @@ export const CareerView = ({
                       <div className='grid grid-cols-2 gap-1.5'>
                         <button
                           onClick={() => setTab('market')}
-                          className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md cursor-pointer'
+                          className='w-full bg-[#221808]/95 hover:bg-[#33240c] text-amber-200 border border-amber-400/45 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
                         >
                           Buzón {career.offers?.length > 0 && `(${career.offers.length})`}
                         </button>
@@ -2487,16 +2488,16 @@ export const CareerView = ({
                                   setTab('cl');
                                 }
                               }}
-                              className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-blue-600 hover:bg-blue-500 text-white border-blue-400/40 active:scale-95 shadow-md cursor-pointer'
+                              className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cn-primary-cta active:scale-95 cursor-pointer'
                             >
-                              <FmMatchBallIcon size={15} className='text-white' />
+                              <FmMatchBallIcon size={15} className='text-emerald-300' />
                               <span>Jugar UCL</span>
                             </button>
                             {onSimulateChampionsMatch && (
                               <button
                                 data-sfx='action'
                                 onClick={onSimulateChampionsMatch}
-                                className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-blue-700 hover:bg-blue-600 text-white border-blue-400/30 active:scale-95 shadow-md cursor-pointer'
+                                className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 border-blue-400/40 active:scale-95 shadow-md cursor-pointer'
                               >
                                 <Dices size={13} className='text-blue-200' />
                                 <span>Simular UCL</span>
@@ -2541,9 +2542,9 @@ export const CareerView = ({
                                     setTab('uel');
                                   }
                                 }}
-                                className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 border bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-500 hover:to-orange-600 text-white border-amber-400/40 active:scale-95 shadow-md cursor-pointer'
+                                className='w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cn-primary-cta active:scale-95 cursor-pointer'
                               >
-                                <FmMatchBallIcon size={15} className='text-white' />
+                                <FmMatchBallIcon size={15} className='text-emerald-300' />
                                 <span>Jugar UEL</span>
                               </button>
                               {onSimulateUelMatch && (
@@ -2588,7 +2589,7 @@ export const CareerView = ({
                         onClick={onContinueWorldCup}
                         className='w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer cn-primary-cta shadow-md'
                       >
-                        <FmGlobeIcon size={14} className='text-[#041109]' />
+                        <FmGlobeIcon size={14} className='text-emerald-300' />
                         <span>Continuar en {team?.name || 'Selección'} · Próximo Mundial</span>
                       </button>
                     )}
@@ -2599,7 +2600,7 @@ export const CareerView = ({
                         className={`w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                           isNationalCareer && !contractSigned && onContinueWorldCup
                             ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35 shadow-md'
-                            : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md border border-amber-300/60'
+                            : 'cn-primary-cta'
                         }`}
                       >
                         <RotateCcw size={13} className='stroke-[2.5]' />
@@ -2617,7 +2618,7 @@ export const CareerView = ({
                       <div className='grid grid-cols-2 gap-1.5'>
                         <button
                           onClick={() => setTab('market')}
-                          className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-md cursor-pointer'
+                          className='w-full bg-[#221808]/95 hover:bg-[#33240c] text-amber-200 border border-amber-400/45 py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
                         >
                           Buzón {career.offers?.length > 0 && `(${career.offers.length})`}
                         </button>
@@ -2819,7 +2820,7 @@ export const CareerView = ({
                                 onClick={() => onSetTactic(o)}
                                 className={`px-2 py-0.5 rounded-sm border text-[9px] font-black italic tabular-nums shrink-0 whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
                                   active
-                                    ? 'bg-cyan-400 text-[#041109] border-cyan-200'
+                                    ? 'bg-[#082c2c] text-cyan-200 border-cyan-400/55'
                                     : 'bg-[#082012]/85 hover:bg-[#0e311d] text-slate-200 border-emerald-400/20'
                                 }`}
                               >
@@ -2888,9 +2889,9 @@ export const CareerView = ({
                       <div className='grid grid-cols-3 gap-1.5'>
                         <button
                           onClick={onPlayWcMatch || onPlayMatch}
-                          className='bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-[#041109] py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                          className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <FmMatchBallIcon size={15} className='text-[#041109]' /> Jugar Mundial
+                          <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar Mundial
                         </button>
                         <button
                           data-sfx='action'
@@ -2988,9 +2989,9 @@ export const CareerView = ({
                       <div className='grid grid-cols-3 gap-1.5'>
                         <button
                           onClick={onPlayChampionsMatch}
-                          className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                          className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <FmMatchBallIcon size={15} className='text-white' /> Jugar UCL
+                          <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar UCL
                         </button>
                         <button
                           data-sfx='action'
@@ -3088,9 +3089,9 @@ export const CareerView = ({
                       <div className='grid grid-cols-3 gap-1.5'>
                         <button
                           onClick={onPlayUelMatch || onOpenUel}
-                          className='bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                          className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <FmMatchBallIcon size={15} className='text-slate-950' /> Jugar UEL
+                          <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar UEL
                         </button>
                         <button
                           data-sfx='action'
@@ -3214,7 +3215,7 @@ export const CareerView = ({
                                   onClick={() => onSetTactic(o)}
                                   className={`px-2 py-0.5 rounded-sm border text-[9px] font-black italic tabular-nums shrink-0 whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
                                     active
-                                      ? 'bg-cyan-400 text-[#041109] border-cyan-200'
+                                      ? 'bg-[#082c2c] text-cyan-200 border-cyan-400/55'
                                       : 'bg-[#082012]/85 hover:bg-[#0e311d] text-slate-200 border-emerald-400/20'
                                   }`}
                                 >
@@ -3308,7 +3309,7 @@ export const CareerView = ({
                             onClick={isClPending ? onPlayChampionsMatch : (onPlayUelMatch || onOpenUel)}
                             className='cn-primary-cta w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <FmMatchBallIcon size={15} className='text-[#041109]' />
+                            <FmMatchBallIcon size={15} className='text-emerald-300' />
                             <span>Ir al Partido de {isClPending ? 'Champions League' : 'Europa League'}</span>
                           </button>
                         </div>
@@ -3318,7 +3319,7 @@ export const CareerView = ({
                             onClick={onPlayMatch}
                             className='cn-primary-cta py-2 shortland:py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <FmMatchBallIcon size={15} className='text-[#041109]' /> Jugar Partido
+                            <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar Partido
                           </button>
                           <button
                             data-sfx='action'
@@ -3360,7 +3361,7 @@ export const CareerView = ({
                       onClick={onContinueWorldCup}
                       className='w-full cn-primary-cta py-2.5 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <FmGlobeIcon size={14} className='text-[#041109]' /> Continuar en {team?.name || 'Selección'} · Próximo Mundial
+                      <FmGlobeIcon size={14} className='text-emerald-300' /> Continuar en {team?.name || 'Selección'} · Próximo Mundial
                     </button>
                   )}
                   <div className='grid grid-cols-2 gap-1.5'>
@@ -3369,8 +3370,8 @@ export const CareerView = ({
                       className={`${
                         isNationalCareer && !contractSigned && onContinueWorldCup
                           ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35'
-                          : 'bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950'
-                      } py-2 px-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
+                          : 'cn-primary-cta'
+                      } py-2 px-2 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
                     >
                       <RotateCcw size={13} /> {isNationalCareer && !contractSigned ? 'Finalizar · Elegir Equipo' : (isNationalCareer ? `Sortear Mundial T.${(seasonState?.season || 1) + 1}` : `Iniciar Temp. ${(seasonState?.season || 1) + 1}`)}
                     </button>
@@ -3439,9 +3440,9 @@ export const CareerView = ({
                       {onOpenUel && isUelQualified && !uelFinished && careerCurrentWeek <= 42 && uelInfo?.alive && !(isClQualified && !championsFinished) ? (
                         <button
                           onClick={onOpenUel}
-                          className='bg-amber-600 hover:bg-amber-500 text-white py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                          className='cn-primary-cta py-2 px-2 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
-                          <FmMatchBallIcon size={13} className='text-white' /> Jugar UEL
+                          <FmMatchBallIcon size={13} className='text-emerald-300' /> Jugar UEL
                         </button>
                       ) : null}
                       <button
@@ -3523,7 +3524,7 @@ export const CareerView = ({
                           ? (onAdvanceToNextWcMatch || onSimulateAllRemainingLeagues || onSimulateMatch)
                           : onSimulateMatch
                       }
-                      className='col-span-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-blue-400/30 cursor-pointer'
+                      className='col-span-2 cn-primary-cta py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
                       <FastForward size={13} className='shrink-0' />
                       <span>
@@ -3704,16 +3705,16 @@ export const CareerView = ({
                         <button
                           type='button'
                           onClick={() => setRightPanelTab('table')}
-                          className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                          className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap border ${
                             rightPanelTab === 'table'
-                              ? 'bg-cyan-400 text-[#041109] shadow-sm'
-                              : 'text-slate-300 hover:text-white hover:bg-white/5'
+                              ? 'bg-[#08262e] text-cyan-200 border-cyan-400/45 shadow-sm'
+                              : 'text-slate-300 border-transparent hover:text-white hover:bg-white/5'
                           }`}
                         >
                           <BarChart3 size={11} className='shrink-0' />
                           <span>Tabla</span>
                           <span className={`px-1 py-0.2 rounded-xs text-[7.5px] font-black not-italic tabular-nums ${
-                            rightPanelTab === 'table' ? 'bg-slate-950/20 text-[#041109]' : 'bg-white/10 text-cyan-300'
+                            rightPanelTab === 'table' ? 'bg-black/40 text-cyan-200' : 'bg-white/10 text-cyan-300'
                           }`}>
                             {hasLeagueStarted && position ? `${position}º` : (standings || []).length || 20}
                           </span>
@@ -3722,22 +3723,22 @@ export const CareerView = ({
                         <button
                           type='button'
                           onClick={() => setRightPanelTab('board')}
-                          className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                          className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap border ${
                             rightPanelTab === 'board'
-                              ? 'bg-amber-400 text-[#041109] shadow-sm'
-                              : 'text-slate-300 hover:text-white hover:bg-white/5'
+                              ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
+                              : 'text-slate-300 border-transparent hover:text-white hover:bg-white/5'
                           }`}
                         >
                           {boardConfidence.score >= 70 ? (
-                            <CheckCircle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : boardConfidence.score >= 85 ? 'text-emerald-400' : 'text-sky-400'}`} />
+                            <CheckCircle size={11} className={`shrink-0 ${boardConfidence.score >= 85 ? 'text-emerald-400' : 'text-sky-400'}`} />
                           ) : boardConfidence.score >= 50 ? (
-                            <TrendingUp size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : 'text-amber-400'}`} />
+                            <TrendingUp size={11} className='shrink-0 text-amber-400' />
                           ) : (
-                            <AlertTriangle size={11} className={`shrink-0 ${rightPanelTab === 'board' ? 'text-[#041109]' : 'text-rose-400'}`} />
+                            <AlertTriangle size={11} className='shrink-0 text-rose-400' />
                           )}
                           <span>Directiva</span>
                           <span className={`px-1 py-0.2 rounded-xs text-[7.5px] font-black not-italic tabular-nums ${
-                            rightPanelTab === 'board' ? 'bg-slate-950/20 text-[#041109]' : 'bg-white/10 text-amber-300'
+                            rightPanelTab === 'board' ? 'bg-black/40 text-amber-200' : 'bg-white/10 text-amber-300'
                           }`}>
                             {boardConfidence.score}%
                           </span>
@@ -3746,16 +3747,16 @@ export const CareerView = ({
                         <button
                           type='button'
                           onClick={() => setRightPanelTab('news')}
-                          className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                          className={`px-1.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap border ${
                             rightPanelTab === 'news'
-                              ? 'bg-orange-400 text-[#041109] shadow-sm'
-                              : 'text-slate-300 hover:text-white hover:bg-white/5'
+                              ? 'bg-[#261408] text-amber-200 border-amber-400/45 shadow-sm'
+                              : 'text-slate-300 border-transparent hover:text-white hover:bg-white/5'
                           }`}
                         >
                           <Megaphone size={11} className='shrink-0' />
                           <span>Prensa</span>
                           <span className={`px-1 py-0.2 rounded-xs text-[7.5px] font-black not-italic tabular-nums ${
-                            rightPanelTab === 'news' ? 'bg-slate-950/20 text-[#041109]' : 'bg-white/10 text-orange-300'
+                            rightPanelTab === 'news' ? 'bg-black/40 text-amber-200' : 'bg-white/10 text-orange-300'
                           }`}>
                             {news.length}
                           </span>
@@ -4071,20 +4072,20 @@ export const CareerView = ({
               <div className='grid grid-cols-2 gap-1 p-1 shortland:p-0.5 bg-[#041109]/90 rounded-md border border-emerald-400/20'>
                 <button
                   onClick={() => setCareerSubTab('objectives')}
-                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer border ${
                     careerSubTab === 'objectives'
-                      ? 'bg-amber-500 text-slate-950 shadow'
-                      : 'text-slate-300 hover:bg-white/5'
+                      ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
+                      : 'text-slate-300 border-transparent hover:bg-white/5'
                   }`}
                 >
                   <Target size={12} /> Objetivos ({coreMet}/{coreObjectives.length})
                 </button>
                 <button
                   onClick={() => setCareerSubTab('legend')}
-                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer border ${
                     careerSubTab === 'legend'
-                      ? 'bg-amber-500 text-slate-950 shadow'
-                      : 'text-slate-300 hover:bg-white/5'
+                      ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
+                      : 'text-slate-300 border-transparent hover:bg-white/5'
                   }`}
                 >
                   <Award size={12} /> Perfil de Leyenda
@@ -4189,10 +4190,10 @@ export const CareerView = ({
                               className={`px-1.5 py-1.5 rounded-sm text-[8px] font-black uppercase tracking-wider border transition-all cursor-pointer ${
                                 active
                                   ? opt.id === 'implacable'
-                                    ? 'bg-rose-500 text-white border-rose-300'
+                                    ? 'bg-[#2b0c14] text-rose-200 border-rose-400/55'
                                     : opt.id === 'exigente'
-                                    ? 'bg-amber-400 text-slate-950 border-amber-200'
-                                    : 'bg-emerald-400 text-slate-950 border-emerald-200'
+                                    ? 'bg-[#241c09] text-amber-200 border-amber-400/55'
+                                    : 'bg-[#0c321c] text-emerald-200 border-emerald-400/55'
                                   : 'bg-black/45 text-slate-300 border-white/15 hover:text-white'
                               }`}
                             >
@@ -4264,7 +4265,7 @@ export const CareerView = ({
                         moraleStatus.score >= 100 ||
                         (career.pe || 0) < MORALE_TALK_PE_COST
                       }
-                      className='px-3 py-1.5 rounded-sm bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider shadow-md active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5 shrink-0 cursor-pointer'
+                      className='px-3 py-1.5 rounded-sm cn-primary-cta text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5 shrink-0 cursor-pointer'
                     >
                       <MessageCircle size={12} />
                       <span>
@@ -4503,10 +4504,10 @@ export const CareerView = ({
                   return (
                     <button key={`${o.att}-${o.opp}-${o.def}`} onClick={() => onSetTactic(o)}
                       className={`py-2 shortland:py-1.5 rounded-sm border text-center transition-all active:scale-95 shadow cursor-pointer ${
-                        active ? 'bg-gradient-to-br from-amber-400 to-amber-500 border-amber-300 text-slate-950 font-black' : 'bg-[#041109]/85 hover:bg-slate-800 border-white/15 text-white'
+                        active ? 'bg-[#241c09] border-amber-400/55 text-amber-200 font-black' : 'bg-[#041109]/85 hover:bg-slate-800 border-white/15 text-white'
                       }`}>
                       <p className='text-sm font-black italic tabular-nums leading-tight'>{o.att}-{o.opp}-{o.def}</p>
-                      <p className={`text-[7px] font-black uppercase tracking-wider ${active ? 'text-slate-900/80' : 'text-slate-400'}`}>ATT · OPP · DEF</p>
+                      <p className={`text-[7px] font-black uppercase tracking-wider ${active ? 'text-amber-300/80' : 'text-slate-400'}`}>ATT · OPP · DEF</p>
                     </button>
                   );
                 })}
@@ -4561,7 +4562,7 @@ export const CareerView = ({
                     <button
                       onClick={() => setShowDrillModal(true)}
                       disabled={hasTrainedThisMatchday}
-                      className='w-full px-2.5 py-2 rounded-sm bg-amber-500 hover:bg-amber-400 disabled:opacity-35 disabled:pointer-events-none text-slate-950 text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow cursor-pointer'
+                      className='w-full px-2.5 py-2 rounded-sm bg-[#221808]/95 hover:bg-[#33240c] border border-amber-400/45 disabled:opacity-35 disabled:pointer-events-none text-amber-200 text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer'
                     >
                       <Dices size={13} /> {hasTrainedThisMatchday ? 'Entreno 1D6 Hecho' : 'Dado Semanal (1D6)'}
                     </button>
@@ -4625,20 +4626,20 @@ export const CareerView = ({
                   <>
                     <button
                       onClick={() => setCompSubTab('wc')}
-                      className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer ${
+                      className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
                         compSubTab === 'wc' || compSubTab === 'table'
-                          ? 'bg-cyan-400 text-[#041109] shadow'
-                          : 'text-slate-300 hover:bg-white/5'
+                          ? 'bg-[#08262e] text-cyan-200 border-cyan-400/45 shadow-sm'
+                          : 'text-slate-300 border-transparent hover:bg-white/5'
                       }`}
                     >
-                      <FmGlobeIcon size={13} className={compSubTab === 'wc' || compSubTab === 'table' ? 'text-[#041109]' : 'text-cyan-300'} /> Grupos ({wcInfo?.phaseLabel || 'Grupos'})
+                      <FmGlobeIcon size={13} className='text-cyan-300' /> Grupos ({wcInfo?.phaseLabel || 'Grupos'})
                     </button>
                     <button
                       onClick={() => setCompSubTab('wcBracket')}
-                      className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer ${
+                      className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
                         compSubTab === 'wcBracket'
-                          ? 'bg-amber-400 text-[#041109] shadow'
-                          : 'text-cyan-200 hover:bg-cyan-500/10'
+                          ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
+                          : 'text-cyan-200 border-transparent hover:bg-cyan-500/10'
                       }`}
                     >
                       <Swords size={12} /> Llaves {wcBracketData?.isProjected ? '· Octavos' : wcComp?.phase ? `· ${wcComp.phase}` : ''}
@@ -4647,10 +4648,10 @@ export const CareerView = ({
                 ) : (
                   <button
                     onClick={() => setCompSubTab('table')}
-                    className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer ${
+                    className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
                       compSubTab === 'table'
-                        ? 'bg-cyan-400 text-[#041109] shadow'
-                        : 'text-slate-300 hover:bg-white/5'
+                        ? 'bg-[#08262e] text-cyan-200 border-cyan-400/45 shadow-sm'
+                        : 'text-slate-300 border-transparent hover:bg-white/5'
                     }`}
                   >
                     <BarChart3 size={12} /> Tabla ({hasLeagueStarted && position ? `${position}º` : '—'})
@@ -4658,10 +4659,10 @@ export const CareerView = ({
                 )}
                 <button
                   onClick={() => setCompSubTab('calendar')}
-                  className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer ${
+                  className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
                     compSubTab === 'calendar'
-                      ? 'bg-amber-400 text-[#041109] shadow'
-                      : 'text-slate-300 hover:bg-white/5'
+                      ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
+                      : 'text-slate-300 border-transparent hover:bg-white/5'
                   }`}
                 >
                   <Calendar size={12} /> Calendario
@@ -4669,25 +4670,25 @@ export const CareerView = ({
                 {isClQualified && (
                   <button
                     onClick={() => setCompSubTab('cl')}
-                    className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer ${
+                    className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
                       compSubTab === 'cl'
-                        ? 'bg-blue-500 text-white shadow'
-                        : 'text-blue-300 hover:bg-blue-500/10'
+                        ? 'bg-[#0a233d] text-blue-100 border-blue-400/45 shadow-sm'
+                        : 'text-blue-300 border-transparent hover:bg-blue-500/10'
                     }`}
                   >
-                    <FmTrophyLaurelIcon size={14} className={compSubTab === 'cl' ? 'text-white' : 'text-blue-300'} /> UCL {clPhaseText ? `· ${clPhaseText}` : ''}
+                    <FmTrophyLaurelIcon size={14} className='text-blue-300' /> UCL {clPhaseText ? `· ${clPhaseText}` : ''}
                   </button>
                 )}
                 {isUelQualified && (
                   <button
                     onClick={() => setCompSubTab('uel')}
-                    className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer ${
+                    className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
                       compSubTab === 'uel'
-                        ? 'bg-amber-500 text-slate-950 shadow'
-                        : 'text-amber-300 hover:bg-amber-500/10'
+                        ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
+                        : 'text-amber-300 border-transparent hover:bg-amber-500/10'
                     }`}
                   >
-                    <FmFlameIcon size={13} className={compSubTab === 'uel' ? 'text-slate-950' : 'text-amber-300'} /> UEL {uelPhaseText ? `· ${uelPhaseText}` : ''}
+                    <FmFlameIcon size={13} className='text-amber-300' /> UEL {uelPhaseText ? `· ${uelPhaseText}` : ''}
                   </button>
                 )}
               </div>
@@ -4738,26 +4739,26 @@ export const CareerView = ({
                     onClick={() => setCalendarFilter(f.key)}
                     className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider shrink-0 border flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
                       calendarFilter === f.key
-                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow'
+                        ? 'bg-[#241c09] text-amber-200 border-amber-400/50 shadow-sm'
                         : f.color
                     }`}
                   >
                     <span className='inline-flex items-center'>
                       {f.key === 'LIGA' && (
-                        <FmLeagueTrophyIcon size={10} className={`mr-1 ${calendarFilter === f.key ? 'text-slate-950' : 'text-amber-300'}`} />
+                        <FmLeagueTrophyIcon size={10} className='mr-1 text-amber-300' />
                       )}
                       {f.key === 'VICTORIA' && (
-                        <FmVictoryHandshakeIcon size={10} className={`mr-1 ${calendarFilter === f.key ? 'text-slate-950' : 'text-emerald-300'}`} />
+                        <FmVictoryHandshakeIcon size={10} className='mr-1 text-emerald-300' />
                       )}
                       {f.key === 'EMPATE' && (
-                        <FmDrawEqualsIcon size={10} className={`mr-1 ${calendarFilter === f.key ? 'text-slate-950' : 'text-amber-300'}`} />
+                        <FmDrawEqualsIcon size={10} className='mr-1 text-amber-300' />
                       )}
                       {f.key === 'DERROTA' && (
-                        <FmLossCrossIcon size={10} className={`mr-1 ${calendarFilter === f.key ? 'text-slate-950' : 'text-rose-400'}`} />
+                        <FmLossCrossIcon size={10} className='mr-1 text-rose-400' />
                       )}
                       {f.label}
                     </span>
-                    <span className={`px-1 rounded-xs text-[7.5px] font-black ${calendarFilter === f.key ? 'bg-slate-950/30 text-slate-950' : 'bg-black/40 text-slate-300'}`}>
+                    <span className={`px-1 rounded-xs text-[7.5px] font-black ${calendarFilter === f.key ? 'bg-black/40 text-amber-200' : 'bg-black/40 text-slate-300'}`}>
                       {f.count}
                     </span>
                   </button>
@@ -5367,20 +5368,20 @@ export const CareerView = ({
               <div className='grid grid-cols-2 gap-1 p-1 shortland:p-0.5 bg-[#041109]/90 rounded-md border border-emerald-400/20'>
                 <button
                   onClick={() => setMarketSubTab('jobs')}
-                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer border ${
                     marketSubTab === 'jobs'
-                      ? 'bg-sky-500 text-slate-950 shadow'
-                      : 'text-slate-300 hover:bg-white/5'
+                      ? 'bg-[#0a233d] text-sky-200 border-sky-400/45 shadow-sm'
+                      : 'text-slate-300 border-transparent hover:bg-white/5'
                   }`}
                 >
-                  <FmBriefcaseIcon size={14} className={marketSubTab === 'jobs' ? 'text-slate-950' : 'text-sky-300'} /> Bolsa de Empleo ({marketVacancies?.length || 0})
+                  <FmBriefcaseIcon size={14} className='text-sky-300' /> Bolsa de Empleo ({marketVacancies?.length || 0})
                 </button>
                 <button
                   onClick={() => setMarketSubTab('inbox')}
-                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer border ${
                     marketSubTab === 'inbox'
-                      ? 'bg-amber-500 text-slate-950 shadow'
-                      : 'text-slate-300 hover:bg-white/5'
+                      ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
+                      : 'text-slate-300 border-transparent hover:bg-white/5'
                   }`}
                 >
                   <Sparkles size={12} /> Buzón ({(career.offers || []).length})
@@ -5600,9 +5601,9 @@ export const CareerView = ({
                                   <button
                                     data-sfx='signing'
                                     onClick={() => handleApplyToJob(v)}
-                                    className='w-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow cursor-pointer'
+                                    className='w-full cn-primary-cta py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                                   >
-                                    <FmBriefcaseIcon size={14} className='text-white' /> Postularse al Club (3 Semanas)
+                                    <FmBriefcaseIcon size={14} className='text-emerald-300' /> Postularse al Club (3 Semanas)
                                   </button>
                                 )}
                               </div>
@@ -5800,7 +5801,7 @@ export const CareerView = ({
                                 <>
                                   <button
                                     onClick={() => setPendingSigningOffer(o)}
-                                    className='flex-grow bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-md cursor-pointer'
+                                    className='flex-grow cn-primary-cta py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                                   >
                                     <FileSignature size={12} /> Firmar ({CONTRACT_SEASONS} Temp.)
                                   </button>
@@ -6009,11 +6010,11 @@ export const CareerView = ({
                           onClick={() => setNewsFilter(f.id as any)}
                           className={`px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-wider whitespace-nowrap border transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5 ${
                             active
-                              ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md'
+                              ? 'bg-[#241c09] text-amber-200 border-amber-400/50 shadow-sm'
                               : 'bg-black/40 text-slate-300 border-white/10 hover:border-amber-400/40'
                           }`}
                         >
-                          <FilterIcon size={12} className={active ? 'text-slate-950' : f.iconClass} />
+                          <FilterIcon size={12} className={f.iconClass} />
                           <span>{f.label}</span>
                         </button>
                       );
@@ -6246,7 +6247,7 @@ export const CareerView = ({
               <button
                 type='button'
                 onClick={() => setSubmissionModal(null)}
-                className='w-full bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all shadow-lg cursor-pointer'
+                className='w-full cn-primary-cta py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest active:scale-95 transition-all cursor-pointer'
               >
                 Entendido
               </button>
@@ -6450,8 +6451,8 @@ export const CareerSeasonReviewModal = ({
                   role='tab'
                   aria-selected={reviewTab === 'summary'}
                   onClick={() => setReviewTab('summary')}
-                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
-                    reviewTab === 'summary' ? 'bg-amber-400 text-[#041109]' : 'text-slate-300 hover:text-white'
+                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
+                    reviewTab === 'summary' ? 'bg-[#241c09] text-amber-200 border-amber-400/45' : 'text-slate-300 border-transparent hover:text-white'
                   }`}
                 >
                   Balance
@@ -6461,8 +6462,8 @@ export const CareerSeasonReviewModal = ({
                   role='tab'
                   aria-selected={reviewTab === 'table'}
                   onClick={() => setReviewTab('table')}
-                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
-                    reviewTab === 'table' ? 'bg-amber-400 text-[#041109]' : 'text-slate-300 hover:text-white'
+                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
+                    reviewTab === 'table' ? 'bg-[#241c09] text-amber-200 border-amber-400/45' : 'text-slate-300 border-transparent hover:text-white'
                   }`}
                 >
                   Clasificación
@@ -6749,7 +6750,7 @@ export const CareerSeasonReviewModal = ({
               <button
                 type='button'
                 onClick={onProceedNewSeason}
-                className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                className='w-full cn-primary-cta py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
               >
                 <RotateCcw size={13} /> {review.contractEnd ? `Decidir luego · Temp. ${review.season + 1}` : `Iniciar Temporada ${review.season + 1}`}
               </button>
@@ -6760,7 +6761,7 @@ export const CareerSeasonReviewModal = ({
                   <button
                     type='button'
                     onClick={onProceedNewSeason}
-                    className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                    className='w-full cn-primary-cta py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                   >
                     <RotateCcw size={13} /> Archivar e Iniciar Temp. {review.season + 1}
                   </button>
@@ -6795,8 +6796,8 @@ export const CareerSeasonReviewModal = ({
                   className={`w-full ${
                     onContinueWorldCup
                       ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35'
-                      : 'bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950'
-                  } py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
+                      : 'cn-primary-cta'
+                  } py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
                 >
                   <RotateCcw size={13} /> Finalizar Mundial · Elegir Equipo
                 </button>
@@ -7041,9 +7042,10 @@ export const CareerMatchView = ({
                       type='button'
                       data-testid='morale-reroll-btn'
                       data-sfx='action'
+                      data-running={rolling ? 'true' : undefined}
                       onClick={onMoraleReroll}
                       disabled={rolling}
-                      className='bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 px-2.5 py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all disabled:opacity-50 cursor-pointer'
+                      className='cn-primary-cta px-2.5 py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all disabled:opacity-50 cursor-pointer'
                     >
                       {rolling ? 'Repitiendo...' : 'Repetir Dado'}
                     </button>
@@ -7061,9 +7063,10 @@ export const CareerMatchView = ({
               ) : (
                 <button
                   data-sfx='action'
+                  data-running={rolling ? 'true' : undefined}
                   onClick={onRoll}
                   disabled={rolling}
-                  className='bg-white/95 hover:bg-white text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.5)] active:scale-90 transition-transform disabled:opacity-50 cursor-pointer border border-emerald-200'
+                  className='cn-primary-cta px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest active:scale-90 transition-transform disabled:opacity-50 cursor-pointer'
                 >
                   {rolling ? 'Lanzando...' : 'Lanzar Dado'}
                 </button>

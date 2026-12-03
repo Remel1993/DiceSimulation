@@ -420,7 +420,7 @@ export const HubView = ({
                     onClick={onSimulateWeek || onSimulateAll}
                     className='cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
                   >
-                    <Dices size={13} className='text-[#09110a] stroke-[2.5] shrink-0' />
+                    <Dices size={13} className='text-emerald-300 stroke-[2.5] shrink-0' />
                     <span className='leading-tight text-left break-words'>Simular S.{currentWeek}</span>
                   </button>
                   {onSimulateUntilNextMatch && (
@@ -441,7 +441,7 @@ export const HubView = ({
                     onClick={onSimulateWeek || onSimulateAll}
                     className='cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
                   >
-                    <Dices size={13} className='text-[#09110a] stroke-[2.5] shrink-0' />
+                    <Dices size={13} className='text-emerald-300 stroke-[2.5] shrink-0' />
                     <span className='leading-tight text-left break-words'>Simular S.{currentWeek}</span>
                   </button>
                   {onSimulateUntilNextMatch && (
@@ -462,7 +462,7 @@ export const HubView = ({
           ) : (
             <button
               onClick={() => onNewSeason()}
-              className='shrink-0 w-full py-2 shortland:py-1 px-2 shortland:px-1.5 bg-gradient-to-r from-amber-400 to-orange-500 text-[#09110a] rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center gap-1.5 border border-amber-200/70 cursor-pointer'
+              className='shrink-0 w-full py-2 shortland:py-1 px-2 shortland:px-1.5 cn-primary-cta rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center gap-1.5 cursor-pointer'
             >
               <RotateCcw size={13} className='shrink-0' />
               <span className='leading-tight text-left break-words'>Nueva Temp. {seasonState?.season ? seasonState.season + 1 : 2}</span>
@@ -513,7 +513,7 @@ export const HubView = ({
                   <button
                     type='button'
                     onClick={onOpenCareerMarket || onOpenCareer}
-                    className='w-full py-1 rounded-sm bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
+                    className='w-full py-1 rounded-sm bg-[#07242c]/95 hover:bg-[#0b3540] text-cyan-200 border border-cyan-400/45 text-[8.5px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
                   >
                     Mercado
                   </button>
@@ -607,7 +607,7 @@ export const HubView = ({
                         onClick={onSimulateWeek || onSimulateAll}
                         className='cn-primary-cta w-full py-2 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
-                        <Dices size={14} className='text-[#09110a] stroke-[2.5] shrink-0' />
+                        <Dices size={14} className='text-emerald-300 stroke-[2.5] shrink-0' />
                         <span className='leading-tight text-center break-words'>Simular Semana {currentWeek}</span>
                       </button>
                       {onSimulateUntilNextMatch && (
@@ -628,7 +628,7 @@ export const HubView = ({
                         onClick={onSimulateWeek || onSimulateAll}
                         className='cn-primary-cta w-full py-2 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                       >
-                        <Dices size={14} className='text-[#09110a] stroke-[2.5] shrink-0' />
+                        <Dices size={14} className='text-emerald-300 stroke-[2.5] shrink-0' />
                         <span className='leading-tight text-center break-words'>Simular Semana {currentWeek}</span>
                       </button>
 
@@ -652,9 +652,9 @@ export const HubView = ({
               ) : (
                 <button
                   onClick={() => onNewSeason()}
-                  className='land:hidden shrink-0 w-full py-2 px-3 bg-gradient-to-r from-amber-400 to-orange-500 text-[#09110a] rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center justify-center gap-1.5 border border-amber-200/70 shadow-lg cursor-pointer'
+                  className='land:hidden shrink-0 w-full py-2 px-3 cn-primary-cta rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center justify-center gap-1.5 cursor-pointer'
                 >
-                  <RotateCcw size={14} className='text-[#09110a] stroke-[2.5] shrink-0' />
+                  <RotateCcw size={14} className='text-emerald-300 stroke-[2.5] shrink-0' />
                   <span className='leading-tight text-center break-words'>Iniciar Temporada {seasonState?.season ? seasonState.season + 1 : 2}</span>
                 </button>
               )}
@@ -694,7 +694,7 @@ export const HubView = ({
                         <button
                           type='button'
                           onClick={onOpenCareerMarket || onOpenCareer}
-                          className='px-2 py-0.5 rounded-sm bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[8.5px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
+                          className='px-2 py-0.5 rounded-sm bg-[#07242c]/95 hover:bg-[#0b3540] text-cyan-200 border border-cyan-400/45 text-[8.5px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
                         >
                           Mercado
                         </button>

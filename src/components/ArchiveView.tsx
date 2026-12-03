@@ -75,13 +75,13 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
               <div className='flex bg-[#041109]/90 rounded-sm p-0.5 border border-emerald-400/25'>
                 <button
                   onClick={() => setArchiveLeagueDiv(1)}
-                  className={`px-2 py-0.5 rounded-xs text-[8.5px] font-black uppercase tracking-wider transition-all cursor-pointer ${archiveLeagueDiv === 1 ? 'cn-primary-cta shadow-sm' : 'text-slate-300 hover:text-white'}`}
+                  className={`px-2 py-0.5 rounded-xs text-[8.5px] font-black uppercase tracking-wider transition-all cursor-pointer ${archiveLeagueDiv === 1 ? 'bg-[#0c321c] text-white border border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border border-transparent'}`}
                 >
                   1ª Div
                 </button>
                 <button
                   onClick={() => setArchiveLeagueDiv(2)}
-                  className={`px-2 py-0.5 rounded-xs text-[8.5px] font-black uppercase tracking-wider transition-all cursor-pointer ${archiveLeagueDiv === 2 ? 'bg-gradient-to-b from-cyan-400 to-blue-500 text-[#041109] font-black shadow-sm' : 'text-slate-300 hover:text-white'}`}
+                  className={`px-2 py-0.5 rounded-xs text-[8.5px] font-black uppercase tracking-wider transition-all cursor-pointer ${archiveLeagueDiv === 2 ? 'bg-[#08262e] text-cyan-200 border border-cyan-400/50 font-black shadow-sm' : 'text-slate-300 hover:text-white border border-transparent'}`}
                 >
                   2ª Div
                 </button>

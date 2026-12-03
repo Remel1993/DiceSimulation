@@ -365,9 +365,9 @@ export const WorldCupPlayoffModal: React.FC<WorldCupPlayoffModalProps> = ({
               type='button'
               data-sfx='action'
               onClick={onConfirmWin}
-              className='w-full bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-[#041109] py-2.5 px-3 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 shadow-lg cursor-pointer'
+              className='w-full cn-primary-cta py-2.5 px-3 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 shadow-lg cursor-pointer'
             >
-              <Trophy size={14} /> Ir al Mundial Temp. {playoff.season} <ArrowRight size={14} />
+              <Trophy size={14} className='text-amber-300' /> Ir al Mundial Temp. {playoff.season} <ArrowRight size={14} />
             </button>
           )}
 

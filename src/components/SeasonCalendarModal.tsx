@@ -178,7 +178,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
               onClick={() => setActiveFilter('ALL')}
               className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 cursor-pointer ${
                 activeFilter === 'ALL'
-                  ? 'bg-blue-600 border-blue-400 text-white shadow-md'
+                  ? 'bg-[#0a233d] border-blue-400/50 text-blue-100 shadow-sm'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -189,7 +189,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
               onClick={() => setActiveFilter('LIGA')}
               className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
                 activeFilter === 'LIGA'
-                  ? 'bg-cyan-600 border-cyan-400 text-white shadow-md'
+                  ? 'bg-[#08262e] border-cyan-400/50 text-cyan-200 shadow-sm'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -200,7 +200,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
               onClick={() => setActiveFilter('CHAMPIONS')}
               className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
                 activeFilter === 'CHAMPIONS'
-                  ? 'bg-blue-700 border-blue-400 text-white shadow-md'
+                  ? 'bg-[#0a233d] border-blue-400/50 text-blue-100 shadow-sm'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -211,7 +211,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
               onClick={() => setActiveFilter('EUROPA_LEAGUE')}
               className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
                 activeFilter === 'EUROPA_LEAGUE'
-                  ? 'bg-amber-600 border-amber-400 text-white shadow-md'
+                  ? 'bg-[#241c09] border-amber-400/50 text-amber-200 shadow-sm'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -222,7 +222,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
               onClick={() => setActiveFilter('MUNDIAL')}
               className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
                 activeFilter === 'MUNDIAL'
-                  ? 'bg-sky-600 border-sky-400 text-white shadow-md'
+                  ? 'bg-[#08262e] border-cyan-400/50 text-cyan-200 shadow-sm'
                   : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -256,7 +256,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                 onClick={() => setSelectedMonth(m)}
                 className={`px-2 py-0.5 rounded-xs border transition-all shrink-0 cursor-pointer ${
                   selectedMonth === m
-                    ? 'bg-slate-200 text-slate-950 font-black border-white'
+                    ? 'bg-[#0c321c] text-white font-black border-emerald-400/50'
                     : 'bg-black/30 text-slate-400 border-white/5 hover:text-slate-200'
                 }`}
               >
@@ -425,7 +425,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                   onClose();
                   onSimulateWeek();
                 }}
-                className="px-3.5 py-1.5 rounded-sm bg-amber-500 hover:bg-amber-400 text-slate-950 text-[9.5px] font-black uppercase italic tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-1 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-sm cn-primary-cta text-[9.5px] font-black uppercase italic tracking-wider transition-all shadow-md active:scale-95 flex items-center gap-1 cursor-pointer"
               >
                 <span>Simular Semana {currentWeek}</span>
                 <ChevronRight size={13} className="stroke-[3]" />

@@ -299,14 +299,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 data-start='true'
                 data-sfx='action'
                 onClick={handleNewGameClick}
-                className='group relative w-full h-11 sm:h-12 shortland:h-11 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-emerald-600 via-emerald-500 to-green-600 hover:from-emerald-500 hover:to-green-500 border-2 border-emerald-300/85 shadow-[0_12px_28px_-6px_rgba(16,185,129,0.55)] active:scale-[0.98] transition-all cursor-pointer text-left px-4 sm:px-5 shortland:px-4 flex items-center'
+                className='group relative w-full h-11 sm:h-12 shortland:h-11 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-[#0f291d] hover:to-[#0a1d14] border-2 border-emerald-400/55 hover:border-emerald-300/85 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.8)] active:scale-[0.98] transition-all cursor-pointer text-left px-4 sm:px-5 shortland:px-4 flex items-center'
               >
                 <div className='skew-x-[12deg] flex items-center w-full'>
                   <div className='w-7 sm:w-8 shortland:w-6 flex items-center justify-center shrink-0'>
                     <SoccerBallIcon className='w-5 h-5 sm:w-6 sm:h-6 shortland:w-5 shortland:h-5 drop-shadow-sm group-hover:scale-110 transition-transform' />
                   </div>
-                  <div className='h-5 sm:h-6 shortland:h-5 w-[1.5px] bg-white/45 mx-2.5 sm:mx-3 shortland:mx-2.5 shrink-0' aria-hidden='true' />
-                  <span className='text-sm sm:text-base shortland:text-sm font-black italic uppercase tracking-wider text-white drop-shadow'>
+                  <div className='h-5 sm:h-6 shortland:h-5 w-[1.5px] bg-emerald-400/35 mx-2.5 sm:mx-3 shortland:mx-2.5 shrink-0' aria-hidden='true' />
+                  <span className='text-sm sm:text-base shortland:text-sm font-black italic uppercase tracking-wider text-slate-100 group-hover:text-white drop-shadow'>
                     NUEVA PARTIDA
                   </span>
                 </div>
@@ -359,12 +359,13 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <button
               type='button'
               data-music-direct-toggle='true'
+              data-running={activeSound ? 'true' : undefined}
               onClick={directTogglePlay}
               aria-label={showPauseIcon ? 'Pausar música' : 'Reproducir música'}
               title={showPauseIcon ? 'Pausar música' : 'Reproducir música'}
               className={`px-3 py-2 flex items-center justify-center transition-colors duration-150 active:scale-95 cursor-pointer border-r ${
                 activeSound
-                  ? 'border-emerald-400/30 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/35 hover:text-white'
+                  ? 'border-emerald-400/50 text-white'
                   : 'border-white/15 bg-black/25 text-slate-300 hover:bg-white/10 hover:text-white'
               }`}
             >
@@ -605,7 +606,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                                 onDeleteSlot(slot.slotId);
                                 setConfirmDeleteSlotId(null);
                               }}
-                              className='h-7 px-2.5 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 border-2 border-red-300/85 text-white shadow-[0_6px_14px_-5px_rgba(239,68,68,0.55)] active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center'
+                              className='h-7 px-2.5 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#240b10]/95 to-[#18070a]/95 hover:from-red-950/90 hover:to-rose-950/90 border-2 border-red-400/45 hover:border-red-300/75 text-red-200 hover:text-white shadow-[0_6px_14px_-5px_rgba(0,0,0,0.75)] active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center'
                             >
                               <span className='skew-x-[12deg] text-[9.5px] font-black italic uppercase tracking-wider'>
                                 Eliminar
@@ -622,14 +623,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                               setShowLoadModal(false);
                               onLoadSlot(slot.slotId);
                             }}
-                            className='group relative flex-1 min-w-0 h-8 sm:h-9 shortland:h-8 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-emerald-600 via-emerald-500 to-green-600 hover:from-emerald-500 hover:to-green-500 border-2 border-emerald-300/85 shadow-[0_8px_18px_-6px_rgba(16,185,129,0.45)] active:scale-[0.98] transition-all cursor-pointer text-left px-3 flex items-center'
+                            className='group relative flex-1 min-w-0 h-8 sm:h-9 shortland:h-8 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-[#0f291d] hover:to-[#0a1d14] border-2 border-emerald-400/55 hover:border-emerald-300/85 shadow-[0_8px_18px_-6px_rgba(0,0,0,0.75)] active:scale-[0.98] transition-all cursor-pointer text-left px-3 flex items-center'
                           >
                             <div className='skew-x-[12deg] flex items-center w-full min-w-0'>
                               <div className='w-4 flex items-center justify-center shrink-0'>
-                                <Play size={12} fill='currentColor' className='text-white drop-shadow-sm group-hover:scale-110 transition-transform' />
+                                <Play size={12} fill='currentColor' className='text-emerald-300 drop-shadow-sm group-hover:scale-110 transition-transform' />
                               </div>
-                              <div className='h-3.5 w-[1.5px] bg-white/45 mx-2 shrink-0' aria-hidden='true' />
-                              <span className='text-[11px] sm:text-xs font-black italic uppercase tracking-wider text-white drop-shadow leading-tight'>
+                              <div className='h-3.5 w-[1.5px] bg-emerald-400/35 mx-2 shrink-0' aria-hidden='true' />
+                              <span className='text-[11px] sm:text-xs font-black italic uppercase tracking-wider text-slate-100 group-hover:text-white drop-shadow leading-tight'>
                                 Cargar Ranura {slot.slotId}
                               </span>
                             </div>
@@ -717,22 +718,22 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     data-testid='mode-select-technical'
                     data-sfx='action'
                     onClick={() => handleSelectNewGameMode('technical')}
-                    className='group relative w-full min-h-[46px] py-2 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-emerald-600 via-emerald-500 to-green-600 hover:from-emerald-500 hover:to-green-500 border-2 border-emerald-300/85 shadow-[0_8px_20px_-6px_rgba(16,185,129,0.5)] active:scale-[0.98] transition-all cursor-pointer text-left px-3.5 shortland:px-3 flex items-center'
+                    className='group relative w-full min-h-[46px] py-2 -skew-x-[12deg] rounded-[4px] bg-gradient-to-r from-[#0a1d14]/95 via-[#091812]/95 to-[#06120c]/95 hover:from-[#0f291d] hover:to-[#0a1d14] border-2 border-emerald-400/55 hover:border-emerald-300/85 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.8)] active:scale-[0.98] transition-all cursor-pointer text-left px-3.5 shortland:px-3 flex items-center'
                   >
                     <div className='skew-x-[12deg] flex items-center w-full min-w-0'>
                       <div className='w-5 flex items-center justify-center shrink-0'>
-                        <Dices size={17} className='text-white drop-shadow-sm group-hover:scale-110 transition-transform' />
+                        <Dices size={17} className='text-emerald-300 drop-shadow-sm group-hover:scale-110 transition-transform' />
                       </div>
-                      <div className='h-6 w-[1.5px] bg-white/45 mx-2 shortland:mx-1.5 shrink-0' aria-hidden='true' />
+                      <div className='h-6 w-[1.5px] bg-emerald-400/35 mx-2 shortland:mx-1.5 shrink-0' aria-hidden='true' />
                       <div className='min-w-0 flex-1 pr-1'>
-                        <h3 className='text-xs sm:text-[13px] shortland:text-[11.5px] font-black italic uppercase tracking-wider shortland:tracking-wide text-white drop-shadow leading-tight break-words'>
+                        <h3 className='text-xs sm:text-[13px] shortland:text-[11.5px] font-black italic uppercase tracking-wider shortland:tracking-wide text-slate-100 group-hover:text-white drop-shadow leading-tight break-words'>
                           Simulación Técnica
                         </h3>
-                        <p className='text-[8.5px] font-bold text-emerald-50/90 leading-snug mt-0.5'>
+                        <p className='text-[8.5px] font-bold text-slate-300 leading-snug mt-0.5'>
                           8 Ligas, Copas, DT y Mundial.
                         </p>
                       </div>
-                      <ChevronRight size={14} className='text-white shrink-0 group-hover:translate-x-0.5 transition-transform' />
+                      <ChevronRight size={14} className='text-emerald-300 shrink-0 group-hover:translate-x-0.5 transition-transform' />
                     </div>
                   </button>
 

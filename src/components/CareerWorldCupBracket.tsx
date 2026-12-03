@@ -427,7 +427,7 @@ export const CareerWorldCupBracket: React.FC<CareerWorldCupBracketProps> = ({
               onClick={() => setRoundFilter(rt.id)}
               className={`px-2 py-1 rounded-sm text-[8px] font-black uppercase tracking-wider shrink-0 border transition-all cursor-pointer ${
                 roundFilter === rt.id
-                  ? 'bg-cyan-400 text-[#041109] border-cyan-300 shadow'
+                  ? 'bg-[#08262e] text-cyan-200 border-cyan-400/55 shadow-sm'
                   : 'bg-[#041109]/80 text-slate-300 border-white/10 hover:border-cyan-400/35'
               }`}
             >

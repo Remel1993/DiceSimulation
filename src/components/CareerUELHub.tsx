@@ -457,11 +457,11 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 onClick={() => setSubTab(tabItem.id as any)}
                 className={`py-1 px-1 rounded-xs flex flex-col items-center justify-center transition-all cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-black shadow-sm'
-                    : 'text-slate-400 hover:text-white font-bold'
+                    ? 'bg-[#241c09] text-amber-200 border border-amber-400/50 font-black shadow-sm'
+                    : 'text-slate-400 hover:text-white font-bold border border-transparent'
                 }`}
               >
-                <Icon size={12} className={active ? 'text-slate-950' : 'text-slate-400'} />
+                <Icon size={12} className={active ? 'text-amber-300' : 'text-slate-400'} />
                 <span className='text-[7px] uppercase tracking-tight leading-tight mt-0.5'>{tabItem.label}</span>
               </button>
             );
@@ -514,7 +514,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 {onOpenNewSeason ? (
                   <button
                     onClick={onOpenNewSeason}
-                    className='w-full py-2 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black uppercase italic text-[10px] tracking-widest rounded-sm shadow active:scale-95 transition-transform cursor-pointer'
+                    className='w-full py-2 cn-primary-cta font-black uppercase italic text-[10px] tracking-widest rounded-sm shadow active:scale-95 transition-transform cursor-pointer'
                   >
                     🎉 Iniciar Nueva Temporada
                   </button>
@@ -691,7 +691,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                           <button
                             data-sfx='back'
                             onClick={onBackToCareer}
-                            className='w-full py-2 mt-0.5 rounded-sm bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black uppercase italic text-[9.5px] tracking-widest active:scale-95 transition-all shadow flex items-center justify-center gap-1.5 cursor-pointer'
+                            className='w-full py-2 mt-0.5 rounded-sm bg-[#221808]/95 hover:bg-[#33240c] text-amber-200 border border-amber-400/45 font-black uppercase italic text-[9.5px] tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
                             <ArrowLeft size={13} />
                             <span>Ir a Principal para Jugar o Simular</span>
@@ -865,7 +865,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                   onClick={() => setBracketRoundFilter(rk)}
                   className={`px-2.5 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
                     bracketRoundFilter === rk
-                      ? 'bg-amber-500 text-slate-950 shadow-sm font-black border border-amber-300/60'
+                      ? 'bg-[#241c09] text-amber-200 shadow-sm font-black border border-amber-400/50'
                       : 'bg-[#041109]/85 text-slate-400 hover:text-white border border-white/10'
                   }`}
                 >
@@ -1369,12 +1369,12 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                       onClick={() => onSetTactic && onSetTactic(o)}
                       className={`py-2 px-2 rounded-sm border text-center transition-all active:scale-95 shadow-sm cursor-pointer ${
                         isSelected
-                          ? 'bg-gradient-to-br from-amber-400 to-orange-500 border-amber-300 text-slate-950 font-black ring-1 ring-amber-400/50'
+                          ? 'bg-[#241c09] border-amber-400/55 text-amber-200 font-black'
                           : 'bg-[#041109]/85 hover:bg-slate-800 border-white/10 text-white'
                       }`}
                     >
                       <p className='text-xs sm:text-sm font-black italic tabular-nums'>{o.att}-{o.opp}-{o.def}</p>
-                      <p className={`text-[6.5px] font-black uppercase tracking-wider ${isSelected ? 'text-slate-950/90 font-black' : 'text-slate-400'}`}>
+                      <p className={`text-[6.5px] font-black uppercase tracking-wider ${isSelected ? 'text-amber-300/80 font-black' : 'text-slate-400'}`}>
                         ATT · OPP · DEF
                       </p>
                     </button>
@@ -1387,9 +1387,9 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 {onOpenTraining && (
                   <button
                     onClick={onOpenTraining}
-                    className='py-2 px-3 rounded-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow border border-cyan-300/40 cursor-pointer'
+                    className='py-2 px-3 rounded-sm bg-[#07242c]/90 hover:bg-[#0b3540] text-cyan-200 text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow border border-cyan-400/40 cursor-pointer'
                   >
-                    <Dumbbell size={13} /> Subir Atributos ({career?.pe || 0} PE)
+                    <Dumbbell size={13} className='text-cyan-300' /> Subir Atributos ({career?.pe || 0} PE)
                   </button>
                 )}
                 {onOpenDrill && (

@@ -519,7 +519,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
           onClick={() => setSubTab('match')}
           className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'match'
-              ? 'bg-blue-600 text-white shadow'
+              ? 'bg-[#0a233d] text-blue-100 border border-blue-400/50 shadow-sm'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -530,7 +530,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
           onClick={() => setSubTab('tactic')}
           className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'tactic'
-              ? 'bg-blue-600 text-white shadow'
+              ? 'bg-[#0a233d] text-blue-100 border border-blue-400/50 shadow-sm'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -541,7 +541,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
           onClick={() => setSubTab('groups')}
           className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'groups'
-              ? 'bg-blue-600 text-white shadow'
+              ? 'bg-[#0a233d] text-blue-100 border border-blue-400/50 shadow-sm'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -552,7 +552,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
           onClick={() => setSubTab('bracket')}
           className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'bracket'
-              ? 'bg-blue-600 text-white shadow'
+              ? 'bg-[#0a233d] text-blue-100 border border-blue-400/50 shadow-sm'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -563,7 +563,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
           onClick={() => setSubTab('schedule')}
           className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'schedule'
-              ? 'bg-blue-600 text-white shadow'
+              ? 'bg-[#0a233d] text-blue-100 border border-blue-400/50 shadow-sm'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -574,7 +574,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
           onClick={() => setSubTab('objective')}
           className={`py-1.5 rounded-sm transition-all flex items-center justify-center gap-1 cursor-pointer ${
             subTab === 'objective'
-              ? 'bg-blue-600 text-white shadow'
+              ? 'bg-[#0a233d] text-blue-100 border border-blue-400/50 shadow-sm'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -715,9 +715,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 {onOpenNewSeason ? (
                   <button
                     onClick={onOpenNewSeason}
-                    className='w-full bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-1.5 cursor-pointer'
+                    className='w-full cn-primary-cta py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-1.5 cursor-pointer'
                   >
-                    <RotateCcw size={13} /> Iniciar Nueva Temporada Global
+                    <RotateCcw size={13} className='text-emerald-300' /> Iniciar Nueva Temporada Global
                   </button>
                 ) : onBackToCareer ? (
                   <button
@@ -957,9 +957,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                         <button
                           data-sfx='back'
                           onClick={onBackToCareer}
-                          className='w-full py-2 rounded-sm bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black uppercase italic text-[9.5px] tracking-wider active:scale-95 transition-all shadow flex items-center justify-center gap-1.5 cursor-pointer'
+                          className='w-full py-2 rounded-sm bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 border border-blue-400/40 font-black uppercase italic text-[9.5px] tracking-wider active:scale-95 transition-all shadow flex items-center justify-center gap-1.5 cursor-pointer'
                         >
-                          <ArrowLeft size={13} />
+                          <ArrowLeft size={13} className='text-blue-300' />
                           <span>Ir a Principal para Jugar o Simular</span>
                         </button>
                       )}
@@ -1012,9 +1012,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   {onOpenNewSeason && isFinished && (
                     <button
                       onClick={onOpenNewSeason}
-                      className='bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                      className='cn-primary-cta px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <RotateCcw size={13} /> Iniciar Nueva Temporada Global
+                      <RotateCcw size={13} className='text-emerald-300' /> Iniciar Nueva Temporada Global
                     </button>
                   )}
                   {onBackToCareer && (
@@ -1056,9 +1056,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   {onOpenNewSeason && (
                     <button
                       onClick={onOpenNewSeason}
-                      className='bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                      className='cn-primary-cta px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <RotateCcw size={13} /> Iniciar Nueva Temporada Global
+                      <RotateCcw size={13} className='text-emerald-300' /> Iniciar Nueva Temporada Global
                     </button>
                   )}
                   {onBackToCareer && (
@@ -1093,9 +1093,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   {onOpenNewSeason && isFinished && (
                     <button
                       onClick={onOpenNewSeason}
-                      className='bg-gradient-to-r from-yellow-500 to-amber-600 text-slate-950 px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                      className='cn-primary-cta px-4 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                     >
-                      <RotateCcw size={13} /> Iniciar Nueva Temporada Global
+                      <RotateCcw size={13} className='text-emerald-300' /> Iniciar Nueva Temporada Global
                     </button>
                   )}
                   {onBackToCareer && (
@@ -1155,12 +1155,12 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                       onClick={() => onSetTactic && onSetTactic(o)}
                       className={`py-2 px-2 rounded-sm border text-center transition-all active:scale-95 shadow cursor-pointer ${
                         active
-                          ? 'bg-gradient-to-br from-amber-400 to-amber-500 border-amber-300 text-slate-950 font-black'
+                          ? 'bg-[#241c09] border-amber-400/55 text-amber-200 font-black'
                           : 'bg-[#041109]/80 hover:bg-slate-800 border-white/15 text-white'
                       }`}
                     >
                       <p className='text-xs sm:text-sm font-black italic tabular-nums'>{o.att}-{o.opp}-{o.def}</p>
-                      <p className={`text-[7px] font-black uppercase tracking-wider ${active ? 'text-slate-900/80' : 'text-slate-400'}`}>
+                      <p className={`text-[7px] font-black uppercase tracking-wider ${active ? 'text-amber-300/80' : 'text-slate-400'}`}>
                         ATT · OPP · DEF
                       </p>
                     </button>
@@ -1173,9 +1173,9 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                 {onOpenTraining && (
                   <button
                     onClick={onOpenTraining}
-                    className='py-2 px-3 rounded-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow border border-cyan-300/40 cursor-pointer'
+                    className='py-2 px-3 rounded-sm bg-[#07242c]/90 hover:bg-[#0b3540] text-cyan-200 text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow border border-cyan-400/40 cursor-pointer'
                   >
-                    <Dumbbell size={13} /> Subir Atributos ({career.pe || 0} PE)
+                    <Dumbbell size={13} className='text-cyan-300' /> Subir Atributos ({career.pe || 0} PE)
                   </button>
                 )}
                 {onOpenDrill && (
@@ -1217,7 +1217,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                     onClick={() => setSelectedGroupIdx(i)}
                     className={`px-2.5 py-1.5 rounded-sm text-[8.5px] font-black uppercase whitespace-nowrap transition-colors flex items-center gap-1 cursor-pointer ${
                       activeGroupIdx === i
-                        ? 'bg-blue-600 text-white shadow-sm border border-blue-400/50'
+                        ? 'bg-[#0a233d] text-blue-100 shadow-sm border border-blue-400/50'
                         : isMyGroup
                           ? 'bg-blue-950/60 text-blue-300 border border-blue-500/40'
                           : 'bg-[#041109]/56 text-slate-400 hover:text-white border border-white/10'

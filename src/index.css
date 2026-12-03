@@ -117,12 +117,17 @@ a.cursor-pointer {
 
 button:not(:disabled):active,
 [role="button"]:not([aria-disabled="true"]):active,
-a.cursor-pointer:active {
-  filter: brightness(1.28) saturate(1.12);
+a.cursor-pointer:active,
+button[data-running="true"],
+[role="button"][data-running="true"] {
+  background-image: linear-gradient(180deg, rgba(16, 118, 60, 0.94) 0%, rgba(10, 78, 40, 0.96) 100%);
+  border-color: rgba(74, 222, 128, 0.88);
+  color: #ffffff;
+  filter: brightness(1.18) saturate(1.1);
   box-shadow:
-    0 0 14px rgba(134, 239, 172, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.44),
-    inset 0 0 12px rgba(255, 255, 255, 0.16);
+    0 0 16px rgba(74, 222, 128, 0.44),
+    inset 0 1px 0 rgba(220, 252, 231, 0.45),
+    inset 0 0 12px rgba(255, 255, 255, 0.14);
 }
 
 button:is(.text-\[13px\]),
@@ -207,22 +212,31 @@ select,
 }
 
 .cn-primary-cta {
-  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-  color: #09110a;
-  border: 1px solid rgba(254, 240, 138, 0.85);
-  box-shadow: 0 6px 14px -6px rgba(245, 158, 11, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  background: linear-gradient(180deg, rgba(12, 42, 24, 0.88) 0%, rgba(5, 22, 12, 0.94) 100%);
+  color: #f5faf7;
+  border: 1px solid rgba(74, 222, 128, 0.36);
+  box-shadow: 0 4px 10px -6px rgba(2, 10, 5, 0.65), inset 0 1px 0 rgba(187, 247, 208, 0.14);
+}
+
+.cn-primary-cta :is(svg, [class*="text-[#041109]"], [class*="text-[#09110a]"], [class*="text-slate-950"]) {
+  color: #e8f2ec;
 }
 
 .cn-primary-cta:hover {
-  filter: brightness(1.07);
+  filter: brightness(1.08);
+  border-color: rgba(134, 239, 172, 0.55);
 }
 
-.cn-primary-cta:not(:disabled):active {
-  filter: brightness(1.25) saturate(1.1);
+.cn-primary-cta:not(:disabled):active,
+.cn-primary-cta[data-running="true"] {
+  background: linear-gradient(180deg, rgba(16, 118, 60, 0.94) 0%, rgba(10, 78, 40, 0.96) 100%);
+  color: #ffffff;
+  border-color: rgba(74, 222, 128, 0.88);
+  filter: brightness(1.18) saturate(1.1);
   box-shadow:
-    0 0 18px rgba(251, 191, 36, 0.58),
-    inset 0 1px 0 rgba(255, 255, 255, 0.78),
-    inset 0 0 14px rgba(255, 248, 220, 0.28);
+    0 0 16px rgba(74, 222, 128, 0.44),
+    inset 0 1px 0 rgba(220, 252, 231, 0.45),
+    inset 0 0 12px rgba(255, 255, 255, 0.14);
 }
 
 .fm-panel {

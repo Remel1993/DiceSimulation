@@ -386,7 +386,7 @@ export const MusicTriggerButton: React.FC<{ compact?: boolean; className?: strin
   return (
     <div
       className={`inline-flex items-stretch rounded-md border overflow-hidden shrink-0 ${
-        activeSound
+        activeSound && isPlaying
           ? 'border-emerald-400/45 bg-emerald-500/15'
           : 'border-white/15 bg-slate-800/75'
       } ${className}`}
@@ -394,11 +394,12 @@ export const MusicTriggerButton: React.FC<{ compact?: boolean; className?: strin
       <button
         type='button'
         data-music-direct-toggle='true'
+        data-running={activeSound && isPlaying ? 'true' : undefined}
         onClick={directTogglePlay}
         aria-label={showPauseIcon ? 'Pausar música' : 'Reproducir música'}
         title={showPauseIcon ? 'Pausar música' : 'Reproducir música'}
         className={`px-1.5 py-1.5 flex items-center justify-center transition-all active:scale-95 cursor-pointer border-r ${
-          activeSound
+          activeSound && isPlaying
             ? 'border-emerald-400/35 hover:bg-emerald-500/30 text-emerald-200 hover:text-white'
             : 'border-white/10 hover:bg-slate-700/80 text-slate-300 hover:text-white'
         }`}
@@ -420,7 +421,7 @@ export const MusicTriggerButton: React.FC<{ compact?: boolean; className?: strin
         }
         data-music-playing={isPlaying && !prefs.muted ? 'true' : 'false'}
         className={`px-2 py-1.5 flex items-center gap-1.5 text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer shrink-0 ${
-          activeSound
+          activeSound && isPlaying
             ? 'hover:bg-emerald-500/30 text-emerald-200 hover:text-white'
             : 'hover:bg-slate-700/80 text-slate-300 hover:text-white'
         }`}
@@ -544,6 +545,7 @@ const MusicPlayerModal: React.FC = () => {
                   </button>
                   <button
                     type='button'
+                    data-running={prefs.enabled && isPlaying && !prefs.muted ? 'true' : undefined}
                     onClick={togglePlay}
                     aria-label={prefs.enabled ? 'Pausar música' : 'Reproducir música'}
                     className='px-5 py-2 rounded-md cn-primary-cta text-[10.5px] font-black uppercase italic tracking-wider flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer shadow-md'
@@ -636,7 +638,7 @@ const MusicPlayerModal: React.FC = () => {
                     >
                       <div className='flex items-center gap-2 min-w-0'>
                         <span className={`w-5 h-5 rounded-sm flex items-center justify-center text-[9px] font-black shrink-0 ${
-                          selected ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-300'
+                          selected ? 'bg-[#0c321c] text-emerald-300 border border-emerald-400/40' : 'bg-slate-800 text-slate-300'
                         }`}>
                           {idx + 1}
                         </span>

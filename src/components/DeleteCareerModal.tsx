@@ -128,9 +128,9 @@ export const DeleteCareerModal: React.FC<DeleteCareerModalProps> = ({
           <button
             type='button'
             onClick={handleArchive}
-            className='w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2.5 rounded-sm text-[10px] font-black uppercase tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+            className='w-full cn-primary-cta py-2.5 rounded-sm text-[10px] font-black uppercase tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
           >
-            <FmManagerIcon size={14} className='text-slate-950' /> Archivar y Nueva Carrera
+            <FmManagerIcon size={14} className='text-emerald-300' /> Archivar y Nueva Carrera
           </button>
 
           <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 gap-1.5'>

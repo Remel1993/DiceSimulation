@@ -459,9 +459,9 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                                 });
                                 setDrawModal(null);
                               }}
-                              className='flex-[2] bg-gradient-to-r from-blue-600 to-indigo-600 py-2.5 px-3 rounded-sm font-black uppercase italic text-white text-xs sm:text-sm active:scale-95 shadow-lg transition-all border border-blue-400/40 flex items-center justify-center gap-1.5 cursor-pointer'
+                              className='flex-[2] cn-primary-cta py-2.5 px-3 rounded-sm font-black uppercase italic text-xs sm:text-sm active:scale-95 shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                             >
-                              <Check size={15} /> Confirmar y Guardar
+                              <Check size={15} className='text-emerald-300' /> Confirmar y Guardar
                             </button>
                          </div>
                     </div>
@@ -489,9 +489,9 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
           </div>
           <button
             onClick={handleSaveAttempt}
-            className='bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-3 py-1.5 rounded-sm font-black text-[9.5px] uppercase italic tracking-wider flex items-center gap-1.5 shadow-lg shadow-blue-500/25 active:scale-95 transition-all border border-blue-400/40 shrink-0 cursor-pointer'
+            className='cn-primary-cta px-3 py-1.5 rounded-sm font-black text-[9.5px] uppercase italic tracking-wider flex items-center gap-1.5 shadow-lg active:scale-95 transition-all shrink-0 cursor-pointer'
           >
-            <Save size={13} /> Guardar
+            <Save size={13} className='text-emerald-300' /> Guardar
           </button>
         </div>
       )}
@@ -540,10 +540,10 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
                 hasStarted
                   ? 'opacity-40 cursor-not-allowed bg-blue-950/20 border border-blue-500/10 text-blue-400/50'
-                  : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-600 hover:from-blue-500 hover:to-indigo-500 text-white border border-blue-400/50 shadow-blue-500/25 cursor-pointer'
+                  : 'bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 border border-blue-400/45 cursor-pointer'
               }`}
             >
-              <ShieldIcon size={14} className='text-yellow-400' /> Sorteo por Bombos
+              <ShieldIcon size={14} className='text-yellow-300' /> Sorteo por Bombos
             </button>
 
             {hasStarted && (
@@ -599,10 +599,10 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
               className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
                 hasStarted
                   ? 'opacity-40 cursor-not-allowed bg-amber-950/20 border border-amber-500/10 text-amber-400/50'
-                  : 'bg-gradient-to-r from-amber-600 via-orange-600 to-amber-600 hover:from-amber-500 hover:to-orange-500 text-white border border-amber-400/50 shadow-amber-500/25 cursor-pointer'
+                  : 'bg-[#221808]/90 hover:bg-[#33240c] text-amber-200 border border-amber-400/45 cursor-pointer'
               }`}
             >
-              <Dices size={14} className='text-white' /> Reordenar Cruces de Dieciseisavos
+              <Dices size={14} className='text-amber-300' /> Reordenar Cruces de Dieciseisavos
             </button>
 
             {hasStarted && (
@@ -645,10 +645,10 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                 className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
                   hasStarted
                     ? 'opacity-40 cursor-not-allowed bg-indigo-950/20 border border-indigo-500/10 text-indigo-400/50'
-                    : 'bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white border border-cyan-400/50 shadow-cyan-500/25 cursor-pointer'
+                    : 'bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 border border-blue-400/45 cursor-pointer'
                 }`}
               >
-                <ShieldIcon size={14} className='text-yellow-400' /> Sorteo por Bombos
+                <ShieldIcon size={14} className='text-yellow-300' /> Sorteo por Bombos
               </button>
               <button
                 type='button'
@@ -657,10 +657,10 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                 className={`w-full py-2 shortland:py-1.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-lg active:scale-95 ${
                   hasStarted
                     ? 'opacity-40 cursor-not-allowed bg-emerald-950/20 border border-emerald-500/10 text-emerald-400/50'
-                    : 'bg-emerald-700/80 hover:bg-emerald-600 text-white border border-emerald-400/45 cursor-pointer'
+                    : 'cn-primary-cta cursor-pointer'
                 }`}
               >
-                <Shuffle size={13} className='text-emerald-200' /> Generar Nuevo Sorteo
+                <Shuffle size={13} className='text-emerald-300' /> Generar Nuevo Sorteo
               </button>
             </div>
 
@@ -803,7 +803,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                 disabled={!newCountryName.trim() || hasStarted}
                 className={`w-full py-2 rounded-sm font-black uppercase italic tracking-wider text-[10px] flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 ${
                   newCountryName.trim() && !hasStarted
-                    ? 'bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-600 text-white border border-indigo-400 shadow-indigo-500/25 cursor-pointer'
+                    ? 'bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 border border-blue-400/45 cursor-pointer'
                     : 'bg-slate-800/50 text-slate-500 border border-white/5 cursor-not-allowed'
                 }`}
               >
@@ -816,8 +816,8 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
 
       {draft.type === 'league' && (
         <div className='flex mb-2.5 bg-[#041109]/90 p-0.5 rounded-md border border-emerald-400/25'>
-          <button onClick={() => setEditDiv(1)} className={`flex-1 py-1.5 text-[9.5px] font-black uppercase italic rounded-sm transition-all cursor-pointer ${editDiv === 1 ? 'cn-primary-cta shadow-sm' : 'text-slate-300 hover:text-white'}`}>1ª División</button>
-          <button onClick={() => setEditDiv(2)} className={`flex-1 py-1.5 text-[9.5px] font-black uppercase italic rounded-sm transition-all cursor-pointer ${editDiv === 2 ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-[#041109] shadow-sm' : 'text-slate-300 hover:text-white'}`}>2ª División</button>
+          <button onClick={() => setEditDiv(1)} className={`flex-1 py-1.5 text-[9.5px] font-black uppercase italic rounded-sm transition-all cursor-pointer border ${editDiv === 1 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª División</button>
+          <button onClick={() => setEditDiv(2)} className={`flex-1 py-1.5 text-[9.5px] font-black uppercase italic rounded-sm transition-all cursor-pointer border ${editDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª División</button>
         </div>
       )}
 
@@ -837,7 +837,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
             {isWC && (
               <button
                 onClick={handleGenerateAndDrawWC}
-                className='px-3.5 py-1.5 bg-indigo-600 text-white rounded-sm text-[9px] font-black uppercase italic tracking-wider active:scale-95 cursor-pointer'
+                className='px-3.5 py-1.5 cn-primary-cta rounded-sm text-[9px] font-black uppercase italic tracking-wider active:scale-95 cursor-pointer'
               >
                 Generar 32 Selecciones Oficiales
               </button>
@@ -1033,9 +1033,9 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                       setValidationWarningModal(null);
                       handleGenerateAndDrawWC();
                     }}
-                    className='w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-sm text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow-lg border border-emerald-400/40 cursor-pointer'
+                    className='w-full py-2.5 cn-primary-cta rounded-sm text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 shadow-lg cursor-pointer'
                   >
-                    <Sparkles size={14} /> Generar 32 Selecciones Oficiales
+                    <Sparkles size={14} className='text-emerald-300' /> Generar 32 Selecciones Oficiales
                   </button>
                 </div>
               )}
@@ -1055,7 +1055,7 @@ export const ConfigPanel = ({ initialComp, compId, onSave, onCancel, onTotalRese
                       setValidationWarningModal(null);
                       onSave(draft);
                     }}
-                    className='flex-1 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-sm text-xs font-black uppercase italic active:scale-95 transition-all shadow-lg cursor-pointer'
+                    className='flex-1 py-2 cn-primary-cta rounded-sm text-xs font-black uppercase italic active:scale-95 transition-all shadow-lg cursor-pointer'
                   >
                     Guardar Cambios
                   </button>

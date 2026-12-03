@@ -196,8 +196,8 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 <button
                   type='button'
                   onClick={() => setChampionModalDiv(1)}
-                  className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
-                    championModalDiv === 1 ? 'cn-primary-cta' : 'text-slate-300 hover:text-white'
+                  className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
+                    championModalDiv === 1 ? 'bg-[#0c321c] text-white border-emerald-400/50' : 'text-slate-300 hover:text-white border-transparent'
                   }`}
                 >
                   1ª
@@ -205,8 +205,8 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 <button
                   type='button'
                   onClick={() => setChampionModalDiv(2)}
-                  className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
-                    championModalDiv === 2 ? 'bg-sky-400 text-[#041109]' : 'text-slate-300 hover:text-white'
+                  className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
+                    championModalDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50' : 'text-slate-300 hover:text-white border-transparent'
                   }`}
                 >
                   2ª
@@ -295,10 +295,10 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 role='tab'
                 aria-selected={championModalTab === tab.key}
                 onClick={() => setChampionModalTab(tab.key as any)}
-                className={`flex-1 land:flex-initial px-2.5 sm:px-3 py-1.5 shortland:py-1 text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wider rounded-xs transition-all whitespace-nowrap cursor-pointer ${
+                className={`flex-1 land:flex-initial px-2.5 sm:px-3 py-1.5 shortland:py-1 text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wider rounded-xs transition-all whitespace-nowrap cursor-pointer border ${
                   championModalTab === tab.key
-                    ? 'bg-amber-400 text-[#041109] shadow-sm'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-[#241c09] text-amber-200 border-amber-400/50 shadow-sm'
+                    : 'text-slate-300 hover:text-white border-transparent'
                 }`}
               >
                 {tab.label}
@@ -882,7 +882,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                       onClick={() => setChampionModalBracketFilter(rk)}
                       className={`px-2.5 py-1 rounded-sm text-[9px] font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
                         championModalBracketFilter === rk
-                          ? 'bg-amber-400 text-[#041109] border border-amber-300'
+                          ? 'bg-[#241c09] text-amber-200 border border-amber-400/50'
                           : 'bg-[#092214] text-slate-300 hover:text-white border border-emerald-400/20'
                       }`}
                     >
@@ -1077,9 +1077,9 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
               <button
                 type='button'
                 onClick={() => setChampionModalTab('promotions')}
-                className='flex-[2] bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                className='flex-[2] bg-[#07242c]/90 hover:bg-[#0b3540] text-cyan-200 border border-cyan-400/45 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
               >
-                <FmPromotionArrowIcon size={14} className='text-white' /> Ver Ascensos y Descensos
+                <FmPromotionArrowIcon size={14} className='text-cyan-300' /> Ver Ascensos y Descensos
               </button>
             </div>
           ) : isLeague && readyForPromotion && championModalTab === 'promotions' ? (

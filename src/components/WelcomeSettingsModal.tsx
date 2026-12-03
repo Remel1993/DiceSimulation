@@ -262,25 +262,25 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
             <button
               type='button'
               onClick={() => setActiveTab('sound')}
-              className={`py-2 px-3 rounded-md text-[10.5px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+              className={`py-2 px-3 rounded-md text-[10.5px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap border ${
                 activeTab === 'sound'
-                  ? 'bg-emerald-500 text-[#041109] shadow-sm'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5 border-transparent'
               }`}
             >
-              <Volume2 size={14} />
+              <Volume2 size={14} className={activeTab === 'sound' ? 'text-emerald-300' : ''} />
               <span>Sonido</span>
             </button>
             <button
               type='button'
               onClick={() => setActiveTab('teams')}
-              className={`py-2 px-3 rounded-md text-[10.5px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+              className={`py-2 px-3 rounded-md text-[10.5px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap border ${
                 activeTab === 'teams'
-                  ? 'bg-emerald-500 text-[#041109] shadow-sm'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5 border-transparent'
               }`}
             >
-              <ShieldIcon size={14} />
+              <ShieldIcon size={14} className={activeTab === 'teams' ? 'text-emerald-300' : ''} />
               <span>Atributos de Equipos</span>
             </button>
           </div>
@@ -360,11 +360,12 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                   </div>
                   <button
                     type='button'
+                    data-running={musicCtx.prefs.enabled && musicCtx.isPlaying && !musicCtx.prefs.muted ? 'true' : undefined}
                     onClick={musicCtx.togglePlay}
                     className={`px-3 py-1.5 rounded-md text-[10px] font-black uppercase italic border transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
-                      musicCtx.prefs.enabled
+                      musicCtx.prefs.enabled && musicCtx.isPlaying && !musicCtx.prefs.muted
                         ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
-                        : 'bg-slate-800/80 border-white/15 text-slate-400'
+                        : 'bg-slate-800/80 border-white/15 text-slate-300 hover:text-white'
                     }`}
                   >
                     {musicCtx.prefs.enabled ? <Pause size={12} /> : <Play size={12} />}
@@ -476,7 +477,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                       }}
                       className={`shrink-0 px-2.5 py-1.5 rounded-md text-[9.5px] font-black uppercase italic border transition-all cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'bg-emerald-500 text-[#041109] border-emerald-300'
+                          ? 'bg-[#0c321c] text-white border-emerald-400/50'
                           : 'bg-black/40 text-slate-300 border-white/10 hover:border-emerald-400/35 hover:text-white'
                       }`}
                     >
@@ -492,8 +493,8 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                     <button
                       type='button'
                       onClick={() => setSelectedDiv(1)}
-                      className={`px-2.5 py-1 rounded-sm text-[9px] font-black uppercase italic cursor-pointer transition-all ${
-                        selectedDiv === 1 ? 'cn-primary-cta' : 'text-slate-300 hover:text-white'
+                      className={`px-2.5 py-1 rounded-sm text-[9px] font-black uppercase italic cursor-pointer transition-all border ${
+                        selectedDiv === 1 ? 'bg-[#0c321c] text-white border-emerald-400/50' : 'text-slate-300 hover:text-white border-transparent'
                       }`}
                     >
                       1ª Div
@@ -501,8 +502,8 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                     <button
                       type='button'
                       onClick={() => setSelectedDiv(2)}
-                      className={`px-2.5 py-1 rounded-sm text-[9px] font-black uppercase italic cursor-pointer transition-all ${
-                        selectedDiv === 2 ? 'bg-cyan-400 text-[#041109]' : 'text-slate-300 hover:text-white'
+                      className={`px-2.5 py-1 rounded-sm text-[9px] font-black uppercase italic cursor-pointer transition-all border ${
+                        selectedDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50' : 'text-slate-300 hover:text-white border-transparent'
                       }`}
                     >
                       2ª Div
@@ -635,9 +636,9 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                 type='button'
                 data-sfx='action'
                 onClick={handleSaveTeamAttributes}
-                className='px-4 py-2 rounded-md bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-[#041109] text-[10.5px] font-black uppercase italic tracking-wider flex items-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer'
+                className='px-4 py-2 rounded-md cn-primary-cta text-[10.5px] font-black uppercase italic tracking-wider flex items-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer'
               >
-                <Check size={14} strokeWidth={2.8} />
+                <Check size={14} strokeWidth={2.8} className='text-emerald-300' />
                 <span>Guardar Atributos</span>
               </button>
             </div>

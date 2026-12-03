@@ -339,7 +339,7 @@ export const TrainingModal: React.FC<TrainingModalProps> = ({
                         onClick={() => handleIncrement(stat.key)}
                         disabled={!canAdd}
                         aria-label={`Subir ${stat.short}`}
-                        className="w-7 h-7 rounded-sm bg-cyan-500 hover:bg-cyan-400 disabled:opacity-25 disabled:pointer-events-none text-[#041109] border border-cyan-300/60 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                        className="w-7 h-7 rounded-sm bg-[#08262e] hover:bg-[#0b3540] disabled:opacity-25 disabled:pointer-events-none text-cyan-200 border border-cyan-400/50 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
                       >
                         <Plus size={13} />
                       </button>

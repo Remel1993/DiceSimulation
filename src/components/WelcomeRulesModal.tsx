@@ -539,7 +539,7 @@ export const WelcomeRulesModal: React.FC<WelcomeRulesModalProps> = ({ isOpen, on
                   type='button'
                   data-sfx='back'
                   onClick={onClose}
-                  className='py-2 px-4 rounded-md bg-emerald-600/85 hover:bg-emerald-500 text-white text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+                  className='py-2 px-4 rounded-md cn-primary-cta text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
                 >
                   Cerrar
                 </button>

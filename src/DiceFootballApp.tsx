@@ -10233,9 +10233,9 @@ function DiceFootballApp() {
                   <button
                     type='button'
                     onClick={() => setIsSeasonCalendarOpen(true)}
-                    className='order-1 sm:order-2 land:order-2 bg-blue-600/85 hover:bg-blue-500 text-white border border-blue-400/35 py-2.5 shortland:py-2 px-3 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider shadow-lg transition-all active:scale-95 flex justify-center items-center gap-1.5 cursor-pointer'
+                    className='order-1 sm:order-2 land:order-2 bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 border border-blue-400/40 py-2.5 shortland:py-2 px-3 rounded-sm text-[10.5px] font-black uppercase italic tracking-wider shadow-lg transition-all active:scale-95 flex justify-center items-center gap-1.5 cursor-pointer'
                   >
-                    <Calendar size={14} className='shrink-0' /> Ver Calendario
+                    <Calendar size={14} className='shrink-0 text-blue-300' /> Ver Calendario
                   </button>
                 ) : !isLeague && (
                   <button
@@ -10418,7 +10418,7 @@ function DiceFootballApp() {
                     rollSeq={matchState.rollSeq || 0}
                     latestLog={matchState.logs?.[0]}
                   />
-                  <button data-sfx='action' onClick={handleRoll} disabled={rolling} className='bg-white/95 text-emerald-950 px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.45)] active:scale-90 transition-transform duration-150 disabled:opacity-50 border border-emerald-200 cursor-pointer'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
+                  <button data-sfx='action' data-running={rolling ? 'true' : undefined} onClick={handleRoll} disabled={rolling} className='cn-primary-cta px-6 sm:px-8 shortland:px-5 py-2 shortland:py-1.5 rounded-md text-xs font-black uppercase italic tracking-widest shadow-[0_10px_20px_rgba(0,0,0,0.45)] active:scale-90 transition-transform duration-150 disabled:opacity-50 cursor-pointer'>{rolling ? 'Lanzando...' : 'Lanzar Dado'}</button>
                 </div>
               ) : (
                 <div className='z-10 text-center p-3.5 shortland:p-2.5 bg-[#04140a]/72 rounded-lg border border-emerald-400/35 max-w-xs w-full shadow-2xl'>
@@ -10536,7 +10536,7 @@ function DiceFootballApp() {
                           setCompView('main');
                           setView('competition');
                         }}
-                        className='w-full flex items-center justify-center gap-2 p-2.5 rounded-sm bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-black uppercase text-[10.5px] tracking-wider shadow-lg active:scale-95 transition-all border border-amber-400/40 cursor-pointer'
+                        className='w-full flex items-center justify-center gap-2 p-2.5 rounded-sm cn-primary-cta font-black uppercase text-[10.5px] tracking-wider shadow-lg active:scale-95 transition-all cursor-pointer'
                       >
                         <CompetitionLogo compId='C3' size={16} />
                         <span>Jugar Europa League con {eliminatedModal.userTeam?.name}</span>
@@ -10812,8 +10812,8 @@ function DiceFootballApp() {
           <div className='flex items-center gap-1.5 shrink-0'>
             {isLeague && (
               <div className='flex bg-[#041109]/85 p-0.5 rounded-md border border-white/15 mr-0.5'>
-                <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all ${!isDiv2 ? 'cn-primary-cta shadow' : 'text-slate-300 hover:text-white'}`}>1ª Div</button>
-                <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all ${isDiv2 ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-[#041109] shadow' : 'text-slate-300 hover:text-white'}`}>2ª Div</button>
+                <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all border ${!isDiv2 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª Div</button>
+                <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-sm transition-all border ${isDiv2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª Div</button>
               </div>
             )}
             <MusicTriggerButton compact />
@@ -10953,9 +10953,9 @@ function DiceFootballApp() {
                     type='button'
                     data-testid='wc-open-config-btn'
                     onClick={() => setCompView('config')}
-                    className='w-full px-2 py-1.5 rounded-md bg-cyan-400 hover:bg-cyan-300 text-[#041109] text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                    className='w-full px-2 py-1.5 rounded-md cn-primary-cta text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                   >
-                    <Shuffle size={11} className='shrink-0' /> <span className='leading-tight'>Sorteo / Anexar</span>
+                    <Shuffle size={11} className='shrink-0 text-emerald-300' /> <span className='leading-tight'>Sorteo / Anexar</span>
                   </button>
                   <button
                     type='button'
@@ -11044,9 +11044,9 @@ function DiceFootballApp() {
                             setChampionModalDiv(1);
                             startNewGlobalSeason();
                           }}
-                          className='w-full py-2 rounded-md bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500 text-slate-950 font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                          className='w-full py-2 rounded-md cn-primary-cta font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
                         >
-                          <RotateCcw size={13} /> Iniciar Nueva Temporada Global
+                          <RotateCcw size={13} className='text-emerald-300' /> Iniciar Nueva Temporada Global
                         </button>
                       </div>
                     ) : (
@@ -11159,9 +11159,9 @@ function DiceFootballApp() {
                       handleTotalReset(activeCompId);
                     }
                   }}
-                  className='w-full py-2 rounded-md bg-gradient-to-r from-yellow-500 via-amber-500 to-yellow-500 text-slate-950 font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
+                  className='w-full py-2 rounded-md cn-primary-cta font-black uppercase italic tracking-wider text-[10px] shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5'
                 >
-                  <RotateCcw size={13} /> {gameMode !== 'worldcup' && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason ? 'Iniciar Nueva Temporada Global' : activeCompId === 'C2' ? 'Iniciar Nueva Copa del Mundo' : 'Iniciar Nueva Edición'}
+                  <RotateCcw size={13} className='text-emerald-300' /> {gameMode !== 'worldcup' && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason ? 'Iniciar Nueva Temporada Global' : activeCompId === 'C2' ? 'Iniciar Nueva Copa del Mundo' : 'Iniciar Nueva Edición'}
                 </button>
               </section>
             )}
@@ -11241,9 +11241,9 @@ function DiceFootballApp() {
                           </button>
                           <button
                             onClick={() => setIsSeasonCalendarOpen(true)}
-                            className='flex-1 bg-blue-600/85 hover:bg-blue-500 text-white py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider border border-blue-400/30 active:scale-95 transition-all flex items-center justify-center gap-1'
+                            className='flex-1 bg-[#0a1f36]/90 hover:bg-[#102d4d] text-blue-100 py-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider border border-blue-400/40 active:scale-95 transition-all flex items-center justify-center gap-1'
                           >
-                            <Calendar size={11} /> Calendario
+                            <Calendar size={11} className='text-blue-300' /> Calendario
                           </button>
                         </div>
                       </div>
@@ -11291,11 +11291,12 @@ function DiceFootballApp() {
                             type='button'
                             data-testid='wc-sim-all-btn'
                             data-sfx='action'
+                            data-running={cupAutoSim ? 'true' : undefined}
                             onClick={() => setCupAutoSim(v => !v)}
                             className={`sm:col-span-2 w-full py-2 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border ${
                               cupAutoSim
-                                ? 'bg-rose-600/90 hover:bg-rose-500 text-white border-rose-400/50 shadow-lg'
-                                : 'bg-gradient-to-r from-cyan-500/25 to-emerald-500/25 hover:from-cyan-500/35 hover:to-emerald-500/35 text-cyan-200 border-cyan-400/45 shadow'
+                                ? 'bg-rose-900/90 hover:bg-rose-800 text-rose-100 border-rose-400/50 shadow-lg'
+                                : 'bg-[#07242c]/90 hover:bg-[#0b3540] text-cyan-200 border-cyan-400/40 shadow'
                             }`}
                           >
                             {cupAutoSim ? (
@@ -11472,8 +11473,8 @@ function DiceFootballApp() {
                 const showingPrev = standingsView === 'previous';
                 return (
                   <div className='flex gap-1 bg-[#041109]/90 p-0.5 rounded-sm border border-white/10'>
-                    <button onClick={() => setStandingsView('current')} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${!showingPrev ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}>Actual</button>
-                    <button onClick={() => setStandingsView('previous')} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${showingPrev ? 'bg-yellow-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'}`}>Anterior</button>
+                    <button onClick={() => setStandingsView('current')} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${!showingPrev ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-400 hover:text-white border-transparent'}`}>Actual</button>
+                    <button onClick={() => setStandingsView('previous')} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${showingPrev ? 'bg-[#241c09] text-amber-200 border-amber-400/50 shadow-sm' : 'text-slate-400 hover:text-white border-transparent'}`}>Anterior</button>
                   </div>
                 );
               })() : undefined}
@@ -12042,14 +12043,14 @@ function DiceFootballApp() {
               maxWidth='max-w-3xl'
               headerRight={isLeague ? (
                 <div className='flex bg-[#041109]/90 p-0.5 rounded-sm border border-white/10'>
-                  <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${!isDiv2 ? 'cn-primary-cta shadow-sm' : 'text-slate-300 hover:text-white'}`}>1ª Div</button>
-                  <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${isDiv2 ? 'bg-gradient-to-r from-cyan-400 to-blue-500 text-[#041109] shadow-sm' : 'text-slate-300 hover:text-white'}`}>2ª Div</button>
+                  <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${!isDiv2 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª Div</button>
+                  <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${isDiv2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª Div</button>
                 </div>
               ) : undefined}
             >
               <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-3 gap-1.5'>
                 {Array.isArray(currentTeams) && currentTeams.map(t => (
-                  <button key={t.id} onClick={() => { updateActiveComp(isDiv2 ? { userTeamId2: t.id } : { userTeamId: t.id }); setCompView('main'); }} className={'flex items-center gap-2 p-2 rounded-sm border transition-colors duration-150 active:scale-95 cursor-pointer ' + (t.id === currentUserTeamId ? 'bg-[#082c18]/80 border-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.35)]' : 'bg-[#041109]/55 border-white/15 hover:border-white/35')}>
+                  <button key={t.id} onClick={() => { updateActiveComp(isDiv2 ? { userTeamId2: t.id } : { userTeamId: t.id }); setCompView('main'); }} className={'flex items-center gap-2 p-2 rounded-sm border transition-colors duration-150 active:scale-95 cursor-pointer ' + (t.id === currentUserTeamId ? 'bg-[#0a233d] border-blue-400/55 shadow-sm' : 'bg-[#041109]/55 border-white/15 hover:border-white/35')}>
                     <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
                     <div className='text-left min-w-0'>
                       <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>{t?.name}</p>
@@ -12927,7 +12928,7 @@ function DiceFootballApp() {
                     type='button'
                     data-exit-confirm='true'
                     onClick={confirmExitApp}
-                    className='py-2.5 px-3 rounded-sm bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 border border-red-400/50 text-white text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all shadow-lg cursor-pointer'
+                    className='py-2.5 px-3 rounded-sm bg-[#320a10] hover:bg-[#490f18] border border-rose-400/45 text-rose-100 text-[10.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
                   >
                     Sí, salir
                   </button>

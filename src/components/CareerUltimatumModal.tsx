@@ -190,11 +190,7 @@ export const CareerUltimatumModal: React.FC<CareerUltimatumModalProps> = ({
           <button
             type='button'
             onClick={onDismiss}
-            className={`w-full py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all cursor-pointer ${
-              isPassed
-                ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                : 'cn-primary-cta'
-            }`}
+            className='w-full py-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all cursor-pointer cn-primary-cta'
           >
             {isPassed ? 'Seguir en el Cargo' : 'Aceptar Ultimátum'}
           </button>

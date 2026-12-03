@@ -166,7 +166,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                   aria-selected={activeTab === 'summary'}
                   onClick={() => setActiveTab('summary')}
                   className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
-                    activeTab === 'summary' ? 'bg-amber-400 text-[#041109]' : 'text-slate-300 hover:text-white'
+                    activeTab === 'summary' ? 'bg-[#241c09] text-amber-200 border border-amber-400/50 shadow-sm' : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   Resumen
@@ -177,7 +177,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                   aria-selected={activeTab === 'table'}
                   onClick={() => setActiveTab('table')}
                   className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
-                    activeTab === 'table' ? 'bg-amber-400 text-[#041109]' : 'text-slate-300 hover:text-white'
+                    activeTab === 'table' ? 'bg-[#241c09] text-amber-200 border border-amber-400/50 shadow-sm' : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   Clasificación
@@ -312,9 +312,9 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                       onClose();
                       onOpenUel();
                     }}
-                    className="w-full bg-amber-600 hover:bg-amber-500 text-white py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-amber-400/40 shadow-md cursor-pointer"
+                    className="w-full cn-primary-cta py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
                   >
-                    <Flame size={14} className="text-yellow-200" />
+                    <Flame size={14} className="text-amber-300" />
                     Jugar Europa League <ArrowRight size={13} />
                   </button>
                 )}
@@ -351,9 +351,9 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                     onClose();
                     onGoToInbox();
                   }}
-                  className="w-full bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full bg-[#221808]/90 hover:bg-[#33240c] text-amber-200 border border-amber-400/40 py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Inbox size={14} /> Buzón de Ofertas {offersCount > 0 && `(${offersCount})`} <ArrowRight size={13} />
+                  <Inbox size={14} className="text-amber-300" /> Buzón de Ofertas {offersCount > 0 && `(${offersCount})`} <ArrowRight size={13} />
                 </button>
 
                 <div className="grid grid-cols-2 gap-1.5">

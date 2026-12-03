@@ -462,7 +462,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
           <button
             type='button'
             onClick={onClose}
-            className='w-full sm:w-auto px-6 py-2 bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 rounded-sm text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all cursor-pointer'
+            className='w-full sm:w-auto px-6 py-2 bg-[#0b2817]/90 hover:bg-[#103821] text-slate-100 border border-emerald-400/35 rounded-sm text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all cursor-pointer'
           >
             Cerrar
           </button>
