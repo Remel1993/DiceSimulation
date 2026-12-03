@@ -60,6 +60,11 @@ import { CareerLiveTicker } from './CareerLiveTicker';
 import { buildCareerLiveTickerItems } from '../lib/careerTicker';
 import { getTeamCode } from '../lib/teamCodes';
 import { useBackHandler } from '@/lib/backNavigation';
+import {
+  dismissMobileKeyboard,
+  isKeyboardCancelEvent,
+  isKeyboardCommitEvent
+} from '@/lib/mobileKeyboard';
 import { CareerLegendProfile } from './CareerLegendProfile';
 import { EndSeasonModal } from './EndSeasonModal';
 import { ApplicationResolutionModal } from './ApplicationResolutionModal';
@@ -1408,27 +1413,32 @@ export const CareerView: React.FC<CareerViewProps> = ({
                 <input
                   type='text'
                   enterKeyHint='done'
+                  autoComplete='off'
                   autoFocus
                   value={nameDraft}
                   maxLength={24}
                   onChange={e => setNameDraft(e.target.value)}
                   onKeyDown={e => {
-                    if (e.key === 'Enter') {
+                    if (isKeyboardCommitEvent(e)) {
                       e.preventDefault();
                       onRenameManager(nameDraft);
                       setEditingName(false);
-                      e.currentTarget.blur();
-                    } else if (e.key === 'Escape') {
+                      dismissMobileKeyboard(e.currentTarget);
+                    } else if (isKeyboardCancelEvent(e)) {
                       e.preventDefault();
                       setNameDraft(career.manager || '');
                       setEditingName(false);
-                      e.currentTarget.blur();
+                      dismissMobileKeyboard(e.currentTarget);
                     }
                   }}
                   className='bg-[#082012] border border-emerald-400/35 rounded-md px-2 py-0.5 text-[10px] font-bold text-white outline-none focus:border-amber-400'
                 />
                 <button
-                  onClick={() => { onRenameManager(nameDraft); setEditingName(false); }}
+                  onClick={() => {
+                    onRenameManager(nameDraft);
+                    setEditingName(false);
+                    dismissMobileKeyboard();
+                  }}
                   className='p-1 rounded-md bg-[#0c321c] border border-emerald-400/45 text-emerald-300 active:scale-95 transition-all'
                 >
                   <Check size={11} />

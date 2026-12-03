@@ -2,9 +2,10 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import React from 'react';
+import React, { useEffect } from 'react';
 import DiceFootballApp from './DiceFootballApp';
 import { MusicProvider } from './components/MusicPlayer';
+import { setupMobileKeyboardUX } from './lib/mobileKeyboard';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -81,6 +82,8 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
 }
 
 export default function App() {
+  useEffect(() => setupMobileKeyboardUX(), []);
+
   return (
     <ErrorBoundary>
       <MusicProvider>

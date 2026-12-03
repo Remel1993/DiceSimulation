@@ -4,6 +4,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Trophy, Award, TrendingUp, Calendar, Trash2, X, Star, ChevronDown, ChevronUp, CheckCircle, Shield as ShieldIcon, Briefcase, Sparkles, Filter } from 'lucide-react';
 import { repBand } from '../lib/career';
 import { useBackHandler } from '@/lib/backNavigation';
+import { filterAndSortBySearch } from '@/lib/textSearch';
+import {
+  dismissMobileKeyboard,
+  isKeyboardCancelEvent,
+  isKeyboardCommitEvent
+} from '@/lib/mobileKeyboard';
 import {
   FmLeagueTrophyIcon,
   FmPromotionArrowIcon,
@@ -77,15 +83,12 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
 
   const safePastCareers = Array.isArray(pastCareers) ? pastCareers : [];
 
-  const filteredCareers = safePastCareers.filter(c => {
-    if (!filterQuery) return true;
-    const q = filterQuery.toLowerCase();
-    return (
-      (c.manager || '').toLowerCase().includes(q) ||
-      (c.teamName || '').toLowerCase().includes(q) ||
-      (c.status || '').toLowerCase().includes(q)
-    );
-  });
+  const filteredCareers = filterAndSortBySearch(safePastCareers, filterQuery, (c) => [
+    c.manager,
+    c.teamName,
+    c.status,
+    c.compId
+  ]);
 
   // Estadísticas globales históricas acumuladas
   const totalCareers = safePastCareers.length;
@@ -181,22 +184,42 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
 
         {/* BUSCADOR */}
         {totalCareers > 2 && (
-          <div className='relative shrink-0'>
+          <form
+            onSubmit={e => {
+              e.preventDefault();
+              dismissMobileKeyboard();
+            }}
+            className='relative shrink-0'
+          >
             <input
               type='search'
               enterKeyHint='search'
+              autoComplete='off'
+              autoCorrect='off'
+              autoCapitalize='none'
+              spellCheck={false}
               value={filterQuery}
               onChange={e => setFilterQuery(e.target.value)}
               onKeyDown={e => {
-                if (e.key === 'Enter' || e.key === 'Escape') {
+                if (isKeyboardCommitEvent(e) || isKeyboardCancelEvent(e)) {
                   e.preventDefault();
-                  e.currentTarget.blur();
+                  dismissMobileKeyboard(e.currentTarget);
                 }
               }}
               placeholder='Buscar por mánager, equipo o logro...'
-              className='w-full bg-slate-900/70 border border-white/15 rounded-sm px-3 py-1.5 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-amber-400/60'
+              className='w-full bg-slate-900/70 border border-white/15 rounded-sm px-3 pr-8 py-1.5 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-amber-400/60'
             />
-          </div>
+            {filterQuery && (
+              <button
+                type='button'
+                onClick={() => setFilterQuery('')}
+                aria-label='Limpiar búsqueda'
+                className='absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-white cursor-pointer'
+              >
+                <X size={12} />
+              </button>
+            )}
+          </form>
         )}
 
         {/* LISTADO DE CARRERAS */}

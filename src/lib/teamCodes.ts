@@ -8,6 +8,7 @@ export const normalizeTeamCodeKey = (name: string): string => {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/ø/g, 'o')
+    .replace(/ß/g, 'ss')
     .replace(/ş/g, 's')
     .replace(/ğ/g, 'g')
     .replace(/ı/g, 'i')
@@ -391,6 +392,28 @@ export const TEAM_CODES: Record<string, string> = {
   'pafos fc': 'PAF',
   'kairat almaty': 'KAI',
   'kairat': 'KAI',
+
+  // ==========================================
+  // EXPANSIÓN & BANCO DE EQUIPOS POR LIGAS
+  // ==========================================
+  'fc andorra': 'FCA',
+  'cultural leonesa': 'CUL',
+  'ad ceuta': 'CEU',
+  'avellino': 'AVE',
+  'padova': 'PDV',
+  'pescara': 'PES',
+  'birmingham city': 'BIR',
+  'wrexham': 'WRE',
+  'portsmouth': 'POM',
+  'jong az': 'JAZ',
+  'quick boys': 'QBO',
+  'jong fc utrecht': 'JUT',
+  'arminia bielefeld': 'DSC',
+  'dynamo dresden': 'SGD',
+  'preussen munster': 'PRM',
+  'stade lavallois': 'LAV',
+  'as nancy': 'NNC',
+  'le mans fc': 'LEM',
 
   // ==========================================
   // SELECCIONES NACIONALES (FIFA 3 LETRAS)

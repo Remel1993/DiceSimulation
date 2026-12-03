@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Shield, AttrStepper, MenuButton } from '@/components/ui/GameUI';
+import { GameSelectButton, GameColorSwatch } from '@/components/ui/GamePickers';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
 import { PRESETS, PRESETS_2 } from '@/lib/presets';
 import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool, computeCareerTierFromStats, resolveWcPot } from '@/lib/worldCup';
@@ -23,11 +24,18 @@ import { useBackHandler } from '@/lib/backNavigation';
 import {
   bankEntryToLeagueTeam,
   collectLeagueTeamNameKeys,
-  getCompMiscCode,
+  getCompLeagueCode,
+  isBankClubEligibleForLeague,
   teamToBankEntry,
   type ClubBankState
 } from '@/lib/clubBank';
 import { normalizeTeamCodeKey } from '@/lib/teamCodes';
+import { normalizeSearchText } from '@/lib/textSearch';
+import {
+  dismissMobileKeyboard,
+  isKeyboardCancelEvent,
+  isKeyboardCommitEvent
+} from '@/lib/mobileKeyboard';
 
 export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, onTotalReset, embedded = false, careerActive = false, clubBank, onSaveClubBank }: any) => {
   const [draft, setDraft] = useState(() =>
@@ -68,7 +76,7 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
   const [selectedBankClubId, setSelectedBankClubId] = useState<string>('');
   const [swapOutTeamId, setSwapOutTeamId] = useState<number | ''>('');
 
-  const miscCode = getCompMiscCode(compId || draft?.id || '');
+  const leagueCode = getCompLeagueCode(compId || draft?.id || '');
   const hasStarted = initialComp?.type === 'league'
     ? ((initialComp?.matchday || 0) > 0 || (initialComp?.matchday2 || 0) > 0 || (initialComp?.history?.length || 0) > 0)
     : ((initialComp?.matchday || 0) > 0 || (initialComp?.history?.length || 0) > 0);
@@ -129,8 +137,9 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
 
   const handleCountryNameInput = (nameVal) => {
     setNewCountryName(nameVal);
-    if (nameVal && nameVal.trim()) {
-      const matchTeam = ALL_WORLD_CUP_TEAMS.find(t => t.name.toLowerCase() === nameVal.trim().toLowerCase());
+    const normInput = normalizeSearchText(nameVal);
+    if (normInput) {
+      const matchTeam = ALL_WORLD_CUP_TEAMS.find(t => normalizeSearchText(t.name) === normInput);
       if (matchTeam) {
         setNewCountryAtt(matchTeam.att);
         setNewCountryOpp(matchTeam.opp);
@@ -146,7 +155,8 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
   };
 
   const handleSelectQuickCountry = (sug) => {
-    const catalogEntry = ALL_WORLD_CUP_TEAMS.find(t => t.name.toLowerCase() === sug.name.toLowerCase());
+    const normSug = normalizeSearchText(sug.name);
+    const catalogEntry = ALL_WORLD_CUP_TEAMS.find(t => normalizeSearchText(t.name) === normSug);
     setNewCountryName(sug.name);
     if (catalogEntry) {
       setNewCountryAtt(catalogEntry.att);
@@ -169,7 +179,8 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
     if (!cleanName) return;
 
     const existingList = draft.teams || [];
-    const alreadyExists = existingList.some(t => (t.name || '').toLowerCase() === cleanName.toLowerCase());
+    const normClean = normalizeSearchText(cleanName);
+    const alreadyExists = existingList.some(t => normalizeSearchText(t.name) === normClean);
     if (alreadyExists) {
       setAnnexToast(`⚠️ '${cleanName}' ya está en la lista de selecciones.`);
       setTimeout(() => setAnnexToast(null), 3000);
@@ -730,24 +741,33 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
               <div className='flex items-center gap-2.5'>
                 <Shield color1={newCountryColor1} color2={newCountryColor2} initial={newCountryName || 'País'} size='sm' isFlag={true} />
                 <div className='flex-grow space-y-1'>
-                  <input
-                    type='text'
-                    enterKeyHint='done'
-                    value={newCountryName}
-                    onChange={(e) => handleCountryNameInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (newCountryName.trim()) handleAnnexCountry();
-                        e.currentTarget.blur();
-                      } else if (e.key === 'Escape') {
-                        e.preventDefault();
-                        e.currentTarget.blur();
-                      }
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (newCountryName.trim()) handleAnnexCountry();
+                      dismissMobileKeyboard();
                     }}
-                    placeholder='Escribe un país (Ej: Japón, Colombia...)'
-                    className='bg-black/60 w-full rounded-sm px-2.5 py-1.5 text-[11px] font-black italic uppercase border border-white/15 focus:border-indigo-400 focus:bg-slate-900 outline-none text-white transition-all placeholder:text-slate-500'
-                  />
+                  >
+                    <input
+                      type='text'
+                      enterKeyHint='done'
+                      autoComplete='off'
+                      value={newCountryName}
+                      onChange={(e) => handleCountryNameInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (isKeyboardCommitEvent(e)) {
+                          e.preventDefault();
+                          if (newCountryName.trim()) handleAnnexCountry();
+                          dismissMobileKeyboard(e.currentTarget);
+                        } else if (isKeyboardCancelEvent(e)) {
+                          e.preventDefault();
+                          dismissMobileKeyboard(e.currentTarget);
+                        }
+                      }}
+                      placeholder='Escribe un país (Ej: Japón, Colombia...)'
+                      className='bg-black/60 w-full rounded-sm px-2.5 py-1.5 text-[11px] font-black italic uppercase border border-white/15 focus:border-indigo-400 focus:bg-slate-900 outline-none text-white transition-all placeholder:text-slate-500'
+                    />
+                  </form>
                   <div className='flex items-center gap-1.5 flex-wrap'>
                     {detectedCode ? (
                       <span className='text-[8px] font-black uppercase text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded-xs border border-emerald-500/30 flex items-center gap-1'>
@@ -795,8 +815,28 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
               <div className='flex items-center justify-between pt-1 border-t border-white/10'>
                 <span className='text-[8px] font-black uppercase text-slate-400'>Colores de Escudo/Camiseta:</span>
                 <div className='flex gap-1.5 bg-black/40 p-1 rounded-xs border border-white/10'>
-                  <input type='color' value={newCountryColor1} onChange={(e) => setNewCountryColor1(e.target.value)} className='w-6 h-6 rounded-xs bg-transparent cursor-pointer border-none p-0' title='Color Principal' />
-                  <input type='color' value={newCountryColor2} onChange={(e) => setNewCountryColor2(e.target.value)} className='w-6 h-6 rounded-xs bg-transparent cursor-pointer border-none p-0' title='Color Secundario' />
+                  <GameColorSwatch
+                    value={newCountryColor1}
+                    onChange={(hex) => setNewCountryColor1(hex)}
+                    ariaLabel='Color Principal'
+                    title='Color Principal'
+                    size='md'
+                    previewName={newCountryName || 'Selección'}
+                    previewIsFlag={true}
+                    partnerColor={newCountryColor2}
+                    roleInPair='primary'
+                  />
+                  <GameColorSwatch
+                    value={newCountryColor2}
+                    onChange={(hex) => setNewCountryColor2(hex)}
+                    ariaLabel='Color Secundario'
+                    title='Color Secundario'
+                    size='md'
+                    previewName={newCountryName || 'Selección'}
+                    previewIsFlag={true}
+                    partnerColor={newCountryColor1}
+                    roleInPair='secondary'
+                  />
                 </div>
               </div>
 
@@ -805,18 +845,30 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
                   <label className='text-[8px] font-black uppercase text-amber-300 block'>
                     Ya hay 32 selecciones · Sustituir a:
                   </label>
-                  <select
-                    value={replaceTargetTeamId}
-                    onChange={(e) => setReplaceTargetTeamId(e.target.value ? Number(e.target.value) : '')}
-                    className='w-full bg-black/60 border border-white/15 rounded-sm px-2 py-1.5 text-[10px] font-bold text-white outline-none focus:border-indigo-400'
-                  >
-                    <option value=''>Auto (selección de menor fuerza)</option>
-                    {(draft.teams || []).map((t: any) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.att}/{t.opp}/{t.def})
-                      </option>
-                    ))}
-                  </select>
+                  <GameSelectButton
+                    value={replaceTargetTeamId === '' ? '' : String(replaceTargetTeamId)}
+                    onChange={(val) => setReplaceTargetTeamId(val ? Number(val) : '')}
+                    modalTitle='Sustituir Selección'
+                    modalSubtitle='Elige qué país sale para dar cupo a tu nueva selección'
+                    ariaLabel='Selección a sustituir'
+                    accent='indigo'
+                    options={[
+                      {
+                        value: '',
+                        label: 'Auto (selección de menor fuerza)',
+                        badge: 'AUTO',
+                        subtitle: 'El sistema reemplaza al equipo más débil del bombo'
+                      },
+                      ...(draft.teams || []).map((t: any, i: number) => ({
+                        value: String(t.id),
+                        label: t.name,
+                        badge: `#${i + 1}`,
+                        subtitle: t.region ? regionLabels[t.region] || t.region : 'Selección FIFA',
+                        stats: { att: t.att, opp: t.opp, def: t.def },
+                        shield: { name: t.name, color1: t.color1, color2: t.color2, isFlag: t.isFlag }
+                      }))
+                    ]}
+                  />
                 </div>
               )}
 
@@ -843,14 +895,14 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
         </div>
       )}
 
-      {miscCode && !structuralDrawLocked && pendingBank && (() => {
+      {leagueCode && !structuralDrawLocked && pendingBank && (() => {
         const occupiedKeys = collectLeagueTeamNameKeys({
           ...(allComps || {}),
           [compId || draft?.id]: draft
         });
         const eligibleBank = (pendingBank.clubs || []).filter((c) => {
           const k = normalizeTeamCodeKey(c.name);
-          return (c.targetLeague === 'ANY' || c.targetLeague === miscCode) && k && !occupiedKeys.has(k);
+          return isBankClubEligibleForLeague(c, leagueCode) && k && !occupiedKeys.has(k);
         });
         const listTeams = Array.isArray(currentTeams) ? currentTeams : [];
         const resolvedBankId = eligibleBank.some((c) => c.id === selectedBankClubId)
@@ -869,7 +921,7 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
             (m: number, t: any) => Math.max(m, Number(t?.id) || 0),
             0
           );
-          const newTeam = bankEntryToLeagueTeam(incomingEntry, maxId + 1, miscCode);
+          const newTeam = bankEntryToLeagueTeam(incomingEntry, maxId + 1, leagueCode);
           const replaceDivKey = editDiv === 2 ? 'teams2' : 'teams';
           const nextDivTeams = listTeams.map((t: any) => (t.id === outgoingTeam.id ? newTeam : t));
 
@@ -878,7 +930,8 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
             [replaceDivKey]: nextDivTeams
           }));
 
-          const returnedEntry = teamToBankEntry(outgoingTeam, 'ANY');
+          const returnTarget = leagueCode === 'MI' || leagueCode === 'MB' ? 'ANY' : leagueCode;
+          const returnedEntry = teamToBankEntry(outgoingTeam, returnTarget);
           const nextBankClubs = (pendingBank.clubs || []).filter((c) => c.id !== incomingEntry.id);
           if (returnedEntry && !nextBankClubs.some((c) => normalizeTeamCodeKey(c.name) === normalizeTeamCodeKey(returnedEntry.name))) {
             nextBankClubs.push(returnedEntry);
@@ -913,33 +966,42 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
             </div>
 
             {eligibleBank.length > 0 && listTeams.length > 0 ? (
-              <div className='grid grid-cols-1 sm:grid-cols-3 gap-1.5 items-center'>
-                <select
+              <div className='grid grid-cols-1 sm:grid-cols-3 gap-1.5 items-stretch'>
+                <GameSelectButton
                   value={resolvedBankId}
-                  onChange={(e) => setSelectedBankClubId(e.target.value)}
-                  aria-label='Club del banco a ingresar'
-                  className='bg-black/60 border border-white/15 rounded-sm px-2 py-1.5 text-[10px] font-bold text-emerald-200 outline-none focus:border-emerald-400'
-                >
-                  {eligibleBank.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      Entra: {c.name} ({c.att}/{c.opp}/{c.def})
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={resolvedOutId}
-                  onChange={(e) => setSwapOutTeamId(Number(e.target.value))}
-                  aria-label='Club de la liga a enviar al banco'
-                  className='bg-black/60 border border-white/15 rounded-sm px-2 py-1.5 text-[10px] font-bold text-amber-200 outline-none focus:border-amber-400'
-                >
-                  {listTeams.map((t: any, i: number) => (
-                    <option key={t.id} value={t.id}>
-                      Sale #{i + 1}: {t.name} ({t.att}/{t.opp}/{t.def})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setSelectedBankClubId(val)}
+                  modalTitle='Club del Banco (Entra)'
+                  modalSubtitle={`Reserva disponible para ${editDiv === 2 ? '2ª División' : '1ª División'}`}
+                  ariaLabel='Club del banco a ingresar'
+                  accent='emerald'
+                  options={eligibleBank.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    badge: `ENTRA · ${c.code}`,
+                    subtitle: c.country ? `Origen: ${c.country}` : 'Reserva del Banco',
+                    stats: { att: c.att, opp: c.opp, def: c.def },
+                    shield: { name: c.name, color1: c.color1, color2: c.color2 }
+                  }))}
+                />
+                <GameSelectButton
+                  value={String(resolvedOutId)}
+                  onChange={(val) => setSwapOutTeamId(Number(val))}
+                  modalTitle='Club de la Liga (Sale al Banco)'
+                  modalSubtitle={`Elige qué equipo deja ${editDiv === 2 ? '2ª División' : '1ª División'}`}
+                  ariaLabel='Club de la liga a enviar al banco'
+                  accent='amber'
+                  options={listTeams.map((t: any, i: number) => ({
+                    value: String(t.id),
+                    label: t.name,
+                    badge: `SALE #${i + 1}`,
+                    subtitle: `${editDiv === 2 ? '2ª División' : '1ª División'} · ${t.code || getTeamCode(t.name)}`,
+                    stats: { att: t.att, opp: t.opp, def: t.def },
+                    shield: { name: t.name, color1: t.color1, color2: t.color2, isFlag: t.isFlag }
+                  }))}
+                />
                 <button
                   type='button'
+                  data-sfx='action'
                   onClick={handleSwapWithBank}
                   className='cn-primary-cta py-1.5 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider cursor-pointer active:scale-95 transition-all'
                 >
@@ -990,13 +1052,14 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
                   <input
                     type='text'
                     enterKeyHint='done'
+                    autoComplete='off'
                     className='bg-black/45 w-full rounded-sm px-2 py-1 text-[11px] font-black italic uppercase border border-white/15 focus:border-blue-500 focus:bg-slate-800/80 outline-none text-white transition-colors'
                     value={t?.name}
                     onChange={(e) => updateTeamAttr(t.id, 'name', e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === 'Escape') {
+                      if (isKeyboardCommitEvent(e) || isKeyboardCancelEvent(e)) {
                         e.preventDefault();
-                        e.currentTarget.blur();
+                        dismissMobileKeyboard(e.currentTarget);
                       }
                     }}
                   />
@@ -1030,8 +1093,26 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
             <div className='flex items-center justify-between pt-1 border-t border-white/10'>
               <span className='text-[8px] font-bold text-slate-400 uppercase'>Colores</span>
               <div className='flex gap-1.5 bg-black/40 p-0.5 rounded-xs border border-white/10'>
-                <input type='color' value={t.color1} onChange={(e) => updateTeamAttr(t.id, 'color1', e.target.value)} className='w-5 h-5 rounded-xs bg-transparent cursor-pointer border-none p-0' />
-                <input type='color' value={t.color2} onChange={(e) => updateTeamAttr(t.id, 'color2', e.target.value)} className='w-5 h-5 rounded-xs bg-transparent cursor-pointer border-none p-0' />
+                <GameColorSwatch
+                  value={t.color1}
+                  onChange={(hex) => updateTeamAttr(t.id, 'color1', hex)}
+                  ariaLabel={`Color principal de ${t.name}`}
+                  size='sm'
+                  previewName={t.name}
+                  previewIsFlag={t.isFlag}
+                  partnerColor={t.color2}
+                  roleInPair='primary'
+                />
+                <GameColorSwatch
+                  value={t.color2}
+                  onChange={(hex) => updateTeamAttr(t.id, 'color2', hex)}
+                  ariaLabel={`Color secundario de ${t.name}`}
+                  size='sm'
+                  previewName={t.name}
+                  previewIsFlag={t.isFlag}
+                  partnerColor={t.color1}
+                  roleInPair='secondary'
+                />
               </div>
             </div>
           </div>

@@ -1,10 +1,11 @@
-// Banco de Equipos persistente para surtir y rotar en Misceláneas (L7 y L8)
+// Banco de Equipos persistente para surtir y rotar en todas las Ligas (L1 - L8)
 import { APP_ID } from './leagueEngine';
 import { getTeamCode, normalizeTeamCodeKey } from './teamCodes';
 
 export const CLUB_BANK_STORAGE_KEY = `${APP_ID}_club_bank`;
 
-export type BankTargetLeague = 'ANY' | 'MI' | 'MB';
+export type BankCompLeagueCode = 'ES' | 'IT' | 'EN' | 'NL' | 'DE' | 'FR' | 'MI' | 'MB';
+export type BankTargetLeague = 'ANY' | BankCompLeagueCode;
 
 export interface ClubBankEntry {
   id: string;
@@ -27,7 +28,7 @@ export interface ClubBankState {
   clubs: ClubBankEntry[];
 }
 
-export const CLUB_BANK_VERSION = 2;
+export const CLUB_BANK_VERSION = 3;
 
 const LEGACY_V1_SEEDED_KEYS = new Set([
   'slovan bratislava',
@@ -38,8 +39,308 @@ const LEGACY_V1_SEEDED_KEYS = new Set([
   'kairat almaty'
 ]);
 
-// Los 6 clubes actualmente más débiles del universo Miscelánea quedan en el Banco para rotar
+const V3_PROMOTED_INTO_DIV2_KEYS = new Set([
+  'fc andorra',
+  'cultural leonesa',
+  'ad ceuta',
+  'avellino',
+  'padova',
+  'pescara',
+  'birmingham city',
+  'wrexham',
+  'portsmouth',
+  'jong az',
+  'quick boys',
+  'jong fc utrecht',
+  'arminia bielefeld',
+  'dynamo dresden',
+  'preussen munster',
+  'stade lavallois',
+  'as nancy',
+  'le mans fc'
+]);
+
+// Los 3 clubes más débiles de cada una de las 8 ligas quedan en el Banco para rotar (24 clubes iniciales)
 export const SEEDED_BANK_CLUBS: ClubBankEntry[] = [
+  // ==========================================
+  // ESPAÑA (L1 / ES) - 3 clubes
+  // ==========================================
+  {
+    id: 'bank_sd_huesca',
+    name: 'SD Huesca',
+    code: 'HUE',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#004d98',
+    color2: '#a71930',
+    targetLeague: 'ES',
+    country: 'ESP',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_eldense',
+    name: 'Eldense',
+    code: 'ELD',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#0033a0',
+    color2: '#a71930',
+    targetLeague: 'ES',
+    country: 'ESP',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_cd_tenerife',
+    name: 'CD Tenerife',
+    code: 'TEN',
+    att: 1,
+    opp: 3,
+    def: 2,
+    color1: '#ffffff',
+    color2: '#00529f',
+    targetLeague: 'ES',
+    country: 'ESP',
+    enabled: true,
+    isSeeded: true
+  },
+
+  // ==========================================
+  // ITALIA (L2 / IT) - 3 clubes
+  // ==========================================
+  {
+    id: 'bank_sudtirol',
+    name: 'Südtirol',
+    code: 'SUD',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#ffffff',
+    color2: '#e30613',
+    targetLeague: 'IT',
+    country: 'ITA',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_reggiana',
+    name: 'Reggiana',
+    code: 'REG',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#8b0000',
+    color2: '#ffffff',
+    targetLeague: 'IT',
+    country: 'ITA',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_cittadella',
+    name: 'Cittadella',
+    code: 'CIT',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#8b0000',
+    color2: '#ffffff',
+    targetLeague: 'IT',
+    country: 'ITA',
+    enabled: true,
+    isSeeded: true
+  },
+
+  // ==========================================
+  // INGLATERRA (L3 / EN) - 3 clubes
+  // ==========================================
+  {
+    id: 'bank_preston_ne',
+    name: 'Preston NE.',
+    code: 'PNE',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#ffffff',
+    color2: '#0033a0',
+    targetLeague: 'EN',
+    country: 'ENG',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_sheffield_wed',
+    name: 'Sheffield Wed',
+    code: 'SHW',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#0033a0',
+    color2: '#ffffff',
+    targetLeague: 'EN',
+    country: 'ENG',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_millwall',
+    name: 'Millwall',
+    code: 'MLW',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#001f5b',
+    color2: '#ffffff',
+    targetLeague: 'EN',
+    country: 'ENG',
+    enabled: true,
+    isSeeded: true
+  },
+
+  // ==========================================
+  // PAÍSES BAJOS (L5 / NL) - 3 clubes
+  // ==========================================
+  {
+    id: 'bank_helmond_sport',
+    name: 'Helmond Sport',
+    code: 'HEL',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#e30613',
+    color2: '#000000',
+    targetLeague: 'NL',
+    country: 'NED',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_top_oss',
+    name: 'TOP Oss',
+    code: 'TOP',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#e30613',
+    color2: '#ffffff',
+    targetLeague: 'NL',
+    country: 'NED',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_vitesse',
+    name: 'Vitesse',
+    code: 'VIT',
+    att: 1,
+    opp: 3,
+    def: 2,
+    color1: '#fde100',
+    color2: '#000000',
+    targetLeague: 'NL',
+    country: 'NED',
+    enabled: true,
+    isSeeded: true
+  },
+
+  // ==========================================
+  // ALEMANIA (L4 / DE) - 3 clubes
+  // ==========================================
+  {
+    id: 'bank_e_braunschweig',
+    name: 'E. Braunschweig',
+    code: 'EBS',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#fde100',
+    color2: '#0033a0',
+    targetLeague: 'DE',
+    country: 'GER',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_ssv_ulm',
+    name: 'SSV Ulm',
+    code: 'ULM',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#ffffff',
+    color2: '#000000',
+    targetLeague: 'DE',
+    country: 'GER',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_jahn_regensburg',
+    name: 'Jahn Regensburg',
+    code: 'JAH',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#e30613',
+    color2: '#ffffff',
+    targetLeague: 'DE',
+    country: 'GER',
+    enabled: true,
+    isSeeded: true
+  },
+
+  // ==========================================
+  // FRANCIA (L6 / FR) - 3 clubes
+  // ==========================================
+  {
+    id: 'bank_clermont_foot',
+    name: 'Clermont Foot',
+    code: 'CLE',
+    att: 1,
+    opp: 2,
+    def: 2,
+    color1: '#8b0000',
+    color2: '#0033a0',
+    targetLeague: 'FR',
+    country: 'FRA',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_grenoble_foot',
+    name: 'Grenoble Foot',
+    code: 'GRE',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#0033a0',
+    color2: '#ffffff',
+    targetLeague: 'FR',
+    country: 'FRA',
+    enabled: true,
+    isSeeded: true
+  },
+  {
+    id: 'bank_ac_ajaccio',
+    name: 'AC Ajaccio',
+    code: 'ACA',
+    att: 1,
+    opp: 2,
+    def: 3,
+    color1: '#e30613',
+    color2: '#ffffff',
+    targetLeague: 'FR',
+    country: 'FRA',
+    enabled: true,
+    isSeeded: true
+  },
+
+  // ==========================================
+  // MISCELÁNEAS A & B (L7 / L8) - 6 clubes
+  // ==========================================
   {
     id: 'bank_boavista_fc',
     name: 'Boavista FC',
@@ -154,8 +455,14 @@ export function normalizeBankCode(code: unknown, name: string): string {
   return getTeamCode(name);
 }
 
+const VALID_TARGETS = new Set<BankTargetLeague>([
+  'ANY', 'ES', 'IT', 'EN', 'NL', 'DE', 'FR', 'MI', 'MB'
+]);
+
 export function normalizeTargetLeague(val: unknown): BankTargetLeague {
-  if (val === 'MI' || val === 'MB') return val;
+  if (typeof val === 'string' && VALID_TARGETS.has(val as BankTargetLeague)) {
+    return val as BankTargetLeague;
+  }
   return 'ANY';
 }
 
@@ -213,14 +520,34 @@ export function loadClubBank(storage: StorageLike | null = getDefaultStorage()):
 
     const parsedVersion = Number(parsed.version) || 1;
     if (parsedVersion < CLUB_BANK_VERSION) {
-      const customExtras = clubs.filter((c) => {
+      if (parsedVersion < 2) {
+        const customExtras = clubs.filter((c) => {
+          const k = normalizeTeamCodeKey(c.name);
+          return (
+            !LEGACY_V1_SEEDED_KEYS.has(k) &&
+            !V3_PROMOTED_INTO_DIV2_KEYS.has(k) &&
+            !SEEDED_BANK_CLUBS.some((s) => normalizeTeamCodeKey(s.name) === k)
+          );
+        });
+        const migrated: ClubBankState = {
+          version: CLUB_BANK_VERSION,
+          autoRotateMisc: parsed.autoRotateMisc !== false,
+          clubs: [...SEEDED_BANK_CLUBS.map((c) => ({ ...c })), ...customExtras]
+        };
+        return saveClubBank(migrated, storage);
+      }
+
+      // Migración v2 -> v3: conservar clubes existentes de Miscelánea/personalizados y anexar los 18 clubes nacionales de v3
+      const nationalSeeds = SEEDED_BANK_CLUBS.filter((s) => s.targetLeague !== 'ANY');
+      const nationalSeedKeys = new Set(nationalSeeds.map((s) => normalizeTeamCodeKey(s.name)));
+      const keptExisting = clubs.filter((c) => {
         const k = normalizeTeamCodeKey(c.name);
-        return !LEGACY_V1_SEEDED_KEYS.has(k) && !SEEDED_BANK_CLUBS.some((s) => normalizeTeamCodeKey(s.name) === k);
+        return !V3_PROMOTED_INTO_DIV2_KEYS.has(k) && !nationalSeedKeys.has(k);
       });
       const migrated: ClubBankState = {
         version: CLUB_BANK_VERSION,
         autoRotateMisc: parsed.autoRotateMisc !== false,
-        clubs: [...SEEDED_BANK_CLUBS.map((c) => ({ ...c })), ...customExtras]
+        clubs: [...nationalSeeds.map((c) => ({ ...c })), ...keptExisting]
       };
       return saveClubBank(migrated, storage);
     }
@@ -291,15 +618,33 @@ export function collectLeagueTeamNameKeys(comps: Record<string, any> | null | un
   return keys;
 }
 
+const COMP_ID_TO_LEAGUE_CODE: Record<string, BankCompLeagueCode> = {
+  L1: 'ES',
+  L2: 'IT',
+  L3: 'EN',
+  L4: 'DE',
+  L5: 'NL',
+  L6: 'FR',
+  L7: 'MI',
+  L8: 'MB'
+};
+
+export function getCompLeagueCode(compId: string): BankCompLeagueCode | null {
+  return COMP_ID_TO_LEAGUE_CODE[compId] || null;
+}
+
 export function getCompMiscCode(compId: string): 'MI' | 'MB' | null {
   if (compId === 'L7') return 'MI';
   if (compId === 'L8') return 'MB';
   return null;
 }
 
-export function isBankClubEligibleForLeague(club: ClubBankEntry, compCode: 'MI' | 'MB'): boolean {
+export function isBankClubEligibleForLeague(club: ClubBankEntry, compCode: BankCompLeagueCode): boolean {
   if (!club.enabled) return false;
-  return club.targetLeague === 'ANY' || club.targetLeague === compCode;
+  if (compCode === 'MI' || compCode === 'MB') {
+    return club.targetLeague === 'ANY' || club.targetLeague === compCode;
+  }
+  return club.targetLeague === compCode;
 }
 
 export function teamToBankEntry(team: any, targetLeague: BankTargetLeague = 'ANY'): ClubBankEntry | null {
@@ -317,7 +662,7 @@ export function teamToBankEntry(team: any, targetLeague: BankTargetLeague = 'ANY
     def: clampStat(team.def, 1, 4, 2),
     color1: normalizeColor(team.color1, seededMatch?.color1 || '#0c321c'),
     color2: normalizeColor(team.color2, seededMatch?.color2 || '#ffffff'),
-    targetLeague: seededMatch ? 'ANY' : targetLeague,
+    targetLeague: seededMatch ? seededMatch.targetLeague : targetLeague,
     country: seededMatch?.country,
     enabled: true,
     isSeeded: Boolean(seededMatch)
@@ -327,7 +672,7 @@ export function teamToBankEntry(team: any, targetLeague: BankTargetLeague = 'ANY
 export function bankEntryToLeagueTeam(
   entry: ClubBankEntry,
   id: number,
-  leagueCode: 'MI' | 'MB'
+  leagueCode: BankCompLeagueCode
 ): Record<string, any> {
   return {
     id,
@@ -358,8 +703,8 @@ export interface MiscRotationResult {
 }
 
 /**
- * Rota automáticamente los últimos 3 clubes de 2ª División en Misceláneas (L7 / L8)
- * hacia el Banco de Equipos, e ingresa hasta 3 clubes disponibles del Banco.
+ * Rota automáticamente los últimos 3 clubes de 2ª División de cualquier liga (L1 - L8)
+ * hacia el Banco de Equipos, e ingresa hasta 3 clubes compatibles disponibles del Banco.
  * Protege siempre al club activo en Modo Carrera si llegara a terminar en los últimos 3.
  */
 export function rotateMiscelaneaBottom3WithBank(params: {
@@ -387,7 +732,7 @@ export function rotateMiscelaneaBottom3WithBank(params: {
     maxRotate = 3
   } = params;
 
-  const compCode = getCompMiscCode(compId);
+  const compCode = getCompLeagueCode(compId);
   if (!compCode || !bankState?.autoRotateMisc || !Array.isArray(prevTeams2Sorted) || prevTeams2Sorted.length < 6) {
     return { teams2: nextTeams2, bankState, rotatedIn: [], rotatedOut: [] };
   }
@@ -451,14 +796,15 @@ export function rotateMiscelaneaBottom3WithBank(params: {
 
   const updatedTeams2 = [...keptTeams2, ...incomingLeagueTeams];
 
-  // Actualizar cola del banco: salen los que entraron a liga y entran al final los 3 descendidos de Miscelánea
+  // Actualizar cola del banco: salen los que entraron a liga y entran al final los 3 descendidos de 2ª Div
   const remainingBank = (bankState.clubs || []).filter((c) => !incomingIds.has(c.id));
   const existingBankKeys = new Set(remainingBank.map((c) => normalizeTeamCodeKey(c.name)));
   const returningToBank: ClubBankEntry[] = [];
+  const defaultReturnTarget: BankTargetLeague = compCode === 'MI' || compCode === 'MB' ? 'ANY' : compCode;
 
   outgoingClubs.forEach((team) => {
     occupiedLeagueKeys.delete(normalizeTeamCodeKey(team.name || ''));
-    const entry = teamToBankEntry(team, 'ANY');
+    const entry = teamToBankEntry(team, defaultReturnTarget);
     if (!entry) return;
     const key = normalizeTeamCodeKey(entry.name);
     if (!existingBankKeys.has(key)) {
@@ -479,3 +825,6 @@ export function rotateMiscelaneaBottom3WithBank(params: {
     rotatedOut: outgoingClubs.map((t) => t.name)
   };
 }
+
+export const rotateLeagueBottom3WithBank = rotateMiscelaneaBottom3WithBank;
+

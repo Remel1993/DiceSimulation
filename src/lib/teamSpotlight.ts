@@ -275,12 +275,18 @@ export function resolveTeamSpotlightInfo(params: {
       competitionLabel = meta.name;
     }
   } else if (bankMatch) {
-    const dest =
-      bankMatch.targetLeague === 'MI'
-        ? 'Miscelánea A'
-        : bankMatch.targetLeague === 'MB'
-          ? 'Miscelánea B'
-          : 'Misceláneas A/B';
+    const destMap: Record<string, string> = {
+      ES: 'LaLiga (España)',
+      IT: 'Serie A (Italia)',
+      EN: 'Premier (Inglaterra)',
+      NL: 'Eredivisie (Países Bajos)',
+      DE: 'Bundesliga (Alemania)',
+      FR: 'Ligue 1 (Francia)',
+      MI: 'Miscelánea A',
+      MB: 'Miscelánea B',
+      ANY: 'Misceláneas A/B'
+    };
+    const dest = destMap[bankMatch.targetLeague] || 'Misceláneas A/B';
     competitionLabel = `Banco de Equipos · ${dest}${bankMatch.country ? ` (${bankMatch.country})` : ''}`;
     leagueClassLabel = bankMatch.enabled ? 'Listo para rotar' : 'Rotación en pausa';
   } else if (wcMatch || isFlag) {

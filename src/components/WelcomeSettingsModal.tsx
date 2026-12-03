@@ -7,6 +7,7 @@ import {
 import { motion } from 'motion/react';
 import { useMusicPlayer } from '@/components/MusicPlayer';
 import { Shield, AttrStepper } from '@/components/ui/GameUI';
+import { GameSelectButton, GameColorSwatch } from '@/components/ui/GamePickers';
 import { useBackHandler } from '@/lib/backNavigation';
 import {
   getSfxPrefs,
@@ -28,6 +29,12 @@ import {
   type ClubBankState
 } from '@/lib/clubBank';
 import { getTeamCode, normalizeTeamCodeKey } from '@/lib/teamCodes';
+import { filterAndSortBySearch } from '@/lib/textSearch';
+import {
+  dismissMobileKeyboard,
+  isKeyboardCancelEvent,
+  isKeyboardCommitEvent
+} from '@/lib/mobileKeyboard';
 
 interface WelcomeSettingsModalProps {
   isOpen: boolean;
@@ -139,6 +146,8 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
   const [newBankColor1, setNewBankColor1] = useState('#009fe3');
   const [newBankColor2, setNewBankColor2] = useState('#ffffff');
   const [newBankTarget, setNewBankTarget] = useState<BankTargetLeague>('ANY');
+  const [bankLeagueFilter, setBankLeagueFilter] = useState<'ALL' | 'ES' | 'EN' | 'IT' | 'DE' | 'NL' | 'FR' | 'MISC'>('ALL');
+  const [bankSearchQuery, setBankSearchQuery] = useState('');
   const [bankNotice, setBankNotice] = useState<string | null>(null);
 
   const musicCtx = useMusicPlayer();
@@ -180,11 +189,14 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
     });
   }, [selectedCompId, selectedDiv, currentCompMeta.divCount, draftOverrides]);
 
-  const filteredTeams = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return teamRows;
-    return teamRows.filter((t) => t.name.toLowerCase().includes(q));
-  }, [teamRows, searchQuery]);
+  const filteredTeams = useMemo(
+    () =>
+      filterAndSortBySearch(teamRows, searchQuery, (t) => [
+        t.name,
+        getTeamCode(t.name)
+      ]),
+    [teamRows, searchQuery]
+  );
 
   const modifiedCount = Object.keys(draftOverrides).length;
 
@@ -276,6 +288,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
     });
     setNewBankName('');
     setNewBankCode('');
+    dismissMobileKeyboard();
     showBankFeedback(`+ ${created.name} añadido al banco`);
   };
 
@@ -296,7 +309,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
 
   const handleRestoreSeededBank = () => {
     onResetClubBank();
-    showBankFeedback('6 clubes iniciales restaurados');
+    showBankFeedback('24 clubes iniciales restaurados');
   };
 
   if (!isOpen) return null;
@@ -332,7 +345,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                 Configuración
               </h2>
               <p className='text-[9px] font-bold uppercase tracking-wider text-emerald-300/85 leading-tight break-words'>
-                Audio, Equipos y Banco de Misceláneas
+                Audio, Equipos y Banco de Clubes
               </p>
             </div>
           </div>
@@ -615,17 +628,44 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                   </div>
                 )}
 
-                <div className='relative flex-1 min-w-[160px]'>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    dismissMobileKeyboard();
+                  }}
+                  className='relative flex-1 min-w-[160px]'
+                >
                   <Search size={13} className='absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none' />
                   <input
-                    type='text'
+                    type='search'
+                    enterKeyHint='search'
+                    autoComplete='off'
+                    autoCorrect='off'
+                    autoCapitalize='none'
+                    spellCheck={false}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder='Buscar equipo o selección...'
+                    onKeyDown={(e) => {
+                      if (isKeyboardCommitEvent(e) || isKeyboardCancelEvent(e)) {
+                        e.preventDefault();
+                        dismissMobileKeyboard(e.currentTarget);
+                      }
+                    }}
+                    placeholder='Buscar equipo o sigla (sin tildes)...'
                     aria-label='Buscar equipo o selección'
-                    className='w-full bg-black/50 border border-white/15 focus:border-emerald-400 rounded-md pl-8 pr-2.5 py-1.5 text-[10.5px] font-bold text-white placeholder:text-slate-500 outline-none'
+                    className='w-full bg-black/50 border border-white/15 focus:border-emerald-400 rounded-md pl-8 pr-8 py-1.5 text-[10.5px] font-bold text-white placeholder:text-slate-500 outline-none'
                   />
-                </div>
+                  {searchQuery && (
+                    <button
+                      type='button'
+                      onClick={() => setSearchQuery('')}
+                      aria-label='Limpiar búsqueda'
+                      className='absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-white cursor-pointer'
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </form>
               </div>
             </div>
 
@@ -668,19 +708,25 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                             </span>
                           </div>
                           <div className='flex items-center gap-1 shrink-0'>
-                            <input
-                              type='color'
+                            <GameColorSwatch
                               value={row.color1}
-                              onChange={(e) => updateTeamField(row, 'color1', e.target.value)}
-                              aria-label={`Color principal de ${row.name}`}
-                              className='w-4 h-4 rounded-xs bg-transparent cursor-pointer border border-white/15 p-0'
+                              onChange={(hex) => updateTeamField(row, 'color1', hex)}
+                              ariaLabel={`Color principal de ${row.name}`}
+                              size='xs'
+                              previewName={row.name}
+                              previewIsFlag={row.isFlag}
+                              partnerColor={row.color2}
+                              roleInPair='primary'
                             />
-                            <input
-                              type='color'
+                            <GameColorSwatch
                               value={row.color2}
-                              onChange={(e) => updateTeamField(row, 'color2', e.target.value)}
-                              aria-label={`Color secundario de ${row.name}`}
-                              className='w-4 h-4 rounded-xs bg-transparent cursor-pointer border border-white/15 p-0'
+                              onChange={(hex) => updateTeamField(row, 'color2', hex)}
+                              ariaLabel={`Color secundario de ${row.name}`}
+                              size='xs'
+                              previewName={row.name}
+                              previewIsFlag={row.isFlag}
+                              partnerColor={row.color1}
+                              roleInPair='secondary'
                             />
                           </div>
                         </div>
@@ -754,10 +800,10 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
               <section className='rounded-lg bg-black/35 border border-emerald-400/25 p-3 flex items-center justify-between gap-2.5'>
                 <div className='min-w-0'>
                   <h3 className='text-xs font-black uppercase italic text-white leading-tight'>
-                    Rotación Automática en Misceláneas (2ª Div)
+                    Rotación Automática por Liga (2ª Div)
                   </h3>
                   <p className='text-[9.5px] text-slate-300 font-bold leading-snug mt-0.5'>
-                    Al cerrar temporada, los <strong className='text-amber-300'>últimos 3</strong> de 2ª en Miscelánea A y B pasan al banco y suben clubes de esta reserva.
+                    Al cerrar temporada, los <strong className='text-amber-300'>últimos 3</strong> de 2ª División en cada liga pasan al banco y suben clubes de su reserva.
                   </p>
                 </div>
                 <button
@@ -796,17 +842,36 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                   />
                   <input
                     type='text'
+                    enterKeyHint='done'
+                    autoComplete='off'
                     value={newBankName}
                     onChange={(e) => setNewBankName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (isKeyboardCancelEvent(e)) {
+                        e.preventDefault();
+                        dismissMobileKeyboard(e.currentTarget);
+                      }
+                    }}
                     placeholder='Nombre del club (Ej: Dinamo Tbilisi, Molde FK...)'
                     aria-label='Nombre del nuevo club'
                     className='flex-1 min-w-0 bg-black/55 border border-white/15 focus:border-emerald-400 rounded-md px-2.5 py-1.5 text-[11px] font-black uppercase italic text-white placeholder:text-slate-500 outline-none'
                   />
                   <input
                     type='text'
+                    enterKeyHint='done'
+                    autoComplete='off'
+                    autoCorrect='off'
+                    autoCapitalize='characters'
+                    spellCheck={false}
                     maxLength={3}
                     value={newBankCode}
                     onChange={(e) => setNewBankCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+                    onKeyDown={(e) => {
+                      if (isKeyboardCancelEvent(e)) {
+                        e.preventDefault();
+                        dismissMobileKeyboard(e.currentTarget);
+                      }
+                    }}
                     placeholder={getTeamCode(newBankName || 'CLB')}
                     aria-label='Sigla de 3 letras'
                     title='Sigla de 3 letras (opcional)'
@@ -821,33 +886,48 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                 </div>
 
                 <div className='flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10'>
-                  <div className='flex items-center gap-2'>
-                    <div className='flex items-center gap-1 bg-black/45 px-1.5 py-1 rounded-sm border border-white/10'>
-                      <input
-                        type='color'
+                  <div className='flex items-center gap-2 flex-1 min-w-[200px]'>
+                    <div className='flex items-center gap-1.5 bg-black/45 px-1.5 py-1 rounded-sm border border-white/10 shrink-0'>
+                      <GameColorSwatch
                         value={newBankColor1}
-                        onChange={(e) => setNewBankColor1(e.target.value)}
-                        aria-label='Color principal del nuevo club'
-                        className='w-5 h-5 rounded-xs bg-transparent cursor-pointer border-none p-0'
+                        onChange={(hex) => setNewBankColor1(hex)}
+                        ariaLabel='Color principal del nuevo club'
+                        size='sm'
+                        previewName={newBankName || 'Nuevo Club'}
+                        partnerColor={newBankColor2}
+                        roleInPair='primary'
                       />
-                      <input
-                        type='color'
+                      <GameColorSwatch
                         value={newBankColor2}
-                        onChange={(e) => setNewBankColor2(e.target.value)}
-                        aria-label='Color secundario del nuevo club'
-                        className='w-5 h-5 rounded-xs bg-transparent cursor-pointer border-none p-0'
+                        onChange={(hex) => setNewBankColor2(hex)}
+                        ariaLabel='Color secundario del nuevo club'
+                        size='sm'
+                        previewName={newBankName || 'Nuevo Club'}
+                        partnerColor={newBankColor1}
+                        roleInPair='secondary'
                       />
                     </div>
-                    <select
-                      value={newBankTarget}
-                      onChange={(e) => setNewBankTarget(e.target.value as BankTargetLeague)}
-                      aria-label='Destino en Misceláneas'
-                      className='bg-black/55 border border-white/15 rounded-md px-2 py-1 text-[10px] font-bold text-slate-200 outline-none focus:border-emerald-400'
-                    >
-                      <option value='ANY'>Ambas Misceláneas</option>
-                      <option value='MI'>Solo Miscelánea A</option>
-                      <option value='MB'>Solo Miscelánea B</option>
-                    </select>
+                    <div className='flex-1 min-w-0'>
+                      <GameSelectButton
+                        value={newBankTarget}
+                        onChange={(val) => setNewBankTarget(val as BankTargetLeague)}
+                        modalTitle='Liga de Destino en el Banco'
+                        modalSubtitle='Elige en qué liga rotará este club al bajar los últimos 3'
+                        ariaLabel='Liga de destino'
+                        accent='emerald'
+                        options={[
+                          { value: 'ANY', label: 'Ambas Misceláneas', badge: 'MISC', subtitle: 'Elegible para Miscelánea A y B' },
+                          { value: 'ES', label: 'LaLiga (España)', badge: 'ESP', subtitle: 'Reserva exclusiva de España' },
+                          { value: 'EN', label: 'Premier (Inglaterra)', badge: 'ING', subtitle: 'Reserva exclusiva de Inglaterra' },
+                          { value: 'IT', label: 'Serie A (Italia)', badge: 'ITA', subtitle: 'Reserva exclusiva de Italia' },
+                          { value: 'DE', label: 'Bundesliga (Alemania)', badge: 'ALE', subtitle: 'Reserva exclusiva de Alemania' },
+                          { value: 'NL', label: 'Eredivisie (Países Bajos)', badge: 'NED', subtitle: 'Reserva exclusiva de Países Bajos' },
+                          { value: 'FR', label: 'Ligue 1 (Francia)', badge: 'FRA', subtitle: 'Reserva exclusiva de Francia' },
+                          { value: 'MI', label: 'Solo Miscelánea A', badge: 'MI', subtitle: 'Reserva exclusiva de Miscelánea A' },
+                          { value: 'MB', label: 'Solo Miscelánea B', badge: 'MB', subtitle: 'Reserva exclusiva de Miscelánea B' }
+                        ]}
+                      />
+                    </div>
                   </div>
 
                   <button
@@ -862,6 +942,78 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                 </div>
               </form>
 
+              {/* League filter bar & search for bank */}
+              {(clubBank?.clubs || []).length > 0 && (
+                <div className='space-y-2'>
+                  <div className='flex gap-1 overflow-x-auto no-scrollbar pb-0.5'>
+                    {([
+                      { id: 'ALL', label: 'Todos' },
+                      { id: 'ES', label: 'ESP' },
+                      { id: 'EN', label: 'ING' },
+                      { id: 'IT', label: 'ITA' },
+                      { id: 'DE', label: 'ALE' },
+                      { id: 'NL', label: 'NED' },
+                      { id: 'FR', label: 'FRA' },
+                      { id: 'MISC', label: 'Misc. A/B' }
+                    ] as const).map((f) => {
+                      const active = bankLeagueFilter === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type='button'
+                          onClick={() => setBankLeagueFilter(f.id)}
+                          className={`shrink-0 px-2.5 py-1 rounded-md text-[9px] font-black uppercase italic border transition-all cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'bg-[#0c321c] text-white border-emerald-400/50'
+                              : 'bg-black/40 text-slate-300 border-white/10 hover:border-emerald-400/35 hover:text-white'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      dismissMobileKeyboard();
+                    }}
+                    className='relative'
+                  >
+                    <Search size={13} className='absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none' />
+                    <input
+                      type='search'
+                      enterKeyHint='search'
+                      autoComplete='off'
+                      autoCorrect='off'
+                      autoCapitalize='none'
+                      spellCheck={false}
+                      value={bankSearchQuery}
+                      onChange={(e) => setBankSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (isKeyboardCommitEvent(e) || isKeyboardCancelEvent(e)) {
+                          e.preventDefault();
+                          dismissMobileKeyboard(e.currentTarget);
+                        }
+                      }}
+                      placeholder='Buscar club del banco por nombre, sigla o país...'
+                      aria-label='Buscar club en el banco'
+                      className='w-full bg-black/50 border border-white/15 focus:border-emerald-400 rounded-md pl-8 pr-8 py-1.5 text-[10.5px] font-bold text-white placeholder:text-slate-500 outline-none'
+                    />
+                    {bankSearchQuery && (
+                      <button
+                        type='button'
+                        onClick={() => setBankSearchQuery('')}
+                        aria-label='Limpiar búsqueda del banco'
+                        className='absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-white cursor-pointer'
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </form>
+                </div>
+              )}
+
               {/* Clubs list in bank */}
               {(clubBank?.clubs || []).length === 0 ? (
                 <div className='py-8 text-center rounded-lg border border-dashed border-white/15 bg-black/25 space-y-2'>
@@ -873,12 +1025,44 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                     onClick={handleRestoreSeededBank}
                     className='px-3 py-1.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase italic cursor-pointer'
                   >
-                    Cargar 6 clubes iniciales
+                    Cargar 24 clubes iniciales
                   </button>
                 </div>
-              ) : (
+              ) : (() => {
+                const leagueFiltered = (clubBank?.clubs || []).filter((club) => {
+                  if (bankLeagueFilter === 'ALL') return true;
+                  if (bankLeagueFilter === 'MISC') {
+                    return club.targetLeague === 'ANY' || club.targetLeague === 'MI' || club.targetLeague === 'MB';
+                  }
+                  return club.targetLeague === bankLeagueFilter;
+                });
+                const visibleBankClubs = filterAndSortBySearch(leagueFiltered, bankSearchQuery, (club) => [
+                  club.name,
+                  club.code,
+                  club.country
+                ]);
+                if (visibleBankClubs.length === 0) {
+                  return (
+                    <div className='py-6 text-center text-xs font-bold text-slate-400 uppercase'>
+                      Sin clubes para &quot;{bankSearchQuery}&quot;
+                    </div>
+                  );
+                }
+                return (
                 <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
-                  {(clubBank?.clubs || []).map((club) => (
+                  {visibleBankClubs.map((club) => {
+                    const targetLabelMap: Record<BankTargetLeague, string> = {
+                      ES: 'LaLiga · ESP',
+                      EN: 'Premier · ING',
+                      IT: 'Serie A · ITA',
+                      DE: 'Bundesliga · ALE',
+                      NL: 'Eredivisie · NED',
+                      FR: 'Ligue 1 · FRA',
+                      MI: 'Miscelánea A',
+                      MB: 'Miscelánea B',
+                      ANY: 'Misc. A / B'
+                    };
+                    return (
                     <div
                       key={club.id}
                       className={`p-2.5 rounded-lg border space-y-2 transition-colors ${
@@ -905,29 +1089,29 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                               </span>
                             </div>
                             <p className='text-[8.5px] font-bold text-slate-400 uppercase'>
-                              {club.targetLeague === 'MI'
-                                ? 'Miscelánea A'
-                                : club.targetLeague === 'MB'
-                                  ? 'Miscelánea B'
-                                  : 'Misc. A / B'}
+                              {targetLabelMap[club.targetLeague] || 'Misc. A / B'}
                               {club.country ? ` · ${club.country}` : ''}
                             </p>
                           </div>
                         </div>
                         <div className='flex items-center gap-1 shrink-0'>
-                          <input
-                            type='color'
+                          <GameColorSwatch
                             value={club.color1}
-                            onChange={(e) => handleUpdateBankClub(club.id, { color1: e.target.value })}
-                            aria-label={`Color principal de ${club.name}`}
-                            className='w-4 h-4 rounded-xs bg-transparent cursor-pointer border border-white/15 p-0'
+                            onChange={(hex) => handleUpdateBankClub(club.id, { color1: hex })}
+                            ariaLabel={`Color principal de ${club.name}`}
+                            size='xs'
+                            previewName={club.name}
+                            partnerColor={club.color2}
+                            roleInPair='primary'
                           />
-                          <input
-                            type='color'
+                          <GameColorSwatch
                             value={club.color2}
-                            onChange={(e) => handleUpdateBankClub(club.id, { color2: e.target.value })}
-                            aria-label={`Color secundario de ${club.name}`}
-                            className='w-4 h-4 rounded-xs bg-transparent cursor-pointer border border-white/15 p-0'
+                            onChange={(hex) => handleUpdateBankClub(club.id, { color2: hex })}
+                            ariaLabel={`Color secundario de ${club.name}`}
+                            size='xs'
+                            previewName={club.name}
+                            partnerColor={club.color1}
+                            roleInPair='secondary'
                           />
                           <button
                             type='button'
@@ -977,9 +1161,11 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                         />
                       </div>
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
-              )}
+                );
+              })()}
             </div>
 
             {/* Footer */}
@@ -991,7 +1177,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                   className='px-3 py-1.5 rounded-md bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-[10px] font-black uppercase italic text-slate-200 flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all'
                 >
                   <RotateCcw size={12} />
-                  <span>Restaurar 6 Iniciales</span>
+                  <span>Restaurar 24 Iniciales</span>
                 </button>
                 {bankNotice ? (
                   <span className='text-[10px] font-black uppercase text-emerald-300'>

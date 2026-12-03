@@ -10,7 +10,13 @@ import {
   type BoardStrictness
 } from '@/lib/career';
 import { FmManagerIcon, FmTrophyLaurelIcon } from '@/components/ui/FmIcons';
+import { GameColorSwatch } from '@/components/ui/GamePickers';
 import { useBackHandler } from '@/lib/backNavigation';
+import {
+  dismissMobileKeyboard,
+  isKeyboardCancelEvent,
+  isKeyboardCommitEvent
+} from '@/lib/mobileKeyboard';
 import { CareerHistoryArchiveModal } from '@/components/CareerHistoryArchiveModal';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
 import { buildStarterDrawPool, drawLuckyStarterClub, getTeamStrength, type LuckyStarterCandidate } from '@/lib/careerDraw';
@@ -352,12 +358,13 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                 id='career-manager-input'
                 type='text'
                 enterKeyHint='done'
+                autoComplete='off'
                 value={manager}
                 onChange={e => setManager(e.target.value)}
                 onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === 'Escape') {
+                  if (isKeyboardCommitEvent(e) || isKeyboardCancelEvent(e)) {
                     e.preventDefault();
-                    e.currentTarget.blur();
+                    dismissMobileKeyboard(e.currentTarget);
                   }
                 }}
                 placeholder='Tu nombre'
@@ -710,9 +717,17 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                     <input
                       id='custom-club-name'
                       type='text'
+                      enterKeyHint='done'
+                      autoComplete='off'
                       maxLength={22}
                       value={customName}
                       onChange={e => setCustomName(e.target.value)}
+                      onKeyDown={e => {
+                        if (isKeyboardCommitEvent(e) || isKeyboardCancelEvent(e)) {
+                          e.preventDefault();
+                          dismissMobileKeyboard(e.currentTarget);
+                        }
+                      }}
                       placeholder='Ej: Atlético Horizonte'
                       className='w-full bg-[#071c10] border border-emerald-400/25 rounded-sm px-2.5 py-1.5 text-xs font-bold text-white placeholder:text-slate-500 outline-none focus:border-emerald-400'
                     />
@@ -724,9 +739,20 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                     <input
                       id='custom-club-code'
                       type='text'
+                      enterKeyHint='done'
+                      autoComplete='off'
+                      autoCorrect='off'
+                      autoCapitalize='characters'
+                      spellCheck={false}
                       maxLength={3}
                       value={customCode}
                       onChange={e => setCustomCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3))}
+                      onKeyDown={e => {
+                        if (isKeyboardCommitEvent(e) || isKeyboardCancelEvent(e)) {
+                          e.preventDefault();
+                          dismissMobileKeyboard(e.currentTarget);
+                        }
+                      }}
                       placeholder={resolvedCustomCode}
                       className='w-full bg-[#071c10] border border-emerald-400/25 rounded-sm px-2.5 py-1.5 text-xs font-black uppercase tracking-widest text-amber-200 placeholder:text-slate-500 outline-none focus:border-emerald-400 text-center'
                     />
@@ -942,24 +968,30 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                     {/* Colores y combinaciones rápidas */}
                     <div className='flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10'>
                       <div className='flex items-center gap-2'>
-                        <label className='flex items-center gap-1.5 text-[8px] font-black uppercase text-slate-300 cursor-pointer'>
+                        <div className='flex items-center gap-1.5 text-[8px] font-black uppercase text-slate-300'>
                           <span>Principal</span>
-                          <input
-                            type='color'
+                          <GameColorSwatch
                             value={customColor1}
-                            onChange={e => setCustomColor1(e.target.value)}
-                            className='w-6 h-6 rounded-sm bg-transparent border border-white/20 cursor-pointer'
+                            onChange={hex => setCustomColor1(hex)}
+                            ariaLabel='Color Principal'
+                            size='md'
+                            previewName={customName || 'Tu Club'}
+                            partnerColor={customColor2}
+                            roleInPair='primary'
                           />
-                        </label>
-                        <label className='flex items-center gap-1.5 text-[8px] font-black uppercase text-slate-300 cursor-pointer'>
+                        </div>
+                        <div className='flex items-center gap-1.5 text-[8px] font-black uppercase text-slate-300'>
                           <span>Secundario</span>
-                          <input
-                            type='color'
+                          <GameColorSwatch
                             value={customColor2}
-                            onChange={e => setCustomColor2(e.target.value)}
-                            className='w-6 h-6 rounded-sm bg-transparent border border-white/20 cursor-pointer'
+                            onChange={hex => setCustomColor2(hex)}
+                            ariaLabel='Color Secundario'
+                            size='md'
+                            previewName={customName || 'Tu Club'}
+                            partnerColor={customColor1}
+                            roleInPair='secondary'
                           />
-                        </label>
+                        </div>
                       </div>
                       <div className='flex items-center flex-wrap gap-1'>
                         {CREST_COLOR_PRESETS.map(preset => (

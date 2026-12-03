@@ -36,10 +36,12 @@ test('weaker clubs always receive strictly higher weight and probability than st
 
   const comps = getDefaultComps();
   const pool = buildStarterDrawPool(comps);
-  const str5 = pool.find(c => c.strength === 5);
-  const str6 = pool.find(c => c.strength === 6);
-  assert.ok(str5 && str6);
-  assert.ok(str5.probability > str6.probability);
+  const strengths = [...new Set(pool.map(c => c.strength))].sort((a, b) => a - b);
+  assert.ok(strengths.length >= 2);
+  const weakest = pool.find(c => c.strength === strengths[0]);
+  const nextStronger = pool.find(c => c.strength === strengths[1]);
+  assert.ok(weakest && nextStronger);
+  assert.ok(weakest.probability > nextStronger.probability);
 });
 
 test('buildStarterDrawPool uses bottom 5 in standings when a second division has already played matches', () => {

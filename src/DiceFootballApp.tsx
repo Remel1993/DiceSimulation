@@ -709,7 +709,7 @@ function DiceFootballApp() {
         })
       : null;
 
-    // Pre-computar nuevas ligas (incluyendo rotación automática de últimos 3 de 2ª en Misceláneas L7/L8 con Banco de Equipos)
+    // Pre-computar nuevas ligas (incluyendo rotación automática de últimos 3 de 2ª en L1-L8 con Banco de Equipos)
     const occupiedLeagueKeysForBank = collectLeagueTeamNameKeys(leaguesForNewSeason);
     let workingClubBank = clubBank;
     const precomputedLeaguesById: Record<string, any> = {};
@@ -717,28 +717,26 @@ function DiceFootballApp() {
       const c = leaguesForNewSeason[id];
       if (!c) return;
       let ns: any = computeLeagueNewSeason(c) || {};
-      if (id === 'L7' || id === 'L8') {
-        const protectCareerInMisc = Boolean(
-          career?.active &&
-          !shouldArchiveAndExitCareer &&
-          !willArchiveFiredCareer &&
-          career.compId === id &&
-          career.div === 2
-        );
-        const rot = rotateMiscelaneaBottom3WithBank({
-          compId: id,
-          prevTeams1: c.teams || [],
-          prevTeams2Sorted: sortStandings(c.teams2 || []),
-          nextTeams1: ns.teams || [],
-          nextTeams2: ns.teams2 || [],
-          bankState: workingClubBank,
-          occupiedLeagueKeys: occupiedLeagueKeysForBank,
-          protectedCareerTeamId: protectCareerInMisc ? career.teamId : null,
-          protectedCareerTeamName: protectCareerInMisc ? (careerTeam?.name || null) : null
-        });
-        ns = { ...ns, teams2: rot.teams2 };
-        workingClubBank = rot.bankState;
-      }
+      const protectCareerInDiv2 = Boolean(
+        career?.active &&
+        !shouldArchiveAndExitCareer &&
+        !willArchiveFiredCareer &&
+        career.compId === id &&
+        career.div === 2
+      );
+      const rot = rotateMiscelaneaBottom3WithBank({
+        compId: id,
+        prevTeams1: c.teams || [],
+        prevTeams2Sorted: sortStandings(c.teams2 || []),
+        nextTeams1: ns.teams || [],
+        nextTeams2: ns.teams2 || [],
+        bankState: workingClubBank,
+        occupiedLeagueKeys: occupiedLeagueKeysForBank,
+        protectedCareerTeamId: protectCareerInDiv2 ? career.teamId : null,
+        protectedCareerTeamName: protectCareerInDiv2 ? (careerTeam?.name || null) : null
+      });
+      ns = { ...ns, teams2: rot.teams2 };
+      workingClubBank = rot.bankState;
       precomputedLeaguesById[id] = {
         ...c,
         ...ns,
@@ -8883,21 +8881,19 @@ function DiceFootballApp() {
     const nextTeams1 = ns.teams;
     let nextTeams2 = ns.teams2;
 
-    if (activeCompId === 'L7' || activeCompId === 'L8') {
-      const rot = rotateMiscelaneaBottom3WithBank({
-        compId: activeCompId,
-        prevTeams1: activeComp.teams || [],
-        prevTeams2Sorted: sortStandings(activeComp.teams2 || []),
-        nextTeams1: nextTeams1 || [],
-        nextTeams2: nextTeams2 || [],
-        bankState: clubBank,
-        occupiedLeagueKeys: collectLeagueTeamNameKeys(comps)
-      });
-      nextTeams2 = rot.teams2;
-      if (rot.bankState !== clubBank) {
-        const savedBank = saveClubBank(rot.bankState);
-        setClubBank(savedBank);
-      }
+    const rot = rotateMiscelaneaBottom3WithBank({
+      compId: activeCompId,
+      prevTeams1: activeComp.teams || [],
+      prevTeams2Sorted: sortStandings(activeComp.teams2 || []),
+      nextTeams1: nextTeams1 || [],
+      nextTeams2: nextTeams2 || [],
+      bankState: clubBank,
+      occupiedLeagueKeys: collectLeagueTeamNameKeys(comps)
+    });
+    nextTeams2 = rot.teams2;
+    if (rot.bankState !== clubBank) {
+      const savedBank = saveClubBank(rot.bankState);
+      setClubBank(savedBank);
     }
 
     const seasonNow = seasonState.season || 1;
