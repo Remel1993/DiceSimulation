@@ -10,6 +10,8 @@ import {
   restoreSeededBankClubs,
   collectLeagueTeamNameKeys,
   rotateMiscelaneaBottom3WithBank,
+  bankEntryToLeagueTeam,
+  teamToBankEntry,
   type ClubBankState
 } from './clubBank';
 import { computeLeagueNewSeason, sortStandings } from './leagueEngine';
@@ -509,3 +511,66 @@ test('All 18 Div-2 additions and all 150 Div-3 clubs have valid PNG crest logos 
     assert.ok(stat.size > 3000, `PNG crest ${pngPath} should be a valid non-empty image (got ${stat.size}B)`);
   }
 });
+
+test('Club Bank preserves uploaded PNG logoUrl and SVG crestStyle through storage and league swaps/rotations', () => {
+  const storage = createMemoryStorage();
+  const samplePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+  const saved = saveClubBank(
+    {
+      version: CLUB_BANK_VERSION,
+      autoRotateMisc: true,
+      clubs: [
+        {
+          id: 'bank_custom_png',
+          name: 'Atlético Cuarta PNG',
+          code: 'ACP',
+          att: 2,
+          opp: 3,
+          def: 2,
+          color1: '#059669',
+          color2: '#ffffff',
+          targetLeague: 'ES',
+          enabled: true,
+          logoUrl: samplePng
+        },
+        {
+          id: 'bank_custom_svg',
+          name: 'Deportivo Vector',
+          code: 'DVC',
+          att: 2,
+          opp: 2,
+          def: 2,
+          color1: '#1d4ed8',
+          color2: '#facc15',
+          targetLeague: 'ES',
+          enabled: true,
+          crestStyle: { shape: 'round', pattern: 'sash', symbol: 'crown' }
+        }
+      ]
+    },
+    storage
+  );
+
+  assert.equal(saved.clubs[0].logoUrl, samplePng);
+  assert.equal(saved.clubs[1].crestStyle?.shape, 'round');
+  assert.equal(saved.clubs[1].crestStyle?.symbol, 'crown');
+
+  const reloaded = loadClubBank(storage);
+  assert.equal(reloaded.clubs[0].logoUrl, samplePng);
+  assert.equal(reloaded.clubs[1].crestStyle?.pattern, 'sash');
+
+  const leagueTeamPng = bankEntryToLeagueTeam(reloaded.clubs[0], 901, 'ES');
+  assert.equal(leagueTeamPng.logoUrl, samplePng);
+  assert.equal(leagueTeamPng.isCustom, true);
+
+  const returnedPng = teamToBankEntry(leagueTeamPng, 'ES');
+  assert.equal(returnedPng?.logoUrl, samplePng);
+
+  const leagueTeamSvg = bankEntryToLeagueTeam(reloaded.clubs[1], 902, 'ES');
+  assert.deepEqual(leagueTeamSvg.crestStyle, { shape: 'round', pattern: 'sash', symbol: 'crown' });
+
+  const returnedSvg = teamToBankEntry(leagueTeamSvg, 'ES');
+  assert.deepEqual(returnedSvg?.crestStyle, { shape: 'round', pattern: 'sash', symbol: 'crown' });
+});
+

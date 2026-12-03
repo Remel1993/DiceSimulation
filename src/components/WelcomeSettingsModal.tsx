@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   X, Volume2, VolumeX, Music, Play, Pause, SkipBack, SkipForward,
   Repeat, ListMusic, Sliders, Search, RotateCcw, Check, Shield as ShieldIcon,
-  Plus, Trash2, ArrowLeftRight
+  Plus, Trash2, ArrowLeftRight, Upload, Palette, ShieldPlus
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useMusicPlayer } from '@/components/MusicPlayer';
@@ -28,6 +28,15 @@ import {
   type ClubBankEntry,
   type ClubBankState
 } from '@/lib/clubBank';
+import {
+  DEFAULT_CREST_STYLE,
+  CREST_COLOR_PRESETS,
+  CREST_SHAPE_OPTIONS,
+  CREST_PATTERN_OPTIONS,
+  CREST_SYMBOL_OPTIONS,
+  compressClubLogoFile,
+  type CustomCrestStyle
+} from '@/lib/customClubCrests';
 import { getTeamCode, normalizeTeamCodeKey } from '@/lib/teamCodes';
 import { filterAndSortBySearch } from '@/lib/textSearch';
 import {
@@ -137,14 +146,23 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
   }));
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
-  // Club Bank creation state
+  // Club Bank creation state (estilo Fundar Club + subida de logo PNG)
   const [newBankName, setNewBankName] = useState('');
   const [newBankCode, setNewBankCode] = useState('');
-  const [newBankAtt, setNewBankAtt] = useState(3);
+  const [newBankAtt, setNewBankAtt] = useState(2);
   const [newBankOpp, setNewBankOpp] = useState(3);
   const [newBankDef, setNewBankDef] = useState(2);
-  const [newBankColor1, setNewBankColor1] = useState('#009fe3');
-  const [newBankColor2, setNewBankColor2] = useState('#ffffff');
+  const [newBankColor1, setNewBankColor1] = useState(CREST_COLOR_PRESETS[0].color1);
+  const [newBankColor2, setNewBankColor2] = useState(CREST_COLOR_PRESETS[0].color2);
+  const [newBankCrestStyle, setNewBankCrestStyle] = useState<CustomCrestStyle>({ ...DEFAULT_CREST_STYLE });
+  const [newBankLogoUrl, setNewBankLogoUrl] = useState<string | null>(null);
+  const [bankCrestEditorTab, setBankCrestEditorTab] = useState<'design' | 'upload'>('design');
+  const [bankUploadBusy, setBankUploadBusy] = useState(false);
+  const [bankUploadError, setBankUploadError] = useState<string | null>(null);
+  const bankFileInputRef = useRef<HTMLInputElement | null>(null);
+  const editCardFileInputRef = useRef<HTMLInputElement | null>(null);
+  const editUploadTargetIdRef = useRef<string | null>(null);
+  const [editingBankClubId, setEditingBankClubId] = useState<string | null>(null);
   const [newBankTarget, setNewBankTarget] = useState<BankTargetLeague>('ANY');
   const [bankLeagueFilter, setBankLeagueFilter] = useState<'ALL' | 'ES' | 'EN' | 'IT' | 'DE' | 'NL' | 'FR' | 'MISC'>('ALL');
   const [bankSearchQuery, setBankSearchQuery] = useState('');
@@ -258,6 +276,39 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
     showBankFeedback(!clubBank.autoRotateMisc ? 'Rotación automática activada' : 'Rotación automática pausada');
   };
 
+  const handleNewBankLogoSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBankUploadBusy(true);
+    setBankUploadError(null);
+    try {
+      const compressed = await compressClubLogoFile(file, 96, { preferPng: true });
+      setNewBankLogoUrl(compressed);
+      setBankCrestEditorTab('upload');
+    } catch (err) {
+      setBankUploadError(err instanceof Error ? err.message : 'No se pudo procesar la imagen.');
+    } finally {
+      setBankUploadBusy(false);
+    }
+  };
+
+  const handleExistingBankLogoSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    const targetId = editUploadTargetIdRef.current;
+    editUploadTargetIdRef.current = null;
+    if (!file || !targetId) return;
+    try {
+      const compressed = await compressClubLogoFile(file, 96, { preferPng: true });
+      const targetClub = (clubBank.clubs || []).find((c) => c.id === targetId);
+      handleUpdateBankClub(targetId, { logoUrl: compressed });
+      showBankFeedback(`Logo PNG guardado${targetClub ? ` para ${targetClub.name}` : ''}`);
+    } catch (err) {
+      showBankFeedback(err instanceof Error ? err.message : 'No se pudo procesar el logo');
+    }
+  };
+
   const handleAddClubToBank = (e?: React.FormEvent) => {
     e?.preventDefault();
     const cleanName = newBankName.trim();
@@ -279,7 +330,9 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
       color2: newBankColor2,
       targetLeague: newBankTarget,
       enabled: true,
-      isSeeded: false
+      isSeeded: false,
+      logoUrl: newBankLogoUrl,
+      crestStyle: newBankLogoUrl ? null : newBankCrestStyle
     });
     if (!created) return;
     onSaveClubBank({
@@ -288,6 +341,8 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
     });
     setNewBankName('');
     setNewBankCode('');
+    setNewBankLogoUrl(null);
+    setBankUploadError(null);
     dismissMobileKeyboard();
     showBankFeedback(`+ ${created.name} añadido al banco`);
   };
@@ -304,11 +359,13 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
   const handleRemoveBankClub = (clubId: string) => {
     const nextClubs = (clubBank.clubs || []).filter((c) => c.id !== clubId);
     onSaveClubBank({ ...clubBank, clubs: nextClubs });
+    if (editingBankClubId === clubId) setEditingBankClubId(null);
     showBankFeedback('Club retirado del banco');
   };
 
   const handleClearBank = () => {
     onSaveClubBank({ ...clubBank, clubs: [] });
+    setEditingBankClubId(null);
     showBankFeedback('Banco vaciado (0 clubes)');
   };
 
@@ -828,31 +885,46 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                 </button>
               </section>
 
-              {/* Add new club form */}
+              {/* Hidden file input for updating existing bank club logos */}
+              <input
+                ref={editCardFileInputRef}
+                type='file'
+                accept='image/png,image/jpeg,image/webp,image/svg+xml'
+                onChange={handleExistingBankLogoSelected}
+                className='hidden'
+              />
+
+              {/* Create / Found club for Bank form */}
               <form
                 onSubmit={handleAddClubToBank}
                 className='rounded-lg bg-[#041109]/85 border border-emerald-400/25 p-3 space-y-2.5'
               >
                 <div className='flex items-center justify-between gap-2'>
                   <h4 className='text-[11px] font-black uppercase italic text-emerald-300 flex items-center gap-1.5'>
-                    <Plus size={13} /> Añadir Club al Banco
+                    <ShieldPlus size={14} /> Crear Club en el Banco
                   </h4>
                   <span className='text-[9px] font-bold text-slate-400 uppercase tabular-nums'>
-                    Sigla: {(newBankCode.trim() || getTeamCode(newBankName || 'CLB')).toUpperCase()}
+                    Sigla: {(newBankCode.trim() || getTeamCode(newBankName || 'CLB')).toUpperCase()} · Fza {newBankAtt + newBankOpp + newBankDef}
                   </span>
                 </div>
 
                 <div className='flex items-center gap-2.5'>
-                  <Shield
-                    color1={newBankColor1}
-                    color2={newBankColor2}
-                    initial={newBankName || 'Club'}
-                    size='sm'
-                  />
+                  <div className='w-11 h-13 rounded-md bg-black/45 border border-white/10 flex items-center justify-center shrink-0'>
+                    <Shield
+                      color1={newBankColor1}
+                      color2={newBankColor2}
+                      initial={newBankName || 'Club'}
+                      size='sm'
+                      logoUrl={newBankLogoUrl}
+                      crestStyle={newBankLogoUrl ? null : newBankCrestStyle}
+                      inspectable={false}
+                    />
+                  </div>
                   <input
                     type='text'
                     enterKeyHint='done'
                     autoComplete='off'
+                    maxLength={28}
                     value={newBankName}
                     onChange={(e) => setNewBankName(e.target.value)}
                     onKeyDown={(e) => {
@@ -861,7 +933,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                         dismissMobileKeyboard(e.currentTarget);
                       }
                     }}
-                    placeholder='Nombre del club (Ej: Dinamo Tbilisi, Molde FK...)'
+                    placeholder='Nombre del club (Ej: Dinamo Tbilisi, Racing Ferrol...)'
                     aria-label='Nombre del nuevo club'
                     className='flex-1 min-w-0 bg-black/55 border border-white/15 focus:border-emerald-400 rounded-md px-2.5 py-1.5 text-[11px] font-black uppercase italic text-white placeholder:text-slate-500 outline-none'
                   />
@@ -894,49 +966,252 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                   <AttrStepper label='Def (1-4)' val={newBankDef} min={1} max={4} onUpdate={(v: number) => setNewBankDef(v)} />
                 </div>
 
+                {/* Escudo del Club (Diseñar SVG / Subir PNG) — igual que Fundar Mi Club */}
+                <div className='rounded-md bg-black/35 border border-white/10 p-2.5 space-y-2'>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <span className='text-[9px] font-black uppercase tracking-widest text-emerald-300'>
+                      Escudo del Club
+                    </span>
+                    <div className='flex items-center gap-1'>
+                      <button
+                        type='button'
+                        onClick={() => setBankCrestEditorTab('design')}
+                        className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider border flex items-center gap-1 cursor-pointer ${
+                          bankCrestEditorTab === 'design'
+                            ? 'bg-[#0d331d] text-emerald-200 border-emerald-400/50'
+                            : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
+                        }`}
+                      >
+                        <Palette size={11} /> Diseñar SVG
+                      </button>
+                      <button
+                        type='button'
+                        onClick={() => setBankCrestEditorTab('upload')}
+                        className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider border flex items-center gap-1 cursor-pointer ${
+                          bankCrestEditorTab === 'upload'
+                            ? 'bg-[#0d331d] text-emerald-200 border-emerald-400/50'
+                            : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
+                        }`}
+                      >
+                        <Upload size={11} /> Subir PNG
+                      </button>
+                    </div>
+                  </div>
+
+                  {bankCrestEditorTab === 'design' ? (
+                    <div className='space-y-2'>
+                      {newBankLogoUrl && (
+                        <div className='flex items-center justify-between gap-2 bg-amber-500/10 border border-amber-400/35 rounded-sm px-2 py-1.5'>
+                          <span className='text-[8.5px] font-bold text-amber-200'>
+                            Usando un logo PNG subido. Al elegir un estilo SVG o pulsar el botón volverás al escudo diseñado.
+                          </span>
+                          <button
+                            type='button'
+                            onClick={() => setNewBankLogoUrl(null)}
+                            className='px-2 py-1 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 text-[8px] font-black uppercase text-amber-100 border border-amber-400/40 shrink-0 cursor-pointer'
+                          >
+                            Usar SVG
+                          </button>
+                        </div>
+                      )}
+
+                      <div className='grid grid-cols-1 sm:grid-cols-3 gap-2'>
+                        <div>
+                          <span className='block text-[7.5px] font-black uppercase text-slate-400 mb-1'>Forma</span>
+                          <div className='flex flex-wrap gap-1'>
+                            {CREST_SHAPE_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type='button'
+                                onClick={() => {
+                                  setNewBankLogoUrl(null);
+                                  setNewBankCrestStyle((s) => ({ ...s, shape: opt.id }));
+                                }}
+                                className={`px-2 py-1 rounded-sm text-[8px] font-black uppercase border cursor-pointer ${
+                                  !newBankLogoUrl && newBankCrestStyle.shape === opt.id
+                                    ? 'bg-emerald-700/60 text-white border-emerald-400/60'
+                                    : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <span className='block text-[7.5px] font-black uppercase text-slate-400 mb-1'>Diseño</span>
+                          <div className='flex flex-wrap gap-1'>
+                            {CREST_PATTERN_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type='button'
+                                onClick={() => {
+                                  setNewBankLogoUrl(null);
+                                  setNewBankCrestStyle((s) => ({ ...s, pattern: opt.id }));
+                                }}
+                                className={`px-1.5 py-1 rounded-sm text-[8px] font-black uppercase border cursor-pointer ${
+                                  !newBankLogoUrl && newBankCrestStyle.pattern === opt.id
+                                    ? 'bg-emerald-700/60 text-white border-emerald-400/60'
+                                    : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <span className='block text-[7.5px] font-black uppercase text-slate-400 mb-1'>Símbolo</span>
+                          <div className='flex flex-wrap gap-1'>
+                            {CREST_SYMBOL_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type='button'
+                                onClick={() => {
+                                  setNewBankLogoUrl(null);
+                                  setNewBankCrestStyle((s) => ({ ...s, symbol: opt.id }));
+                                }}
+                                className={`px-1.5 py-1 rounded-sm text-[8px] font-black uppercase border cursor-pointer ${
+                                  !newBankLogoUrl && newBankCrestStyle.symbol === opt.id
+                                    ? 'bg-emerald-700/60 text-white border-emerald-400/60'
+                                    : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className='flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/10'>
+                        <div className='flex items-center gap-2'>
+                          <div className='flex items-center gap-1.5 text-[8px] font-black uppercase text-slate-300'>
+                            <span>Principal</span>
+                            <GameColorSwatch
+                              value={newBankColor1}
+                              onChange={(hex) => setNewBankColor1(hex)}
+                              ariaLabel='Color principal del nuevo club'
+                              size='sm'
+                              previewName={newBankName || 'Nuevo Club'}
+                              partnerColor={newBankColor2}
+                              roleInPair='primary'
+                            />
+                          </div>
+                          <div className='flex items-center gap-1.5 text-[8px] font-black uppercase text-slate-300'>
+                            <span>Secundario</span>
+                            <GameColorSwatch
+                              value={newBankColor2}
+                              onChange={(hex) => setNewBankColor2(hex)}
+                              ariaLabel='Color secundario del nuevo club'
+                              size='sm'
+                              previewName={newBankName || 'Nuevo Club'}
+                              partnerColor={newBankColor1}
+                              roleInPair='secondary'
+                            />
+                          </div>
+                        </div>
+                        <div className='flex items-center flex-wrap gap-1'>
+                          {CREST_COLOR_PRESETS.map((preset) => (
+                            <button
+                              key={preset.label}
+                              type='button'
+                              title={preset.label}
+                              onClick={() => {
+                                setNewBankColor1(preset.color1);
+                                setNewBankColor2(preset.color2);
+                              }}
+                              className='w-5 h-5 rounded-sm border border-white/25 overflow-hidden flex shrink-0 cursor-pointer hover:scale-110 transition-transform'
+                            >
+                              <span className='w-1/2 h-full' style={{ backgroundColor: preset.color1 }} />
+                              <span className='w-1/2 h-full' style={{ backgroundColor: preset.color2 }} />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className='space-y-2'>
+                      <input
+                        ref={bankFileInputRef}
+                        type='file'
+                        accept='image/png,image/jpeg,image/webp,image/svg+xml'
+                        onChange={handleNewBankLogoSelected}
+                        className='hidden'
+                      />
+                      <div className='flex items-center gap-3 bg-[#071c10] border border-white/10 rounded-sm p-2.5'>
+                        <div className='w-12 h-14 rounded-sm bg-black/40 border border-white/10 flex items-center justify-center shrink-0'>
+                          <Shield
+                            color1={newBankColor1}
+                            color2={newBankColor2}
+                            initial={newBankName || 'Club'}
+                            size='md'
+                            logoUrl={newBankLogoUrl}
+                            crestStyle={newBankLogoUrl ? null : newBankCrestStyle}
+                            inspectable={false}
+                          />
+                        </div>
+                        <div className='flex-1 min-w-0 space-y-1.5'>
+                          <p className='text-[8.5px] font-bold text-slate-300 leading-snug'>
+                            Sube el escudo en PNG (también JPG, WebP o SVG). Se optimiza a 96×96 manteniendo transparencia y se guarda persistente en el banco offline.
+                          </p>
+                          <div className='flex flex-wrap items-center gap-1.5'>
+                            <button
+                              type='button'
+                              onClick={() => bankFileInputRef.current?.click()}
+                              disabled={bankUploadBusy}
+                              className='px-2.5 py-1.5 rounded-sm bg-emerald-600/85 hover:bg-emerald-500 text-white text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer disabled:opacity-50'
+                            >
+                              <Upload size={12} />
+                              {bankUploadBusy ? 'Procesando...' : newBankLogoUrl ? 'Cambiar PNG / Logo' : 'Subir PNG / Imagen'}
+                            </button>
+                            {newBankLogoUrl && (
+                              <button
+                                type='button'
+                                onClick={() => {
+                                  setNewBankLogoUrl(null);
+                                  setBankUploadError(null);
+                                }}
+                                className='px-2.5 py-1.5 rounded-sm bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-400/35 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer'
+                              >
+                                <Trash2 size={11} /> Quitar PNG
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {bankUploadError && (
+                        <p className='text-[8.5px] font-bold text-rose-300 bg-rose-950/60 border border-rose-400/35 rounded-sm px-2.5 py-1.5'>
+                          {bankUploadError}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 <div className='flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10'>
-                  <div className='flex items-center gap-2 flex-1 min-w-[200px]'>
-                    <div className='flex items-center gap-1.5 bg-black/45 px-1.5 py-1 rounded-sm border border-white/10 shrink-0'>
-                      <GameColorSwatch
-                        value={newBankColor1}
-                        onChange={(hex) => setNewBankColor1(hex)}
-                        ariaLabel='Color principal del nuevo club'
-                        size='sm'
-                        previewName={newBankName || 'Nuevo Club'}
-                        partnerColor={newBankColor2}
-                        roleInPair='primary'
-                      />
-                      <GameColorSwatch
-                        value={newBankColor2}
-                        onChange={(hex) => setNewBankColor2(hex)}
-                        ariaLabel='Color secundario del nuevo club'
-                        size='sm'
-                        previewName={newBankName || 'Nuevo Club'}
-                        partnerColor={newBankColor1}
-                        roleInPair='secondary'
-                      />
-                    </div>
-                    <div className='flex-1 min-w-0'>
-                      <GameSelectButton
-                        value={newBankTarget}
-                        onChange={(val) => setNewBankTarget(val as BankTargetLeague)}
-                        modalTitle='Liga de Destino en el Banco'
-                        modalSubtitle='Elige en qué liga rotará este club al bajar los últimos 3'
-                        ariaLabel='Liga de destino'
-                        accent='emerald'
-                        options={[
-                          { value: 'ANY', label: 'Ambas Misceláneas', badge: 'MISC', subtitle: 'Elegible para Miscelánea A y B' },
-                          { value: 'ES', label: 'LaLiga (España)', badge: 'ESP', subtitle: 'Reserva exclusiva de España' },
-                          { value: 'EN', label: 'Premier (Inglaterra)', badge: 'ING', subtitle: 'Reserva exclusiva de Inglaterra' },
-                          { value: 'IT', label: 'Serie A (Italia)', badge: 'ITA', subtitle: 'Reserva exclusiva de Italia' },
-                          { value: 'DE', label: 'Bundesliga (Alemania)', badge: 'ALE', subtitle: 'Reserva exclusiva de Alemania' },
-                          { value: 'NL', label: 'Eredivisie (Países Bajos)', badge: 'NED', subtitle: 'Reserva exclusiva de Países Bajos' },
-                          { value: 'FR', label: 'Ligue 1 (Francia)', badge: 'FRA', subtitle: 'Reserva exclusiva de Francia' },
-                          { value: 'MI', label: 'Solo Miscelánea A', badge: 'MI', subtitle: 'Reserva exclusiva de Miscelánea A' },
-                          { value: 'MB', label: 'Solo Miscelánea B', badge: 'MB', subtitle: 'Reserva exclusiva de Miscelánea B' }
-                        ]}
-                      />
-                    </div>
+                  <div className='flex-1 min-w-[200px]'>
+                    <GameSelectButton
+                      value={newBankTarget}
+                      onChange={(val) => setNewBankTarget(val as BankTargetLeague)}
+                      modalTitle='Liga de Destino en el Banco'
+                      modalSubtitle='Elige en qué liga rotará este club al bajar los últimos 3'
+                      ariaLabel='Liga de destino'
+                      accent='emerald'
+                      options={[
+                        { value: 'ANY', label: 'Ambas Misceláneas', badge: 'MISC', subtitle: 'Elegible para Miscelánea A y B' },
+                        { value: 'ES', label: 'LaLiga (España)', badge: 'ESP', subtitle: 'Reserva exclusiva de España' },
+                        { value: 'EN', label: 'Premier (Inglaterra)', badge: 'ING', subtitle: 'Reserva exclusiva de Inglaterra' },
+                        { value: 'IT', label: 'Serie A (Italia)', badge: 'ITA', subtitle: 'Reserva exclusiva de Italia' },
+                        { value: 'DE', label: 'Bundesliga (Alemania)', badge: 'ALE', subtitle: 'Reserva exclusiva de Alemania' },
+                        { value: 'NL', label: 'Eredivisie (Países Bajos)', badge: 'NED', subtitle: 'Reserva exclusiva de Países Bajos' },
+                        { value: 'FR', label: 'Ligue 1 (Francia)', badge: 'FRA', subtitle: 'Reserva exclusiva de Francia' },
+                        { value: 'MI', label: 'Solo Miscelánea A', badge: 'MI', subtitle: 'Reserva exclusiva de Miscelánea A' },
+                        { value: 'MB', label: 'Solo Miscelánea B', badge: 'MB', subtitle: 'Reserva exclusiva de Miscelánea B' }
+                      ]}
+                    />
                   </div>
 
                   <button
@@ -1067,6 +1342,8 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                       MB: 'Miscelánea B',
                       ANY: 'Misc. A / B'
                     };
+                    const isEditingCrest = editingBankClubId === club.id;
+                    const activeStyle = club.crestStyle || DEFAULT_CREST_STYLE;
                     return (
                     <div
                       key={club.id}
@@ -1082,7 +1359,9 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                             color1={club.color1}
                             color2={club.color2}
                             initial={club.name}
-                            size='xs'
+                            size='sm'
+                            logoUrl={club.logoUrl || null}
+                            crestStyle={club.logoUrl ? null : (club.crestStyle || null)}
                           />
                           <div className='min-w-0'>
                             <div className='flex items-center gap-1.5 flex-wrap'>
@@ -1118,6 +1397,35 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                             partnerColor={club.color1}
                             roleInPair='secondary'
                           />
+                          <button
+                            type='button'
+                            onClick={() => {
+                              editUploadTargetIdRef.current = club.id;
+                              editCardFileInputRef.current?.click();
+                            }}
+                            title={`Subir logo PNG para ${club.name}`}
+                            aria-label={`Subir logo PNG para ${club.name}`}
+                            className={`p-1 rounded-xs border cursor-pointer ${
+                              club.logoUrl
+                                ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200 hover:bg-emerald-500/30'
+                                : 'bg-slate-800/90 border-white/15 text-slate-200 hover:border-emerald-400/45 hover:text-emerald-200'
+                            }`}
+                          >
+                            <Upload size={11} />
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => setEditingBankClubId((prev) => (prev === club.id ? null : club.id))}
+                            title={`Editar escudo y liga de ${club.name}`}
+                            aria-label={`Editar escudo de ${club.name}`}
+                            className={`p-1 rounded-xs border cursor-pointer ${
+                              isEditingCrest
+                                ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                                : 'bg-slate-800/90 border-white/15 text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            <Palette size={11} />
+                          </button>
                           <button
                             type='button'
                             onClick={() => handleUpdateBankClub(club.id, { enabled: !club.enabled })}
@@ -1165,6 +1473,122 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                           onUpdate={(v: number) => handleUpdateBankClub(club.id, { def: v })}
                         />
                       </div>
+
+                      {isEditingCrest && (
+                        <div className='pt-2 border-t border-white/10 space-y-2'>
+                          <div className='flex flex-wrap items-center justify-between gap-1.5'>
+                            <span className='text-[8px] font-black uppercase text-emerald-300'>
+                              Escudo y Destino
+                            </span>
+                            <div className='flex items-center gap-1'>
+                              <button
+                                type='button'
+                                onClick={() => {
+                                  editUploadTargetIdRef.current = club.id;
+                                  editCardFileInputRef.current?.click();
+                                }}
+                                className='px-2 py-0.5 rounded-xs bg-emerald-600/80 hover:bg-emerald-500 text-white text-[8px] font-black uppercase flex items-center gap-1 cursor-pointer'
+                              >
+                                <Upload size={10} /> {club.logoUrl ? 'Cambiar PNG' : 'Subir PNG'}
+                              </button>
+                              {club.logoUrl && (
+                                <button
+                                  type='button'
+                                  onClick={() => {
+                                    handleUpdateBankClub(club.id, { logoUrl: null });
+                                    showBankFeedback(`Logo PNG eliminado de ${club.name}`);
+                                  }}
+                                  className='px-2 py-0.5 rounded-xs bg-rose-950/70 hover:bg-rose-900 border border-rose-400/35 text-rose-200 text-[8px] font-black uppercase cursor-pointer'
+                                >
+                                  Quitar PNG
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className='space-y-1'>
+                            <div className='flex flex-wrap gap-1'>
+                              {CREST_SHAPE_OPTIONS.map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  type='button'
+                                  onClick={() =>
+                                    handleUpdateBankClub(club.id, {
+                                      logoUrl: null,
+                                      crestStyle: { ...activeStyle, shape: opt.id }
+                                    })
+                                  }
+                                  className={`px-1.5 py-0.5 rounded-xs text-[7.5px] font-black uppercase border cursor-pointer ${
+                                    !club.logoUrl && club.crestStyle?.shape === opt.id
+                                      ? 'bg-emerald-700/60 text-white border-emerald-400/60'
+                                      : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                              {CREST_PATTERN_OPTIONS.map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  type='button'
+                                  onClick={() =>
+                                    handleUpdateBankClub(club.id, {
+                                      logoUrl: null,
+                                      crestStyle: { ...activeStyle, pattern: opt.id }
+                                    })
+                                  }
+                                  className={`px-1.5 py-0.5 rounded-xs text-[7.5px] font-black uppercase border cursor-pointer ${
+                                    !club.logoUrl && club.crestStyle?.pattern === opt.id
+                                      ? 'bg-emerald-700/60 text-white border-emerald-400/60'
+                                      : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                              {CREST_SYMBOL_OPTIONS.map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  type='button'
+                                  onClick={() =>
+                                    handleUpdateBankClub(club.id, {
+                                      logoUrl: null,
+                                      crestStyle: { ...activeStyle, symbol: opt.id }
+                                    })
+                                  }
+                                  className={`px-1.5 py-0.5 rounded-xs text-[7.5px] font-black uppercase border cursor-pointer ${
+                                    !club.logoUrl && club.crestStyle?.symbol === opt.id
+                                      ? 'bg-emerald-700/60 text-white border-emerald-400/60'
+                                      : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <GameSelectButton
+                            value={club.targetLeague}
+                            onChange={(val) => handleUpdateBankClub(club.id, { targetLeague: val as BankTargetLeague })}
+                            modalTitle={`Liga de Destino · ${club.name}`}
+                            modalSubtitle='Elige en qué liga puede rotar este club'
+                            ariaLabel={`Liga de destino de ${club.name}`}
+                            accent='emerald'
+                            options={[
+                              { value: 'ANY', label: 'Ambas Misceláneas', badge: 'MISC', subtitle: 'Elegible para Miscelánea A y B' },
+                              { value: 'ES', label: 'LaLiga (España)', badge: 'ESP', subtitle: 'Reserva exclusiva de España' },
+                              { value: 'EN', label: 'Premier (Inglaterra)', badge: 'ING', subtitle: 'Reserva exclusiva de Inglaterra' },
+                              { value: 'IT', label: 'Serie A (Italia)', badge: 'ITA', subtitle: 'Reserva exclusiva de Italia' },
+                              { value: 'DE', label: 'Bundesliga (Alemania)', badge: 'ALE', subtitle: 'Reserva exclusiva de Alemania' },
+                              { value: 'NL', label: 'Eredivisie (Países Bajos)', badge: 'NED', subtitle: 'Reserva exclusiva de Países Bajos' },
+                              { value: 'FR', label: 'Ligue 1 (Francia)', badge: 'FRA', subtitle: 'Reserva exclusiva de Francia' },
+                              { value: 'MI', label: 'Solo Miscelánea A', badge: 'MI', subtitle: 'Reserva exclusiva de Miscelánea A' },
+                              { value: 'MB', label: 'Solo Miscelánea B', badge: 'MB', subtitle: 'Reserva exclusiva de Miscelánea B' }
+                            ]}
+                          />
+                        </div>
+                      )}
                     </div>
                   );
                   })}

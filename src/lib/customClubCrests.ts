@@ -38,6 +38,28 @@ export const DEFAULT_CREST_STYLE: CustomCrestStyle = {
   symbol: 'star'
 };
 
+export const CREST_SHAPE_OPTIONS: Array<{ id: CrestShape; label: string }> = [
+  { id: 'classic', label: 'Clásico' },
+  { id: 'round', label: 'Circular' },
+  { id: 'modern', label: 'Moderno' }
+];
+
+export const CREST_PATTERN_OPTIONS: Array<{ id: CrestPattern; label: string }> = [
+  { id: 'halves', label: 'Mitades' },
+  { id: 'stripes', label: 'Franjas' },
+  { id: 'sash', label: 'Banda' },
+  { id: 'hoops', label: 'Aros' },
+  { id: 'cross', label: 'Cruz' }
+];
+
+export const CREST_SYMBOL_OPTIONS: Array<{ id: CrestSymbol; label: string }> = [
+  { id: 'none', label: 'Inicial' },
+  { id: 'star', label: 'Estrella' },
+  { id: 'crown', label: 'Corona' },
+  { id: 'bolt', label: 'Rayo' },
+  { id: 'ball', label: 'Balón' }
+];
+
 export const CREST_COLOR_PRESETS: Array<{ label: string; color1: string; color2: string }> = [
   { label: 'Esmeralda', color1: '#059669', color2: '#ffffff' },
   { label: 'Real', color1: '#1d4ed8', color2: '#facc15' },
@@ -46,6 +68,40 @@ export const CREST_COLOR_PRESETS: Array<{ label: string; color1: string; color2:
   { label: 'Celeste', color1: '#0284c7', color2: '#ffffff' },
   { label: 'Violeta', color1: '#7c3aed', color2: '#fde047' }
 ];
+
+const VALID_SHAPES = new Set<CrestShape>(['classic', 'round', 'modern']);
+const VALID_PATTERNS = new Set<CrestPattern>(['halves', 'stripes', 'sash', 'hoops', 'cross']);
+const VALID_SYMBOLS = new Set<CrestSymbol>(['none', 'star', 'crown', 'bolt', 'ball']);
+
+export function normalizeCrestStyle(raw: unknown): CustomCrestStyle | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const shape = typeof obj.shape === 'string' && VALID_SHAPES.has(obj.shape as CrestShape)
+    ? (obj.shape as CrestShape)
+    : DEFAULT_CREST_STYLE.shape;
+  const pattern = typeof obj.pattern === 'string' && VALID_PATTERNS.has(obj.pattern as CrestPattern)
+    ? (obj.pattern as CrestPattern)
+    : DEFAULT_CREST_STYLE.pattern;
+  const symbol = typeof obj.symbol === 'string' && VALID_SYMBOLS.has(obj.symbol as CrestSymbol)
+    ? (obj.symbol as CrestSymbol)
+    : DEFAULT_CREST_STYLE.symbol;
+  return { shape, pattern, symbol };
+}
+
+export function normalizeLogoDataUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 220000) return null;
+  if (
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://')
+  ) {
+    return trimmed;
+  }
+  return null;
+}
 
 const activeCustomCrests = new Map<string, CustomCrestAsset>();
 
@@ -83,7 +139,8 @@ export function clearActiveCustomCrests() {
 
 export function syncActiveCustomCrestsFromComps(
   comps: Record<string, any> | null | undefined,
-  pastCareers: any[] = []
+  pastCareers: any[] = [],
+  clubBank: { clubs?: Array<{ name?: string; logoUrl?: string | null; crestStyle?: CustomCrestStyle | null }> } | null = null
 ) {
   activeCustomCrests.clear();
   const registerTeam = (t: any) => {
@@ -95,6 +152,10 @@ export function syncActiveCustomCrestsFromComps(
       });
     }
   };
+
+  if (clubBank && Array.isArray(clubBank.clubs)) {
+    clubBank.clubs.forEach((club) => registerTeam(club));
+  }
 
   if (comps && typeof comps === 'object') {
     Object.values(comps).forEach((comp: any) => {
@@ -197,7 +258,11 @@ export function buildCustomClubTeam(baseSlotTeam: any, config: CustomClubConfig)
   };
 }
 
-export async function compressClubLogoFile(file: File, maxDim = 96): Promise<string> {
+export async function compressClubLogoFile(
+  file: File,
+  maxDim = 96,
+  options: { preferPng?: boolean } = {}
+): Promise<string> {
   if (!file) throw new Error('Archivo no válido');
   if (!file.type.startsWith('image/')) {
     throw new Error('Selecciona una imagen PNG, JPG, WebP o SVG.');
@@ -237,7 +302,27 @@ export async function compressClubLogoFile(file: File, maxDim = 96): Promise<str
 
   ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
 
+  const shouldPreferPng = Boolean(options.preferPng || file.type === 'image/png');
   let out = '';
+
+  if (shouldPreferPng) {
+    out = canvas.toDataURL('image/png');
+    if (out.length > 48000 && maxDim > 64) {
+      return compressClubLogoFile(file, 64, options);
+    }
+    if (out.length > 48000) {
+      try {
+        const webpFallback = canvas.toDataURL('image/webp', 0.85);
+        if (webpFallback && webpFallback.startsWith('data:image/webp')) {
+          out = webpFallback;
+        }
+      } catch {
+        // Keep PNG if WebP unsupported
+      }
+    }
+    return out;
+  }
+
   try {
     out = canvas.toDataURL('image/webp', 0.85);
   } catch {
@@ -249,7 +334,7 @@ export async function compressClubLogoFile(file: File, maxDim = 96): Promise<str
 
   // Fallback tighter size if still large for localStorage slots
   if (out.length > 42000 && maxDim > 64) {
-    return compressClubLogoFile(file, 64);
+    return compressClubLogoFile(file, 64, options);
   }
   return out;
 }

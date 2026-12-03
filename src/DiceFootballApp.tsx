@@ -1911,8 +1911,8 @@ function DiceFootballApp() {
   }, [pastCareers]);
 
   useEffect(() => {
-    syncActiveCustomCrestsFromComps(comps, pastCareers);
-  }, [comps, pastCareers]);
+    syncActiveCustomCrestsFromComps(comps, pastCareers, clubBank);
+  }, [comps, pastCareers, clubBank]);
 
   const handleDeleteCareerHard = () => {
     // Restaurar atributos originales del club en la liga si fueron mejorados con PE
@@ -9795,7 +9795,7 @@ function DiceFootballApp() {
     const freshSeason = { ...DEFAULT_SEASON_STATE, gameMode: selectedMode };
     const freshCareer = { ...DEFAULT_CAREER };
 
-    syncActiveCustomCrestsFromComps(freshComps, []);
+    syncActiveCustomCrestsFromComps(freshComps, [], clubBank);
     setComps(freshComps);
     setSeasonState(freshSeason);
     setArchive([]);
@@ -9871,7 +9871,7 @@ function DiceFootballApp() {
       loadedGameMode
     );
 
-    syncActiveCustomCrestsFromComps(loadedComps, loadedPastCareers);
+    syncActiveCustomCrestsFromComps(loadedComps, loadedPastCareers, clubBank);
     setComps(loadedComps);
     setSeasonState(loadedSeason);
     setArchive(loadedArchive);

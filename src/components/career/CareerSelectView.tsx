@@ -28,12 +28,12 @@ import {
   CUSTOM_CLUB_STAT_MAX,
   DEFAULT_CREST_STYLE,
   CREST_COLOR_PRESETS,
+  CREST_SHAPE_OPTIONS as SHAPE_OPTIONS,
+  CREST_PATTERN_OPTIONS as PATTERN_OPTIONS,
+  CREST_SYMBOL_OPTIONS as SYMBOL_OPTIONS,
   sanitizeCustomClubStats,
   pickReplacementTargetForCustomClub,
   compressClubLogoFile,
-  type CrestShape,
-  type CrestPattern,
-  type CrestSymbol,
   type CustomCrestStyle,
   type CustomClubConfig
 } from '@/lib/customClubCrests';
@@ -50,28 +50,6 @@ export interface CareerSelectViewProps {
   onDeletePastCareer?: (idOrIndex: string | number) => void;
   ui: any;
 }
-
-const SHAPE_OPTIONS: Array<{ id: CrestShape; label: string }> = [
-  { id: 'classic', label: 'Clásico' },
-  { id: 'round', label: 'Circular' },
-  { id: 'modern', label: 'Moderno' }
-];
-
-const PATTERN_OPTIONS: Array<{ id: CrestPattern; label: string }> = [
-  { id: 'halves', label: 'Mitades' },
-  { id: 'stripes', label: 'Franjas' },
-  { id: 'sash', label: 'Banda' },
-  { id: 'hoops', label: 'Aros' },
-  { id: 'cross', label: 'Cruz' }
-];
-
-const SYMBOL_OPTIONS: Array<{ id: CrestSymbol; label: string }> = [
-  { id: 'none', label: 'Inicial' },
-  { id: 'star', label: 'Estrella' },
-  { id: 'crown', label: 'Corona' },
-  { id: 'bolt', label: 'Rayo' },
-  { id: 'ball', label: 'Balón' }
-];
 
 export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
   comps,

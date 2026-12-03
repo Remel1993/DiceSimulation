@@ -984,7 +984,13 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
                     badge: `ENTRA · ${c.code}`,
                     subtitle: c.country ? `Origen: ${c.country}` : 'Reserva del Banco',
                     stats: { att: c.att, opp: c.opp, def: c.def },
-                    shield: { name: c.name, color1: c.color1, color2: c.color2 }
+                    shield: {
+                      name: c.name,
+                      color1: c.color1,
+                      color2: c.color2,
+                      logoUrl: c.logoUrl || null,
+                      crestStyle: c.logoUrl ? null : (c.crestStyle || null)
+                    }
                   }))}
                 />
                 <GameSelectButton
@@ -1000,7 +1006,14 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
                     badge: `SALE #${i + 1}`,
                     subtitle: `${editDiv}ª División · ${t.code || getTeamCode(t.name)}`,
                     stats: { att: t.att, opp: t.opp, def: t.def },
-                    shield: { name: t.name, color1: t.color1, color2: t.color2, isFlag: t.isFlag }
+                    shield: {
+                      name: t.name,
+                      color1: t.color1,
+                      color2: t.color2,
+                      isFlag: t.isFlag,
+                      logoUrl: t.logoUrl || null,
+                      crestStyle: t.logoUrl ? null : (t.crestStyle || null)
+                    }
                   }))}
                 />
                 <button
@@ -1048,7 +1061,15 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
           <div key={t.id} className='bg-[#06180d]/52 p-2.5 shortland:p-2 rounded-md border border-emerald-400/20 shadow-md space-y-2 relative group'>
             <div className='flex items-center gap-2'>
               <div className='flex items-center justify-center shrink-0'>
-                <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='sm' isFlag={t?.isFlag} />
+                <Shield
+                  color1={t?.color1}
+                  color2={t?.color2}
+                  initial={t?.name}
+                  size='sm'
+                  isFlag={t?.isFlag}
+                  logoUrl={t?.logoUrl || null}
+                  crestStyle={t?.logoUrl ? null : (t?.crestStyle || null)}
+                />
               </div>
               <div className='flex-grow min-w-0'>
                 <div className='flex items-center gap-1.5'>

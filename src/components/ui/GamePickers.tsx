@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Palette, Search, Shield as ShieldIcon, X } from 'lucide-react';
 import { Shield } from './GameUI';
+import type { CustomCrestStyle } from '@/lib/customClubCrests';
 import { useBackHandler } from '@/lib/backNavigation';
 import { filterAndSortBySearch } from '@/lib/textSearch';
 import {
@@ -21,6 +22,8 @@ export interface GameSelectOption {
     color1?: string;
     color2?: string;
     isFlag?: boolean;
+    logoUrl?: string | null;
+    crestStyle?: CustomCrestStyle | null;
   };
 }
 
@@ -242,6 +245,8 @@ export const GameSelectButton: React.FC<GameSelectButtonProps> = ({
                               initial={opt.shield.name || opt.label}
                               size='xs'
                               isFlag={opt.shield.isFlag}
+                              logoUrl={opt.shield.logoUrl ?? null}
+                              crestStyle={opt.shield.logoUrl ? null : (opt.shield.crestStyle ?? null)}
                             />
                           )}
                           <div className='min-w-0 flex-1'>
@@ -328,6 +333,8 @@ export const GameSelectButton: React.FC<GameSelectButtonProps> = ({
               initial={selected.shield.name || selected.label}
               size='xs'
               isFlag={selected.shield.isFlag}
+              logoUrl={selected.shield.logoUrl ?? null}
+              crestStyle={selected.shield.logoUrl ? null : (selected.shield.crestStyle ?? null)}
             />
           )}
           <div className='min-w-0 flex-1'>

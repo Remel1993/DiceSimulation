@@ -1,6 +1,11 @@
 // Banco de Equipos persistente para surtir y rotar en todas las Ligas (L1 - L8)
 import { APP_ID } from './leagueEngine';
 import { getTeamCode, normalizeTeamCodeKey } from './teamCodes';
+import {
+  normalizeCrestStyle,
+  normalizeLogoDataUrl,
+  type CustomCrestStyle
+} from './customClubCrests';
 
 export const CLUB_BANK_STORAGE_KEY = `${APP_ID}_club_bank`;
 
@@ -20,6 +25,8 @@ export interface ClubBankEntry {
   country?: string;
   enabled: boolean;
   isSeeded?: boolean;
+  logoUrl?: string | null;
+  crestStyle?: CustomCrestStyle | null;
 }
 
 export interface ClubBankState {
@@ -109,6 +116,8 @@ export function normalizeBankEntry(raw: Partial<ClubBankEntry>, fallbackIdx = 0)
   const name = typeof raw?.name === 'string' ? raw.name.trim().slice(0, 32) : '';
   if (!name) return null;
   const normKey = normalizeTeamCodeKey(name).replace(/\s+/g, '_') || `club_${fallbackIdx}`;
+  const logoUrl = normalizeLogoDataUrl(raw.logoUrl);
+  const crestStyle = normalizeCrestStyle(raw.crestStyle);
   return {
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `bank_${normKey}_${Date.now()}`,
     name,
@@ -121,7 +130,9 @@ export function normalizeBankEntry(raw: Partial<ClubBankEntry>, fallbackIdx = 0)
     targetLeague: normalizeTargetLeague(raw.targetLeague),
     country: typeof raw.country === 'string' ? raw.country.trim().toUpperCase().slice(0, 4) : undefined,
     enabled: raw.enabled !== false,
-    isSeeded: Boolean(raw.isSeeded)
+    isSeeded: Boolean(raw.isSeeded),
+    ...(logoUrl ? { logoUrl } : {}),
+    ...(crestStyle ? { crestStyle } : {})
   };
 }
 
@@ -277,6 +288,8 @@ export function teamToBankEntry(team: any, targetLeague: BankTargetLeague = 'ANY
   const key = normalizeTeamCodeKey(name);
   if (!key) return null;
   const seededMatch = SEEDED_BANK_CLUBS.find((c) => normalizeTeamCodeKey(c.name) === key);
+  const logoUrl = normalizeLogoDataUrl(team.logoUrl);
+  const crestStyle = normalizeCrestStyle(team.crestStyle);
   return {
     id: seededMatch?.id || `bank_${key.replace(/\s+/g, '_')}`,
     name,
@@ -289,7 +302,9 @@ export function teamToBankEntry(team: any, targetLeague: BankTargetLeague = 'ANY
     targetLeague: seededMatch ? seededMatch.targetLeague : targetLeague,
     country: seededMatch?.country,
     enabled: true,
-    isSeeded: Boolean(seededMatch)
+    isSeeded: Boolean(seededMatch),
+    ...(logoUrl ? { logoUrl } : {}),
+    ...(crestStyle ? { crestStyle } : {})
   };
 }
 
@@ -298,6 +313,8 @@ export function bankEntryToLeagueTeam(
   id: number,
   leagueCode: BankCompLeagueCode
 ): Record<string, any> {
+  const logoUrl = normalizeLogoDataUrl(entry.logoUrl);
+  const crestStyle = normalizeCrestStyle(entry.crestStyle);
   return {
     id,
     name: entry.name,
@@ -309,6 +326,8 @@ export function bankEntryToLeagueTeam(
     color2: normalizeColor(entry.color2, '#ffffff'),
     league: leagueCode,
     isCustom: true,
+    ...(logoUrl ? { logoUrl } : {}),
+    ...(crestStyle ? { crestStyle } : {}),
     p: 0,
     w: 0,
     d: 0,

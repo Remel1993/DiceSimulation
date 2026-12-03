@@ -73,15 +73,31 @@ test('syncActiveCustomCrestsFromComps registers and isolates custom club crests 
       ]
     }
   };
-  syncActiveCustomCrestsFromComps(comps);
+  syncActiveCustomCrestsFromComps(comps, [], {
+    clubs: [
+      {
+        name: 'Banco PNG FC',
+        logoUrl: 'data:image/png;base64,BBB',
+        crestStyle: null
+      },
+      {
+        name: 'Banco SVG FC',
+        logoUrl: null,
+        crestStyle: { shape: 'classic', pattern: 'cross', symbol: 'bolt' }
+      }
+    ]
+  });
   const found = getActiveCustomCrest('club estrella');
   assert.equal(found?.crestStyle?.shape, 'round');
   assert.equal(found?.crestStyle?.pattern, 'hoops');
   const found3 = getActiveCustomCrest('club tercera');
   assert.equal(found3?.crestStyle?.shape, 'modern');
   assert.equal(found3?.crestStyle?.symbol, 'crown');
+  assert.equal(getActiveCustomCrest('Banco PNG FC')?.logoUrl, 'data:image/png;base64,BBB');
+  assert.equal(getActiveCustomCrest('Banco SVG FC')?.crestStyle?.symbol, 'bolt');
 
   syncActiveCustomCrestsFromComps({});
   assert.equal(getActiveCustomCrest('Club Estrella'), null);
   assert.equal(getActiveCustomCrest('Club Tercera'), null);
+  assert.equal(getActiveCustomCrest('Banco PNG FC'), null);
 });

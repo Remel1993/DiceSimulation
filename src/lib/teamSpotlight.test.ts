@@ -91,7 +91,8 @@ test('resolveTeamSpotlightInfo resolves Club Bank clubs with origin and attribut
     color2: '#ffffff',
     targetLeague: 'ANY',
     country: 'GEO',
-    enabled: true
+    enabled: true,
+    logoUrl: 'data:image/png;base64,TESTLOGO'
   };
   const info = resolveTeamSpotlightInfo({
     target: { name: 'Dinamo Tbilisi' },
@@ -105,6 +106,7 @@ test('resolveTeamSpotlightInfo resolves Club Bank clubs with origin and attribut
   assert.match(info.competitionLabel, /Banco de Equipos/);
   assert.match(info.competitionLabel, /GEO/);
   assert.ok(info.inBankEntry);
+  assert.equal(info.logoUrl, 'data:image/png;base64,TESTLOGO');
   assert.equal(info.strength, info.att + info.opp + info.def);
 });
 
