@@ -4,8 +4,8 @@
 @custom-variant shortland (@media (max-height: 520px) and (orientation: landscape));
 
 @theme {
-  --font-sans: "Barlow Semi Condensed", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Barlow Condensed", "Barlow Semi Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Sofia Sans Semi Condensed", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Sofia Sans Condensed", "Sofia Sans Semi Condensed", ui-sans-serif, system-ui, sans-serif;
   --text-xs: 0.675rem;
   --text-xs--line-height: 1.35;
   --text-sm: 0.775rem;
@@ -24,9 +24,10 @@
   --text-4xl--line-height: 1.1;
   --text-5xl: 2.45rem;
   --text-5xl--line-height: 1.05;
-  --tracking-wide: 0.012em;
-  --tracking-wider: 0.02em;
-  --tracking-widest: 0.04em;
+  --tracking-tight: 0em;
+  --tracking-wide: 0.028em;
+  --tracking-wider: 0.045em;
+  --tracking-widest: 0.075em;
   --color-slate-950: #041109;
   --color-slate-900: #082012;
   --color-slate-800: #0e311d;
@@ -191,7 +192,7 @@ select,
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: 0.005em;
+    letter-spacing: 0.02em;
   }
 }
 
@@ -201,7 +202,11 @@ select,
 }
 
 .font-display {
-  letter-spacing: 0.005em;
+  letter-spacing: 0.02em;
+}
+
+:where(.uppercase):not([class*="tracking-"]) {
+  letter-spacing: 0.03em;
 }
 
 /* Crisp, GPU-free translucent simulation HUD panels so stadium/pitch backgrounds remain vividly visible */
