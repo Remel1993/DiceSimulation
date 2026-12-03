@@ -7,6 +7,7 @@
 import { isTransferMarketOpen, isWorldCupSeason } from './seasonCalendar';
 import { LEAGUE_IDS, sortStandings } from './leagueEngine';
 import { ALL_WORLD_CUP_TEAMS, type WorldCupPlayoffState } from './worldCup';
+import type { H2HRecord } from './h2h';
 export { generateLeagueSchedule } from './leagueEngine';
 
 export const CAREER_LEAGUE_ID = 'L7'; // Miscelánea Europea
@@ -3192,6 +3193,8 @@ export const DEFAULT_CAREER = {
     worldCup: 0
   },
   lastSimulationFeedback: null,
+  // Historial cara a cara acumulado entre clubes / selecciones
+  h2h: {} as Record<string, H2HRecord>,
   // Postulación activa en mercado (máximo 1 activa, 3 semanas en revisión a ciegas)
   activeApplication: null,
   applicationHistory: []

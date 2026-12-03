@@ -118,6 +118,7 @@ import {
   resetMoraleForNewSeason,
   simMatchGoalsWithMorale
 } from '@/lib/careerMorale';
+import { recordH2HMatch } from '@/lib/h2h';
 import { registerTitle, registerTitles, replaceTitles, getTitles, subscribeTitles } from '@/lib/palmares';
 import {
   loadSaveSlotsRegistry,
@@ -3007,6 +3008,18 @@ function DiceFootballApp() {
           moraleReason: freshMorale.reason
         },
         stats: newStats,
+        h2h: careerRival?.name
+          ? recordH2HMatch(c.h2h, {
+              teamName: careerTeam.name,
+              rivalName: careerRival.name,
+              myGf,
+              myGa,
+              isHome: careerIsHome,
+              season: seasonState.season || 1,
+              competition: careerComp?.name || 'Liga',
+              phase: `J.${careerMd + 1}`
+            })
+          : c.h2h,
         activeApplication: isFiredNow ? null : resolvedAppState.activeApplication,
         offers: isFiredNow ? midSeasonDismissal.rescueOffers : resolvedAppState.offers,
         applicationHistory: resolvedAppState.applicationHistory,
@@ -4368,6 +4381,66 @@ function DiceFootballApp() {
             ? [midSeasonDismissal.seasonHistoryEntry, ...(c.seasonHistory || [])]
             : c.seasonHistory,
           lastSimulationFeedback: simFeedback,
+          h2h: (() => {
+            let nextH2h = c.h2h || {};
+            const sNum = seasonState.season || 1;
+            const myName = careerTeam?.name || '';
+            if (leagueMatchFeedback && myName && leagueMatchFeedback.rivalName) {
+              nextH2h = recordH2HMatch(nextH2h, {
+                teamName: myName,
+                rivalName: leagueMatchFeedback.rivalName,
+                myGf: leagueMatchFeedback.myGf,
+                myGa: leagueMatchFeedback.myGa,
+                isHome: leagueMatchFeedback.isHome,
+                season: sNum,
+                competition: currentComp?.name || 'Liga',
+                phase: `J.${careerMd + 1}`
+              });
+            }
+            if (clMatchFeedback && myName && clMatchFeedback.rivalName) {
+              nextH2h = recordH2HMatch(nextH2h, {
+                teamName: myName,
+                rivalName: clMatchFeedback.rivalName,
+                myGf: clMatchFeedback.myGf,
+                myGa: clMatchFeedback.myGa,
+                isHome: clMatchFeedback.isHome,
+                season: sNum,
+                competition: 'Champions League',
+                phase: clMatchFeedback.phase,
+                myPen: clMatchFeedback.penH != null && clMatchFeedback.penA != null ? (clMatchFeedback.isHome ? clMatchFeedback.penH : clMatchFeedback.penA) : null,
+                rivalPen: clMatchFeedback.penH != null && clMatchFeedback.penA != null ? (clMatchFeedback.isHome ? clMatchFeedback.penA : clMatchFeedback.penH) : null
+              });
+            }
+            if (uelMatchFeedback && myName && uelMatchFeedback.rivalName) {
+              nextH2h = recordH2HMatch(nextH2h, {
+                teamName: myName,
+                rivalName: uelMatchFeedback.rivalName,
+                myGf: uelMatchFeedback.myGf,
+                myGa: uelMatchFeedback.myGa,
+                isHome: uelMatchFeedback.isHome,
+                season: sNum,
+                competition: 'Europa League',
+                phase: uelMatchFeedback.phase,
+                myPen: uelMatchFeedback.penH != null && uelMatchFeedback.penA != null ? (uelMatchFeedback.isHome ? uelMatchFeedback.penH : uelMatchFeedback.penA) : null,
+                rivalPen: uelMatchFeedback.penH != null && uelMatchFeedback.penA != null ? (uelMatchFeedback.isHome ? uelMatchFeedback.penA : uelMatchFeedback.penH) : null
+              });
+            }
+            if (wcMatchFeedback && myName && wcMatchFeedback.rivalName) {
+              nextH2h = recordH2HMatch(nextH2h, {
+                teamName: myName,
+                rivalName: wcMatchFeedback.rivalName,
+                myGf: wcMatchFeedback.myGf,
+                myGa: wcMatchFeedback.myGa,
+                isHome: wcMatchFeedback.isHome,
+                season: sNum,
+                competition: 'Copa del Mundo',
+                phase: wcMatchFeedback.phase,
+                myPen: wcMatchFeedback.penH != null && wcMatchFeedback.penA != null ? (wcMatchFeedback.isHome ? wcMatchFeedback.penH : wcMatchFeedback.penA) : null,
+                rivalPen: wcMatchFeedback.penH != null && wcMatchFeedback.penA != null ? (wcMatchFeedback.isHome ? wcMatchFeedback.penA : wcMatchFeedback.penH) : null
+              });
+            }
+            return nextH2h;
+          })(),
           seasonLog: nextSeasonLogForCheck
         };
       });
@@ -5480,6 +5553,20 @@ function DiceFootballApp() {
           source: 'match'
         },
         stats: newStats,
+        h2h: rivalName
+          ? recordH2HMatch(c.h2h, {
+              teamName: careerTeam.name,
+              rivalName,
+              myGf,
+              myGa,
+              isHome,
+              season: seasonState.season || 1,
+              competition: 'Champions League',
+              phase: clPhaseLabel(currentPhase),
+              myPen: penalties?.scoreH != null && penalties?.scoreA != null ? myPen : null,
+              rivalPen: penalties?.scoreH != null && penalties?.scoreA != null ? rivalPen : null
+            })
+          : c.h2h,
         lastSimulationFeedback: {
           matchday: (clComp.matchday || 0) + 1,
           isChampions: true,
@@ -6250,6 +6337,20 @@ function DiceFootballApp() {
           source: 'match'
         },
         stats: newStats,
+        h2h: rivalName
+          ? recordH2HMatch(c.h2h, {
+              teamName: careerTeam.name,
+              rivalName,
+              myGf,
+              myGa,
+              isHome,
+              season: seasonState.season || 1,
+              competition: 'Copa del Mundo',
+              phase: wcPhaseLabel(currentPhase),
+              myPen: penalties?.scoreH != null && penalties?.scoreA != null ? myPen : null,
+              rivalPen: penalties?.scoreH != null && penalties?.scoreA != null ? rivalPen : null
+            })
+          : c.h2h,
         ...(resolvedAppState ? {
           activeApplication: resolvedAppState.activeApplication,
           offers: resolvedAppState.offers,
@@ -6831,6 +6932,20 @@ function DiceFootballApp() {
           source: 'match'
         },
         stats: newStats,
+        h2h: rivalName
+          ? recordH2HMatch(c.h2h, {
+              teamName: careerTeam.name,
+              rivalName,
+              myGf,
+              myGa,
+              isHome,
+              season: seasonState.season || 1,
+              competition: 'Europa League',
+              phase: uelPhaseLabel(currentPhase),
+              myPen: penalties?.scoreH != null && penalties?.scoreA != null ? myPen : null,
+              rivalPen: penalties?.scoreH != null && penalties?.scoreA != null ? rivalPen : null
+            })
+          : c.h2h,
         lastSimulationFeedback: {
           matchday: (uelComp.matchday || 0) + 1,
           isEuropaLeague: true,

@@ -6,7 +6,7 @@ import {
   Target, Sparkles, AlertTriangle, AlertOctagon, Trash2, Check, CheckCircle, X, Globe,
   FileSignature, ShieldCheck, Pencil, Dumbbell, Zap,
   Calendar, Award, ArrowRight, Lock,
-  FastForward, Clock, RotateCcw, Flame, Megaphone, MessageCircle, BarChart3
+  FastForward, Clock, RotateCcw, Flame, Megaphone, MessageCircle, BarChart3, Swords
 } from 'lucide-react';
 import {
   classOf, tierCaps, tacticalOptions, sameDist, peCostFor,
@@ -66,7 +66,9 @@ import { ApplicationResolutionModal } from './ApplicationResolutionModal';
 import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 import { DeleteCareerModal } from './DeleteCareerModal';
 import { CareerHistoryArchiveModal } from './CareerHistoryArchiveModal';
+import { CareerH2HModal } from './CareerH2HModal';
 import { GameModal, NewsIcon } from './ui/GameUI';
+import { getH2HSummary } from '../lib/h2h';
 import { buildCareerNews, CareerNewsItem } from '../lib/careerNews';
 import { extractWeeklyKeyEvents } from '../lib/weeklyKeyEvents';
 import { StandingsMovementArrow } from './CareerStandingsTable';
@@ -206,6 +208,12 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const [newsFilter, setNewsFilter] = useState<CareerNewsFilter>('ALL');
   const [pendingSigningOffer, setPendingSigningOffer] = useState<any>(null);
   const [submissionModal, setSubmissionModal] = useState<any>(null);
+  const [h2hModalContext, setH2HModalContext] = useState<{
+    rival: any;
+    competitionLabel: string;
+    isHome: boolean;
+    rivalPosition?: number | null;
+  } | null>(null);
   const [calendarFilter, setCalendarFilter] = useState('TODOS');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const calendarScrollRef = useRef<HTMLDivElement | null>(null);
@@ -337,6 +345,33 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const season = seasonState?.season || 1;
   const seasonsLeft = Math.max(0, (career.contractStart || season) + (career.contractSeasons || CONTRACT_SEASONS) - season);
   const hasTrainedThisMatchday = hasTrainedForMatchKey(career, currentMatchKey, currentMatchday);
+
+  const renderH2HButton = (
+    targetRival: any,
+    competitionLabel: string,
+    matchIsHome: boolean,
+    rivalPos: number | null = null
+  ) => {
+    if (!targetRival?.name) return null;
+    const summary = getH2HSummary(career.h2h, team?.name, targetRival.name, allComps, season);
+    return (
+      <button
+        type='button'
+        onClick={() => setH2HModalContext({
+          rival: targetRival,
+          competitionLabel,
+          isHome: matchIsHome,
+          rivalPosition: rivalPos
+        })}
+        title={`Consultar Cara a Cara ante ${targetRival.name}`}
+        aria-label={`H2H vs ${targetRival.name}`}
+        className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 inline-flex items-center gap-1 shrink-0 active:scale-95 transition-colors cursor-pointer tabular-nums'
+      >
+        <Swords size={10} className='text-emerald-300 shrink-0' />
+        <span>H2H{summary.played > 0 ? ` · ${summary.wins}-${summary.draws}-${summary.losses}` : ''}</span>
+      </button>
+    );
+  };
 
   const totalRoundsCount = Math.max(0, ((standings?.length || 20) - 1) * 2);
 
@@ -2292,12 +2327,19 @@ export const CareerView: React.FC<CareerViewProps> = ({
                   {isWcPending && (
                     <Panel className='p-2.5 border-cyan-500/40 border-l-2 border-l-cyan-400 bg-gradient-to-br from-slate-900/95 via-cyan-950/50 to-emerald-950/40 space-y-2'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[8.5px] font-black uppercase tracking-widest text-cyan-300 flex items-center gap-1.5 leading-tight break-words'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-cyan-300 flex items-center gap-1.5 leading-tight break-words min-w-0'>
                           <Globe size={12} className='text-cyan-400 shrink-0' /> Mundial · {wcInfo?.phaseLabel || 'Fase de Grupos'}
                         </p>
-                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-cyan-900/60 text-cyan-200 border border-cyan-400/40 shrink-0'>
-                          Sem. {displayCareerWeek}/42
-                        </span>
+                        <div className='flex items-center gap-1 shrink-0'>
+                          {wcInfo?.rivalTeam && renderH2HButton(
+                            wcInfo.rivalTeam,
+                            `Mundial · ${wcInfo?.phaseLabel || 'Fase de Grupos'}`,
+                            wcInfo?.isHome !== false
+                          )}
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-cyan-900/60 text-cyan-200 border border-cyan-400/40 shrink-0'>
+                            Sem. {displayCareerWeek}/42
+                          </span>
+                        </div>
                       </div>
 
                       <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:px-1.5 shortland:py-1 border border-cyan-500/25 space-y-1'>
@@ -2396,19 +2438,15 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         </div>
                       )}
 
-                      {(moraleMods.rerollAvailable || moraleMods.crisisDefPenalty > 0 || moraleMods.protectedFromStatPenalty) && (
+                      {(moraleMods.crisisDefPenalty > 0 || moraleMods.protectedFromStatPenalty) && (
                         <div className={`rounded-md px-2 py-1 flex items-center gap-2 border ${
-                          moraleMods.rerollAvailable
-                            ? 'bg-amber-950/45 border-amber-400/40 text-amber-200'
-                            : moraleMods.crisisDefPenalty > 0
+                          moraleMods.crisisDefPenalty > 0
                             ? 'bg-rose-950/50 border-rose-500/45 text-rose-200'
                             : 'bg-orange-950/45 border-orange-400/40 text-orange-200'
                         }`}>
-                          {moraleMods.rerollAvailable ? <FmFlameIcon size={12} className='text-amber-300 shrink-0' /> : <FmDismissalWarningIcon size={12} className='text-rose-300 shrink-0' />}
+                          <FmDismissalWarningIcon size={12} className='text-rose-300 shrink-0' />
                           <p className='text-[8px] font-bold leading-tight break-words'>
-                            {moraleMods.rerollAvailable
-                              ? 'Último Aliento: 1 reintento si fallas un dado.'
-                              : moraleMods.crisisDefPenalty > 0
+                            {moraleMods.crisisDefPenalty > 0
                               ? 'Crisis Vestuario: -1 DEF hasta superar 20% moral.'
                               : 'Crisis Vestuario: base intacta, -3 conf. directiva.'}
                           </p>
@@ -2470,12 +2508,19 @@ export const CareerView: React.FC<CareerViewProps> = ({
                   {isClPending && (
                     <Panel className='p-2.5 border-blue-500/40 border-l-2 border-l-blue-400 bg-gradient-to-br from-slate-900/95 via-blue-950/50 to-indigo-950/40 space-y-2'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[8.5px] font-black uppercase tracking-widest text-blue-400 flex items-center gap-1.5 leading-tight break-words'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-blue-400 flex items-center gap-1.5 leading-tight break-words min-w-0'>
                           <FmTrophyLaurelIcon size={14} className='text-blue-300' /> UCL · {clInfo?.phaseLabel || 'Fase Continental'}
                         </p>
-                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-blue-900/60 text-blue-200 border border-blue-400/40 shrink-0'>
-                          Sem. {displayCareerWeek}/42
-                        </span>
+                        <div className='flex items-center gap-1 shrink-0'>
+                          {clInfo?.rivalTeam && renderH2HButton(
+                            clInfo.rivalTeam,
+                            `Champions League · ${clInfo?.phaseLabel || 'Fase Continental'}`,
+                            clInfo?.isHome !== false
+                          )}
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-blue-900/60 text-blue-200 border border-blue-400/40 shrink-0'>
+                            Sem. {displayCareerWeek}/42
+                          </span>
+                        </div>
                       </div>
 
                       <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:px-1.5 shortland:py-1 border border-blue-500/25 space-y-1'>
@@ -2527,17 +2572,11 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         </p>
                       </div>
 
-                      {(moraleMods.rerollAvailable || moraleMods.crisisDefPenalty > 0) && (
-                        <div className={`rounded-md px-2 py-1 flex items-center gap-2 border ${
-                          moraleMods.rerollAvailable
-                            ? 'bg-amber-950/45 border-amber-400/40 text-amber-200'
-                            : 'bg-rose-950/50 border-rose-500/45 text-rose-200'
-                        }`}>
-                          {moraleMods.rerollAvailable ? <FmFlameIcon size={13} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
+                      {moraleMods.crisisDefPenalty > 0 && (
+                        <div className='rounded-md px-2 py-1 flex items-center gap-2 border bg-rose-950/50 border-rose-500/45 text-rose-200'>
+                          <AlertTriangle size={12} className='text-rose-300 shrink-0' />
                           <p className='text-[8px] font-bold leading-tight break-words'>
-                            {moraleMods.rerollAvailable
-                              ? 'Último Aliento: 1 reintento si fallas un dado.'
-                              : 'Crisis Vestuario: -1 DEF temporal en este partido.'}
+                            Crisis Vestuario: -1 DEF temporal en este partido.
                           </p>
                         </div>
                       )}
@@ -2570,12 +2609,19 @@ export const CareerView: React.FC<CareerViewProps> = ({
                   {isUelPending && (
                     <Panel className='p-2.5 border-amber-500/40 border-l-2 border-l-amber-400 bg-gradient-to-br from-slate-900/95 via-amber-950/50 to-orange-950/40 space-y-2'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5 leading-tight break-words'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5 leading-tight break-words min-w-0'>
                           <FmFlameIcon size={13} className='text-amber-400 shrink-0' /> UEL · {uelPhaseLabel(uelComp?.phase)}
                         </p>
-                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-900/60 text-amber-200 border border-amber-400/40 shrink-0'>
-                          Sem. {displayCareerWeek}/42
-                        </span>
+                        <div className='flex items-center gap-1 shrink-0'>
+                          {uelInfo?.rivalTeam && renderH2HButton(
+                            uelInfo.rivalTeam,
+                            `Europa League · ${uelPhaseLabel(uelComp?.phase)}`,
+                            uelInfo?.isHome !== false
+                          )}
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-900/60 text-amber-200 border border-amber-400/40 shrink-0'>
+                            Sem. {displayCareerWeek}/42
+                          </span>
+                        </div>
                       </div>
 
                       <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:px-1.5 shortland:py-1 border border-amber-500/25 space-y-1'>
@@ -2627,17 +2673,11 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         </p>
                       </div>
 
-                      {(moraleMods.rerollAvailable || moraleMods.crisisDefPenalty > 0) && (
-                        <div className={`rounded-md px-2 py-1 flex items-center gap-2 border ${
-                          moraleMods.rerollAvailable
-                            ? 'bg-amber-950/45 border-amber-400/40 text-amber-200'
-                            : 'bg-rose-950/50 border-rose-500/45 text-rose-200'
-                        }`}>
-                          {moraleMods.rerollAvailable ? <FmFlameIcon size={13} className='text-amber-300 shrink-0' /> : <AlertTriangle size={12} className='text-rose-300 shrink-0' />}
+                      {moraleMods.crisisDefPenalty > 0 && (
+                        <div className='rounded-md px-2 py-1 flex items-center gap-2 border bg-rose-950/50 border-rose-500/45 text-rose-200'>
+                          <AlertTriangle size={12} className='text-rose-300 shrink-0' />
                           <p className='text-[8px] font-bold leading-tight break-words'>
-                            {moraleMods.rerollAvailable
-                              ? 'Último Aliento: 1 reintento si fallas un dado.'
-                              : 'Crisis Vestuario: -1 DEF temporal en este partido.'}
+                            Crisis Vestuario: -1 DEF temporal en este partido.
                           </p>
                         </div>
                       )}
@@ -2670,12 +2710,23 @@ export const CareerView: React.FC<CareerViewProps> = ({
                   {isLeaguePending && (
                     <Panel className='p-2 sm:p-2.5 shortland:p-1.5 border-l-2 border-l-emerald-400 space-y-1.5 shortland:space-y-1'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400 leading-tight break-words'>
+                        <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-400 leading-tight break-words min-w-0'>
                           Próximo partido · J.{(career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0)) + 1}/{totalRoundsCount}
                         </p>
-                        <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-slate-800 text-slate-300 border border-white/10 shrink-0'>
-                          Sem. {displayCareerWeek}/42
-                        </span>
+                        <div className='flex items-center gap-1 shrink-0'>
+                          {rival && renderH2HButton(
+                            rival,
+                            `${comp?.name || 'Liga'} · J.${(career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0)) + 1}`,
+                            isHome,
+                            hasLeagueStarted ? (() => {
+                              const pos = (standings || []).findIndex((t: any) => t.id === rival?.id) + 1;
+                              return pos > 0 ? pos : null;
+                            })() : null
+                          )}
+                          <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-slate-800 text-slate-300 border border-white/10 shrink-0'>
+                            Sem. {displayCareerWeek}/42
+                          </span>
+                        </div>
                       </div>
 
                       {hasPendingEuropeanMatch && (
@@ -2799,19 +2850,15 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         </div>
                       )}
 
-                      {(moraleMods.rerollAvailable || moraleMods.crisisDefPenalty > 0 || moraleMods.protectedFromStatPenalty) && (
+                      {(moraleMods.crisisDefPenalty > 0 || moraleMods.protectedFromStatPenalty) && (
                         <div className={`rounded-md px-2 py-1 flex items-center gap-2 border ${
-                          moraleMods.rerollAvailable
-                            ? 'bg-amber-950/45 border-amber-400/40 text-amber-200'
-                            : moraleMods.crisisDefPenalty > 0
+                          moraleMods.crisisDefPenalty > 0
                             ? 'bg-rose-950/50 border-rose-500/45 text-rose-200'
                             : 'bg-orange-950/45 border-orange-400/40 text-orange-200'
                         }`}>
-                          {moraleMods.rerollAvailable ? <FmFlameIcon size={12} className='text-amber-300 shrink-0' /> : <FmDismissalWarningIcon size={12} className='text-rose-300 shrink-0' />}
+                          <FmDismissalWarningIcon size={12} className='text-rose-300 shrink-0' />
                           <p className='text-[8px] font-bold leading-tight break-words'>
-                            {moraleMods.rerollAvailable
-                              ? 'Último Aliento: 1 reintento si fallas un dado.'
-                              : moraleMods.crisisDefPenalty > 0
+                            {moraleMods.crisisDefPenalty > 0
                               ? 'Crisis Vestuario: -1 DEF hasta superar 20% moral.'
                               : 'Crisis Vestuario: base intacta, -3 conf. directiva.'}
                           </p>
@@ -4000,6 +4047,21 @@ export const CareerView: React.FC<CareerViewProps> = ({
           onDeleteCareer && onDeleteCareer();
         }}
         ui={ui}
+      />
+
+      {/* MODAL CARA A CARA (H2H) */}
+      <CareerH2HModal
+        isOpen={Boolean(h2hModalContext?.rival)}
+        onClose={() => setH2HModalContext(null)}
+        team={team}
+        rival={h2hModalContext?.rival}
+        isHome={Boolean(h2hModalContext?.isHome)}
+        competitionLabel={h2hModalContext?.competitionLabel || comp?.name || 'Liga'}
+        myPosition={hasLeagueStarted && position > 0 ? position : null}
+        rivalPosition={h2hModalContext?.rivalPosition ?? null}
+        myTactic={effectiveTactic}
+        record={getH2HSummary(career.h2h, team?.name, h2hModalContext?.rival?.name, allComps, season)}
+        Shield={Shield}
       />
     </div>
   );
