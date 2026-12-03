@@ -307,9 +307,9 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
     showBankFeedback('Club retirado del banco');
   };
 
-  const handleRestoreSeededBank = () => {
-    onResetClubBank();
-    showBankFeedback('24 clubes iniciales restaurados');
+  const handleClearBank = () => {
+    onSaveClubBank({ ...clubBank, clubs: [] });
+    showBankFeedback('Banco vaciado (0 clubes)');
   };
 
   if (!isOpen) return null;
@@ -1025,17 +1025,13 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
 
               {/* Clubs list in bank */}
               {(clubBank?.clubs || []).length === 0 ? (
-                <div className='py-8 text-center rounded-lg border border-dashed border-white/15 bg-black/25 space-y-2'>
-                  <p className='text-xs font-bold uppercase text-slate-400'>
-                    El banco de equipos está vacío
+                <div className='py-8 px-4 text-center rounded-lg border border-dashed border-white/15 bg-black/25 space-y-1.5'>
+                  <p className='text-xs font-bold uppercase text-slate-300'>
+                    El banco de equipos está en cero
                   </p>
-                  <button
-                    type='button'
-                    onClick={handleRestoreSeededBank}
-                    className='px-3 py-1.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase italic cursor-pointer'
-                  >
-                    Cargar 24 clubes iniciales
-                  </button>
+                  <p className='text-[10px] font-medium text-slate-400 max-w-md mx-auto'>
+                    Añade clubes (por ejemplo, de 4ª División) usando el formulario superior si deseas activar rotaciones al final de cada temporada en 3ª División.
+                  </p>
                 </div>
               ) : (() => {
                 const leagueFiltered = (clubBank?.clubs || []).filter((club) => {
@@ -1180,14 +1176,16 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
             {/* Footer */}
             <div className='shrink-0 px-3.5 sm:px-4 py-2.5 bg-[#041109] border-t border-white/10 flex flex-wrap items-center justify-between gap-2'>
               <div className='flex items-center gap-2'>
-                <button
-                  type='button'
-                  onClick={handleRestoreSeededBank}
-                  className='px-3 py-1.5 rounded-md bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-[10px] font-black uppercase italic text-slate-200 flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all'
-                >
-                  <RotateCcw size={12} />
-                  <span>Restaurar 24 Iniciales</span>
-                </button>
+                {(clubBank?.clubs || []).length > 0 && (
+                  <button
+                    type='button'
+                    onClick={handleClearBank}
+                    className='px-3 py-1.5 rounded-md bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-[10px] font-black uppercase italic text-slate-200 flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all'
+                  >
+                    <RotateCcw size={12} />
+                    <span>Vaciar Banco (0)</span>
+                  </button>
+                )}
                 {bankNotice ? (
                   <span className='text-[10px] font-black uppercase text-emerald-300'>
                     {bankNotice}

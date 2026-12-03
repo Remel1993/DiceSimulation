@@ -6,7 +6,7 @@ import {
   subscribeTeamSpotlight,
   resolveTeamSpotlightInfo,
 } from './teamSpotlight';
-import { SEEDED_BANK_CLUBS } from './clubBank';
+import type { ClubBankEntry } from './clubBank';
 import { PRESETS } from './presets';
 
 test('pub/sub openTeamSpotlight and closeTeamSpotlight notify subscribers', () => {
@@ -79,18 +79,31 @@ test('resolveTeamSpotlightInfo resolves live league club with standings, form, c
   assert.ok(info.rivalries.some((r) => r.rivalName === 'FC Barcelona'));
 });
 
-test('resolveTeamSpotlightInfo resolves Club Bank seeded clubs with origin and attributes', () => {
+test('resolveTeamSpotlightInfo resolves Club Bank clubs with origin and attributes', () => {
+  const sampleBankClub: ClubBankEntry = {
+    id: 'bank_dinamo_tbilisi',
+    name: 'Dinamo Tbilisi',
+    code: 'DTB',
+    att: 2,
+    opp: 2,
+    def: 2,
+    color1: '#00529f',
+    color2: '#ffffff',
+    targetLeague: 'ANY',
+    country: 'GEO',
+    enabled: true
+  };
   const info = resolveTeamSpotlightInfo({
-    target: { name: 'Boavista FC' },
-    clubBank: { version: 2, autoRotateMisc: true, clubs: SEEDED_BANK_CLUBS },
+    target: { name: 'Dinamo Tbilisi' },
+    clubBank: { version: 4, autoRotateMisc: true, clubs: [sampleBankClub] },
     titles: [],
   });
 
-  assert.equal(info.name, 'Boavista FC');
-  assert.equal(info.code, 'BOA');
+  assert.equal(info.name, 'Dinamo Tbilisi');
+  assert.equal(info.code, 'DTB');
   assert.equal(info.kindLabel, 'Banco de Equipos');
   assert.match(info.competitionLabel, /Banco de Equipos/);
-  assert.match(info.competitionLabel, /POR/);
+  assert.match(info.competitionLabel, /GEO/);
   assert.ok(info.inBankEntry);
   assert.equal(info.strength, info.att + info.opp + info.def);
 });

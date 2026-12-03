@@ -9,13 +9,13 @@ import {
   saveClubBank,
   restoreSeededBankClubs,
   collectLeagueTeamNameKeys,
-  rotateMiscelaneaBottom3WithBank
+  rotateMiscelaneaBottom3WithBank,
+  type ClubBankState
 } from './clubBank';
 import { computeLeagueNewSeason, sortStandings } from './leagueEngine';
 import { getDefaultComps } from './knockoutEngine';
 import { PRESETS, PRESETS_2, PRESETS_3 } from './presets';
 import { ALL_WORLD_CUP_TEAMS } from './worldCup';
-import { getTeamCode } from './teamCodes';
 
 function createMemoryStorage() {
   const store = new Map<string, string>();
@@ -51,44 +51,66 @@ const NEW_18_DIV2_CLUBS = [
   'Le Mans FC'
 ];
 
-test('Club bank seeds 24 weakest clubs across all 8 leagues (3 per league) with persistence', () => {
+const FORMER_24_BANK_CLUBS = [
+  'SD Huesca',
+  'Eldense',
+  'CD Tenerife',
+  'Südtirol',
+  'Reggiana',
+  'Cittadella',
+  'Preston NE.',
+  'Sheffield Wed',
+  'Millwall',
+  'Helmond Sport',
+  'TOP Oss',
+  'Vitesse',
+  'E. Braunschweig',
+  'SSV Ulm',
+  'Jahn Regensburg',
+  'Clermont Foot',
+  'Grenoble Foot',
+  'AC Ajaccio',
+  'Boavista FC',
+  'Sivasspor',
+  'Antalyaspor',
+  'Kilmarnock FC',
+  'Aberdeen FC',
+  'Dundee United'
+];
+
+function createCustom4thDivBank(): ClubBankState {
+  return {
+    version: CLUB_BANK_VERSION,
+    autoRotateMisc: true,
+    clubs: [
+      { id: 'bank_es_1', name: 'AD Mérida', code: 'MER', att: 1, opp: 2, def: 2, color1: '#ffffff', color2: '#000000', targetLeague: 'ES', country: 'ESP', enabled: true },
+      { id: 'bank_es_2', name: 'Ourense CF', code: 'OUR', att: 1, opp: 2, def: 2, color1: '#003399', color2: '#ffffff', targetLeague: 'ES', country: 'ESP', enabled: true },
+      { id: 'bank_es_3', name: 'CD Arenteiro', code: 'ARE', att: 1, opp: 2, def: 1, color1: '#007a3d', color2: '#ffffff', targetLeague: 'ES', country: 'ESP', enabled: true },
+      { id: 'bank_de_1', name: 'VfB Stuttgart II', code: 'STB', att: 1, opp: 2, def: 2, color1: '#ffffff', color2: '#cb3524', targetLeague: 'DE', country: 'GER', enabled: true },
+      { id: 'bank_de_2', name: 'B. Dortmund II', code: 'BDB', att: 1, opp: 2, def: 1, color1: '#fde100', color2: '#000000', targetLeague: 'DE', country: 'GER', enabled: true },
+      { id: 'bank_de_3', name: 'TSV Havelse', code: 'HAV', att: 1, opp: 1, def: 2, color1: '#cb3524', color2: '#ffffff', targetLeague: 'DE', country: 'GER', enabled: true },
+      { id: 'bank_any_1', name: 'Omonia Nicosia', code: 'OMO', att: 1, opp: 2, def: 2, color1: '#007a3d', color2: '#ffffff', targetLeague: 'ANY', country: 'CYP', enabled: true },
+      { id: 'bank_any_2', name: 'Dinamo Tbilisi', code: 'DTB', att: 1, opp: 2, def: 1, color1: '#00529f', color2: '#ffffff', targetLeague: 'ANY', country: 'GEO', enabled: true },
+      { id: 'bank_any_3', name: 'Shamrock Rovers', code: 'SHR', att: 1, opp: 1, def: 2, color1: '#007a3d', color2: '#ffffff', targetLeague: 'ANY', country: 'IRL', enabled: true },
+      { id: 'bank_any_4', name: 'Spartak Trnava', code: 'SPT', att: 1, opp: 2, def: 2, color1: '#cb3524', color2: '#000000', targetLeague: 'ANY', country: 'SVK', enabled: true },
+      { id: 'bank_any_5', name: 'NK Maribor', code: 'NKM', att: 1, opp: 2, def: 1, color1: '#542f88', color2: '#facc15', targetLeague: 'ANY', country: 'SVN', enabled: true },
+      { id: 'bank_any_6', name: 'HJK Helsinki', code: 'HJK', att: 1, opp: 1, def: 2, color1: '#00529f', color2: '#ffffff', targetLeague: 'ANY', country: 'FIN', enabled: true }
+    ]
+  };
+}
+
+test('Club bank starts empty at 0 clubs (ready for custom 4th-division additions) with persistence', () => {
   const storage = createMemoryStorage();
   const initial = loadClubBank(storage);
 
+  assert.equal(SEEDED_BANK_CLUBS.length, 0);
   assert.equal(initial.version, CLUB_BANK_VERSION);
   assert.equal(initial.autoRotateMisc, true);
-  assert.equal(initial.clubs.length, 24);
-
-  const byTarget = initial.clubs.reduce<Record<string, number>>((acc, c) => {
-    acc[c.targetLeague] = (acc[c.targetLeague] || 0) + 1;
-    return acc;
-  }, {});
-  assert.equal(byTarget.ES, 3);
-  assert.equal(byTarget.IT, 3);
-  assert.equal(byTarget.EN, 3);
-  assert.equal(byTarget.NL, 3);
-  assert.equal(byTarget.DE, 3);
-  assert.equal(byTarget.FR, 3);
-  assert.equal(byTarget.ANY, 6);
-
-  assert.equal(getTeamCode('SD Huesca'), 'HUE');
-  assert.equal(getTeamCode('Südtirol'), 'SUD');
-  assert.equal(getTeamCode('Preston NE.'), 'PNE');
-  assert.equal(getTeamCode('Vitesse'), 'VIT');
-  assert.equal(getTeamCode('E. Braunschweig'), 'EBS');
-  assert.equal(getTeamCode('Clermont Foot'), 'CLE');
-  assert.equal(getTeamCode('Boavista FC'), 'BOA');
-  assert.equal(getTeamCode('Dundee United'), 'DNU');
-
-  initial.clubs.forEach((c) => {
-    const strength = c.att + c.opp + c.def;
-    assert.ok(strength >= 5 && strength <= 6, `${c.name} should have bottom-3 strength (got ${strength})`);
-  });
-
-  assert.ok(storage.getItem(CLUB_BANK_STORAGE_KEY), 'seeded bank should persist to storage');
+  assert.equal(initial.clubs.length, 0);
+  assert.ok(storage.getItem(CLUB_BANK_STORAGE_KEY), 'empty bank state should persist to storage');
 });
 
-test('All 8 leagues (1ª, 2ª & 3ª Div) are ordered strongest-to-weakest, have 450 distinct clubs, and zero bank/WC overlap', () => {
+test('All 8 leagues (1ª, 2ª & 3ª Div) are ordered strongest-to-weakest, max Div-3 <= min Div-2, 450 distinct clubs, and zero WC overlap', () => {
   const expectedCounts: Record<string, number> = {
     ES: 20,
     IT: 20,
@@ -129,6 +151,10 @@ test('All 8 leagues (1ª, 2ª & 3ª Div) are ordered strongest-to-weakest, have 
       }
     }
 
+    const minDiv2Str = Math.min(...div2.map((t) => t.att + t.opp + t.def));
+    const maxDiv3Str = Math.max(...div3.map((t) => t.att + t.opp + t.def));
+    assert.ok(maxDiv3Str <= minDiv2Str, `${code} max Div 3 (${maxDiv3Str}) must not exceed min Div 2 (${minDiv2Str})`);
+
     div1.forEach((t) => allClubNames.push(t.name));
     div2.forEach((t) => allClubNames.push(t.name));
     div3.forEach((t) => allClubNames.push(t.name));
@@ -141,12 +167,13 @@ test('All 8 leagues (1ª, 2ª & 3ª Div) are ordered strongest-to-weakest, have 
     assert.equal(div2Names.includes(name), true, `${name} should be active in 2ª División`);
   });
 
-  ['Slovan Bratislava', 'Sabah FK', 'Viking FK', 'LASK', 'Pafos FC', 'Kairat Almaty'].forEach((name) => {
-    assert.equal(allClubNames.includes(name), true, `${name} should be active inside Miscelánea A/B`);
+  const div3Names = Object.values(PRESETS_3).flat().map((t) => t.name);
+  FORMER_24_BANK_CLUBS.forEach((name) => {
+    assert.equal(div3Names.includes(name), true, `${name} should be integrated into 3ª División`);
   });
 
-  SEEDED_BANK_CLUBS.forEach((bankClub) => {
-    assert.equal(allClubNames.includes(bankClub.name), false, `${bankClub.name} should start in the Bank, not active`);
+  ['Slovan Bratislava', 'Sabah FK', 'Viking FK', 'LASK', 'Pafos FC', 'Kairat Almaty'].forEach((name) => {
+    assert.equal(allClubNames.includes(name), true, `${name} should be active inside Miscelánea A/B`);
   });
 
   ALL_WORLD_CUP_TEAMS.forEach((wcTeam) => {
@@ -154,7 +181,7 @@ test('All 8 leagues (1ª, 2ª & 3ª Div) are ordered strongest-to-weakest, have 
   });
 });
 
-test('loadClubBank migrates v1 and v2 seeded banks to v3 (24 clubs) while keeping custom user clubs', () => {
+test('loadClubBank migrates legacy v1/v2/v3 seeded banks to v4 (empty default) while keeping custom user clubs', () => {
   const storageV1 = createMemoryStorage();
   storageV1.setItem(
     CLUB_BANK_STORAGE_KEY,
@@ -170,35 +197,32 @@ test('loadClubBank migrates v1 and v2 seeded banks to v3 (24 clubs) while keepin
 
   const migratedV1 = loadClubBank(storageV1);
   assert.equal(migratedV1.version, CLUB_BANK_VERSION);
-  assert.equal(migratedV1.clubs.some((c) => c.name === 'Boavista FC'), true);
-  assert.equal(migratedV1.clubs.some((c) => c.name === 'SD Huesca'), true);
   assert.equal(migratedV1.clubs.some((c) => c.name === 'Slovan Bratislava'), false);
   assert.equal(migratedV1.clubs.some((c) => c.name === 'Dinamo Tbilisi'), true);
 
-  const storageV2 = createMemoryStorage();
-  storageV2.setItem(
+  const storageV3 = createMemoryStorage();
+  storageV3.setItem(
     CLUB_BANK_STORAGE_KEY,
     JSON.stringify({
-      version: 2,
+      version: 3,
       autoRotateMisc: true,
       clubs: [
+        { id: 'bank_sd_huesca', name: 'SD Huesca', code: 'HUE', att: 1, opp: 2, def: 3, color1: '#004d98', color2: '#a71930', targetLeague: 'ES', enabled: true, isSeeded: true },
         { id: 'bank_boavista_fc', name: 'Boavista FC', code: 'BOA', att: 1, opp: 2, def: 2, color1: '#000000', color2: '#ffffff', targetLeague: 'ANY', enabled: true, isSeeded: true },
-        { id: 'bank_fc_andorra', name: 'FC Andorra', code: 'FCA', att: 2, opp: 3, def: 2, color1: '#1d4ed8', color2: '#facc15', targetLeague: 'ANY', enabled: true },
         { id: 'bank_custom_dinamo_tbilisi', name: 'Dinamo Tbilisi', code: 'DTB', att: 2, opp: 3, def: 2, color1: '#0033a0', color2: '#ffffff', targetLeague: 'MI', enabled: true }
       ]
     })
   );
 
-  const migratedV2 = loadClubBank(storageV2);
-  assert.equal(migratedV2.version, CLUB_BANK_VERSION);
-  assert.equal(migratedV2.clubs.some((c) => c.name === 'SD Huesca' && c.targetLeague === 'ES'), true);
-  assert.equal(migratedV2.clubs.some((c) => c.name === 'Arminia Bielefeld'), false, 'Incoming Div 2 club should be pruned from v2 bank');
-  assert.equal(migratedV2.clubs.some((c) => c.name === 'FC Andorra'), false, 'Incoming Div 2 club should be pruned from v2 bank');
-  assert.equal(migratedV2.clubs.some((c) => c.name === 'Boavista FC'), true);
-  assert.equal(migratedV2.clubs.some((c) => c.name === 'Dinamo Tbilisi'), true);
+  const migratedV3 = loadClubBank(storageV3);
+  assert.equal(migratedV3.version, CLUB_BANK_VERSION);
+  assert.equal(migratedV3.clubs.length, 1);
+  assert.equal(migratedV3.clubs.some((c) => c.name === 'SD Huesca'), false);
+  assert.equal(migratedV3.clubs.some((c) => c.name === 'Boavista FC'), false);
+  assert.equal(migratedV3.clubs.some((c) => c.name === 'Dinamo Tbilisi'), true);
 });
 
-test('Restoring seeded clubs recovers all 24 defaults while keeping custom user clubs', () => {
+test('restoreSeededBankClubs resets to empty bank while keeping custom user clubs when requested', () => {
   const custom = {
     version: CLUB_BANK_VERSION,
     autoRotateMisc: true,
@@ -218,13 +242,14 @@ test('Restoring seeded clubs recovers all 24 defaults while keeping custom user 
     ]
   };
   const restored = restoreSeededBankClubs(custom, { keepCustomClubs: true });
-  assert.equal(restored.clubs.length, SEEDED_BANK_CLUBS.length + 1);
+  assert.equal(restored.clubs.length, 1);
   assert.equal(restored.clubs.some((c) => c.name === 'Dinamo Tbilisi'), true);
-  assert.equal(restored.clubs.some((c) => c.name === 'Boavista FC'), true);
-  assert.equal(restored.clubs.some((c) => c.name === 'E. Braunschweig'), true);
+
+  const cleared = restoreSeededBankClubs(custom, { keepCustomClubs: false });
+  assert.equal(cleared.clubs.length, 0);
 });
 
-test('rotateMiscelaneaBottom3WithBank rotates bottom 3 of 3ª Div in national leagues (L1-L6) with strict league isolation and 3-tier promotion/relegation', () => {
+test('rotateMiscelaneaBottom3WithBank leaves rosters unchanged when bank is empty, and rotates bottom 3 of 3ª Div when custom 4th-div clubs are added', () => {
   const comps = getDefaultComps();
   ['L1', 'L4'].forEach((id) => {
     const c = comps[id];
@@ -234,14 +259,27 @@ test('rotateMiscelaneaBottom3WithBank rotates bottom 3 of 3ª Div in national le
   });
 
   const occupied = collectLeagueTeamNameKeys(comps);
-  let bank = createDefaultClubBank();
-
-  // LaLiga (L1) solo intercambia con su reserva ES y aplica 1ª <-> 2ª <-> 3ª
+  const emptyBank = createDefaultClubBank();
   const l1PrevSorted1 = sortStandings(comps.L1.teams);
   const l1PrevSorted2 = sortStandings(comps.L1.teams2);
   const l1PrevSorted3 = sortStandings(comps.L1.teams3);
-  const l1ExpectedOut = l1PrevSorted3.slice(-3).map((t: any) => t.name);
   const l1Ns = computeLeagueNewSeason(comps.L1)!;
+
+  // Empty bank performs zero bank swaps while preserving 1ª <-> 2ª <-> 3ª promotions/relegations
+  const noBankRot = rotateMiscelaneaBottom3WithBank({
+    compId: 'L1',
+    prevTeams1: comps.L1.teams,
+    prevTeams2Sorted: l1PrevSorted2,
+    prevTeams3Sorted: l1PrevSorted3,
+    nextTeams1: l1Ns.teams,
+    nextTeams2: l1Ns.teams2,
+    nextTeams3: l1Ns.teams3,
+    bankState: emptyBank,
+    occupiedLeagueKeys: new Set(occupied)
+  });
+  assert.deepEqual(noBankRot.rotatedIn, []);
+  assert.deepEqual(noBankRot.rotatedOut, []);
+  assert.equal(noBankRot.teams3!.length, comps.L1.teams3.length);
 
   l1PrevSorted2.slice(-3).forEach((t: any) => {
     assert.equal(l1Ns.teams3!.some((x: any) => x.name === t.name), true, `${t.name} should relegate 2ª -> 3ª`);
@@ -253,6 +291,10 @@ test('rotateMiscelaneaBottom3WithBank rotates bottom 3 of 3ª Div in national le
     assert.equal(l1Ns.teams2.some((x: any) => x.name === t.name), true, `${t.name} should relegate 1ª -> 2ª`);
   });
 
+  // With custom 4th-div clubs added to the bank, ES rotates strictly with ES clubs
+  let bank = createCustom4thDivBank();
+  const initialCount = bank.clubs.length;
+  const l1ExpectedOut = l1PrevSorted3.slice(-3).map((t: any) => t.name);
   const l1Rot = rotateMiscelaneaBottom3WithBank({
     compId: 'L1',
     prevTeams1: comps.L1.teams,
@@ -266,7 +308,7 @@ test('rotateMiscelaneaBottom3WithBank rotates bottom 3 of 3ª Div in national le
   });
   bank = l1Rot.bankState;
 
-  assert.deepEqual(l1Rot.rotatedIn, ['SD Huesca', 'Eldense', 'CD Tenerife']);
+  assert.deepEqual(l1Rot.rotatedIn, ['AD Mérida', 'Ourense CF', 'CD Arenteiro']);
   assert.equal(l1Rot.teams2.length, comps.L1.teams2.length);
   assert.equal(l1Rot.teams3!.length, comps.L1.teams3.length);
   l1ExpectedOut.forEach((name) => {
@@ -294,7 +336,7 @@ test('rotateMiscelaneaBottom3WithBank rotates bottom 3 of 3ª Div in national le
   });
   bank = l4Rot.bankState;
 
-  assert.deepEqual(l4Rot.rotatedIn, ['E. Braunschweig', 'SSV Ulm', 'Jahn Regensburg']);
+  assert.deepEqual(l4Rot.rotatedIn, ['VfB Stuttgart II', 'B. Dortmund II', 'TSV Havelse']);
   assert.equal(l4Rot.teams2.length, comps.L4.teams2.length);
   assert.equal(l4Rot.teams3!.length, comps.L4.teams3.length);
   l4ExpectedOut.forEach((name) => {
@@ -304,7 +346,7 @@ test('rotateMiscelaneaBottom3WithBank rotates bottom 3 of 3ª Div in national le
     assert.equal(bankEntry?.targetLeague, 'DE');
   });
 
-  assert.equal(bank.clubs.length, 24);
+  assert.equal(bank.clubs.length, initialCount);
 });
 
 test('rotateMiscelaneaBottom3WithBank rotates bottom 3 of 3ª Div in L7 & L8 only with Miscelánea bank clubs', () => {
@@ -317,7 +359,8 @@ test('rotateMiscelaneaBottom3WithBank rotates bottom 3 of 3ª Div in L7 & L8 onl
   });
 
   const occupied = collectLeagueTeamNameKeys(comps);
-  let bank = createDefaultClubBank();
+  let bank = createCustom4thDivBank();
+  const initialCount = bank.clubs.length;
 
   // Season 1 -> Season 2 for L7
   const l7PrevSorted2 = sortStandings(comps.L7.teams2);
@@ -338,7 +381,7 @@ test('rotateMiscelaneaBottom3WithBank rotates bottom 3 of 3ª Div in L7 & L8 onl
   bank = l7Rot.bankState;
 
   assert.equal(l7Rot.rotatedIn.length, 3);
-  assert.deepEqual(l7Rot.rotatedIn, ['Boavista FC', 'Sivasspor', 'Antalyaspor']);
+  assert.deepEqual(l7Rot.rotatedIn, ['Omonia Nicosia', 'Dinamo Tbilisi', 'Shamrock Rovers']);
   assert.equal(l7Rot.teams3!.length, comps.L7.teams3.length);
   l7ExpectedOut.forEach((name) => {
     assert.equal(l7Rot.teams3!.some((t: any) => t.name === name), false, `${name} should rotate out of L7 Div 3`);
@@ -364,14 +407,14 @@ test('rotateMiscelaneaBottom3WithBank rotates bottom 3 of 3ª Div in L7 & L8 onl
   bank = l8Rot.bankState;
 
   assert.equal(l8Rot.rotatedIn.length, 3);
-  assert.deepEqual(l8Rot.rotatedIn, ['Kilmarnock FC', 'Aberdeen FC', 'Dundee United']);
+  assert.deepEqual(l8Rot.rotatedIn, ['Spartak Trnava', 'NK Maribor', 'HJK Helsinki']);
   assert.equal(l8Rot.teams3!.length, comps.L8.teams3.length);
   l8ExpectedOut.forEach((name) => {
     assert.equal(l8Rot.teams3!.some((t: any) => t.name === name), false, `${name} should rotate out of L8 Div 3`);
     assert.equal(bank.clubs.some((c) => c.name === name), true, `${name} should move into bank`);
   });
 
-  assert.equal(bank.clubs.length, 24);
+  assert.equal(bank.clubs.length, initialCount);
 });
 
 test('rotateMiscelaneaBottom3WithBank protects the active Career Mode club if it finishes in the bottom 3 (and supports legacy 2-div fallback)', () => {
@@ -386,7 +429,7 @@ test('rotateMiscelaneaBottom3WithBank protects the active Career Mode club if it
     const sorted3 = sortStandings(c.teams3);
     const careerLastPlaceClub = sorted3[sorted3.length - 1];
     const ns = computeLeagueNewSeason(c)!;
-    const bank = saveClubBank(createDefaultClubBank());
+    const bank = saveClubBank(createCustom4thDivBank());
 
     const rot = rotateMiscelaneaBottom3WithBank({
       compId: id,
@@ -425,14 +468,14 @@ test('rotateMiscelaneaBottom3WithBank protects the active Career Mode club if it
     prevTeams2Sorted: legacySorted2,
     nextTeams1: legacyNs.teams,
     nextTeams2: legacyNs.teams2,
-    bankState: createDefaultClubBank(),
+    bankState: createCustom4thDivBank(),
     occupiedLeagueKeys: collectLeagueTeamNameKeys(legacyComps)
   });
   assert.equal(legacyRot.teams2.length, legacyComps.L1.teams2.length);
-  assert.deepEqual(legacyRot.rotatedIn, ['SD Huesca', 'Eldense', 'CD Tenerife']);
+  assert.deepEqual(legacyRot.rotatedIn, ['AD Mérida', 'Ourense CF', 'CD Arenteiro']);
 });
 
-test('All 24 seeded Banco clubs, all 18 Div-2 additions, and all 150 Div-3 clubs have valid PNG crest logos in public/crests/', async () => {
+test('All 18 Div-2 additions and all 150 Div-3 clubs have valid PNG crest logos in public/crests/', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
   const slugify = (name: string) =>
@@ -448,7 +491,6 @@ test('All 24 seeded Banco clubs, all 18 Div-2 additions, and all 150 Div-3 clubs
   assert.equal(div3Names.length, 150, 'PRESETS_3 must contain 150 clubs across all 8 leagues');
 
   const expectedClubs = [
-    ...SEEDED_BANK_CLUBS.map((c) => c.name),
     ...NEW_18_DIV2_CLUBS,
     ...div3Names,
     'Slovan Bratislava',
@@ -464,6 +506,6 @@ test('All 24 seeded Banco clubs, all 18 Div-2 additions, and all 150 Div-3 clubs
     const pngPath = path.resolve(process.cwd(), 'public', 'crests', `${slug}.png`);
     assert.equal(fs.existsSync(pngPath), true, `Missing PNG crest at ${pngPath}`);
     const stat = fs.statSync(pngPath);
-    assert.ok(stat.size > 3000, `PNG crest ${pngPath} should be a valid non-empty image`);
+    assert.ok(stat.size > 3000, `PNG crest ${pngPath} should be a valid non-empty image (got ${stat.size}B)`);
   }
 });

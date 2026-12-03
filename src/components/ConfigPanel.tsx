@@ -9,7 +9,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Shield, AttrStepper, MenuButton } from '@/components/ui/GameUI';
 import { GameSelectButton, GameColorSwatch } from '@/components/ui/GamePickers';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
-import { PRESETS, PRESETS_2 } from '@/lib/presets';
 import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool, computeCareerTierFromStats, resolveWcPot } from '@/lib/worldCup';
 import { getCountryCode, getCountryFlagUrl, inferCountryRegion } from '@/lib/countries';
 import { getTeamCode } from '@/lib/teamCodes';
