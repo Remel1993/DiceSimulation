@@ -29,6 +29,11 @@ import {
   isWorldCupActive
 } from '@/lib/seasonSync';
 import { divTotalRounds, leagueTotalRounds, leagueSeasonOver, leagueProgressLabel, sortStandings } from '@/lib/leagueEngine';
+import {
+  extractWeeklyKeyEvents,
+  matchesWeeklyKeyEventFilter,
+  type WeeklyKeyEventFilter
+} from '@/lib/weeklyKeyEvents';
 
 export const HubView = ({ 
   setView, 
@@ -56,6 +61,8 @@ export const HubView = ({
 }: any) => {
   const globalMatchday = seasonState?.globalMatchday || 1;
   const rawCurrentWeek = seasonState?.currentWeek || 1;
+  const [panoramaTab, setPanoramaTab] = useState<'leaders' | 'events'>('leaders');
+  const [eventsFilter, setEventsFilter] = useState<WeeklyKeyEventFilter>('ALL');
   const dismissToastRef = useRef(onDismissMilestoneToast);
   dismissToastRef.current = onDismissMilestoneToast;
 
@@ -188,6 +195,16 @@ export const HubView = ({
       return { id, tag, leagueName, leader, played };
     }).filter(x => x.leader);
   }, [comps]);
+
+  const weeklyKeyEvents = useMemo(
+    () => extractWeeklyKeyEvents(comps, { maxPerLeague: 2, limit: 24 }),
+    [comps]
+  );
+
+  const filteredWeeklyKeyEvents = useMemo(
+    () => weeklyKeyEvents.filter(ev => matchesWeeklyKeyEventFilter(ev.category, eventsFilter)),
+    [weeklyKeyEvents, eventsFilter]
+  );
 
   const getFixtureBadge = (fix: any) => {
     if (!fix.esPartido) {
@@ -830,13 +847,43 @@ export const HubView = ({
               </button>
             </div>
 
-            {/* PANORAMA EN VIVO: LÍDERES / CABEZA DE LAS 8 LIGAS */}
+            {/* PANORAMA EN VIVO: LÍDERES / CLAVES DE LA SEMANA EN LAS 8 LIGAS */}
             {topLeagueSnapshots.length > 0 && (
               <section className='shrink-0 land:flex-1 land:min-h-0 fm-panel rounded-lg p-1.5 land:p-2.5 flex flex-col gap-1 land:gap-2 overflow-hidden'>
                 <div className='shrink-0 flex items-center justify-between gap-2 px-0.5'>
-                  <span className='text-[9px] font-black uppercase tracking-widest text-emerald-300'>
-                    {topLeagueSnapshots.some(s => s.played) ? 'Líderes en Vivo' : 'Cabeza de Ligas'}
-                  </span>
+                  <div className='flex items-center gap-1 min-w-0'>
+                    <button
+                      type='button'
+                      onClick={() => setPanoramaTab('leaders')}
+                      className={`px-2 py-0.5 rounded-sm text-[8.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap ${
+                        panoramaTab === 'leaders'
+                          ? 'bg-[#0c321c] text-emerald-200 border-emerald-400/50'
+                          : 'bg-black/25 text-slate-400 border-white/10 hover:text-slate-200'
+                      }`}
+                    >
+                      {topLeagueSnapshots.some(s => s.played) ? 'Líderes' : 'Favoritos'}
+                    </button>
+                    <button
+                      type='button'
+                      onClick={() => setPanoramaTab('events')}
+                      className={`px-2 py-0.5 rounded-sm text-[8.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1 ${
+                        panoramaTab === 'events'
+                          ? 'bg-[#241c09] text-amber-200 border-amber-400/55'
+                          : 'bg-black/25 text-slate-400 border-white/10 hover:text-amber-200'
+                      }`}
+                    >
+                      <span>Claves</span>
+                      {weeklyKeyEvents.length > 0 && (
+                        <span className={`px-1 py-0.2 rounded-xs text-[7.5px] tabular-nums leading-none ${
+                          panoramaTab === 'events'
+                            ? 'bg-amber-400 text-slate-950'
+                            : 'bg-amber-500/20 text-amber-300'
+                        }`}>
+                          {weeklyKeyEvents.length}
+                        </span>
+                      )}
+                    </button>
+                  </div>
                   <div className='flex items-center gap-1.5 shrink-0' data-testid='hub-leagues-matchday'>
                     <span className={`text-[9px] sm:text-[9.5px] font-black uppercase italic tracking-wider tabular-nums ${
                       initializedLeagues.length === 0
@@ -856,35 +903,138 @@ export const HubView = ({
                     )}
                   </div>
                 </div>
-                <div className='land:flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar grid grid-cols-2 land:grid-rows-4 gap-1 land:gap-2'>
-                  {topLeagueSnapshots.map(({ id, tag, leagueName, leader, played }) => (
-                    <button
-                      key={id}
-                      type='button'
-                      onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
-                      className='px-1.5 py-1 land:px-3 land:py-2 rounded-md bg-[#04160c]/44 hover:bg-[#0d321c]/62 border border-emerald-400/20 hover:border-amber-400/55 flex flex-col justify-center gap-0.5 land:gap-1.5 text-left transition-colors duration-150 cursor-pointer min-w-0'
-                    >
-                      <div className='hidden land:flex items-center justify-between gap-1.5 w-full'>
-                        <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300/90 leading-tight break-words'>
-                          {tag} · {leagueName}
-                        </span>
-                        <span className='text-[7.5px] font-bold uppercase text-emerald-300/80 shrink-0'>
-                          {played ? 'Líder' : 'Favorito'}
-                        </span>
-                      </div>
-                      <div className='flex items-center justify-between gap-1.5 w-full min-w-0'>
-                        <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                          <span className='land:hidden text-[7px] font-black uppercase text-cyan-300/90 w-5 shrink-0'>{tag}</span>
-                          <Shield color1={leader.color1} color2={leader.color2} initial={leader.name} size='xs' isFlag={leader.isFlag} />
-                          <span className='text-[9px] land:text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>{leader.name}</span>
+
+                {panoramaTab === 'leaders' ? (
+                  <div className='land:flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar grid grid-cols-2 land:grid-rows-4 gap-1 land:gap-2'>
+                    {topLeagueSnapshots.map(({ id, tag, leagueName, leader, played }) => (
+                      <button
+                        key={id}
+                        type='button'
+                        onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
+                        className='px-1.5 py-1 land:px-3 land:py-2 rounded-md bg-[#04160c]/44 hover:bg-[#0d321c]/62 border border-emerald-400/20 hover:border-amber-400/55 flex flex-col justify-center gap-0.5 land:gap-1.5 text-left transition-colors duration-150 cursor-pointer min-w-0'
+                      >
+                        <div className='hidden land:flex items-center justify-between gap-1.5 w-full'>
+                          <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300/90 leading-tight break-words'>
+                            {tag} · {leagueName}
+                          </span>
+                          <span className='text-[7.5px] font-bold uppercase text-emerald-300/80 shrink-0'>
+                            {played ? 'Líder' : 'Favorito'}
+                          </span>
                         </div>
-                        <span className='text-[8.5px] land:text-[10px] font-black text-amber-300 tabular-nums shrink-0'>
-                          {played ? `${leader.pts}p` : `${leader.att}/${leader.opp}/${leader.def}`}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
+                        <div className='flex items-center justify-between gap-1.5 w-full min-w-0'>
+                          <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                            <span className='land:hidden text-[7px] font-black uppercase text-cyan-300/90 w-5 shrink-0'>{tag}</span>
+                            <Shield color1={leader.color1} color2={leader.color2} initial={leader.name} size='xs' isFlag={leader.isFlag} />
+                            <span className='text-[9px] land:text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>{leader.name}</span>
+                          </div>
+                          <span className='text-[8.5px] land:text-[10px] font-black text-amber-300 tabular-nums shrink-0'>
+                            {played ? `${leader.pts}p` : `${leader.att}/${leader.opp}/${leader.def}`}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className='land:flex-1 min-h-0 flex flex-col gap-1 overflow-hidden'>
+                    <div className='shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5'>
+                      {([
+                        { id: 'ALL', label: 'Todo' },
+                        { id: 'leader', label: 'Líderes' },
+                        { id: 'upset', label: 'Sorpresas' },
+                        { id: 'clinch', label: 'Clasif.' }
+                      ] as const).map((chip) => (
+                        <button
+                          key={chip.id}
+                          type='button'
+                          onClick={() => setEventsFilter(chip.id)}
+                          className={`px-2 py-0.5 rounded-xs text-[7.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer shrink-0 ${
+                            eventsFilter === chip.id
+                              ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50'
+                              : 'bg-black/30 text-slate-400 border-white/10 hover:text-slate-200'
+                          }`}
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className='land:flex-1 min-h-0 max-h-[155px] land:max-h-none overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar space-y-1 pr-0.5'>
+                      {weeklyKeyEvents.length === 0 ? (
+                        <div className='px-2.5 py-4 rounded-md bg-[#04160c]/45 border border-white/10 text-center'>
+                          <p className='text-[9px] font-bold uppercase text-slate-300 leading-snug'>
+                            Simula la primera jornada para ver sorpresas, cambios de líder y clasificados matemáticos.
+                          </p>
+                        </div>
+                      ) : filteredWeeklyKeyEvents.length === 0 ? (
+                        <div className='px-2.5 py-4 rounded-md bg-[#04160c]/45 border border-white/10 text-center'>
+                          <p className='text-[9px] font-bold uppercase text-slate-400 leading-snug'>
+                            Sin eventos en esta categoría en la última jornada.
+                          </p>
+                        </div>
+                      ) : (
+                        filteredWeeklyKeyEvents.map((ev) => {
+                          const isOwnCareerLeague = Boolean(career?.active && career?.compId === ev.compId);
+                          const badgeStyle =
+                            ev.badge === 'Campeón' || ev.badge === 'Campeón Mat.'
+                              ? 'bg-amber-500/25 text-amber-200 border-amber-400/45'
+                              : ev.badge === 'Champions'
+                                ? 'bg-blue-500/25 text-blue-200 border-blue-400/45'
+                                : ev.badge === 'Descenso' || ev.badge === 'Líder Cae'
+                                  ? 'bg-rose-500/25 text-rose-200 border-rose-400/45'
+                                  : ev.badge === 'Nuevo Líder'
+                                    ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/45'
+                                    : ev.badge === 'Sorpresa'
+                                      ? 'bg-purple-500/25 text-purple-200 border-purple-400/45'
+                                      : 'bg-emerald-500/25 text-emerald-200 border-emerald-400/45';
+                          return (
+                            <button
+                              key={ev.id}
+                              type='button'
+                              onClick={() => { setActiveCompId(ev.compId); setCompView('main'); setView('competition'); }}
+                              className='w-full px-2 py-1.5 rounded-md bg-[#04160c]/52 hover:bg-[#0d321c]/70 border border-emerald-400/20 hover:border-amber-400/50 text-left transition-colors cursor-pointer flex items-center justify-between gap-2'
+                            >
+                              <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+                                <Shield
+                                  color1={ev.team?.color1}
+                                  color2={ev.team?.color2}
+                                  initial={ev.team?.name}
+                                  size='xs'
+                                  isFlag={ev.team?.isFlag}
+                                />
+                                <div className='min-w-0 flex-1'>
+                                  <div className='flex items-center gap-1 flex-wrap'>
+                                    <span className='text-[7px] font-black uppercase text-cyan-300/90'>
+                                      {ev.tag} · {ev.leagueName}
+                                    </span>
+                                    {isOwnCareerLeague && (
+                                      <span className='text-[6.5px] font-black uppercase px-1 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'>
+                                        Tu Liga
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className='text-[9px] land:text-[9.5px] font-black uppercase italic text-white leading-tight break-words'>
+                                    {ev.headline}
+                                  </p>
+                                  <p className='text-[7.5px] font-semibold text-slate-300/90 leading-tight break-words'>
+                                    {ev.detail}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className='flex flex-col items-end gap-0.5 shrink-0'>
+                                <span className={`text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs border whitespace-nowrap ${badgeStyle}`}>
+                                  {ev.badge}
+                                </span>
+                                <span className='text-[7px] font-bold text-slate-400 tabular-nums'>
+                                  J.{ev.matchday}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                )}
               </section>
             )}
           </div>

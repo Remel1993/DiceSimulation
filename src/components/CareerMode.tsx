@@ -67,6 +67,7 @@ import { DeleteCareerModal } from './DeleteCareerModal';
 import { CareerHistoryArchiveModal } from './CareerHistoryArchiveModal';
 import { GameModal, NewsIcon } from './ui/GameUI';
 import { buildCareerNews, CareerNewsItem } from '../lib/careerNews';
+import { extractWeeklyKeyEvents } from '../lib/weeklyKeyEvents';
 import { StandingsMovementArrow } from './CareerStandingsTable';
 import { formatGoalDiff, getLeagueZoneMeta, computeStandingsPositionDeltas } from '../lib/careerStandingsView';
 import { findCareerCalendarAnchor } from '../lib/calendarNavigation';
@@ -1292,6 +1293,15 @@ export const CareerView: React.FC<CareerViewProps> = ({
       isWorldCup: isNationalCareer
     }),
     [career, team, comp, standings, position, expected, rival, isHome, seasonState, clInfo, clComp, uelInfo, uelComp, divisionFinished, isPreseasonWeek, leaguePlayed, activeInjury, allComps, wcInfo, wcComp, isNationalCareer]
+  );
+
+  const otherLeagueEvents = useMemo(
+    () => extractWeeklyKeyEvents(allComps, {
+      excludeCompId: isNationalCareer ? undefined : comp?.id,
+      maxPerLeague: 2,
+      limit: 24
+    }),
+    [allComps, isNationalCareer, comp?.id]
   );
 
   const inlineNews: CareerNewsItem[] = useMemo(() => {
@@ -3535,17 +3545,34 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                         {rightPanelTab === 'news' && (
                           <div className='space-y-1.5'>
-                            <div className='flex items-center justify-between gap-2 px-0.5 pb-0.5'>
+                            <div className='flex items-center justify-between gap-1.5 px-0.5 pb-0.5 flex-wrap'>
                               <p className='text-[9px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
                                 <Megaphone size={11} /> Titulares y Prensa
                               </p>
-                              <button
-                                type='button'
-                                onClick={() => setShowCareerNewsModal(true)}
-                                className='px-2 py-0.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
-                              >
-                                Edición ({news.length}) <ArrowRight size={9} />
-                              </button>
+                              <div className='flex items-center gap-1 shrink-0'>
+                                {otherLeagueEvents.length > 0 && (
+                                  <button
+                                    type='button'
+                                    onClick={() => {
+                                      setNewsFilter('OTRAS_LIGAS');
+                                      setShowCareerNewsModal(true);
+                                    }}
+                                    className='px-2 py-0.5 rounded-sm bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 text-[8px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
+                                  >
+                                    Otras Ligas ({otherLeagueEvents.length})
+                                  </button>
+                                )}
+                                <button
+                                  type='button'
+                                  onClick={() => {
+                                    setNewsFilter('ALL');
+                                    setShowCareerNewsModal(true);
+                                  }}
+                                  className='px-2 py-0.5 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0'
+                                >
+                                  Edición ({news.length}) <ArrowRight size={9} />
+                                </button>
+                              </div>
                             </div>
                             {inlineNews.map((item) => {
                               const sectionStyle =
@@ -3772,6 +3799,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
             comp={comp}
             leaguePlayed={leaguePlayed}
             news={news}
+            otherLeagueEvents={otherLeagueEvents}
             newsFilter={newsFilter}
             setNewsFilter={setNewsFilter}
             onClose={() => setShowCareerNewsModal(false)}
