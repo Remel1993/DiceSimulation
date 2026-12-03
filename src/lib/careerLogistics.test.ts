@@ -6,6 +6,7 @@ import {
   accumulateCareerStats,
   resolveCareerApplicationAndOffers,
   seasonObjectives,
+  objectiveFor,
   calculateBoardConfidence,
   getMatchesManagedAtClub,
   evaluateApplication,
@@ -2258,6 +2259,116 @@ test('buildSeasonRecord and generateNews apply canonical Pts -> DG -> GF -> Name
   const titleNewsA = newsA.find((n: any) => n.team?.name === 'Alba FC');
   const titleNewsB = newsB.find((n: any) => n.team?.name === 'Alba FC');
   assert.ok(titleNewsA && titleNewsB);
+});
+
+test('FM-style board strictness protects Tier 1 First Division survival, rewards reputation credit, and scales normal/exigente/implacable', () => {
+  const mockComps = buildMockLeagues();
+  const leagueNames = Object.fromEntries(LEAGUE_IDS.map((id) => [id, mockComps[id].name]));
+  const teams = mockComps.L1.teams.map((t: any, idx: number) => ({
+    ...t,
+    att: idx === 16 ? 2 : 3,
+    opp: idx === 16 ? 2 : 3,
+    def: idx === 16 ? 2 : 3,
+    p: 10,
+    w: idx === 16 ? 2 : 4,
+    d: idx === 16 ? 2 : 3,
+    l: idx === 16 ? 6 : 3,
+    pts: idx === 16 ? 8 : 15
+  }));
+  const survivalClub = teams[16]; // 17th place (expected ~17-20)
+
+  // 1) Tier 1 club finishing 17th in 1st Division completes survival without riskFire
+  const survivalObj = objectiveFor(1, 17, { div: 1, expected: 18, totalTeams: 20 });
+  assert.ok(!survivalObj.riskFire && !survivalObj.fire);
+  assert.ok(survivalObj.rep > 0);
+
+  // 2) Under Exigente, a survival-safe Tier 1 club at 16th (above expected 18th) is NOT sacked without ultimatum even after 5 tough losses
+  const fiveLosses = Array.from({ length: 5 }, (_, i) => ({ matchday: 10 - i, result: 'L' }));
+  const evalSurvivalSafe = evaluateMidSeasonDismissal({
+    career: {
+      active: true,
+      fired: false,
+      compId: 'L1',
+      div: 1,
+      teamId: survivalClub.id,
+      tier: 1,
+      reputation: 35,
+      pe: 4,
+      badStreak: 0,
+      boardStrictness: 'exigente'
+    },
+    teams,
+    position: 16,
+    reputation: 35,
+    seasonLog: fiveLosses,
+    played: 10,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(evalSurvivalSafe.shouldFire, false);
+
+  // 3) Reputation surplus provides board confidence & fireChance relief under Exigente/Normal
+  const confLowRep = calculateBoardConfidence({
+    objectives: [{ key: 'position', done: false, status: 'at_risk' }],
+    performanceScore: -1,
+    reputation: 12,
+    tier: 2,
+    position: 14,
+    expected: 10,
+    played: 15,
+    boardStrictness: 'exigente'
+  });
+  const confHighRep = calculateBoardConfidence({
+    objectives: [{ key: 'position', done: false, status: 'at_risk' }],
+    performanceScore: -1,
+    reputation: 68,
+    tier: 2,
+    position: 14,
+    expected: 10,
+    played: 15,
+    boardStrictness: 'exigente'
+  });
+  assert.ok(confHighRep.score > confLowRep.score);
+
+  const chanceLowRep = fireChance({ objective: { riskFire: true }, score: -1, objectivesMet: 1, tier: 2, reputation: 12, boardStrictness: 'exigente' });
+  const chanceHighRep = fireChance({ objective: { riskFire: true }, score: -1, objectivesMet: 1, tier: 2, reputation: 68, boardStrictness: 'exigente' });
+  assert.ok(chanceHighRep < chanceLowRep);
+
+  // 4) Normal waits until 8 managed matches for ultimatum and grants 4-match ultimatum window when underperforming expected
+  const midExpectedClub = teams[5]; // expected ~6-10 with 3/3/3
+  const eightWinless = Array.from({ length: 8 }, (_, i) => ({ matchday: 8 - i, result: i % 2 === 0 ? 'D' : 'L' }));
+  const normalAtSeven = evaluateMidSeasonDismissal({
+    career: { active: true, fired: false, compId: 'L1', div: 1, teamId: midExpectedClub.id, tier: 2, reputation: 30, boardStrictness: 'normal' },
+    teams,
+    position: 19,
+    reputation: 30,
+    seasonLog: eightWinless.slice(0, 7),
+    played: 7,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(normalAtSeven.shouldFire, false);
+  assert.notEqual(normalAtSeven.ultimatumOutcome, 'issued');
+
+  const normalAtEight = evaluateMidSeasonDismissal({
+    career: { active: true, fired: false, compId: 'L1', div: 1, teamId: midExpectedClub.id, tier: 2, reputation: 30, boardStrictness: 'normal' },
+    teams,
+    position: 19,
+    reputation: 30,
+    seasonLog: eightWinless,
+    played: 8,
+    totalRounds: 38,
+    season: 1,
+    comps: mockComps,
+    leagueNames
+  });
+  assert.equal(normalAtEight.shouldFire, false);
+  assert.equal(normalAtEight.ultimatumOutcome, 'issued');
+  assert.equal(normalAtEight.nextUltimatum?.matchesTotal, 4);
 });
 
 

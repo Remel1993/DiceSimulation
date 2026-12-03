@@ -235,8 +235,40 @@ const OBJECTIVES = {
   ]
 };
 
-export const objectiveFor = (tier, position) => {
-  const table = OBJECTIVES[tier] || OBJECTIVES[1];
+export const objectiveFor = (
+  tier: number,
+  position: number,
+  context?: { div?: number; expected?: number; totalTeams?: number }
+) => {
+  const safeTier = tier || 1;
+  const totalTeams = context?.totalTeams || 20;
+  const relegationStart = Math.max(2, totalTeams - 2);
+  const isFirstDiv = context?.div === 1;
+  const expected = context?.expected;
+
+  // Estilo Football Manager: en 1ª División (o con expectativa baja), salvar el descenso (15º-17º) con un Tier 1 es objetivo cumplido, no riesgo de despido
+  if (safeTier === 1 && position >= 15 && position < relegationStart && (isFirstDiv || (typeof expected === 'number' && expected >= 14))) {
+    return {
+      from: 15,
+      to: relegationStart - 1,
+      rep: 4,
+      pe: 15,
+      note: 'Permanencia conseguida en la categoría'
+    };
+  }
+
+  // En Tier 2 con expectativa baja/media-baja en 1ª División, cumplir cerca de la expectativa no activa riesgo automático
+  if (safeTier === 2 && isFirstDiv && position >= 15 && position < relegationStart && typeof expected === 'number' && expected >= 13 && position <= expected + 1) {
+    return {
+      from: 15,
+      to: relegationStart - 1,
+      rep: -2,
+      pe: 10,
+      note: 'Permanencia ajustada dentro de lo esperado'
+    };
+  }
+
+  const table = OBJECTIVES[safeTier] || OBJECTIVES[1];
   return table.find(r => position >= r.from && position <= r.to) || table[table.length - 1];
 };
 
@@ -438,11 +470,17 @@ export const seasonObjectives = ({
       posPriority = 'Muy Alta';
       posLabel = 'Clasificar a la UEFA Champions League (Top 4)';
     } else if (tier === 2) {
-      posTarget = Math.max(4, Math.min(8, exp - 1));
-      posPriority = 'Alta';
-      posLabel = `Pelear puestos europeos / Mitad alta (Top ${posTarget})`;
+      posTarget = exp >= 13
+        ? Math.min(size - 3, Math.max(10, exp - 1))
+        : Math.max(4, Math.min(9, exp - 1));
+      posPriority = exp >= 13 ? 'Alta' : 'Alta';
+      posLabel = posTarget <= 7
+        ? `Pelear puestos europeos / Mitad alta (Top ${posTarget})`
+        : posTarget <= 12
+          ? `Consolidar mitad de tabla (Top ${posTarget})`
+          : `Asegurar la permanencia con margen (${posTarget}º o mejor)`;
     } else {
-      posTarget = Math.min(size - 3, Math.max(12, exp));
+      posTarget = Math.min(size - 3, Math.max(13, exp));
       posPriority = 'Crítica';
       posLabel = `Evitar el descenso y lograr la permanencia (${posTarget}º o mejor)`;
     }
@@ -477,8 +515,8 @@ export const seasonObjectives = ({
     ? 50
     : Math.max(0, Math.min(100, Math.round(((size - position + 1) / (size - posTarget + 1)) * 100)));
 
-  // 2) Victorias: ritmo exigido por la directiva
-  const winRate = posTarget <= 1 ? 0.62 : posTarget <= 4 ? 0.50 : posTarget <= 8 ? 0.38 : 0.28;
+  // 2) Victorias: ritmo exigido por la directiva (proporcional al objetivo real)
+  const winRate = posTarget <= 1 ? 0.62 : posTarget <= 4 ? 0.50 : posTarget <= 8 ? 0.38 : posTarget <= 12 ? 0.32 : 0.25;
   const winTarget = Math.max(4, Math.round(rounds * winRate));
   const isWinDone = wins >= winTarget;
   const winProgress = Math.min(100, Math.round((wins / winTarget) * 100));
@@ -493,7 +531,7 @@ export const seasonObjectives = ({
     winStatusLabel = 'No Alcanzado';
   } else {
     const projectedWins = played > 0 ? (wins / played) * rounds : 0;
-    if (projectedWins >= winTarget) {
+    if (played < 6 || projectedWins >= winTarget) {
       winStatus = 'on_track';
       winStatusLabel = `${wins}/${winTarget} W`;
     } else {
@@ -518,7 +556,8 @@ export const seasonObjectives = ({
     peStatus = 'failed';
     peStatusLabel = 'Insuficiente';
   } else {
-    peStatus = estimatedSeasonPE >= peTarget * 0.5 ? 'on_track' : 'at_risk';
+    const expectedPePace = rounds > 0 ? (played / rounds) * peTarget * 0.75 : 0;
+    peStatus = (played < 10 || estimatedSeasonPE >= Math.min(peTarget * 0.5, expectedPePace)) ? 'on_track' : 'at_risk';
     peStatusLabel = `${estimatedSeasonPE}/${peTarget} PE`;
   }
 
@@ -534,8 +573,14 @@ export const seasonObjectives = ({
   if (isRepDone) {
     repStatus = 'completed';
     repStatusLabel = 'Cumplido';
+  } else if (played >= rounds) {
+    repStatus = 'failed';
+    repStatusLabel = `${reputation || 0}/${repTarget} pts`;
   } else {
-    repStatus = (reputation || 0) >= repTarget - 2 ? 'on_track' : 'at_risk';
+    const midSeasonMark = Math.max(12, Math.round(rounds * 0.45));
+    repStatus = ((reputation || 0) >= repTarget - 2 || (played < midSeasonMark && (reputation || 0) >= baseRep - 1))
+      ? 'on_track'
+      : 'at_risk';
     repStatusLabel = `${reputation || 0}/${repTarget} pts`;
   }
 
@@ -783,48 +828,63 @@ export const BOARD_STRICTNESS_OPTIONS: {
   label: string;
   shortDesc: string;
 }[] = [
-  { id: 'normal', label: 'Normal', shortDesc: 'Más margen en rachas negativas' },
-  { id: 'exigente', label: 'Exigente', shortDesc: 'Equilibrio realista · Recomendado' },
-  { id: 'implacable', label: 'Implacable', shortDesc: 'Paciencia mínima ante tropiezos' }
+  { id: 'normal', label: 'Normal', shortDesc: 'Paciente · Más margen inicial y ultimátums de 4 partidos' },
+  { id: 'exigente', label: 'Exigente', shortDesc: 'Estilo Football Manager · Evalúa tier, expectativa y racha real' },
+  { id: 'implacable', label: 'Implacable', shortDesc: 'Paciencia mínima · Exigencia máxima ante tropiezos' }
 ];
 
 export const getBoardStrictnessProfile = (strictness?: string | null) => {
   if (strictness === 'normal') {
     return {
       id: 'normal' as BoardStrictness,
-      penaltyScale: 0.78,
-      ultimatumThreshold: 32,
-      collapseThreshold: 14,
-      lossStreakFire: 6,
-      lossStreakMaxConf: 36,
-      winlessUltimatum: 7,
-      targetPointsByTier: [3, 3, 4, 5],
-      fireChanceOffset: -0.14
+      penaltyScale: 0.72,
+      minMatchesForUltimatum: 8,
+      minMatchesForDirectFire: 11,
+      ultimatumThreshold: 30,
+      collapseThreshold: 12,
+      lossStreakFire: 7,
+      lossStreakMaxConf: 34,
+      winlessUltimatum: 8,
+      ultimatumMatches: 4,
+      targetPointsByTier: [3, 4, 5, 6],
+      fireChanceOffset: -0.18,
+      repCushionScale: 1.25,
+      earlyAtRiskScale: 0.25
     };
   }
   if (strictness === 'implacable') {
     return {
       id: 'implacable' as BoardStrictness,
-      penaltyScale: 1.25,
+      penaltyScale: 1.22,
+      minMatchesForUltimatum: 6,
+      minMatchesForDirectFire: 8,
       ultimatumThreshold: 44,
       collapseThreshold: 24,
       lossStreakFire: 4,
       lossStreakMaxConf: 48,
       winlessUltimatum: 5,
-      targetPointsByTier: [5, 5, 6, 7],
-      fireChanceOffset: 0.14
+      ultimatumMatches: 3,
+      targetPointsByTier: [4, 5, 6, 7],
+      fireChanceOffset: 0.15,
+      repCushionScale: 0.5,
+      earlyAtRiskScale: 0.75
     };
   }
   return {
     id: 'exigente' as BoardStrictness,
-    penaltyScale: 1.0,
-    ultimatumThreshold: 38,
-    collapseThreshold: 18,
+    penaltyScale: 0.92,
+    minMatchesForUltimatum: 6,
+    minMatchesForDirectFire: 8,
+    ultimatumThreshold: 35,
+    collapseThreshold: 16,
     lossStreakFire: 5,
-    lossStreakMaxConf: 42,
+    lossStreakMaxConf: 40,
     winlessUltimatum: 6,
-    targetPointsByTier: [4, 4, 5, 6],
-    fireChanceOffset: 0
+    ultimatumMatches: 3,
+    targetPointsByTier: [3, 4, 5, 6],
+    fireChanceOffset: 0,
+    repCushionScale: 1.0,
+    earlyAtRiskScale: 0.4
   };
 };
 
@@ -887,7 +947,7 @@ export const describeBoardConfidenceScore = (
   };
 };
 
-/** Calcula la Confianza de la Directiva (5% a 99%) estilo FIFA / PES con sensibilidad real a rachas y clasificación */
+/** Calcula la Confianza de la Directiva (5% a 99%) estilo Football Manager según tier, expectativa, reputación y racha */
 export const calculateBoardConfidence = ({
   objectives = [],
   performanceScore = 0,
@@ -902,7 +962,8 @@ export const calculateBoardConfidence = ({
   matchesManaged,
   boardStrictness = 'exigente',
   ultimatumCooldownUntilMatchday = 0,
-  morale = 60
+  morale = 60,
+  totalRounds = 38
 }: {
   objectives?: any[];
   performanceScore?: number;
@@ -918,9 +979,12 @@ export const calculateBoardConfidence = ({
   boardStrictness?: BoardStrictness | string;
   ultimatumCooldownUntilMatchday?: number;
   morale?: number;
+  totalRounds?: number;
 }) => {
   const profile = getBoardStrictnessProfile(boardStrictness);
   const scalePenalty = (val: number) => Math.round(val * profile.penaltyScale);
+  const roundsRef = Math.max(18, totalRounds || ((totalTeams || 20) - 1) * 2);
+  const seasonProgress = Math.max(0, Math.min(1, (played || 0) / roundsRef));
 
   const hasMidSeasonSettlingIn = typeof matchesManaged === 'number' && played > 0 && matchesManaged < played;
   const isSettlingIn = hasMidSeasonSettlingIn && matchesManaged < 6;
@@ -934,20 +998,48 @@ export const calculateBoardConfidence = ({
 
   let baseScore = 72;
 
-  // Rendimiento de objetivos
+  // Rendimiento de objetivos (en FM, los objetivos secundarios/largo plazo no hunden la confianza en el arranque)
   const coreObjs = objectives.filter(o => !o.extra);
   const total = coreObjs.length || 1;
   const completed = coreObjs.filter(o => o.done || o.status === 'completed').length;
   const onTrack = coreObjs.filter(o => o.status === 'on_track').length;
-  const atRisk = coreObjs.filter(o => o.status === 'at_risk').length;
+  const isPrimaryObj = (o: any) => o.key === 'position' || o.key === 'league' || o.key === 'wc_phase' || o.key === 'cl' || o.key === 'uel';
+  const primaryAtRisk = coreObjs.filter(o => o.status === 'at_risk' && isPrimaryObj(o)).length;
+  const secondaryAtRisk = coreObjs.filter(o => o.status === 'at_risk' && !isPrimaryObj(o)).length;
   const failed = coreObjs.filter(o => o.status === 'failed').length;
 
-  baseScore += (completed * 8) + (onTrack * 3) - Math.round(scalePenalty((atRisk * 7) + (failed * 16)) * inheritedWeight);
+  const primaryRiskWeight = (played > 0 && played < 9 && profile.id !== 'implacable') ? 0.6 : 1;
+  const secondaryRiskWeight = played === 0 || seasonProgress < 0.34
+    ? profile.earlyAtRiskScale
+    : seasonProgress < 0.65
+      ? Math.max(profile.earlyAtRiskScale, 0.72)
+      : 1;
+
+  const objPenalty = (primaryAtRisk * 7 * primaryRiskWeight) + (secondaryAtRisk * 5 * secondaryRiskWeight) + (failed * 16);
+  baseScore += (completed * 8) + (onTrack * 3) - Math.round(scalePenalty(objPenalty) * inheritedWeight);
 
   // Rendimiento respecto a expectativa de plantilla
   baseScore += performanceScore >= 0
     ? (performanceScore * 6)
     : Math.round(scalePenalty(performanceScore * 6) * inheritedWeight);
+
+  // Contexto FM: cumplir o superar la expectativa de plantilla protege al técnico incluso en ligas difíciles
+  const relegationStart = Math.max(2, (totalTeams || 20) - 2);
+  const isMeetingExpectation = typeof position === 'number' && typeof expected === 'number' && position <= expected && played >= 4;
+  const isSurvivalClub = tier === 1 || (typeof expected === 'number' && expected >= relegationStart - 2);
+  if (isMeetingExpectation) {
+    baseScore += tier <= 2 ? 3 : 2;
+  }
+
+  // Crédito por reputación del mánager respecto al prestigio/tier del club (FM Boardroom Credibility)
+  const tierRepBaseline = tier >= 4 ? 75 : tier === 3 ? 55 : tier === 2 ? 35 : 15;
+  const repSurplus = (reputation || 10) - tierRepBaseline;
+  if (repSurplus >= 15) {
+    const repBonus = repSurplus >= 30 ? 5 : 3;
+    baseScore += Math.round(repBonus * profile.repCushionScale);
+  } else if (tier >= 3 && repSurplus <= -20 && performanceScore < 0) {
+    baseScore -= scalePenalty(3);
+  }
 
   // Racha histórica de malas temporadas
   if (badStreak >= 3) baseScore -= Math.round(scalePenalty(20) * inheritedWeight);
@@ -971,26 +1063,32 @@ export const calculateBoardConfidence = ({
   const recentSix = leagueLog.slice(0, 6);
   const recentWins = recentSix.filter((l: any) => l.result === 'W').length;
 
-  if (consecutiveLosses >= 5) baseScore -= scalePenalty(26);
-  else if (consecutiveLosses >= 4) baseScore -= scalePenalty(18);
-  else if (consecutiveLosses >= 3) baseScore -= scalePenalty(11);
-  else if (consecutiveLosses === 2) baseScore -= scalePenalty(5);
+  // En clubes humildes que cumplen o superan expectativa fuera del descenso, la junta amortigua la racha negativa
+  const streakDampener = (isSurvivalClub && isMeetingExpectation && (typeof position !== 'number' || position < relegationStart))
+    ? 0.65
+    : 1;
+
+  if (consecutiveLosses >= 5) baseScore -= Math.round(scalePenalty(26) * streakDampener);
+  else if (consecutiveLosses >= 4) baseScore -= Math.round(scalePenalty(18) * streakDampener);
+  else if (consecutiveLosses >= 3) baseScore -= Math.round(scalePenalty(11) * streakDampener);
+  else if (consecutiveLosses === 2) baseScore -= Math.round(scalePenalty(5) * streakDampener);
 
   // Castigar rachas largas sin ganar aunque se intercalen empates
-  if (consecutiveWinless >= 8) baseScore -= scalePenalty(18);
-  else if (consecutiveWinless >= 6) baseScore -= scalePenalty(13);
-  else if (consecutiveWinless >= 4 && consecutiveLosses < 4) baseScore -= scalePenalty(7);
+  if (consecutiveWinless >= 8) baseScore -= Math.round(scalePenalty(18) * streakDampener);
+  else if (consecutiveWinless >= 6) baseScore -= Math.round(scalePenalty(13) * streakDampener);
+  else if (consecutiveWinless >= 4 && consecutiveLosses < 4) baseScore -= Math.round(scalePenalty(7) * streakDampener);
 
   if (leagueLog.length >= 6 && recentWins === 0 && consecutiveWinless < 6) {
-    baseScore -= scalePenalty(6);
+    baseScore -= Math.round(scalePenalty(6) * streakDampener);
   }
   if (recentWins >= 3 && consecutiveLosses === 0) baseScore += 4;
 
-  // Presión por zona de descenso o desvío severo en tabla tras arranque de temporada (o periodo de adaptación)
+  // Presión por zona de descenso o desvío severo en tabla tras arranque de temporada (ajustado por expectativa real)
   if (played >= 6 && typeof position === 'number' && inheritedWeight > 0) {
-    const relegationStart = Math.max(2, (totalTeams || 20) - 2);
     if (position >= relegationStart) {
-      baseScore -= Math.round(scalePenalty((typeof expected === 'number' && expected >= relegationStart) ? 6 : 14) * inheritedWeight);
+      const expectedInDanger = typeof expected === 'number' && expected >= relegationStart - 1;
+      const relPen = expectedInDanger ? 4 : 14;
+      baseScore -= Math.round(scalePenalty(relPen) * inheritedWeight);
     }
     if (typeof expected === 'number' && position - expected >= 5) {
       baseScore -= Math.round(scalePenalty(10) * inheritedWeight);
@@ -1275,7 +1373,11 @@ export const resolveCareerBoardState = ({
   const coreObjectives = objectives.filter((o: any) => !o.extra);
   const objectivesMet = coreObjectives.filter((o: any) => o.done || o.status === 'completed').length;
   const performance = readPerformance(resolvedPosition, resolvedExpected);
-  const objective = objectiveFor(resolvedTier, resolvedPosition);
+  const objective = objectiveFor(resolvedTier, resolvedPosition, {
+    div: career?.div,
+    expected: resolvedExpected,
+    totalTeams
+  });
   const matchesManaged = getMatchesManagedAtClub(career, resolvedPlayed, season);
 
   const frozenDismissalScore = (respectFrozenDismissal && career?.fired)
@@ -1304,7 +1406,8 @@ export const resolveCareerBoardState = ({
         matchesManaged,
         boardStrictness: resolvedStrictness,
         ultimatumCooldownUntilMatchday: resolvedCooldown,
-        morale: career?.morale ?? 60
+        morale: career?.morale ?? 60,
+        totalRounds: resolvedRounds
       });
 
   return {
@@ -2482,7 +2585,8 @@ export const fireChance = ({
   badStreak = 0,
   tier = 1,
   boardConfidenceScore,
-  boardStrictness = 'exigente'
+  boardStrictness = 'exigente',
+  reputation
 }: {
   objective?: any;
   score?: number;
@@ -2491,25 +2595,33 @@ export const fireChance = ({
   tier?: number;
   boardConfidenceScore?: number;
   boardStrictness?: BoardStrictness | string;
+  reputation?: number;
 }) => {
   const profile = getBoardStrictnessProfile(boardStrictness);
   if (objective?.fire) return 1;
+
+  // Crédito por reputación del mánager respecto al tier (estilo FM: un técnico consagrado en un club modesto tiene más respaldo)
+  const tierRepBaseline = tier >= 4 ? 75 : tier === 3 ? 55 : tier === 2 ? 35 : 15;
+  const repRelief = (typeof reputation === 'number' && (reputation - tierRepBaseline) >= 20 && profile.id !== 'implacable')
+    ? -0.08 * profile.repCushionScale
+    : 0;
+
   if (!objective?.riskFire) {
-    if (score <= -3 && objectivesMet === 0) return Math.max(0.15, Math.min(1, Math.round((0.55 + profile.fireChanceOffset) * 100) / 100));
-    if (badStreak >= 2 && score <= -2 && objectivesMet === 0) return Math.max(0.1, Math.min(1, Math.round((0.35 + profile.fireChanceOffset) * 100) / 100));
-    if (typeof boardConfidenceScore === 'number' && boardConfidenceScore < 30 && score <= -1) return Math.max(0.15, Math.min(1, Math.round((0.45 + profile.fireChanceOffset) * 100) / 100));
+    if (score <= -3 && objectivesMet === 0) return Math.max(0.1, Math.min(1, Math.round((0.55 + profile.fireChanceOffset + repRelief) * 100) / 100));
+    if (badStreak >= 2 && score <= -2 && objectivesMet === 0) return Math.max(0.1, Math.min(1, Math.round((0.35 + profile.fireChanceOffset + repRelief) * 100) / 100));
+    if (typeof boardConfidenceScore === 'number' && boardConfidenceScore < 30 && score <= -1) return Math.max(0.1, Math.min(1, Math.round((0.45 + profile.fireChanceOffset + repRelief) * 100) / 100));
     return 0;
   }
-  let p = 0.72 + profile.fireChanceOffset;
-  if (score <= -3) p = 0.96 + Math.max(0, profile.fireChanceOffset);
-  else if (score <= -2) p = 0.88 + profile.fireChanceOffset;
-  else if (score <= -1) p = 0.78 + profile.fireChanceOffset;
+  let p = 0.72 + profile.fireChanceOffset + repRelief;
+  if (score <= -3) p = 0.96 + Math.max(0, profile.fireChanceOffset) + repRelief;
+  else if (score <= -2) p = 0.88 + profile.fireChanceOffset + repRelief;
+  else if (score <= -1) p = 0.78 + profile.fireChanceOffset + repRelief;
   if (objectivesMet === 0) p += 0.12;
-  if (objectivesMet >= 2) p -= 0.2;
+  if (objectivesMet >= 2) p -= 0.22;
   if (badStreak >= 1) p += 0.15;
   if (typeof boardConfidenceScore === 'number' && boardConfidenceScore < 35) p += 0.12;
   if (tier >= 4) p += 0.08;
-  return Math.max(0.25, Math.min(1, Math.round(p * 100) / 100));
+  return Math.max(0.18, Math.min(1, Math.round(p * 100) / 100));
 };
 
 export interface MidSeasonBoardEvalResult {
@@ -2777,17 +2889,28 @@ export const evaluateMidSeasonDismissal = ({
     };
   }
 
-  // 2) Despido directo sin esperar ultimátum si hay colapso catastrófico (desde J.8 en el club)
-  if (matchesManaged >= 8) {
+  // 2) Despido directo sin esperar ultimátum si hay colapso catastrófico (respetando periodo de adaptación por perfil)
+  const effectiveRep = reputation ?? career.reputation ?? 10;
+  const tierRepBaseline = tier >= 4 ? 75 : tier === 3 ? 55 : tier === 2 ? 35 : 15;
+  const hasBoardCredit = (effectiveRep - tierRepBaseline) >= 15 && profile.id !== 'implacable';
+  const isSurvivalSafe = tier <= 2 && !inRelegation && position <= expected;
+  const effectiveLossStreakFire = profile.lossStreakFire + (tier === 1 ? 1 : 0) + (hasBoardCredit ? 1 : 0);
+  const effectiveWinlessUltimatum = profile.winlessUltimatum + (hasBoardCredit && tier <= 2 ? 1 : 0);
+
+  if (matchesManaged >= profile.minMatchesForDirectFire) {
     let directReason: string | null = null;
     if (boardConfidence.score <= profile.collapseThreshold) {
       directReason = `La confianza de la junta directiva ha colapsado (${boardConfidence.score}%) tras una dinámica insostenible.`;
-    } else if (consecutiveLosses >= profile.lossStreakFire && boardConfidence.score < profile.lossStreakMaxConf) {
+    } else if (
+      consecutiveLosses >= effectiveLossStreakFire &&
+      boardConfidence.score < profile.lossStreakMaxConf &&
+      !(isSurvivalSafe && profile.id !== 'implacable')
+    ) {
       directReason = `${consecutiveLosses} derrotas consecutivas en liga han agotado la paciencia de la directiva (${boardConfidence.score}% de confianza).`;
-    } else if (played >= firstThirdThreshold && matchesManaged >= 10 && boardConfidence.score <= 28) {
+    } else if (played >= firstThirdThreshold && matchesManaged >= Math.max(10, profile.minMatchesForDirectFire + 2) && boardConfidence.score <= (profile.collapseThreshold + 10)) {
       if (tier >= 4 && position >= 7) {
         directReason = `Marchas ${position}º con un gigante de ${career.div === 2 ? 'la categoría' : 'Primera División'}; la directiva considera inaceptable quedar fuera de la lucha arriba.`;
-      } else if (inRelegation && consecutiveWinless >= 5) {
+      } else if (inRelegation && consecutiveWinless >= 5 && (tier >= 2 || position > expected)) {
         directReason = `El equipo sigue hundido en zona de descenso (${position}º) tras ${consecutiveWinless} jornadas sin ganar.`;
       } else if (objective.fire && performance.score <= -2) {
         directReason = `Caída grave respecto al objetivo exigido (${position}º vs ${expected}º esperado); la junta decide un relevo inmediato.`;
@@ -2800,14 +2923,15 @@ export const evaluateMidSeasonDismissal = ({
     }
   }
 
-  // 3) Emisión de Ultimátum formal de 3 partidos antes de cortar al técnico
+  // 3) Emisión de Ultimátum formal (3 o 4 partidos según perfil) antes de cortar al técnico
   const remainingRounds = totalRounds > 0 ? totalRounds - played : 10;
   const cooldownUntil = career.ultimatumCooldownUntilMatchday || 0;
-  if (matchesManaged >= 6 && remainingRounds >= 3 && played > cooldownUntil) {
+  const ultimatumMatches = profile.ultimatumMatches || 3;
+  if (matchesManaged >= profile.minMatchesForUltimatum && remainingRounds >= ultimatumMatches && played > cooldownUntil) {
     let ultimatumReason: string | null = null;
     if (boardConfidence.score <= profile.ultimatumThreshold) {
       ultimatumReason = `La confianza de la junta cayó al ${boardConfidence.score}% y exige una reacción inmediata en liga.`;
-    } else if (consecutiveWinless >= profile.winlessUltimatum && position > expected) {
+    } else if (consecutiveWinless >= effectiveWinlessUltimatum && position > expected) {
       ultimatumReason = `Acumulas ${consecutiveWinless} jornadas seguidas sin ganar (${position}º vs ${expected}º esperado); la directiva exige puntos ya.`;
     } else if (tier >= 4 && played >= firstThirdThreshold && position >= 7 && boardConfidence.score <= 46) {
       ultimatumReason = `Marchas ${position}º con un gigante de ${career.div === 2 ? 'la categoría' : 'Primera División'}; la directiva te da un último margen para reaccionar.`;
@@ -2815,7 +2939,7 @@ export const evaluateMidSeasonDismissal = ({
 
     if (ultimatumReason) {
       const targetPoints = profile.targetPointsByTier[Math.min(3, Math.max(0, tier - 1))] ?? 4;
-      const matchesTotal = 3;
+      const matchesTotal = ultimatumMatches;
       const nextUltimatum: ActiveBoardUltimatum = {
         id: `ult-${season}-${played}-${career.teamId}`,
         issuedAtMatchday: played,
@@ -3919,7 +4043,11 @@ export const computeCareerSeasonEndSummary = ({
   const position = posIdx >= 0 ? posIdx + 1 : Math.max(1, sortedTeams.length || 1);
   const expected = expectedPosition(rawTeams, resolvedTeam.id ?? career.teamId);
   const performance = readPerformance(position, expected);
-  const objective = objectiveFor(career.tier || 1, position);
+  const objective = objectiveFor(career.tier || 1, position, {
+    div: career.div,
+    expected,
+    totalTeams: rawTeams.length || 20
+  });
 
   const isDroppedToUel = Boolean(
     clInfo?.eliminated &&
@@ -3997,7 +4125,8 @@ export const computeCareerSeasonEndSummary = ({
     badStreak: career.badStreak || 0,
     tier: career.tier || 1,
     boardConfidenceScore: boardConfidence.score,
-    boardStrictness: career.boardStrictness || 'exigente'
+    boardStrictness: career.boardStrictness || 'exigente',
+    reputation: career.reputation
   });
   const roll = typeof fireRoll === 'number' ? fireRoll : Math.random();
   const fired = alreadyFiredMidSeason || (!isMidSeasonRescueCaretaker && (chance >= 1 || (chance > 0 && roll < chance)));

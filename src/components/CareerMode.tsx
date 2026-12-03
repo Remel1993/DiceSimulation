@@ -281,7 +281,11 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
   const options = useMemo(() => tacticalOptions(base, tier), [base, tier]);
   const expected = useMemo(() => expectedPosition(standings, career.teamId), [standings, career.teamId]);
-  const objective = objectiveFor(tier, position || expected);
+  const objective = objectiveFor(tier, position || expected, {
+    div: career.div,
+    expected,
+    totalTeams: standings?.length || 20
+  });
   const perf = readPerformance(position || expected, expected);
   const log = career.seasonLog || [];
   const wins = log.filter(l => l.result === 'W').length;
