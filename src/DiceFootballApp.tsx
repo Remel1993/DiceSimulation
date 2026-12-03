@@ -12484,13 +12484,11 @@ function DiceFootballApp() {
         <>
           {/* Global Hub/Competition Background (context-aware per tournament so each stage feels alive) */}
           {(() => {
-            const activeBgUrl = view === 'competition' && activeCompId === 'C1'
+            const activeBgUrl = view === 'competition'
               ? modalAndGenericStadiumBg
-              : view === 'competition' && activeCompId === 'C2'
-                ? modalAndGenericStadiumBg
-                : view === 'competition' && activeCompId === 'C3'
-                  ? `/backgrounds/welcome-stadium.jpg`
-                  : appBackgroundBg;
+              : (view === 'hub' || view === 'rules' || view === 'archive')
+                ? appBackgroundBg
+                : modalAndGenericStadiumBg;
             return (
               <div
                 className={`fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transition-opacity duration-200 pointer-events-none ${

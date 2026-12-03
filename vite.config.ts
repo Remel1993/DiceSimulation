@@ -94,6 +94,7 @@ export default defineConfig(() => {
               'career-tactics-clean.png',
               'career-trophy-clean.png',
               'career-match-clean.png',
+              'istockphoto-1130905980-612x612_0334ae6b.jpg',
             ]);
             for (const entry of fs.readdirSync(distAiStudioAssets)) {
               if (!keepAiStudioIcons.has(entry)) {
@@ -122,6 +123,7 @@ export default defineConfig(() => {
           'backgrounds/*.svg',
           'backgrounds/*.jpg',
           'backgrounds/*.webp',
+          'assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg',
           'music/*.mp3',
           'sfx/*.mp3',
         ],
