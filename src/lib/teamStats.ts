@@ -43,17 +43,19 @@ export const getPresetStatsForTeam = (teamName: string) => {
 // Obtiene las estadísticas auténticas del club a nivel europeo de la base de datos de la app
 export const getAuthenticTeamStats = (team: any) => {
   if (!team) return { att: 3, opp: 3, def: 3 };
-  const preset = getPresetStatsForTeam(team.name);
-  if (preset) {
-    return {
-      att: preset.att,
-      opp: preset.opp,
-      def: preset.def,
-      color1: preset.color1,
-      color2: preset.color2,
-      isFlag: preset.isFlag,
-      league: preset.league
-    };
+  if (!team.isCustom) {
+    const preset = getPresetStatsForTeam(team.name);
+    if (preset) {
+      return {
+        att: preset.att,
+        opp: preset.opp,
+        def: preset.def,
+        color1: preset.color1,
+        color2: preset.color2,
+        isFlag: preset.isFlag,
+        league: preset.league
+      };
+    }
   }
   return {
     att: team.att ?? 3,

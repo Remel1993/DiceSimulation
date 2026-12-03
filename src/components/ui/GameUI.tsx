@@ -1,10 +1,11 @@
 // UI Atomic Components and Badges for Dice Football
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { 
   Trophy, TrendingUp, AlertCircle, Flame, Dice6, Swords, Eye, Star, Newspaper,
   Dice1, Dice2, Dice3, Dice4, Dice5, Dices, ChevronLeft, X 
 } from 'lucide-react';
 import { getCountryCode } from '@/lib/countries';
+import { getActiveCustomCrest, type CustomCrestStyle } from '@/lib/customClubCrests';
 
 export const getLast5 = (teamId: any, history: any[]) => {
   if (!Array.isArray(history) || !history.length) return [];
@@ -57,25 +58,104 @@ export const getTeamLogoSlug = (name?: string): string => {
     .replace(/^_|_$/g, '');
 };
 
-export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, logoUrl = null }: {
+const renderCustomCrestShape = (shape: CustomCrestStyle['shape'], props: React.SVGProps<SVGPathElement | SVGCircleElement>) => {
+  if (shape === 'round') {
+    return <circle cx='32' cy='36' r='27' {...(props as React.SVGProps<SVGCircleElement>)} />;
+  }
+  if (shape === 'modern') {
+    return <path d='M8,5 H56 L53,48 L32,67 L11,48 Z' {...(props as React.SVGProps<SVGPathElement>)} />;
+  }
+  return <path d='M6,5 H58 V37 C58,54 32,67 32,67 C32,67 6,54 6,37 Z' {...(props as React.SVGProps<SVGPathElement>)} />;
+};
+
+const renderCustomCrestSymbol = (symbol: CustomCrestStyle['symbol'], safeInitial: string) => {
+  if (symbol === 'star') {
+    return (
+      <polygon
+        points='32,21 35.4,29.1 44.2,29.8 37.5,35.6 39.6,44.2 32,39.6 24.4,44.2 26.5,35.6 19.8,29.8 28.6,29.1'
+        fill='#fde047'
+        stroke='rgba(0,0,0,0.8)'
+        strokeWidth='2.2'
+        strokeLinejoin='round'
+      />
+    );
+  }
+  if (symbol === 'crown') {
+    return (
+      <path
+        d='M18,43 L20,26 L27,33 L32,22 L37,33 L44,26 L46,43 Z M18,45 H46 V48 H18 Z'
+        fill='#fde047'
+        stroke='rgba(0,0,0,0.8)'
+        strokeWidth='2'
+        strokeLinejoin='round'
+      />
+    );
+  }
+  if (symbol === 'bolt') {
+    return (
+      <polygon
+        points='35,19 22,38 31,38 28,52 42,32 33,32'
+        fill='#fde047'
+        stroke='rgba(0,0,0,0.8)'
+        strokeWidth='2'
+        strokeLinejoin='round'
+      />
+    );
+  }
+  if (symbol === 'ball') {
+    return (
+      <g>
+        <circle cx='32' cy='36' r='11' fill='#ffffff' stroke='rgba(0,0,0,0.85)' strokeWidth='2.2' />
+        <polygon points='32,30 37.5,34 35.4,40.5 28.6,40.5 26.5,34' fill='#0f172a' />
+      </g>
+    );
+  }
+  return (
+    <text
+      x='32'
+      y='44'
+      textAnchor='middle'
+      fill='#ffffff'
+      stroke='rgba(0,0,0,0.82)'
+      strokeWidth='4'
+      paintOrder='stroke'
+      fontWeight='900'
+      fontStyle='italic'
+      fontSize='24'
+      fontFamily='system-ui, -apple-system, sans-serif'
+    >
+      {safeInitial}
+    </text>
+  );
+};
+
+export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, logoUrl = null, crestStyle = null }: {
   color1?: string;
   color2?: string;
   initial?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   isFlag?: boolean;
   logoUrl?: string | null;
+  crestStyle?: CustomCrestStyle | null;
 }) => {
+  const rawId = useId();
+  const clipId = `crest-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const dims = size === 'xl' ? 'w-24 h-28' : size === 'lg' ? 'w-20 h-24' : size === 'sm' ? 'w-8 h-10' : size === 'xs' ? 'w-5 h-6' : 'w-12 h-14';
   const imgDims = size === 'xl' ? 'w-24 h-18' : size === 'lg' ? 'w-20 h-14' : size === 'sm' ? 'w-8 h-6' : size === 'xs' ? 'w-5 h-4' : 'w-12 h-8';
   const fontSize = size === 'xl' ? 'text-3xl' : size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-[10px]' : size === 'xs' ? 'text-[8px]' : 'text-sm';
-  const safeInitial = initial ? initial[0] : '?';
+  const safeInitial = initial ? initial.trim()[0]?.toUpperCase() || '?' : '?';
   const [logoFailed, setLogoFailed] = useState(false);
   const [flagFailed, setFlagFailed] = useState(false);
+
+  const registryCrest = !isFlag && initial ? getActiveCustomCrest(initial) : null;
+  const hasExplicitCustom = logoUrl !== null || crestStyle !== null;
+  const effectiveLogoUrl = hasExplicitCustom ? (logoUrl || null) : (registryCrest?.logoUrl || null);
+  const effectiveCrestStyle = hasExplicitCustom ? (crestStyle || null) : (registryCrest?.crestStyle || null);
 
   useEffect(() => {
     setLogoFailed(false);
     setFlagFailed(false);
-  }, [initial, isFlag, logoUrl]);
+  }, [initial, isFlag, effectiveLogoUrl]);
 
   if (isFlag) {
     const code = getCountryCode(initial);
@@ -99,8 +179,73 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
     );
   }
 
+  if (effectiveLogoUrl && !logoFailed) {
+    return (
+      <div className={`${dims} relative flex items-center justify-center shrink-0 p-0.5`}>
+        <img
+          src={effectiveLogoUrl}
+          alt={initial || 'Escudo'}
+          className='w-full h-full object-contain drop-shadow-md rounded-sm'
+          onError={() => setLogoFailed(true)}
+        />
+      </div>
+    );
+  }
+
+  if (effectiveCrestStyle) {
+    const c1 = color1 || '#059669';
+    const c2 = color2 || '#ffffff';
+    return (
+      <div className={`${dims} relative flex items-center justify-center shrink-0`}>
+        <svg viewBox='0 0 64 72' className='w-full h-full drop-shadow-md overflow-visible' aria-label={initial || 'Escudo'}>
+          <defs>
+            <clipPath id={clipId}>
+              {renderCustomCrestShape(effectiveCrestStyle.shape, {})}
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            <rect x='0' y='0' width='64' height='72' fill={c1} />
+            {effectiveCrestStyle.pattern === 'halves' && (
+              <rect x='32' y='0' width='32' height='72' fill={c2} />
+            )}
+            {effectiveCrestStyle.pattern === 'stripes' && (
+              <g fill={c2}>
+                <rect x='11' y='0' width='9' height='72' />
+                <rect x='27.5' y='0' width='9' height='72' />
+                <rect x='44' y='0' width='9' height='72' />
+              </g>
+            )}
+            {effectiveCrestStyle.pattern === 'sash' && (
+              <polygon points='-6,58 58,-6 70,6 6,70' fill={c2} />
+            )}
+            {effectiveCrestStyle.pattern === 'hoops' && (
+              <g fill={c2}>
+                <rect x='0' y='14' width='64' height='10' />
+                <rect x='0' y='32' width='64' height='10' />
+                <rect x='0' y='50' width='64' height='10' />
+              </g>
+            )}
+            {effectiveCrestStyle.pattern === 'cross' && (
+              <g fill={c2}>
+                <rect x='26' y='0' width='12' height='72' />
+                <rect x='0' y='30' width='64' height='12' />
+              </g>
+            )}
+            <path d='M0,0 H64 V32 Q32,40 0,32 Z' fill='rgba(255,255,255,0.12)' />
+          </g>
+          {renderCustomCrestShape(effectiveCrestStyle.shape, {
+            fill: 'none',
+            stroke: 'rgba(255,255,255,0.68)',
+            strokeWidth: 2.5
+          })}
+          {renderCustomCrestSymbol(effectiveCrestStyle.symbol, safeInitial)}
+        </svg>
+      </div>
+    );
+  }
+
   const slug = getTeamLogoSlug(initial);
-  const potentialLogo = logoUrl || (slug ? `/crests/${slug}.png` : null);
+  const potentialLogo = slug ? `/crests/${slug}.png` : null;
 
   if (potentialLogo && !logoFailed) {
     return (

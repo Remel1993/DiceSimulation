@@ -44,6 +44,8 @@ export interface SaveSlotSummary {
   careerTeamColor1: string | null;
   careerTeamColor2: string | null;
   careerIsFlag: boolean;
+  careerLogoUrl?: string | null;
+  careerCrestStyle?: any;
   careerMorale: number | null;
   updatedAt: number | null;
 }
@@ -285,10 +287,12 @@ function resolveCareerTeamSummary(slot: SaveSlotSnapshot): {
   color1: string | null;
   color2: string | null;
   isFlag: boolean;
+  logoUrl: string | null;
+  crestStyle: any;
 } {
   const c = slot.career;
   if (!c?.active || !c?.compId || (!c?.teamId && !c?.teamName)) {
-    return { name: null, color1: null, color2: null, isFlag: false };
+    return { name: null, color1: null, color2: null, isFlag: false, logoUrl: null, crestStyle: null };
   }
   const comp = slot.comps?.[c.compId];
   const pool = c.div === 2 ? comp?.teams2 : comp?.teams;
@@ -302,14 +306,18 @@ function resolveCareerTeamSummary(slot: SaveSlotSnapshot): {
       name: c.teamName || null,
       color1: null,
       color2: null,
-      isFlag
+      isFlag,
+      logoUrl: null,
+      crestStyle: null
     };
   }
   return {
     name: team.name || c.teamName || null,
     color1: team.color1 || null,
     color2: team.color2 || null,
-    isFlag
+    isFlag,
+    logoUrl: team.logoUrl || null,
+    crestStyle: team.crestStyle || null
   };
 }
 
@@ -333,6 +341,8 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
         careerTeamColor1: null,
         careerTeamColor2: null,
         careerIsFlag: false,
+        careerLogoUrl: null,
+        careerCrestStyle: null,
         careerMorale: null,
         updatedAt: null
       };
@@ -360,6 +370,8 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
       careerTeamColor1: teamInfo.color1,
       careerTeamColor2: teamInfo.color2,
       careerIsFlag: teamInfo.isFlag,
+      careerLogoUrl: teamInfo.logoUrl,
+      careerCrestStyle: teamInfo.crestStyle,
       careerMorale: slot.career?.active ? clampMorale(slot.career.morale) : null,
       updatedAt: slot.updatedAt || null
     };

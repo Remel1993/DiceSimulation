@@ -173,6 +173,13 @@ import {
   invokeTopBackHandler,
   type AppBackSnapshot
 } from '@/lib/backNavigation';
+import {
+  syncActiveCustomCrestsFromComps,
+  setActiveCustomCrest,
+  pickReplacementTargetForCustomClub,
+  buildCustomClubTeam,
+  type CustomClubConfig
+} from '@/lib/customClubCrests';
 
 import careerStadiumBg from '@/assets/images/career_stadium_bg_1796057909034.jpg';
 
@@ -1803,6 +1810,10 @@ function DiceFootballApp() {
     } catch (e) {}
   }, [pastCareers]);
 
+  useEffect(() => {
+    syncActiveCustomCrestsFromComps(comps, pastCareers);
+  }, [comps, pastCareers]);
+
   const handleDeleteCareerHard = () => {
     // Restaurar atributos originales del club en la liga si fueron mejorados con PE
     if (career.originalTeamStats || careerTeam) {
@@ -2217,6 +2228,86 @@ function DiceFootballApp() {
         att: team.att,
         opp: team.opp,
         def: team.def
+      }
+    }));
+    setView('career');
+  };
+
+  const startCustomCareer = (
+    config: CustomClubConfig,
+    manager: string,
+    boardStrictness: BoardStrictness = 'exigente'
+  ) => {
+    const targetCompId = config.compId || CAREER_LEAGUE_ID;
+    const targetComp = comps[targetCompId];
+    const baseSlot = pickReplacementTargetForCustomClub(targetComp?.teams2 || []);
+    if (!baseSlot) return;
+
+    const foundedClub = buildCustomClubTeam(baseSlot, config);
+    playSigningSound();
+    setActiveCustomCrest(foundedClub.name, {
+      logoUrl: foundedClub.logoUrl,
+      crestStyle: foundedClub.crestStyle
+    });
+
+    setComps(prev => {
+      const restored = (career.originalTeamStats || careerTeam)
+        ? restoreClubOriginalStatsInComps(prev, career.originalTeamStats, careerTeam?.name)
+        : prev;
+      const comp = restored[targetCompId];
+      if (!comp || !Array.isArray(comp.teams2)) return restored;
+      const replacedTeams2 = comp.teams2.map((t: any) => (t?.id === baseSlot.id ? foundedClub : t));
+      return {
+        ...restored,
+        [targetCompId]: {
+          ...comp,
+          teams2: replacedTeams2
+        }
+      };
+    });
+
+    setCareer(c => ({
+      ...DEFAULT_CAREER,
+      active: true,
+      manager,
+      boardStrictness: boardStrictness || 'exigente',
+      compId: targetCompId,
+      div: CAREER_DIV,
+      teamId: foundedClub.id,
+      tier: tierOf(foundedClub),
+      pe: 0,
+      reputation: c.seasonHistory?.length ? clampRep(c.reputation) : 10,
+      seasonStartReputation: c.seasonHistory?.length ? clampRep(c.reputation) : 10,
+      startedSeason: seasonState.season || 1,
+      contractStart: seasonState.season || 1,
+      contractSeasons: CONTRACT_SEASONS,
+      baseDist: { att: foundedClub.att, opp: foundedClub.opp, def: foundedClub.def },
+      tactic: { att: foundedClub.att, opp: foundedClub.opp, def: foundedClub.def },
+      seasonHistory: c.seasonHistory || [],
+      firstTeamId: c.firstTeamId || foundedClub.id,
+      firstTeamCompId: c.firstTeamCompId || targetCompId,
+      firstTeamDiv: c.firstTeamDiv || CAREER_DIV,
+      signedForSeason: 0,
+      joinedSeason: seasonState.season || 1,
+      joinedMatchday: foundedClub.p || 0,
+      lastProcessedSeason: c.lastProcessedSeason || 0,
+      medicalImmunityWeeks: 0,
+      trainedMatchday: -1,
+      trainedMatchKey: null,
+      trainedLeagueMatchKey: null,
+      trainedClMatchKey: null,
+      trainedUelMatchKey: null,
+      trainedWcMatchKey: null,
+      morale: MORALE_DEFAULT,
+      moraleTalkCooldown: 0,
+      lastMoraleEvent: null,
+      originalTeamStats: {
+        teamId: foundedClub.id,
+        compId: targetCompId,
+        div: CAREER_DIV,
+        att: foundedClub.att,
+        opp: foundedClub.opp,
+        def: foundedClub.def
       }
     }));
     setView('career');
@@ -9408,6 +9499,7 @@ function DiceFootballApp() {
     const freshSeason = { ...DEFAULT_SEASON_STATE, gameMode: selectedMode };
     const freshCareer = { ...DEFAULT_CAREER };
 
+    syncActiveCustomCrestsFromComps(freshComps, []);
     setComps(freshComps);
     setSeasonState(freshSeason);
     setArchive([]);
@@ -9483,6 +9575,7 @@ function DiceFootballApp() {
       loadedGameMode
     );
 
+    syncActiveCustomCrestsFromComps(loadedComps, loadedPastCareers);
     setComps(loadedComps);
     setSeasonState(loadedSeason);
     setArchive(loadedArchive);
@@ -9731,6 +9824,7 @@ function DiceFootballApp() {
                 leagueName={comps[CAREER_LEAGUE_ID]?.name || 'Miscelánea'}
                 onBack={() => setView('hub')}
                 onStart={startCareer}
+                onStartCustomClub={startCustomCareer}
                 pastCareers={pastCareers}
                 onDeletePastCareer={handleDeletePastCareer}
                 ui={careerUi}
@@ -9839,6 +9933,7 @@ function DiceFootballApp() {
                   leagueName={comps[CAREER_LEAGUE_ID]?.name || 'Miscelánea'}
                   onBack={() => setView('hub')}
                   onStart={startCareer}
+                  onStartCustomClub={startCustomCareer}
                   pastCareers={pastCareers}
                   onDeletePastCareer={handleDeletePastCareer}
                   ui={careerUi}

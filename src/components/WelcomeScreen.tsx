@@ -646,6 +646,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                                 initial={slot.careerTeamName}
                                 size='sm'
                                 isFlag={slot.careerIsFlag}
+                                logoUrl={slot.careerLogoUrl || null}
+                                crestStyle={slot.careerCrestStyle || null}
                               />
                               {slot.careerMorale !== null && (() => {
                                 const arrow = getMoraleArrow(slot.careerMorale);

@@ -75,7 +75,7 @@ export function restoreCompsSnapshot(
       return defaultList;
     }
     return list.map((t: any) => {
-      if (preserveCareerTeamName && t?.name === preserveCareerTeamName) {
+      if (t?.isCustom || (preserveCareerTeamName && t?.name === preserveCareerTeamName)) {
         return t;
       }
       const preset = getPresetStatsForTeam(t?.name);

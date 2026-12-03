@@ -4332,6 +4332,8 @@ export const buildCareerArchiveEntry = ({
     color1: careerTeam?.color1 || '#1e3a8a',
     color2: careerTeam?.color2 || '#3b82f6',
     isFlag: careerTeam?.isFlag,
+    logoUrl: careerTeam?.logoUrl || null,
+    crestStyle: careerTeam?.crestStyle || null,
     reputation: career?.reputation ?? 10,
     tier: career?.tier || 1,
     startedSeason: career?.startedSeason || 1,
