@@ -3,9 +3,11 @@ import { generateKnockoutBrackets } from './knockoutEngine';
 import { simMatchGoals, simPenaltyShootout } from './career';
 import {
   hasValidDistinctPenalties,
+  resolveCupFinalWinnerTeam,
   resolveKnockoutMatchWinnerId,
   resolveCupKnockoutUserOverride
 } from './cupResolution';
+export { resolveCupFinalWinnerTeam, resolveKnockoutMatchWinnerId };
 import { sanitizeChampionsBracket } from './championsSanitizer';
 import { orderCupPairUnderdogHost } from './nationalCups';
 

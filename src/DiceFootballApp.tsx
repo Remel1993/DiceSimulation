@@ -365,6 +365,7 @@ function DiceFootballApp() {
   const gameMode: GameMode = seasonState?.gameMode === 'worldcup' ? 'worldcup' : 'technical';
 
   const [isSeasonCalendarOpen, setIsSeasonCalendarOpen] = useState(false);
+  const [isNationalCupsOpen, setIsNationalCupsOpen] = useState(false);
   const [milestoneToast, setMilestoneToast] = useState<{ title: string; desc?: string; week: number; isMarket?: boolean } | null>(() => {
     const initialWk = seasonState?.currentWeek || 1;
     const marketNotice = getTransferMarketNotice(initialWk);
@@ -11568,6 +11569,7 @@ function DiceFootballApp() {
                     onSimulateUntilNextMatch={simulateUntilNextMatch}
                     onNewSeason={startNewGlobalSeason}
                     onOpenSeasonCalendar={() => setIsSeasonCalendarOpen(true)}
+                    onOpenNationalCups={() => setIsNationalCupsOpen(true)}
                     milestoneToast={milestoneToast}
                     onDismissMilestoneToast={() => setMilestoneToast(null)}
                     careerDivisionFinished={careerDivisionFinished}
@@ -11575,6 +11577,7 @@ function DiceFootballApp() {
                     careerPlaysUel={isCareerAliveInC3}
                     careerPlaysNc={isCareerAliveInNc}
                     careerPlaysWc={isCareerAliveInC2}
+                    careerNcId={careerNcId}
                     onOpenWelcome={handleOpenWelcome}
                   />
                 </div>
@@ -11834,6 +11837,7 @@ function DiceFootballApp() {
                 onSimulateUntilNextMatch={simulateUntilNextMatch}
                 onNewSeason={startNewGlobalSeason}
                 onOpenSeasonCalendar={() => setIsSeasonCalendarOpen(true)}
+                onOpenNationalCups={() => setIsNationalCupsOpen(true)}
                 milestoneToast={milestoneToast}
                 onDismissMilestoneToast={() => setMilestoneToast(null)}
                 careerDivisionFinished={careerDivisionFinished}
@@ -11841,6 +11845,7 @@ function DiceFootballApp() {
                 careerPlaysUel={isCareerAliveInC3}
                 careerPlaysNc={isCareerAliveInNc}
                 careerPlaysWc={isCareerAliveInC2}
+                careerNcId={careerNcId}
                 onOpenWelcome={handleOpenWelcome}
               />
             </div>
@@ -11880,6 +11885,15 @@ function DiceFootballApp() {
           setCareerMarketSubTab={setCareerMarketSubTab}
           isSeasonCalendarOpen={isSeasonCalendarOpen}
           setIsSeasonCalendarOpen={setIsSeasonCalendarOpen}
+          isNationalCupsOpen={isNationalCupsOpen}
+          setIsNationalCupsOpen={setIsNationalCupsOpen}
+          careerNcId={careerNcId}
+          onOpenNationalCup={(cupId) => {
+            setIsNationalCupsOpen(false);
+            setActiveCompId(cupId);
+            setCompView('main');
+            setView('competition');
+          }}
           showExitConfirmModal={showExitConfirmModal}
           setShowExitConfirmModal={setShowExitConfirmModal}
           confirmExitApp={confirmExitApp}
