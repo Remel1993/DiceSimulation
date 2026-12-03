@@ -3,7 +3,7 @@ import { Download, Smartphone, WifiOff, Share, PlusSquare, X } from 'lucide-reac
 import { usePWAInstall, useOnlineStatus } from '@/hooks/usePWA';
 import { useBackHandler } from '@/lib/backNavigation';
 
-export const PWAInstallButton: React.FC = () => {
+export const PWAInstallButton: React.FC<{ variant?: 'default' | 'welcome' }> = ({ variant = 'default' }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
@@ -13,14 +13,20 @@ export const PWAInstallButton: React.FC = () => {
     return null;
   }
 
+  const isWelcome = variant === 'welcome';
+
   if (isInstallable) {
     return (
       <button
         onClick={install}
-        className="mt-2.5 inline-flex items-center gap-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-amber-200 shadow-md transition-all active:scale-95 cursor-pointer"
+        className={
+          isWelcome
+            ? 'mt-2.5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#23612e]/92 via-[#1a4c23]/94 to-[#123719]/95 hover:from-[#2b7538] hover:to-[#174520] border border-[#439652]/80 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-white shadow-[0_6px_14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(220,252,231,0.2),inset_0_-2px_0_rgba(3,14,6,0.55)] transition-all active:translate-y-[1px] active:scale-95 cursor-pointer'
+            : 'mt-2.5 inline-flex items-center gap-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-amber-200 shadow-md transition-all active:scale-95 cursor-pointer'
+        }
         title="Instalar en el teléfono para jugar sin conexión"
       >
-        <Download size={13} className="text-amber-300 shrink-0" />
+        <Download size={13} className={isWelcome ? 'text-emerald-200 shrink-0' : 'text-amber-300 shrink-0'} />
         <span>Instalar App Offline</span>
       </button>
     );
@@ -31,9 +37,13 @@ export const PWAInstallButton: React.FC = () => {
       <>
         <button
           onClick={() => setShowIOSGuide(true)}
-          className="mt-2.5 inline-flex items-center gap-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-blue-300 shadow-md transition-all active:scale-95 cursor-pointer"
+          className={
+            isWelcome
+              ? 'mt-2.5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#23612e]/92 via-[#1a4c23]/94 to-[#123719]/95 hover:from-[#2b7538] hover:to-[#174520] border border-[#439652]/80 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-white shadow-[0_6px_14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(220,252,231,0.2),inset_0_-2px_0_rgba(3,14,6,0.55)] transition-all active:translate-y-[1px] active:scale-95 cursor-pointer'
+              : 'mt-2.5 inline-flex items-center gap-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-blue-300 shadow-md transition-all active:scale-95 cursor-pointer'
+          }
         >
-          <Smartphone size={13} className="text-blue-400 shrink-0" />
+          <Smartphone size={13} className={isWelcome ? 'text-emerald-200 shrink-0' : 'text-blue-400 shrink-0'} />
           <span>Instalar en iPhone</span>
         </button>
 
