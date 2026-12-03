@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { getCountryCode } from '@/lib/countries';
 import { getActiveCustomCrest, type CustomCrestStyle } from '@/lib/customClubCrests';
+import { openTeamSpotlight } from '@/lib/teamSpotlight';
 import { ModalBackgroundLayer, type ModalBgKind } from './ModalBackgroundLayer';
 
 export const getLast5 = (teamId: any, history: any[]) => {
@@ -130,20 +131,21 @@ const renderCustomCrestSymbol = (symbol: CustomCrestStyle['symbol'], safeInitial
   );
 };
 
-export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, logoUrl = null, crestStyle = null }: {
+export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, logoUrl = null, crestStyle = null, inspectable = true }: {
   color1?: string;
   color2?: string;
   initial?: string;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   isFlag?: boolean;
   logoUrl?: string | null;
   crestStyle?: CustomCrestStyle | null;
+  inspectable?: boolean;
 }) => {
   const rawId = useId();
   const clipId = `crest-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const dims = size === 'xl' ? 'w-24 h-28' : size === 'lg' ? 'w-20 h-24' : size === 'sm' ? 'w-8 h-10' : size === 'xs' ? 'w-5 h-6' : 'w-12 h-14';
-  const imgDims = size === 'xl' ? 'w-24 h-18' : size === 'lg' ? 'w-20 h-14' : size === 'sm' ? 'w-8 h-6' : size === 'xs' ? 'w-5 h-4' : 'w-12 h-8';
-  const fontSize = size === 'xl' ? 'text-3xl' : size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-[10px]' : size === 'xs' ? 'text-[8px]' : 'text-sm';
+  const dims = size === '2xl' ? 'w-28 h-32 sm:w-32 sm:h-36' : size === 'xl' ? 'w-24 h-28' : size === 'lg' ? 'w-20 h-24' : size === 'sm' ? 'w-8 h-10' : size === 'xs' ? 'w-5 h-6' : 'w-12 h-14';
+  const imgDims = size === '2xl' ? 'w-28 h-20 sm:w-32 sm:h-24' : size === 'xl' ? 'w-24 h-18' : size === 'lg' ? 'w-20 h-14' : size === 'sm' ? 'w-8 h-6' : size === 'xs' ? 'w-5 h-4' : 'w-12 h-8';
+  const fontSize = size === '2xl' ? 'text-4xl' : size === 'xl' ? 'text-3xl' : size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-[10px]' : size === 'xs' ? 'text-[8px]' : 'text-sm';
   const safeInitial = initial ? initial.trim()[0]?.toUpperCase() || '?' : '?';
   const [logoFailed, setLogoFailed] = useState(false);
   const [flagFailed, setFlagFailed] = useState(false);
@@ -152,6 +154,25 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
   const hasExplicitCustom = logoUrl !== null || crestStyle !== null;
   const effectiveLogoUrl = hasExplicitCustom ? (logoUrl || null) : (registryCrest?.logoUrl || null);
   const effectiveCrestStyle = hasExplicitCustom ? (crestStyle || null) : (registryCrest?.crestStyle || null);
+
+  const trimmedName = initial ? initial.trim() : '';
+  const canInspect = inspectable !== false && Boolean(trimmedName && !['?', 'club', 'país', 'pais', 'tbd'].includes(trimmedName.toLowerCase()));
+  const inspectCls = canInspect ? 'cursor-pointer hover:scale-105 active:scale-95 transition-transform' : '';
+  const inspectTitle = canInspect ? `Ver ficha de ${trimmedName}` : undefined;
+
+  const handleInspect = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!canInspect) return;
+    if (e.currentTarget.closest('button, a')) return;
+    e.stopPropagation();
+    openTeamSpotlight({
+      name: trimmedName,
+      color1,
+      color2,
+      isFlag,
+      logoUrl: effectiveLogoUrl,
+      crestStyle: effectiveCrestStyle,
+    });
+  };
 
   useEffect(() => {
     setLogoFailed(false);
@@ -162,13 +183,21 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
     const code = getCountryCode(initial);
     if (code && !flagFailed) {
       return (
-        <div className={`${imgDims} relative overflow-hidden shadow-md rounded-sm border border-white/10 shrink-0`}>
+        <div
+          onClick={canInspect ? handleInspect : undefined}
+          title={inspectTitle}
+          className={`${imgDims} relative overflow-hidden shadow-md rounded-sm border border-white/10 shrink-0 ${inspectCls}`}
+        >
           <img src={`https://flagcdn.com/${code}.svg`} alt={initial} className='w-full h-full object-cover' onError={() => setFlagFailed(true)} />
         </div>
       );
     }
     return (
-      <div className={`${dims} relative overflow-hidden shadow-md rounded-lg border border-white/10 shrink-0`}>
+      <div
+        onClick={canInspect ? handleInspect : undefined}
+        title={inspectTitle}
+        className={`${dims} relative overflow-hidden shadow-md rounded-lg border border-white/10 shrink-0 ${inspectCls}`}
+      >
         <div className='absolute inset-0 flex flex-col'>
           <div className='h-1/2 w-full' style={{ backgroundColor: color1 || '#333' }}></div>
           <div className='h-1/2 w-full' style={{ backgroundColor: color2 || '#666' }}></div>
@@ -182,7 +211,11 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
 
   if (effectiveLogoUrl && !logoFailed) {
     return (
-      <div className={`${dims} relative flex items-center justify-center shrink-0 p-0.5`}>
+      <div
+        onClick={canInspect ? handleInspect : undefined}
+        title={inspectTitle}
+        className={`${dims} relative flex items-center justify-center shrink-0 p-0.5 ${inspectCls}`}
+      >
         <img
           src={effectiveLogoUrl}
           alt={initial || 'Escudo'}
@@ -197,7 +230,11 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
     const c1 = color1 || '#059669';
     const c2 = color2 || '#ffffff';
     return (
-      <div className={`${dims} relative flex items-center justify-center shrink-0`}>
+      <div
+        onClick={canInspect ? handleInspect : undefined}
+        title={inspectTitle}
+        className={`${dims} relative flex items-center justify-center shrink-0 ${inspectCls}`}
+      >
         <svg viewBox='0 0 64 72' className='w-full h-full drop-shadow-md overflow-visible' aria-label={initial || 'Escudo'}>
           <defs>
             <clipPath id={clipId}>
@@ -250,7 +287,11 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
 
   if (potentialLogo && !logoFailed) {
     return (
-      <div className={`${dims} relative flex items-center justify-center shrink-0 p-0.5`}>
+      <div
+        onClick={canInspect ? handleInspect : undefined}
+        title={inspectTitle}
+        className={`${dims} relative flex items-center justify-center shrink-0 p-0.5 ${inspectCls}`}
+      >
         <img
           src={potentialLogo}
           alt={initial || 'Escudo'}
@@ -262,7 +303,12 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
   }
 
   return (
-    <div className={`${dims} relative overflow-hidden shadow-md shrink-0`} style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 80%, 50% 100%, 0% 80%)' }}>
+    <div
+      onClick={canInspect ? handleInspect : undefined}
+      title={inspectTitle}
+      className={`${dims} relative overflow-hidden shadow-md shrink-0 ${inspectCls}`}
+      style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 80%, 50% 100%, 0% 80%)' }}
+    >
       <div className='absolute inset-0 flex'>
         <div className='w-1/2 h-full' style={{ backgroundColor: color1 || '#333' }}></div>
         <div className='w-1/2 h-full' style={{ backgroundColor: color2 || '#666' }}></div>

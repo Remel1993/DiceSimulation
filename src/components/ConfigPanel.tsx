@@ -20,8 +20,16 @@ import {
 } from '@/lib/knockoutEngine';
 import { generateLeagueSchedule } from '@/lib/leagueEngine';
 import { useBackHandler } from '@/lib/backNavigation';
+import {
+  bankEntryToLeagueTeam,
+  collectLeagueTeamNameKeys,
+  getCompMiscCode,
+  teamToBankEntry,
+  type ClubBankState
+} from '@/lib/clubBank';
+import { normalizeTeamCodeKey } from '@/lib/teamCodes';
 
-export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, onTotalReset, embedded = false, careerActive = false }: any) => {
+export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, onTotalReset, embedded = false, careerActive = false, clubBank, onSaveClubBank }: any) => {
   const [draft, setDraft] = useState(() =>
     initialComp
       ? JSON.parse(JSON.stringify(initialComp))
@@ -54,7 +62,13 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
   const [newCountryRegion, setNewCountryRegion] = useState('EU');
   const [replaceTargetTeamId, setReplaceTargetTeamId] = useState<number | ''>('');
   const [annexToast, setAnnexToast] = useState<string | null>(null);
+  const [pendingBank, setPendingBank] = useState<ClubBankState | null>(() =>
+    clubBank ? JSON.parse(JSON.stringify(clubBank)) : null
+  );
+  const [selectedBankClubId, setSelectedBankClubId] = useState<string>('');
+  const [swapOutTeamId, setSwapOutTeamId] = useState<number | ''>('');
 
+  const miscCode = getCompMiscCode(compId || draft?.id || '');
   const hasStarted = initialComp?.type === 'league'
     ? ((initialComp?.matchday || 0) > 0 || (initialComp?.matchday2 || 0) > 0 || (initialComp?.history?.length || 0) > 0)
     : ((initialComp?.matchday || 0) > 0 || (initialComp?.history?.length || 0) > 0);
@@ -97,6 +111,9 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
         });
         return;
       }
+    }
+    if (pendingBank && onSaveClubBank) {
+      onSaveClubBank(pendingBank);
     }
     onSave(draft);
   };
@@ -825,6 +842,118 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
           <button onClick={() => setEditDiv(2)} className={`flex-1 py-1.5 text-[9.5px] font-black uppercase italic rounded-sm transition-all cursor-pointer border ${editDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª División</button>
         </div>
       )}
+
+      {miscCode && !structuralDrawLocked && pendingBank && (() => {
+        const occupiedKeys = collectLeagueTeamNameKeys({
+          ...(allComps || {}),
+          [compId || draft?.id]: draft
+        });
+        const eligibleBank = (pendingBank.clubs || []).filter((c) => {
+          const k = normalizeTeamCodeKey(c.name);
+          return (c.targetLeague === 'ANY' || c.targetLeague === miscCode) && k && !occupiedKeys.has(k);
+        });
+        const listTeams = Array.isArray(currentTeams) ? currentTeams : [];
+        const resolvedBankId = eligibleBank.some((c) => c.id === selectedBankClubId)
+          ? selectedBankClubId
+          : (eligibleBank[0]?.id || '');
+        const resolvedOutId = listTeams.some((t: any) => t.id === swapOutTeamId)
+          ? swapOutTeamId
+          : (listTeams[listTeams.length - 1]?.id || '');
+
+        const handleSwapWithBank = () => {
+          const incomingEntry = eligibleBank.find((c) => c.id === resolvedBankId);
+          const outgoingTeam = listTeams.find((t: any) => t.id === resolvedOutId);
+          if (!incomingEntry || !outgoingTeam) return;
+
+          const maxId = [...(draft.teams || []), ...(draft.teams2 || [])].reduce(
+            (m: number, t: any) => Math.max(m, Number(t?.id) || 0),
+            0
+          );
+          const newTeam = bankEntryToLeagueTeam(incomingEntry, maxId + 1, miscCode);
+          const replaceDivKey = editDiv === 2 ? 'teams2' : 'teams';
+          const nextDivTeams = listTeams.map((t: any) => (t.id === outgoingTeam.id ? newTeam : t));
+
+          setDraft((prev: any) => ({
+            ...prev,
+            [replaceDivKey]: nextDivTeams
+          }));
+
+          const returnedEntry = teamToBankEntry(outgoingTeam, 'ANY');
+          const nextBankClubs = (pendingBank.clubs || []).filter((c) => c.id !== incomingEntry.id);
+          if (returnedEntry && !nextBankClubs.some((c) => normalizeTeamCodeKey(c.name) === normalizeTeamCodeKey(returnedEntry.name))) {
+            nextBankClubs.push(returnedEntry);
+          }
+          setPendingBank({ ...pendingBank, clubs: nextBankClubs });
+          setAnnexToast(`¡${incomingEntry.name} entró desde el Banco por ${outgoingTeam.name}!`);
+          setTimeout(() => setAnnexToast(null), 3200);
+        };
+
+        return (
+          <div className='mb-3 bg-[#06180d]/65 border border-emerald-400/30 rounded-md p-2.5 space-y-2'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <div>
+                <h4 className='text-[10.5px] font-black uppercase italic text-emerald-300'>
+                  Banco de Equipos · Surtir {editDiv === 2 ? '2ª Div' : '1ª Div'}
+                </h4>
+                <p className='text-[8.5px] font-bold text-slate-300'>
+                  {eligibleBank.length} disponibles en reserva · Rotación auto últimos 3 de 2ª: {pendingBank.autoRotateMisc ? 'Activa' : 'Pausada'}
+                </p>
+              </div>
+              <button
+                type='button'
+                onClick={() => setPendingBank((b) => (b ? { ...b, autoRotateMisc: !b.autoRotateMisc } : b))}
+                className={`px-2 py-1 rounded-xs text-[8.5px] font-black uppercase border cursor-pointer ${
+                  pendingBank.autoRotateMisc
+                    ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-300'
+                    : 'bg-slate-800 border-white/15 text-slate-400'
+                }`}
+              >
+                Auto-Rotación: {pendingBank.autoRotateMisc ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            {eligibleBank.length > 0 && listTeams.length > 0 ? (
+              <div className='grid grid-cols-1 sm:grid-cols-3 gap-1.5 items-center'>
+                <select
+                  value={resolvedBankId}
+                  onChange={(e) => setSelectedBankClubId(e.target.value)}
+                  aria-label='Club del banco a ingresar'
+                  className='bg-black/60 border border-white/15 rounded-sm px-2 py-1.5 text-[10px] font-bold text-emerald-200 outline-none focus:border-emerald-400'
+                >
+                  {eligibleBank.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      Entra: {c.name} ({c.att}/{c.opp}/{c.def})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={resolvedOutId}
+                  onChange={(e) => setSwapOutTeamId(Number(e.target.value))}
+                  aria-label='Club de la liga a enviar al banco'
+                  className='bg-black/60 border border-white/15 rounded-sm px-2 py-1.5 text-[10px] font-bold text-amber-200 outline-none focus:border-amber-400'
+                >
+                  {listTeams.map((t: any, i: number) => (
+                    <option key={t.id} value={t.id}>
+                      Sale #{i + 1}: {t.name} ({t.att}/{t.opp}/{t.def})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type='button'
+                  onClick={handleSwapWithBank}
+                  className='cn-primary-cta py-1.5 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider cursor-pointer active:scale-95 transition-all'
+                >
+                  Intercambiar con Banco
+                </button>
+              </div>
+            ) : (
+              <p className='text-[9px] font-bold text-slate-400'>
+                No hay más clubes disponibles en el banco (puedes añadir nuevos en Configuración → Banco).
+              </p>
+            )}
+          </div>
+        );
+      })()}
 
       {/* LISTA DE EQUIPOS / SELECCIONES CONFIGURADAS */}
       <div className='flex items-center justify-between mb-2 px-0.5'>

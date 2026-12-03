@@ -70,6 +70,8 @@ export interface CompetitionSubModalsProps {
   career: any;
   careerTeam: any;
   gameMode: string;
+  clubBank?: any;
+  onSaveClubBank?: (next: any) => void;
 }
 
 export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
@@ -124,7 +126,9 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
   archive,
   career,
   careerTeam,
-  gameMode
+  gameMode,
+  clubBank,
+  onSaveClubBank
 }) => {
   return (
     <>
@@ -1041,6 +1045,8 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
               compId={activeCompId}
               allComps={comps}
               careerActive={Boolean(career?.active)}
+              clubBank={clubBank}
+              onSaveClubBank={onSaveClubBank}
               onSave={(draftData) => { updateActiveComp(draftData); setCompView('main'); }}
               onCancel={() => setCompView('main')}
               onTotalReset={handleTotalReset}

@@ -18,6 +18,7 @@ import {
   type SaveSlotSummary,
   type SlotId
 } from '@/lib/saveSlots';
+import type { ClubBankState } from '@/lib/clubBank';
 
 interface WelcomeScreenProps {
   slotSummaries: SaveSlotSummary[];
@@ -28,6 +29,9 @@ interface WelcomeScreenProps {
   teamOverrides: CustomTeamOverridesMap;
   onSaveTeamOverrides: (next: CustomTeamOverridesMap) => void;
   onResetAllTeamOverrides: () => void;
+  clubBank: ClubBankState;
+  onSaveClubBank: (next: ClubBankState) => void;
+  onResetClubBank: () => void;
 }
 
 const WelcomeStadiumIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
@@ -279,7 +283,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onDeleteSlot,
   teamOverrides,
   onSaveTeamOverrides,
-  onResetAllTeamOverrides
+  onResetAllTeamOverrides,
+  clubBank,
+  onSaveClubBank,
+  onResetClubBank
 }) => {
   const [showLoadModal, setShowLoadModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
@@ -1036,6 +1043,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             overrides={teamOverrides}
             onSaveOverrides={onSaveTeamOverrides}
             onResetAllOverrides={onResetAllTeamOverrides}
+            clubBank={clubBank}
+            onSaveClubBank={onSaveClubBank}
+            onResetClubBank={onResetClubBank}
           />
         )}
       </AnimatePresence>

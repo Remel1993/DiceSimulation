@@ -87,6 +87,8 @@ export interface CompetitionScreenProps {
   setChampionModalBracketFilter: (rk: string) => void;
   archive: any[];
   sortStandings: (teams: any[]) => any[];
+  clubBank?: any;
+  onSaveClubBank?: (next: any) => void;
 }
 
 export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
@@ -153,7 +155,9 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
   championModalBracketFilter,
   setChampionModalBracketFilter,
   archive,
-  sortStandings
+  sortStandings,
+  clubBank,
+  onSaveClubBank
 }) => {
   if (!activeComp) {
     return (
@@ -1277,6 +1281,8 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
         career={career}
         careerTeam={careerTeam}
         gameMode={gameMode}
+        clubBank={clubBank}
+        onSaveClubBank={onSaveClubBank}
       />
     </div>
   );

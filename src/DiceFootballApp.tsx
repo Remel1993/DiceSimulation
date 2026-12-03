@@ -119,6 +119,14 @@ import {
   simMatchGoalsWithMorale
 } from '@/lib/careerMorale';
 import { recordH2HMatch } from '@/lib/h2h';
+import {
+  loadClubBank,
+  saveClubBank,
+  restoreSeededBankClubs,
+  collectLeagueTeamNameKeys,
+  rotateMiscelaneaBottom3WithBank,
+  type ClubBankState
+} from '@/lib/clubBank';
 import { registerTitle, registerTitles, replaceTitles, getTitles, subscribeTitles } from '@/lib/palmares';
 import {
   loadSaveSlotsRegistry,
@@ -154,6 +162,7 @@ import { CompetitionLogo } from '@/components/CompetitionLogo';
 import { CompetitionFinalizationModal } from '@/components/CompetitionFinalizationModal';
 import { CompetitionScreen } from '@/components/CompetitionScreen';
 import { AppGlobalModals } from '@/components/AppGlobalModals';
+import { TeamSpotlightModal } from '@/components/TeamSpotlightModal';
 import {
   isAutostartRequested,
   createDormantWorldCupComp,
@@ -206,6 +215,7 @@ function DiceFootballApp() {
   const [slotsRegistry, setSlotsRegistry] = useState<SaveSlotsRegistry>(() => loadSaveSlotsRegistry());
   const [activeSlotId, setActiveSlotId] = useState<SlotId | null>(() => loadActiveSlotId());
   const [teamOverrides, setTeamOverrides] = useState<CustomTeamOverridesMap>(() => loadCustomTeamOverrides());
+  const [clubBank, setClubBank] = useState<ClubBankState>(() => loadClubBank());
   const hydratingSlotRef = useRef(false);
   const slotSaveTimerRef = useRef<number | null>(null);
   const flushActiveSlotRef = useRef<((overrideSlotId?: SlotId | null) => void) | null>(null);
@@ -699,6 +709,54 @@ function DiceFootballApp() {
         })
       : null;
 
+    // Pre-computar nuevas ligas (incluyendo rotación automática de últimos 3 de 2ª en Misceláneas L7/L8 con Banco de Equipos)
+    const occupiedLeagueKeysForBank = collectLeagueTeamNameKeys(leaguesForNewSeason);
+    let workingClubBank = clubBank;
+    const precomputedLeaguesById: Record<string, any> = {};
+    LEAGUE_IDS.forEach(id => {
+      const c = leaguesForNewSeason[id];
+      if (!c) return;
+      let ns: any = computeLeagueNewSeason(c) || {};
+      if (id === 'L7' || id === 'L8') {
+        const protectCareerInMisc = Boolean(
+          career?.active &&
+          !shouldArchiveAndExitCareer &&
+          !willArchiveFiredCareer &&
+          career.compId === id &&
+          career.div === 2
+        );
+        const rot = rotateMiscelaneaBottom3WithBank({
+          compId: id,
+          prevTeams1: c.teams || [],
+          prevTeams2Sorted: sortStandings(c.teams2 || []),
+          nextTeams1: ns.teams || [],
+          nextTeams2: ns.teams2 || [],
+          bankState: workingClubBank,
+          occupiedLeagueKeys: occupiedLeagueKeysForBank,
+          protectedCareerTeamId: protectCareerInMisc ? career.teamId : null,
+          protectedCareerTeamName: protectCareerInMisc ? (careerTeam?.name || null) : null
+        });
+        ns = { ...ns, teams2: rot.teams2 };
+        workingClubBank = rot.bankState;
+      }
+      precomputedLeaguesById[id] = {
+        ...c,
+        ...ns,
+        matchday: 0,
+        matchday2: 0,
+        history: [],
+        history2: [],
+        showWinner: false,
+        showWinner2: false,
+        previousStandings: buildStandingsSnapshot(c.teams),
+        previousStandings2: buildStandingsSnapshot(c.teams2)
+      };
+    });
+    if (workingClubBank !== clubBank) {
+      const savedBank = saveClubBank(workingClubBank);
+      setClubBank(savedBank);
+    }
+
     // 4. Actualizar estado de las competiciones en un único commit atómico
     setComps(prev => {
       const next = { ...prev };
@@ -765,24 +823,9 @@ function DiceFootballApp() {
 
       // Avanzar las ligas a la nueva temporada (reseteo y ascensos/descensos)
       LEAGUE_IDS.forEach(id => {
-        const c = leaguesForNewSeason[id];
-        if (!c) return;
-        const ns = computeLeagueNewSeason(c) || {};
-        const prevSnapshot = buildStandingsSnapshot(c.teams);
-        const prevSnapshot2 = buildStandingsSnapshot(c.teams2);
-        
-        next[id] = {
-          ...c,
-          ...ns,
-          matchday: 0,
-          matchday2: 0,
-          history: [],
-          history2: [],
-          showWinner: false,
-          showWinner2: false,
-          previousStandings: prevSnapshot,
-          previousStandings2: prevSnapshot2
-        };
+        if (precomputedLeaguesById[id]) {
+          next[id] = precomputedLeaguesById[id];
+        }
       });
 
       const withOverrides = applyTeamOverridesToComps(next, teamOverrides);
@@ -8838,7 +8881,24 @@ function DiceFootballApp() {
     if (!ns) return;
 
     const nextTeams1 = ns.teams;
-    const nextTeams2 = ns.teams2;
+    let nextTeams2 = ns.teams2;
+
+    if (activeCompId === 'L7' || activeCompId === 'L8') {
+      const rot = rotateMiscelaneaBottom3WithBank({
+        compId: activeCompId,
+        prevTeams1: activeComp.teams || [],
+        prevTeams2Sorted: sortStandings(activeComp.teams2 || []),
+        nextTeams1: nextTeams1 || [],
+        nextTeams2: nextTeams2 || [],
+        bankState: clubBank,
+        occupiedLeagueKeys: collectLeagueTeamNameKeys(comps)
+      });
+      nextTeams2 = rot.teams2;
+      if (rot.bankState !== clubBank) {
+        const savedBank = saveClubBank(rot.bankState);
+        setClubBank(savedBank);
+      }
+    }
 
     const seasonNow = seasonState.season || 1;
     const rec1 = buildSeasonRecord(activeComp.teams, seasonNow);
@@ -9777,6 +9837,16 @@ function DiceFootballApp() {
     setComps(prev => reconcileTeamOverridesInComps(prev, prevOverrides, {}, defaultComps));
   };
 
+  const handleSaveClubBank = (nextBank: ClubBankState) => {
+    const saved = saveClubBank(nextBank);
+    setClubBank(saved);
+  };
+
+  const handleResetClubBank = () => {
+    const restored = saveClubBank(restoreSeededBankClubs(clubBank, { keepCustomClubs: true }));
+    setClubBank(restored);
+  };
+
   const slotSummaries = useMemo(() => buildSlotSummaries(slotsRegistry), [slotsRegistry]);
 
   useEffect(() => {
@@ -9798,6 +9868,9 @@ function DiceFootballApp() {
           teamOverrides={teamOverrides}
           onSaveTeamOverrides={handleSaveTeamOverrides}
           onResetAllTeamOverrides={handleResetAllTeamOverrides}
+          clubBank={clubBank}
+          onSaveClubBank={handleSaveClubBank}
+          onResetClubBank={handleResetClubBank}
         />
       ) : (
         <>
@@ -9978,6 +10051,8 @@ function DiceFootballApp() {
                 setChampionModalBracketFilter={setChampionModalBracketFilter}
                 archive={archive}
                 sortStandings={sortStandings}
+                clubBank={clubBank}
+                onSaveClubBank={handleSaveClubBank}
               />
             </div>
           )}
@@ -10202,6 +10277,13 @@ function DiceFootballApp() {
           exitReadyNotice={exitReadyNotice}
           careerUi={careerUi}
         />
+      <TeamSpotlightModal
+        comps={comps}
+        clubBank={clubBank}
+        teamOverrides={teamOverrides}
+        career={career}
+        palmaresVersion={palmaresVersion}
+      />
       <OfflineIndicator />
     </div>
   );

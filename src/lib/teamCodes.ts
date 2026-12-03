@@ -381,6 +381,18 @@ export const TEAM_CODES: Record<string, string> = {
   'sheriff tiraspol': 'SHE',
 
   // ==========================================
+  // BANCO DE EQUIPOS (MISCELÁNEAS)
+  // ==========================================
+  'slovan bratislava': 'SLO',
+  'sabah fk': 'SAB',
+  'sabah futbol klubu': 'SAB',
+  'viking fk': 'VIK',
+  'lask': 'LAS',
+  'pafos fc': 'PAF',
+  'kairat almaty': 'KAI',
+  'kairat': 'KAI',
+
+  // ==========================================
   // SELECCIONES NACIONALES (FIFA 3 LETRAS)
   // ==========================================
   'francia': 'FRA',

@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   X, Volume2, VolumeX, Music, Play, Pause, SkipBack, SkipForward,
-  Repeat, ListMusic, Sliders, Search, RotateCcw, Check, Shield as ShieldIcon
+  Repeat, ListMusic, Sliders, Search, RotateCcw, Check, Shield as ShieldIcon,
+  Plus, Trash2, ArrowLeftRight
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useMusicPlayer } from '@/components/MusicPlayer';
@@ -20,6 +21,13 @@ import {
   type CustomTeamOverridesMap,
   getTeamOverrideKey
 } from '@/lib/saveSlots';
+import {
+  normalizeBankEntry,
+  type BankTargetLeague,
+  type ClubBankEntry,
+  type ClubBankState
+} from '@/lib/clubBank';
+import { getTeamCode, normalizeTeamCodeKey } from '@/lib/teamCodes';
 
 interface WelcomeSettingsModalProps {
   isOpen: boolean;
@@ -27,6 +35,9 @@ interface WelcomeSettingsModalProps {
   overrides: CustomTeamOverridesMap;
   onSaveOverrides: (next: CustomTeamOverridesMap) => void;
   onResetAllOverrides: () => void;
+  clubBank: ClubBankState;
+  onSaveClubBank: (next: ClubBankState) => void;
+  onResetClubBank: () => void;
 }
 
 const COMP_TABS = [
@@ -102,9 +113,12 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
   onClose,
   overrides,
   onSaveOverrides,
-  onResetAllOverrides
+  onResetAllOverrides,
+  clubBank,
+  onSaveClubBank,
+  onResetClubBank
 }) => {
-  const [activeTab, setActiveTab] = useState<'sound' | 'teams'>('sound');
+  const [activeTab, setActiveTab] = useState<'sound' | 'teams' | 'bank'>('sound');
   const [sfxPrefs, setSfxPrefsState] = useState<SfxPrefs>(() => getSfxPrefs());
 
   // Team editor state
@@ -115,6 +129,17 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
     ...(overrides || {})
   }));
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  // Club Bank creation state
+  const [newBankName, setNewBankName] = useState('');
+  const [newBankCode, setNewBankCode] = useState('');
+  const [newBankAtt, setNewBankAtt] = useState(3);
+  const [newBankOpp, setNewBankOpp] = useState(3);
+  const [newBankDef, setNewBankDef] = useState(2);
+  const [newBankColor1, setNewBankColor1] = useState('#009fe3');
+  const [newBankColor2, setNewBankColor2] = useState('#ffffff');
+  const [newBankTarget, setNewBankTarget] = useState<BankTargetLeague>('ANY');
+  const [bankNotice, setBankNotice] = useState<string | null>(null);
 
   const musicCtx = useMusicPlayer();
 
@@ -208,6 +233,72 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
     window.setTimeout(() => setSavedNotice(null), 2400);
   };
 
+  const showBankFeedback = (msg: string) => {
+    setBankNotice(msg);
+    window.setTimeout(() => setBankNotice(null), 2600);
+  };
+
+  const handleToggleAutoRotateMisc = () => {
+    onSaveClubBank({
+      ...clubBank,
+      autoRotateMisc: !clubBank.autoRotateMisc
+    });
+    showBankFeedback(!clubBank.autoRotateMisc ? 'Rotación automática activada' : 'Rotación automática pausada');
+  };
+
+  const handleAddClubToBank = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const cleanName = newBankName.trim();
+    if (!cleanName) return;
+    const newKey = normalizeTeamCodeKey(cleanName);
+    const exists = (clubBank.clubs || []).some((c) => normalizeTeamCodeKey(c.name) === newKey);
+    if (exists) {
+      showBankFeedback(`"${cleanName}" ya está en el banco`);
+      return;
+    }
+    const created = normalizeBankEntry({
+      id: `bank_custom_${newKey.replace(/\s+/g, '_')}_${Date.now()}`,
+      name: cleanName,
+      code: newBankCode.trim() || getTeamCode(cleanName),
+      att: newBankAtt,
+      opp: newBankOpp,
+      def: newBankDef,
+      color1: newBankColor1,
+      color2: newBankColor2,
+      targetLeague: newBankTarget,
+      enabled: true,
+      isSeeded: false
+    });
+    if (!created) return;
+    onSaveClubBank({
+      ...clubBank,
+      clubs: [created, ...(clubBank.clubs || [])]
+    });
+    setNewBankName('');
+    setNewBankCode('');
+    showBankFeedback(`+ ${created.name} añadido al banco`);
+  };
+
+  const handleUpdateBankClub = (clubId: string, patch: Partial<ClubBankEntry>) => {
+    const nextClubs = (clubBank.clubs || []).map((club) => {
+      if (club.id !== clubId) return club;
+      const merged = normalizeBankEntry({ ...club, ...patch });
+      return merged || club;
+    });
+    onSaveClubBank({ ...clubBank, clubs: nextClubs });
+  };
+
+  const handleRemoveBankClub = (clubId: string) => {
+    const nextClubs = (clubBank.clubs || []).filter((c) => c.id !== clubId);
+    onSaveClubBank({ ...clubBank, clubs: nextClubs });
+    showBankFeedback('Club retirado del banco');
+  };
+
+  const handleRestoreSeededBank = () => {
+    onResetClubBank();
+    showBankFeedback('6 clubes iniciales restaurados');
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -241,7 +332,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                 Configuración
               </h2>
               <p className='text-[9px] font-bold uppercase tracking-wider text-emerald-300/85 leading-tight break-words'>
-                Audio y Equipos
+                Audio, Equipos y Banco de Misceláneas
               </p>
             </div>
           </div>
@@ -258,11 +349,11 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
 
         {/* Segmented Tabs */}
         <div className='shrink-0 px-3.5 sm:px-4 pt-2.5 pb-2 border-b border-white/10 bg-black/25'>
-          <div className='grid grid-cols-2 gap-1.5 p-1 bg-black/45 rounded-lg border border-white/10'>
+          <div className='grid grid-cols-3 gap-1.5 p-1 bg-black/45 rounded-lg border border-white/10'>
             <button
               type='button'
               onClick={() => setActiveTab('sound')}
-              className={`py-2 px-3 rounded-md text-[10.5px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap border ${
+              className={`py-2 px-2 sm:px-3 rounded-md text-[10px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap border ${
                 activeTab === 'sound'
                   ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-white/5 border-transparent'
@@ -274,14 +365,27 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
             <button
               type='button'
               onClick={() => setActiveTab('teams')}
-              className={`py-2 px-3 rounded-md text-[10.5px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap border ${
+              className={`py-2 px-2 sm:px-3 rounded-md text-[10px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap border ${
                 activeTab === 'teams'
                   ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-white/5 border-transparent'
               }`}
             >
               <ShieldIcon size={14} className={activeTab === 'teams' ? 'text-emerald-300' : ''} />
-              <span>Atributos de Equipos</span>
+              <span>Equipos</span>
+            </button>
+            <button
+              type='button'
+              data-testid='settings-tab-bank'
+              onClick={() => setActiveTab('bank')}
+              className={`py-2 px-2 sm:px-3 rounded-md text-[10px] sm:text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap border ${
+                activeTab === 'bank'
+                  ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5 border-transparent'
+              }`}
+            >
+              <ArrowLeftRight size={14} className={activeTab === 'bank' ? 'text-emerald-300' : ''} />
+              <span>Banco ({(clubBank?.clubs || []).length})</span>
             </button>
           </div>
         </div>
@@ -460,7 +564,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
               </section>
             )}
           </div>
-        ) : (
+        ) : activeTab === 'teams' ? (
           <div className='flex-1 min-h-0 flex flex-col overflow-hidden'>
             {/* League & Division Filters */}
             <div className='shrink-0 px-3.5 sm:px-4 pt-2.5 pb-2 space-y-2 border-b border-white/10 bg-black/20'>
@@ -640,6 +744,273 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
               >
                 <Check size={14} strokeWidth={2.8} className='text-emerald-300' />
                 <span>Guardar Atributos</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className='flex-1 min-h-0 flex flex-col overflow-hidden'>
+            <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3.5 sm:p-4 space-y-3'>
+              {/* Auto-rotation card */}
+              <section className='rounded-lg bg-black/35 border border-emerald-400/25 p-3 flex items-center justify-between gap-2.5'>
+                <div className='min-w-0'>
+                  <h3 className='text-xs font-black uppercase italic text-white leading-tight'>
+                    Rotación Automática en Misceláneas (2ª Div)
+                  </h3>
+                  <p className='text-[9.5px] text-slate-300 font-bold leading-snug mt-0.5'>
+                    Al cerrar temporada, los <strong className='text-amber-300'>últimos 3</strong> de 2ª en Miscelánea A y B pasan al banco y suben clubes de esta reserva.
+                  </p>
+                </div>
+                <button
+                  type='button'
+                  onClick={handleToggleAutoRotateMisc}
+                  className={`px-3 py-1.5 rounded-md text-[10px] font-black uppercase italic border transition-all cursor-pointer shrink-0 ${
+                    clubBank?.autoRotateMisc
+                      ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                      : 'bg-slate-800/80 border-white/15 text-slate-400'
+                  }`}
+                >
+                  {clubBank?.autoRotateMisc ? 'Activa' : 'Pausada'}
+                </button>
+              </section>
+
+              {/* Add new club form */}
+              <form
+                onSubmit={handleAddClubToBank}
+                className='rounded-lg bg-[#041109]/85 border border-emerald-400/25 p-3 space-y-2.5'
+              >
+                <div className='flex items-center justify-between gap-2'>
+                  <h4 className='text-[11px] font-black uppercase italic text-emerald-300 flex items-center gap-1.5'>
+                    <Plus size={13} /> Añadir Club al Banco
+                  </h4>
+                  <span className='text-[9px] font-bold text-slate-400 uppercase tabular-nums'>
+                    Sigla: {(newBankCode.trim() || getTeamCode(newBankName || 'CLB')).toUpperCase()}
+                  </span>
+                </div>
+
+                <div className='flex items-center gap-2.5'>
+                  <Shield
+                    color1={newBankColor1}
+                    color2={newBankColor2}
+                    initial={newBankName || 'Club'}
+                    size='sm'
+                  />
+                  <input
+                    type='text'
+                    value={newBankName}
+                    onChange={(e) => setNewBankName(e.target.value)}
+                    placeholder='Nombre del club (Ej: Dinamo Tbilisi, Molde FK...)'
+                    aria-label='Nombre del nuevo club'
+                    className='flex-1 min-w-0 bg-black/55 border border-white/15 focus:border-emerald-400 rounded-md px-2.5 py-1.5 text-[11px] font-black uppercase italic text-white placeholder:text-slate-500 outline-none'
+                  />
+                  <input
+                    type='text'
+                    maxLength={3}
+                    value={newBankCode}
+                    onChange={(e) => setNewBankCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+                    placeholder={getTeamCode(newBankName || 'CLB')}
+                    aria-label='Sigla de 3 letras'
+                    title='Sigla de 3 letras (opcional)'
+                    className='w-14 bg-black/55 border border-white/15 focus:border-emerald-400 rounded-md px-2 py-1.5 text-[11px] font-black uppercase text-center text-emerald-200 placeholder:text-slate-500 outline-none shrink-0'
+                  />
+                </div>
+
+                <div className='grid grid-cols-3 gap-1.5'>
+                  <AttrStepper label='Atk (1-5)' val={newBankAtt} min={1} max={5} onUpdate={(v: number) => setNewBankAtt(v)} />
+                  <AttrStepper label='Opp (1-5)' val={newBankOpp} min={1} max={5} onUpdate={(v: number) => setNewBankOpp(v)} />
+                  <AttrStepper label='Def (1-4)' val={newBankDef} min={1} max={4} onUpdate={(v: number) => setNewBankDef(v)} />
+                </div>
+
+                <div className='flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10'>
+                  <div className='flex items-center gap-2'>
+                    <div className='flex items-center gap-1 bg-black/45 px-1.5 py-1 rounded-sm border border-white/10'>
+                      <input
+                        type='color'
+                        value={newBankColor1}
+                        onChange={(e) => setNewBankColor1(e.target.value)}
+                        aria-label='Color principal del nuevo club'
+                        className='w-5 h-5 rounded-xs bg-transparent cursor-pointer border-none p-0'
+                      />
+                      <input
+                        type='color'
+                        value={newBankColor2}
+                        onChange={(e) => setNewBankColor2(e.target.value)}
+                        aria-label='Color secundario del nuevo club'
+                        className='w-5 h-5 rounded-xs bg-transparent cursor-pointer border-none p-0'
+                      />
+                    </div>
+                    <select
+                      value={newBankTarget}
+                      onChange={(e) => setNewBankTarget(e.target.value as BankTargetLeague)}
+                      aria-label='Destino en Misceláneas'
+                      className='bg-black/55 border border-white/15 rounded-md px-2 py-1 text-[10px] font-bold text-slate-200 outline-none focus:border-emerald-400'
+                    >
+                      <option value='ANY'>Ambas Misceláneas</option>
+                      <option value='MI'>Solo Miscelánea A</option>
+                      <option value='MB'>Solo Miscelánea B</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type='submit'
+                    disabled={!newBankName.trim()}
+                    data-sfx='action'
+                    className='px-3.5 py-1.5 rounded-md cn-primary-cta text-[10px] font-black uppercase italic tracking-wider flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer active:scale-95 transition-all'
+                  >
+                    <Plus size={13} />
+                    <span>Añadir al Banco</span>
+                  </button>
+                </div>
+              </form>
+
+              {/* Clubs list in bank */}
+              {(clubBank?.clubs || []).length === 0 ? (
+                <div className='py-8 text-center rounded-lg border border-dashed border-white/15 bg-black/25 space-y-2'>
+                  <p className='text-xs font-bold uppercase text-slate-400'>
+                    El banco de equipos está vacío
+                  </p>
+                  <button
+                    type='button'
+                    onClick={handleRestoreSeededBank}
+                    className='px-3 py-1.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase italic cursor-pointer'
+                  >
+                    Cargar 6 clubes iniciales
+                  </button>
+                </div>
+              ) : (
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+                  {(clubBank?.clubs || []).map((club) => (
+                    <div
+                      key={club.id}
+                      className={`p-2.5 rounded-lg border space-y-2 transition-colors ${
+                        club.enabled
+                          ? 'bg-black/40 border-emerald-400/25'
+                          : 'bg-black/25 border-white/10 opacity-65'
+                      }`}
+                    >
+                      <div className='flex items-center justify-between gap-2'>
+                        <div className='flex items-center gap-2 min-w-0'>
+                          <Shield
+                            color1={club.color1}
+                            color2={club.color2}
+                            initial={club.name}
+                            size='xs'
+                          />
+                          <div className='min-w-0'>
+                            <div className='flex items-center gap-1.5 flex-wrap'>
+                              <span className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>
+                                {club.name}
+                              </span>
+                              <span className='text-[8.5px] font-black px-1 py-0.5 rounded-xs bg-white/10 text-emerald-300'>
+                                {club.code}
+                              </span>
+                            </div>
+                            <p className='text-[8.5px] font-bold text-slate-400 uppercase'>
+                              {club.targetLeague === 'MI'
+                                ? 'Miscelánea A'
+                                : club.targetLeague === 'MB'
+                                  ? 'Miscelánea B'
+                                  : 'Misc. A / B'}
+                              {club.country ? ` · ${club.country}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <div className='flex items-center gap-1 shrink-0'>
+                          <input
+                            type='color'
+                            value={club.color1}
+                            onChange={(e) => handleUpdateBankClub(club.id, { color1: e.target.value })}
+                            aria-label={`Color principal de ${club.name}`}
+                            className='w-4 h-4 rounded-xs bg-transparent cursor-pointer border border-white/15 p-0'
+                          />
+                          <input
+                            type='color'
+                            value={club.color2}
+                            onChange={(e) => handleUpdateBankClub(club.id, { color2: e.target.value })}
+                            aria-label={`Color secundario de ${club.name}`}
+                            className='w-4 h-4 rounded-xs bg-transparent cursor-pointer border border-white/15 p-0'
+                          />
+                          <button
+                            type='button'
+                            onClick={() => handleUpdateBankClub(club.id, { enabled: !club.enabled })}
+                            title={club.enabled ? 'Pausar rotación de este club' : 'Activar rotación de este club'}
+                            className={`px-1.5 py-0.5 rounded-xs text-[8px] font-black uppercase border cursor-pointer ${
+                              club.enabled
+                                ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-300'
+                                : 'bg-slate-800 border-white/15 text-slate-400'
+                            }`}
+                          >
+                            {club.enabled ? 'Listo' : 'Pausa'}
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => handleRemoveBankClub(club.id)}
+                            aria-label={`Eliminar ${club.name} del banco`}
+                            title={`Eliminar ${club.name}`}
+                            className='p-1 rounded-xs bg-red-950/50 hover:bg-red-900/70 border border-red-500/35 text-red-300 cursor-pointer'
+                          >
+                            <Trash2 size={11} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className='grid grid-cols-3 gap-1.5'>
+                        <AttrStepper
+                          label='Atk (1-5)'
+                          val={club.att}
+                          min={1}
+                          max={5}
+                          onUpdate={(v: number) => handleUpdateBankClub(club.id, { att: v })}
+                        />
+                        <AttrStepper
+                          label='Opp (1-5)'
+                          val={club.opp}
+                          min={1}
+                          max={5}
+                          onUpdate={(v: number) => handleUpdateBankClub(club.id, { opp: v })}
+                        />
+                        <AttrStepper
+                          label='Def (1-4)'
+                          val={club.def}
+                          min={1}
+                          max={4}
+                          onUpdate={(v: number) => handleUpdateBankClub(club.id, { def: v })}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className='shrink-0 px-3.5 sm:px-4 py-2.5 bg-[#041109] border-t border-white/10 flex flex-wrap items-center justify-between gap-2'>
+              <div className='flex items-center gap-2'>
+                <button
+                  type='button'
+                  onClick={handleRestoreSeededBank}
+                  className='px-3 py-1.5 rounded-md bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-[10px] font-black uppercase italic text-slate-200 flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all'
+                >
+                  <RotateCcw size={12} />
+                  <span>Restaurar 6 Iniciales</span>
+                </button>
+                {bankNotice ? (
+                  <span className='text-[10px] font-black uppercase text-emerald-300'>
+                    {bankNotice}
+                  </span>
+                ) : (
+                  <span className='text-[9.5px] font-bold text-slate-400 tabular-nums'>
+                    {(clubBank?.clubs || []).filter((c) => c.enabled).length} activos en reserva
+                  </span>
+                )}
+              </div>
+              <button
+                type='button'
+                data-sfx='back'
+                onClick={onClose}
+                className='px-4 py-2 rounded-md cn-primary-cta text-[10.5px] font-black uppercase italic tracking-wider flex items-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer'
+              >
+                <Check size={14} strokeWidth={2.8} className='text-emerald-300' />
+                <span>Listo</span>
               </button>
             </div>
           </div>
