@@ -283,7 +283,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
     setBankUploadBusy(true);
     setBankUploadError(null);
     try {
-      const compressed = await compressClubLogoFile(file, 96, { preferPng: true });
+      const compressed = await compressClubLogoFile(file, 256, { preferPng: true });
       setNewBankLogoUrl(compressed);
       setBankCrestEditorTab('upload');
     } catch (err) {
@@ -300,10 +300,10 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
     editUploadTargetIdRef.current = null;
     if (!file || !targetId) return;
     try {
-      const compressed = await compressClubLogoFile(file, 96, { preferPng: true });
+      const compressed = await compressClubLogoFile(file, 256, { preferPng: true });
       const targetClub = (clubBank.clubs || []).find((c) => c.id === targetId);
       handleUpdateBankClub(targetId, { logoUrl: compressed });
-      showBankFeedback(`Logo PNG guardado${targetClub ? ` para ${targetClub.name}` : ''}`);
+      showBankFeedback(`Logo HD guardado${targetClub ? ` para ${targetClub.name}` : ''}`);
     } catch (err) {
       showBankFeedback(err instanceof Error ? err.message : 'No se pudo procesar el logo');
     }
@@ -1155,7 +1155,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                         </div>
                         <div className='flex-1 min-w-0 space-y-1.5'>
                           <p className='text-[8.5px] font-bold text-slate-300 leading-snug'>
-                            Sube el escudo en PNG (también JPG, WebP o SVG). Se optimiza a 96×96 manteniendo transparencia y se guarda persistente en el banco offline.
+                            Sube el escudo en PNG (también JPG, WebP o SVG). Se optimiza en alta definición (hasta 256×256) manteniendo transparencia y se guarda persistente en el banco offline.
                           </p>
                           <div className='flex flex-wrap items-center gap-1.5'>
                             <button

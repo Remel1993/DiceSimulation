@@ -4,6 +4,7 @@ import {
   CUSTOM_CLUB_BUDGET,
   buildCustomClubTeam,
   clearActiveCustomCrests,
+  computeLogoTargetDimensions,
   getActiveCustomCrest,
   pickReplacementTargetForCustomClub,
   sanitizeCustomClubStats,
@@ -100,4 +101,15 @@ test('syncActiveCustomCrestsFromComps registers and isolates custom club crests 
   assert.equal(getActiveCustomCrest('Club Estrella'), null);
   assert.equal(getActiveCustomCrest('Club Tercera'), null);
   assert.equal(getActiveCustomCrest('Banco PNG FC'), null);
+});
+
+test('computeLogoTargetDimensions preserves high resolution up to 256px and avoids upscaling smaller rasters', () => {
+  // Large rectangular logo scales longest side down to 256 preserving aspect ratio
+  assert.deepEqual(computeLogoTargetDimensions(1024, 512, 256, false), { drawW: 256, drawH: 128 });
+  // Square 512x512 scales cleanly to 256x256
+  assert.deepEqual(computeLogoTargetDimensions(512, 512, 256, false), { drawW: 256, drawH: 256 });
+  // Small crisp 128x128 raster is kept at native 128x128 without blurring upscale
+  assert.deepEqual(computeLogoTargetDimensions(128, 128, 256, false), { drawW: 128, drawH: 128 });
+  // Vector SVG scales up crisply to 256px even if intrinsic viewBox is small
+  assert.deepEqual(computeLogoTargetDimensions(32, 32, 256, true), { drawW: 256, drawH: 256 });
 });

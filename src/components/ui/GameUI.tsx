@@ -219,7 +219,8 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
         <img
           src={effectiveLogoUrl}
           alt={initial || 'Escudo'}
-          className='w-full h-full object-contain drop-shadow-md rounded-sm'
+          decoding='async'
+          className={`w-full h-full object-contain rounded-sm ${size === '2xl' ? '' : 'drop-shadow-md'}`}
           onError={() => setLogoFailed(true)}
         />
       </div>

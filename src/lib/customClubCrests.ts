@@ -258,9 +258,79 @@ export function buildCustomClubTeam(baseSlotTeam: any, config: CustomClubConfig)
   };
 }
 
+const MAX_LOGO_DATA_URL_LENGTH = 145000;
+
+export function computeLogoTargetDimensions(
+  srcW: number,
+  srcH: number,
+  maxDim = 256,
+  isVector = false
+): { drawW: number; drawH: number } {
+  const safeW = Math.max(1, Math.round(srcW) || maxDim);
+  const safeH = Math.max(1, Math.round(srcH) || maxDim);
+  const longestSide = Math.max(safeW, safeH);
+  const rawScale = maxDim / longestSide;
+  const scale = isVector ? rawScale : Math.min(1, rawScale);
+  return {
+    drawW: Math.max(1, Math.round(safeW * scale)),
+    drawH: Math.max(1, Math.round(safeH * scale))
+  };
+}
+
+function renderScaledLogoDataUrl(
+  img: HTMLImageElement,
+  maxDim: number,
+  isVector: boolean,
+  shouldPreferPng: boolean
+): string {
+  const srcW = Math.max(1, img.naturalWidth || img.width || maxDim);
+  const srcH = Math.max(1, img.naturalHeight || img.height || maxDim);
+  const { drawW, drawH } = computeLogoTargetDimensions(srcW, srcH, maxDim, isVector);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = drawW;
+  canvas.height = drawH;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('No se pudo procesar la imagen en este dispositivo.');
+
+  ctx.clearRect(0, 0, drawW, drawH);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, drawW, drawH);
+
+  const tryWebp = (quality: number): string => {
+    try {
+      const candidate = canvas.toDataURL('image/webp', quality);
+      return candidate && candidate.startsWith('data:image/webp') ? candidate : '';
+    } catch {
+      return '';
+    }
+  };
+
+  if (shouldPreferPng) {
+    const png = canvas.toDataURL('image/png');
+    if (png.length <= MAX_LOGO_DATA_URL_LENGTH) return png;
+
+    // Preservar resolución completa (256px) y transparencia usando WebP de alta calidad antes de reducir tamaño
+    const webpHi = tryWebp(0.94);
+    if (webpHi && webpHi.length <= MAX_LOGO_DATA_URL_LENGTH) return webpHi;
+    const webpMed = tryWebp(0.88);
+    if (webpMed && webpMed.length <= MAX_LOGO_DATA_URL_LENGTH) return webpMed;
+
+    return webpMed || png;
+  }
+
+  const webpHi = tryWebp(0.92);
+  if (webpHi && webpHi.length <= MAX_LOGO_DATA_URL_LENGTH) return webpHi;
+  const webpMed = tryWebp(0.86);
+  if (webpMed && webpMed.length <= MAX_LOGO_DATA_URL_LENGTH) return webpMed;
+
+  return webpMed || canvas.toDataURL('image/png');
+}
+
 export async function compressClubLogoFile(
   file: File,
-  maxDim = 96,
+  maxDim = 256,
   options: { preferPng?: boolean } = {}
 ): Promise<string> {
   if (!file) throw new Error('Archivo no válido');
@@ -285,56 +355,20 @@ export async function compressClubLogoFile(
     el.src = dataUrl;
   });
 
-  const canvas = document.createElement('canvas');
-  canvas.width = maxDim;
-  canvas.height = maxDim;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('No se pudo procesar la imagen en este dispositivo.');
+  const isVector = file.type === 'image/svg+xml';
+  const shouldPreferPng = Boolean(options.preferPng || file.type === 'image/png' || isVector);
+  const candidateDims = Array.from(
+    new Set([maxDim, Math.min(maxDim, 192), Math.min(maxDim, 160), Math.min(maxDim, 128)].filter((d) => d > 0))
+  ).sort((a, b) => b - a);
 
-  ctx.clearRect(0, 0, maxDim, maxDim);
-  const srcW = Math.max(1, img.naturalWidth || img.width || maxDim);
-  const srcH = Math.max(1, img.naturalHeight || img.height || maxDim);
-  const scale = Math.min(maxDim / srcW, maxDim / srcH);
-  const drawW = Math.round(srcW * scale);
-  const drawH = Math.round(srcH * scale);
-  const offsetX = Math.round((maxDim - drawW) / 2);
-  const offsetY = Math.round((maxDim - drawH) / 2);
-
-  ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
-
-  const shouldPreferPng = Boolean(options.preferPng || file.type === 'image/png');
-  let out = '';
-
-  if (shouldPreferPng) {
-    out = canvas.toDataURL('image/png');
-    if (out.length > 48000 && maxDim > 64) {
-      return compressClubLogoFile(file, 64, options);
+  let lastOutput = '';
+  for (const dim of candidateDims) {
+    const out = renderScaledLogoDataUrl(img, dim, isVector, shouldPreferPng);
+    lastOutput = out;
+    if (out.length <= MAX_LOGO_DATA_URL_LENGTH) {
+      return out;
     }
-    if (out.length > 48000) {
-      try {
-        const webpFallback = canvas.toDataURL('image/webp', 0.85);
-        if (webpFallback && webpFallback.startsWith('data:image/webp')) {
-          out = webpFallback;
-        }
-      } catch {
-        // Keep PNG if WebP unsupported
-      }
-    }
-    return out;
   }
 
-  try {
-    out = canvas.toDataURL('image/webp', 0.85);
-  } catch {
-    out = '';
-  }
-  if (!out || !out.startsWith('data:image/webp')) {
-    out = canvas.toDataURL('image/png');
-  }
-
-  // Fallback tighter size if still large for localStorage slots
-  if (out.length > 42000 && maxDim > 64) {
-    return compressClubLogoFile(file, 64, options);
-  }
-  return out;
+  return lastOutput;
 }
