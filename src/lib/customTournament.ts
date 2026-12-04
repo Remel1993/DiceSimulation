@@ -563,3 +563,79 @@ export function resetCustomCompetitionPreservingTeams(
     bracket
   };
 }
+
+export interface InlineMatchOutcome {
+  hId: any;
+  aId: any;
+  sh: number;
+  sa: number;
+  penH?: number | null;
+  penA?: number | null;
+}
+
+export interface InlineRoundResultSummary {
+  roundLabel: string;
+  userMatch: InlineMatchOutcome | null;
+  userOutcome: 'W' | 'D' | 'L' | null;
+  otherMatches: InlineMatchOutcome[];
+  allMatches: InlineMatchOutcome[];
+}
+
+export function formatHistoryDayLabel(day: unknown): string {
+  if (typeof day === 'number' || /^\d+$/.test(String(day ?? ''))) {
+    return `Jornada ${day}`;
+  }
+  const str = String(day || '').trim();
+  return str || 'Última Ronda';
+}
+
+export function resolveMatchOutcomeForTeam(
+  match: InlineMatchOutcome | null | undefined,
+  teamId: any
+): 'W' | 'D' | 'L' | null {
+  if (!match || teamId == null) return null;
+  const isHome = match.hId === teamId;
+  const isAway = match.aId === teamId;
+  if (!isHome && !isAway) return null;
+  const gf = isHome ? Number(match.sh) : Number(match.sa);
+  const ga = isHome ? Number(match.sa) : Number(match.sh);
+  if (gf > ga) return 'W';
+  if (gf < ga) return 'L';
+  if (match.penH != null && match.penA != null) {
+    const pf = isHome ? Number(match.penH) : Number(match.penA);
+    const pa = isHome ? Number(match.penA) : Number(match.penH);
+    if (pf > pa) return 'W';
+    if (pf < pa) return 'L';
+  }
+  return 'D';
+}
+
+export function buildInlineRoundResultView(
+  history: any[] | null | undefined,
+  historyIndex = 0,
+  userTeamId?: any
+): InlineRoundResultSummary | null {
+  if (!Array.isArray(history) || history.length === 0) return null;
+  const safeIndex = Math.max(0, Math.min(history.length - 1, historyIndex));
+  const entry = history[safeIndex];
+  if (!entry) return null;
+  const allMatches: InlineMatchOutcome[] = Array.isArray(entry.results)
+    ? entry.results.filter((r: any) => r && r.hId != null && r.aId != null)
+    : [];
+  const userIdx = userTeamId != null
+    ? allMatches.findIndex((r) => r.hId === userTeamId || r.aId === userTeamId)
+    : -1;
+  const userMatch = userIdx >= 0 ? allMatches[userIdx] : null;
+  const otherMatches = userIdx >= 0
+    ? allMatches.filter((_, idx) => idx !== userIdx)
+    : allMatches;
+
+  return {
+    roundLabel: formatHistoryDayLabel(entry.day),
+    userMatch,
+    userOutcome: resolveMatchOutcomeForTeam(userMatch, userTeamId),
+    otherMatches,
+    allMatches
+  };
+}
+

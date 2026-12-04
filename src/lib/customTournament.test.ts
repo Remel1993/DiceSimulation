@@ -4,11 +4,14 @@ import assert from 'node:assert/strict';
 import {
   buildCustomClubCatalog,
   buildCustomCompetitionState,
+  buildInlineRoundResultView,
+  formatHistoryDayLabel,
   getCustomTargetTeamCount,
   isNationalTeamCandidate,
   normalizeCustomClubKey,
   resetCustomCompetitionPreservingTeams,
-  resolveCustomTournamentParticipants
+  resolveCustomTournamentParticipants,
+  resolveMatchOutcomeForTeam
 } from './customTournament';
 import { generateLeagueSchedule } from './leagueEngine';
 import { getCompetitionWeekStatus } from './seasonCalendar';
@@ -322,3 +325,51 @@ test('saveSlots, appBootstrap restore, and backNavigation support custom gameMod
   });
   assert.equal(backAction, 'goWelcome');
 });
+
+test('inline round result summary resolves user outcome, penalties, labels, and bounds', () => {
+  assert.equal(buildInlineRoundResultView([], 0, 1), null);
+  assert.equal(formatHistoryDayLabel(4), 'Jornada 4');
+  assert.equal(formatHistoryDayLabel('Semis'), 'Semis');
+
+  const history = [
+    {
+      day: 'Gran Final',
+      results: [{ hId: 10, aId: 20, sh: 1, sa: 1, penH: 3, penA: 5 }]
+    },
+    {
+      day: 3,
+      results: [
+        { hId: 30, aId: 40, sh: 0, sa: 2 },
+        { hId: 10, aId: 50, sh: 2, sa: 1 },
+        { hId: 60, aId: 70, sh: 1, sa: 1 }
+      ]
+    }
+  ];
+
+  // Penalty shootout away victory for user team 20
+  const finalView = buildInlineRoundResultView(history, 0, 20);
+  assert.ok(finalView);
+  assert.equal(finalView.roundLabel, 'Gran Final');
+  assert.equal(finalView.userOutcome, 'W');
+  assert.equal(finalView.otherMatches.length, 0);
+
+  // Penalty shootout home defeat for user team 10
+  assert.equal(resolveMatchOutcomeForTeam(history[0].results[0], 10), 'L');
+
+  // League round splits user match first and preserves remaining matches
+  const round3View = buildInlineRoundResultView(history, 1, 10);
+  assert.ok(round3View);
+  assert.equal(round3View.roundLabel, 'Jornada 3');
+  assert.deepEqual(round3View.userMatch, { hId: 10, aId: 50, sh: 2, sa: 1 });
+  assert.equal(round3View.userOutcome, 'W');
+  assert.equal(round3View.otherMatches.length, 2);
+
+  // Out-of-bounds offset clamps cleanly and missing user match leaves allMatches in otherMatches
+  const noUserView = buildInlineRoundResultView(history, 99, 999);
+  assert.ok(noUserView);
+  assert.equal(noUserView.roundLabel, 'Jornada 3');
+  assert.equal(noUserView.userMatch, null);
+  assert.equal(noUserView.userOutcome, null);
+  assert.equal(noUserView.otherMatches.length, 3);
+});
+

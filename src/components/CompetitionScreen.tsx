@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Pause, RotateCcw, FastForward, Trophy, Shield as ShieldIcon, Settings,
-  ChevronLeft, Dices, FolderOpen, History, ArrowRight, Globe, Sparkles,
+  ChevronLeft, ChevronRight, Dices, FolderOpen, History, ArrowRight, Globe, Sparkles,
   Swords, Calendar, BarChart3, Users, Shuffle
 } from 'lucide-react';
 import {
@@ -12,6 +12,7 @@ import { getNextWorldCupSeason, isWorldCupSeason, getCompetitionWeekStatus } fro
 import {
   formatCupPhaseLabel, isCupTournamentFinished, isGlobalSeasonComplete, isWorldCupActive
 } from '@/lib/seasonSync';
+import { buildInlineRoundResultView } from '@/lib/customTournament';
 import { Shield, PenaltyDots } from './ui/GameUI';
 import { LiveDice3D } from './ui/LiveDice3D';
 import {
@@ -161,6 +162,18 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
   clubBank,
   onSaveClubBank
 }) => {
+  const [inlineHistoryOffset, setInlineHistoryOffset] = useState(0);
+  const hookIsCustom = Boolean(activeComp?.isCustomTournament || activeCompId === 'CUSTOM');
+  const hookDiv: 1 | 2 | 3 = compIsLeague && !hookIsCustom ? (viewDiv ?? (compIsDiv2 ? 2 : 1)) : 1;
+  const hookHistory = hookDiv === 3 ? (activeComp?.history3 || []) : hookDiv === 2 ? (activeComp?.history2 || []) : (activeComp?.history || []);
+  const hookMatchday = hookDiv === 3 ? (activeComp?.matchday3 || 0) : hookDiv === 2 ? (activeComp?.matchday2 || 0) : (activeComp?.matchday || 0);
+  const hookHistoryLen = Array.isArray(hookHistory) ? hookHistory.length : 0;
+  const hookHistoryHeadDay = hookHistoryLen > 0 ? String(hookHistory[0]?.day ?? '') : '';
+
+  useEffect(() => {
+    setInlineHistoryOffset(0);
+  }, [activeCompId, hookDiv, hookMatchday, hookHistoryLen, hookHistoryHeadDay]);
+
   if (!activeComp) {
     return (
       <div className='flex-grow flex flex-col items-center justify-center text-center p-4'>
@@ -1133,6 +1146,202 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                 })()}
               </section>
             )}
+
+            {/* RESULTADOS RECIENTES ABAJO DE LA PREVIA EN TORNEOS PERSONALIZADOS */}
+            {isCustomTournament && (() => {
+              const historyList = Array.isArray(currentHistory) ? currentHistory : [];
+              const totalRounds = historyList.length;
+              const safeOffset = totalRounds > 0 ? Math.max(0, Math.min(totalRounds - 1, inlineHistoryOffset)) : 0;
+              const inlineSummary = buildInlineRoundResultView(historyList, safeOffset, currentUserTeamId);
+              const findCustomTeam = (id: any) =>
+                currentTeams.find((t: any) => t.id === id) || activeComp?.teams?.find((t: any) => t.id === id) || null;
+              const outcomeMeta = inlineSummary?.userOutcome === 'W'
+                ? { label: 'Victoria', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45' }
+                : inlineSummary?.userOutcome === 'D'
+                  ? { label: 'Empate', cls: 'bg-amber-500/20 text-amber-300 border-amber-400/45' }
+                  : inlineSummary?.userOutcome === 'L'
+                    ? { label: 'Derrota', cls: 'bg-rose-500/20 text-rose-300 border-rose-400/45' }
+                    : null;
+
+              return (
+                <section
+                  data-testid='custom-latest-results'
+                  className='cn-stadium-panel rounded-lg p-2 sm:p-2.5 shadow-lg border border-emerald-400/25 space-y-1.5'
+                >
+                  <div className='flex items-center justify-between gap-2 pb-1 border-b border-white/10'>
+                    <div className='flex items-center gap-1.5 min-w-0'>
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${inlineSummary ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                      <h3 className='text-[10px] font-black uppercase tracking-wider text-slate-100 truncate'>
+                        {inlineSummary ? `Resultados · ${inlineSummary.roundLabel}` : 'Último Resultado'}
+                      </h3>
+                    </div>
+                    <div className='flex items-center gap-1 shrink-0'>
+                      {totalRounds > 1 && (
+                        <div className='flex items-center gap-0.5 bg-black/40 rounded-sm border border-white/10 px-0.5 py-0.5'>
+                          <button
+                            type='button'
+                            aria-label='Ronda más reciente'
+                            disabled={safeOffset <= 0}
+                            onClick={() => setInlineHistoryOffset(v => Math.max(0, v - 1))}
+                            className='p-0.5 text-slate-200 hover:text-white disabled:opacity-30 cursor-pointer disabled:cursor-default'
+                          >
+                            <ChevronLeft size={11} />
+                          </button>
+                          <span className='text-[8.5px] font-black text-slate-300 tabular-nums px-1'>
+                            {safeOffset + 1}/{totalRounds}
+                          </span>
+                          <button
+                            type='button'
+                            aria-label='Ronda anterior'
+                            disabled={safeOffset >= totalRounds - 1}
+                            onClick={() => setInlineHistoryOffset(v => Math.min(totalRounds - 1, v + 1))}
+                            className='p-0.5 text-slate-200 hover:text-white disabled:opacity-30 cursor-pointer disabled:cursor-default'
+                          >
+                            <ChevronRight size={11} />
+                          </button>
+                        </div>
+                      )}
+                      <button
+                        type='button'
+                        onClick={() => setCompView('results')}
+                        className='rounded-sm border border-yellow-400/35 bg-yellow-500/15 hover:bg-yellow-500/25 px-2 py-0.5 text-[8.5px] font-black uppercase tracking-wider text-yellow-200 active:scale-95 transition-colors cursor-pointer'
+                      >
+                        Todos
+                      </button>
+                    </div>
+                  </div>
+
+                  {!inlineSummary || inlineSummary.allMatches.length === 0 ? (
+                    <p className='text-[9.5px] font-semibold text-slate-300/90 italic text-center py-1.5 px-2 bg-black/30 rounded-md border border-white/10'>
+                      Sin partidos jugados aún. Simula o juega el encuentro para ver el marcador aquí.
+                    </p>
+                  ) : (
+                    <div className='space-y-1.5'>
+                      {inlineSummary.userMatch && (() => {
+                        const um = inlineSummary.userMatch;
+                        const home = findCustomTeam(um.hId);
+                        const away = findCustomTeam(um.aId);
+                        const userIsHome = um.hId === currentUserTeamId;
+                        const userIsAway = um.aId === currentUserTeamId;
+                        return (
+                          <div className='bg-gradient-to-r from-[#072615]/85 via-[#051a0f]/90 to-[#072615]/85 rounded-md p-2 border border-emerald-400/35 shadow-sm space-y-1'>
+                            <div className='flex items-center justify-between gap-2'>
+                              <span className='text-[8px] font-black uppercase tracking-wider text-sky-300'>Tu Partido</span>
+                              {outcomeMeta && (
+                                <span className={`text-[8px] font-black uppercase px-1.5 py-0.2 rounded-xs border ${outcomeMeta.cls}`}>
+                                  {outcomeMeta.label}
+                                </span>
+                              )}
+                            </div>
+                            <div className='flex items-center justify-between gap-1.5'>
+                              <div className='flex items-center gap-1.5 flex-1 min-w-0'>
+                                <Shield
+                                  color1={home?.color1}
+                                  color2={home?.color2}
+                                  initial={home?.name}
+                                  size='xs'
+                                  isFlag={home?.isFlag}
+                                  logoUrl={home?.logoUrl || null}
+                                  crestStyle={home?.crestStyle || null}
+                                />
+                                <span className={`text-[10px] font-black uppercase italic leading-tight break-words ${userIsHome ? 'text-amber-300' : 'text-white'}`}>
+                                  {home?.name || 'Local'}
+                                </span>
+                              </div>
+                              <div className='bg-black/70 px-2 py-0.5 rounded-sm border border-white/15 shrink-0 flex flex-col items-center'>
+                                <span className='text-[11px] font-black italic text-white tabular-nums leading-none'>
+                                  {um.sh} - {um.sa}
+                                </span>
+                                {um.penH != null && um.penA != null && (
+                                  <span className='text-[7.5px] font-black text-blue-300 leading-tight mt-0.5'>
+                                    pen {um.penH}-{um.penA}
+                                  </span>
+                                )}
+                              </div>
+                              <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end text-right'>
+                                <span className={`text-[10px] font-black uppercase italic leading-tight break-words ${userIsAway ? 'text-amber-300' : 'text-white'}`}>
+                                  {away?.name || 'Visitante'}
+                                </span>
+                                <Shield
+                                  color1={away?.color1}
+                                  color2={away?.color2}
+                                  initial={away?.name}
+                                  size='xs'
+                                  isFlag={away?.isFlag}
+                                  logoUrl={away?.logoUrl || null}
+                                  crestStyle={away?.crestStyle || null}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      {inlineSummary.otherMatches.length > 0 && (
+                        <div className='space-y-1'>
+                          {inlineSummary.userMatch && (
+                            <p className='text-[8px] font-black uppercase tracking-wider text-slate-400 px-0.5'>
+                              Resto de la jornada ({inlineSummary.otherMatches.length})
+                            </p>
+                          )}
+                          <div className='space-y-1 max-h-[125px] land:max-h-[175px] overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
+                            {inlineSummary.otherMatches.map((r, ri) => {
+                              const home = findCustomTeam(r.hId);
+                              const away = findCustomTeam(r.aId);
+                              return (
+                                <div
+                                  key={`${r.hId}-${r.aId}-${ri}`}
+                                  className='flex items-center justify-between gap-1.5 bg-[#041109]/80 px-2 py-1 rounded-sm border border-white/10'
+                                >
+                                  <div className='flex items-center gap-1.5 flex-1 min-w-0'>
+                                    <Shield
+                                      color1={home?.color1}
+                                      color2={home?.color2}
+                                      initial={home?.name}
+                                      size='xs'
+                                      isFlag={home?.isFlag}
+                                      logoUrl={home?.logoUrl || null}
+                                      crestStyle={home?.crestStyle || null}
+                                    />
+                                    <span className='text-[9px] font-bold uppercase italic text-slate-100 leading-tight break-words'>
+                                      {home?.name || 'Local'}
+                                    </span>
+                                  </div>
+                                  <div className='bg-black/60 px-1.5 py-0.5 rounded-xs border border-white/10 shrink-0 flex flex-col items-center'>
+                                    <span className='text-[9.5px] font-black italic text-white tabular-nums leading-none'>
+                                      {r.sh} - {r.sa}
+                                    </span>
+                                    {r.penH != null && r.penA != null && (
+                                      <span className='text-[7px] font-bold text-blue-300 leading-tight'>
+                                        pen {r.penH}-{r.penA}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className='flex items-center gap-1.5 flex-1 min-w-0 justify-end text-right'>
+                                    <span className='text-[9px] font-bold uppercase italic text-slate-100 leading-tight break-words'>
+                                      {away?.name || 'Visitante'}
+                                    </span>
+                                    <Shield
+                                      color1={away?.color1}
+                                      color2={away?.color2}
+                                      initial={away?.name}
+                                      size='xs'
+                                      isFlag={away?.isFlag}
+                                      logoUrl={away?.logoUrl || null}
+                                      crestStyle={away?.crestStyle || null}
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              );
+            })()}
           </div>
 
           {/* COLUMNA DERECHA: CLASIFICACIÓN EN VIVO / GRUPOS / ELIMINATORIAS */}
