@@ -688,7 +688,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
               ? `Plantilla cargada (${fatigueStatus.score}%): Último Aliento bloqueado hasta bajar de 66%.`
               : ''}
             {fatigueMods.rotationApplied
-              ? `${fatigueMods.fatiguePenaltyAmount > 0 || moraleMods.blockedByFatigue ? ' ' : ''}Rotación activa: -1 ${fatigueMods.rotationPenaltyAttr?.toUpperCase()} para recuperar -${FATIGUE_ROTATION_RELIEF}% fatiga tras el partido.`
+              ? `${fatigueMods.fatiguePenaltyAmount > 0 || moraleMods.blockedByFatigue ? ' ' : ''}Rotación activa (se mantiene hasta desactivar): -1 ${fatigueMods.rotationPenaltyAttr?.toUpperCase()} para recuperar -${FATIGUE_ROTATION_RELIEF}% fatiga tras cada partido.`
               : ''}
           </p>
         </div>
@@ -758,7 +758,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
             type='button'
             data-sfx='action'
             onClick={onToggleRotation}
-            title={`Rotación táctica (-1 ATT y recupera -${FATIGUE_ROTATION_RELIEF}% fatiga tras el partido)`}
+            title={`Rotación táctica mantenible (-1 ATT y recupera -${FATIGUE_ROTATION_RELIEF}% fatiga tras cada partido hasta que la desactives)`}
             className={`px-2 py-1 rounded-sm border text-[8px] font-black uppercase italic tracking-wider flex items-center gap-1 active:scale-95 cursor-pointer transition-all ${
               career.fatigueRotationActive
                 ? 'bg-sky-500/35 text-white border-sky-300/70 shadow-sm'

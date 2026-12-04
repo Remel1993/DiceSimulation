@@ -1402,7 +1402,7 @@ function DiceFootballApp() {
         pendingMoraleTalk: null,
         boardMoraleMomentum: 0,
         fatigue: resetFatigueForNewSeason(),
-        fatigueRotationActive: false,
+        fatigueRotationActive: (summaryReview ? summaryReview.fired : c.fired) ? false : Boolean(c.fatigueRotationActive),
         lastFatigueEvent: null,
         lastMatchWeek: null,
         seasonPeEarned: 0,
@@ -3797,7 +3797,7 @@ function DiceFootballApp() {
         pendingMoraleTalk: null,
         boardMoraleMomentum: isFiredNow ? 0 : nextMomentum,
         fatigue: isFiredNow ? FATIGUE_DEFAULT : fatigueUpdate.nextFatigue,
-        fatigueRotationActive: false,
+        fatigueRotationActive: isFiredNow ? false : Boolean(c.fatigueRotationActive),
         lastMatchWeek: isFiredNow ? null : currentWk,
         lastFatigueEvent: isFiredNow
           ? null
@@ -5610,7 +5610,7 @@ function DiceFootballApp() {
           pendingMoraleTalk: null,
           boardMoraleMomentum: isFiredNow ? 0 : nextWeekMomentum,
           fatigue: isFiredNow ? FATIGUE_DEFAULT : freshWeekFatigue.nextFatigue,
-          fatigueRotationActive: false,
+          fatigueRotationActive: isFiredNow ? false : Boolean(c.fatigueRotationActive),
           lastMatchWeek: isFiredNow ? null : currentWk,
           lastFatigueEvent: isFiredNow
             ? null
@@ -5747,7 +5747,6 @@ function DiceFootballApp() {
           ...c,
           medicalImmunityWeeks: Math.max(0, (c.medicalImmunityWeeks || 0) - 1),
           fatigue: idleRecovery.nextFatigue,
-          fatigueRotationActive: false,
           ...(idleRecovery.delta !== 0 ? {
             lastFatigueEvent: {
               delta: idleRecovery.delta,
@@ -5879,7 +5878,6 @@ function DiceFootballApp() {
               ...nextState,
               medicalImmunityWeeks: Math.max(0, (nextState.medicalImmunityWeeks || 0) - skippedWeeks),
               fatigue: idleRecovery.nextFatigue,
-              fatigueRotationActive: false,
               ...(idleRecovery.delta !== 0 ? {
                 lastFatigueEvent: {
                   delta: idleRecovery.delta,
@@ -7007,7 +7005,6 @@ function DiceFootballApp() {
         pendingMoraleTalk: null,
         boardMoraleMomentum: nextMomentum,
         fatigue: fatigueUpdate.nextFatigue,
-        fatigueRotationActive: false,
         lastMatchWeek: activeWeek,
         lastFatigueEvent: {
           delta: fatigueUpdate.delta,
@@ -7940,7 +7937,6 @@ function DiceFootballApp() {
         pendingMoraleTalk: null,
         boardMoraleMomentum: nextMomentum,
         fatigue: fatigueUpdate.nextFatigue,
-        fatigueRotationActive: false,
         lastMatchWeek: currentWk,
         lastFatigueEvent: {
           delta: fatigueUpdate.delta,
@@ -8621,7 +8617,6 @@ function DiceFootballApp() {
         pendingMoraleTalk: null,
         boardMoraleMomentum: nextMomentum,
         fatigue: fatigueUpdate.nextFatigue,
-        fatigueRotationActive: false,
         lastMatchWeek: activeWeek,
         lastFatigueEvent: {
           delta: fatigueUpdate.delta,
@@ -9404,7 +9399,6 @@ function DiceFootballApp() {
         pendingMoraleTalk: null,
         boardMoraleMomentum: nextMomentum,
         fatigue: fatigueUpdate.nextFatigue,
-        fatigueRotationActive: false,
         lastMatchWeek: activeWeek,
         lastFatigueEvent: {
           delta: fatigueUpdate.delta,
@@ -10460,7 +10454,7 @@ function DiceFootballApp() {
       pendingMoraleTalk: null,
       boardMoraleMomentum: 0,
       fatigue: resetFatigueForNewSeason(),
-      fatigueRotationActive: false,
+      fatigueRotationActive: Boolean(c.fatigueRotationActive),
       lastFatigueEvent: null,
       lastMatchWeek: null,
       seasonLog: []
@@ -10720,7 +10714,6 @@ function DiceFootballApp() {
       return {
         ...c,
         fatigue: officeRecovery.nextFatigue,
-        fatigueRotationActive: false,
         ...(officeRecovery.delta !== 0 ? {
           lastFatigueEvent: {
             delta: officeRecovery.delta,

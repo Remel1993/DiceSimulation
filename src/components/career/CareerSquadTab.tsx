@@ -212,6 +212,7 @@ export const CareerSquadTab: React.FC<CareerSquadTabProps> = ({
                   data-testid='squad-rotation-btn'
                   data-sfx='action'
                   onClick={onToggleRotation}
+                  title={`Se mantiene activa en cada partido hasta que la desactives (-1 ATT y -${FATIGUE_ROTATION_RELIEF}% fatiga tras el encuentro)`}
                   className={`w-full px-2.5 py-1.5 rounded-sm border text-[9.5px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer ${
                     rotationActive
                       ? 'bg-sky-600/35 hover:bg-sky-600/45 border-sky-300/70 text-white shadow-sm'
@@ -221,7 +222,7 @@ export const CareerSquadTab: React.FC<CareerSquadTabProps> = ({
                   <RefreshCw size={12} className={rotationActive ? 'text-sky-200' : 'text-slate-300'} />
                   <span>
                     {rotationActive
-                      ? `Rotación Activa (-1 ATT · -${FATIGUE_ROTATION_RELIEF}% Fat.)`
+                      ? `Rotación Activa · Fija (-1 ATT · -${FATIGUE_ROTATION_RELIEF}% Fat.)`
                       : `Rotar Titulares (-1 ATT · -${FATIGUE_ROTATION_RELIEF}% Fat.)`}
                   </span>
                 </button>
