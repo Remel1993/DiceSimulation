@@ -8,6 +8,7 @@ import { LEAGUE_IDS, sortStandings } from './leagueEngine';
 import { tierOf, getTierDisplayName, classOf, CLASS_INFO } from './career';
 import { getTitles, type TitleEntry } from './palmares';
 import { getTeamOverrideKey, type CustomTeamOverridesMap } from './saveSlots';
+import { resolveTeamHistory, type TeamHistoryInfo } from './teamHistory';
 
 function computeLast5Form(teamId: any, history: any[]): string[] {
   if (!Array.isArray(history) || !history.length || teamId == null) return [];
@@ -78,7 +79,16 @@ const COMP_DISPLAY_NAMES: Record<string, { name: string; country: string }> = {
   L8: { name: 'Miscelánea B', country: 'Resto de Europa B' },
   C1: { name: 'UEFA Champions League', country: 'Europa' },
   C2: { name: 'Copa del Mundo FIFA', country: 'Selecciones' },
-  C3: { name: 'UEFA Europa League', country: 'Europa' }
+  C3: { name: 'UEFA Europa League', country: 'Europa' },
+  CUSTOM: { name: 'Torneo Personalizado', country: 'Competición Especial' },
+  NC1: { name: 'Copa del Rey', country: 'España' },
+  NC2: { name: 'Coppa Italia', country: 'Italia' },
+  NC3: { name: 'FA Cup', country: 'Inglaterra' },
+  NC4: { name: 'DFB-Pokal', country: 'Alemania' },
+  NC5: { name: 'KNVB Beker', country: 'Países Bajos' },
+  NC6: { name: 'Coupe de France', country: 'Francia' },
+  NC7: { name: 'Copa Miscelánea A', country: 'Europa' },
+  NC8: { name: 'Copa Miscelánea B', country: 'Europa' }
 };
 
 const REGION_LABELS: Record<string, string> = {
@@ -110,6 +120,7 @@ export interface TeamSpotlightInfo {
   europeanCupBadge?: string | null;
   isCareerClub: boolean;
   inBankEntry?: ClubBankEntry | null;
+  history: TeamHistoryInfo;
   seasonStats?: {
     position: number;
     totalTeams: number;
@@ -166,9 +177,9 @@ export function resolveTeamSpotlightInfo(params: {
       if (matchedTeam) break;
     }
 
-    // 2. Si no está en ligas, buscar en C2 (Mundial) o C1/C3
+    // 2. Si no está en ligas, buscar en C2 (Mundial), C1/C3, CUSTOM o Copas Nacionales (NC1-NC8)
     if (!matchedTeam) {
-      for (const cupId of ['C2', 'C1', 'C3']) {
+      for (const cupId of ['C2', 'C1', 'C3', 'CUSTOM', 'NC1', 'NC2', 'NC3', 'NC4', 'NC5', 'NC6', 'NC7', 'NC8']) {
         const comp = comps[cupId];
         if (!comp || !Array.isArray(comp.teams)) continue;
         const found = comp.teams.find((t: any) => normalizeTeamCodeKey(t?.name || '') === targetKey);
@@ -282,6 +293,9 @@ export function resolveTeamSpotlightInfo(params: {
     } else if (matchedCompId === 'C2') {
       const reg = matchedTeam?.region || wcMatch?.region;
       competitionLabel = reg ? `Selección · ${REGION_LABELS[reg] || reg}` : 'Copa del Mundo FIFA';
+    } else if (matchedCompId === 'CUSTOM') {
+      const customName = comps?.CUSTOM?.name?.trim();
+      competitionLabel = customName || meta.name;
     } else {
       competitionLabel = meta.name;
     }
@@ -307,6 +321,18 @@ export function resolveTeamSpotlightInfo(params: {
     const meta = COMP_DISPLAY_NAMES[presetCompMeta.compId];
     competitionLabel = `${meta.name} · ${presetCompMeta.div}ª División`;
   }
+
+  const resolvedName = matchedTeam?.name || bankMatch?.name || wcMatch?.name || target.name;
+  const history = resolveTeamHistory({
+    name: resolvedName,
+    isFlag,
+    region: matchedTeam?.region || wcMatch?.region,
+    presetCompMeta,
+    bankMatch,
+    matchedCompId,
+    matchedDiv,
+    strength
+  });
 
   let seasonStats: TeamSpotlightInfo['seasonStats'] = null;
   if (matchedTeam && matchedStandings.length > 0) {
@@ -351,7 +377,7 @@ export function resolveTeamSpotlightInfo(params: {
     });
 
   return {
-    name: matchedTeam?.name || bankMatch?.name || wcMatch?.name || target.name,
+    name: resolvedName,
     code: bankMatch?.code || getTeamCode(matchedTeam || target.name),
     color1,
     color2,
@@ -370,6 +396,7 @@ export function resolveTeamSpotlightInfo(params: {
     europeanCupBadge,
     isCareerClub,
     inBankEntry: bankMatch,
+    history,
     seasonStats,
     titles,
     rivalries

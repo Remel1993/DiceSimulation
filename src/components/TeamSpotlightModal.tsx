@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Trophy, Swords, Shield as ShieldIcon, Sparkles, Award, Star } from 'lucide-react';
+import { X, Trophy, Swords, Shield as ShieldIcon, Sparkles, Award, Star, Landmark, Calendar, MapPin } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
 import type { ClubBankState } from '@/lib/clubBank';
 import type { CustomTeamOverridesMap } from '@/lib/saveSlots';
@@ -172,6 +172,12 @@ export const TeamSpotlightModal: React.FC<TeamSpotlightModalProps> = ({
               </div>
 
               <div className='flex flex-wrap items-center justify-center gap-1 pt-0.5'>
+                {info.history.founded && (
+                  <span className='inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-white/8 border border-white/20 text-[8.5px] font-black uppercase tracking-wider text-slate-100'>
+                    <Calendar size={9} className='text-amber-300' />
+                    <span>Fundado {info.history.founded}</span>
+                  </span>
+                )}
                 <span className='px-2 py-0.5 rounded-sm bg-emerald-500/15 border border-emerald-400/35 text-[9px] font-black uppercase tracking-wider text-emerald-200'>
                   {info.tierLabel}
                 </span>
@@ -231,6 +237,72 @@ export const TeamSpotlightModal: React.FC<TeamSpotlightModalProps> = ({
                     textClass='text-amber-300'
                   />
                 </div>
+              </div>
+
+              {/* Historia y Origen */}
+              <div className='bg-[#041109]/80 border border-emerald-400/25 rounded-md p-2.5 sm:p-3 space-y-2'>
+                <div className='flex items-center justify-between gap-2 border-b border-white/10 pb-1.5'>
+                  <div className='flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-300'>
+                    <Landmark size={12} />
+                    <span>{info.isFlag ? 'Historia y Confederación' : 'Historia y Origen'}</span>
+                  </div>
+                  {info.history.founded && (
+                    <span className='px-1.5 py-0.5 rounded-sm bg-amber-500/15 border border-amber-400/30 text-[9px] font-black uppercase tracking-wider text-amber-200'>
+                      Est. {info.history.founded}
+                    </span>
+                  )}
+                </div>
+
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
+                  <div className='bg-black/35 border border-white/10 rounded-sm px-2 py-1.5 min-w-0'>
+                    <div className='text-[8px] font-bold uppercase tracking-wider text-slate-400'>
+                      {info.isFlag ? 'Confederación' : 'Liga de Origen'}
+                    </div>
+                    <div className='text-[10.5px] font-black text-white truncate'>
+                      {info.history.originLeague}
+                    </div>
+                  </div>
+
+                  {(info.history.city || info.history.country) && (
+                    <div className='bg-black/35 border border-white/10 rounded-sm px-2 py-1.5 min-w-0'>
+                      <div className='flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider text-slate-400'>
+                        <MapPin size={9} className='text-emerald-400 shrink-0' />
+                        <span>{info.isFlag ? 'País' : 'Ciudad / País'}</span>
+                      </div>
+                      <div className='text-[10.5px] font-black text-slate-100 truncate'>
+                        {info.history.city && info.history.country && info.history.city !== info.history.country
+                          ? `${info.history.city}, ${info.history.country}`
+                          : info.history.city || info.history.country}
+                      </div>
+                    </div>
+                  )}
+
+                  {info.history.stadium && (
+                    <div className='bg-black/35 border border-white/10 rounded-sm px-2 py-1.5 min-w-0'>
+                      <div className='text-[8px] font-bold uppercase tracking-wider text-slate-400'>
+                        Estadio
+                      </div>
+                      <div className='text-[10px] font-bold text-slate-200 truncate'>
+                        {info.history.stadium}
+                      </div>
+                    </div>
+                  )}
+
+                  {info.history.nickname && (
+                    <div className='bg-black/35 border border-white/10 rounded-sm px-2 py-1.5 min-w-0'>
+                      <div className='text-[8px] font-bold uppercase tracking-wider text-slate-400'>
+                        Apodo Histórico
+                      </div>
+                      <div className='text-[10px] font-bold text-amber-200 truncate'>
+                        {info.history.nickname}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <p className='border-l-2 border-emerald-400/55 pl-2.5 py-0.5 text-[10.5px] leading-snug text-slate-200/95 italic'>
+                  {info.history.legend}
+                </p>
               </div>
 
               {/* Temporada actual (si participa en torneo activo) */}
