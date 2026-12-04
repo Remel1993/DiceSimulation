@@ -515,3 +515,54 @@ export const resolveStandaloneWorldCupResetPlan = ({
     isCompleted
   };
 };
+
+export interface DivisionAdvanceResult {
+  updatedTeams: any[];
+  nextMatchday: number;
+  newHistory: any[];
+  isFinished: boolean;
+}
+
+export const syncOtherLeagueDivisions = ({
+  comp,
+  compId,
+  userDiv,
+  targetMatchday,
+  advanceDivision
+}: {
+  comp: any;
+  compId: string;
+  userDiv: 1 | 2 | 3;
+  targetMatchday: number;
+  advanceDivision: (
+    teams: any[],
+    currentMd: number,
+    history: any[],
+    compId: string,
+    div: 1 | 2 | 3,
+    targetMd: number
+  ) => DivisionAdvanceResult;
+}) => {
+  if (!comp || comp.type !== 'league') return comp;
+  let upd = { ...comp };
+  ([1, 2, 3] as const)
+    .filter((d) => d !== userDiv)
+    .forEach((otherDiv) => {
+      const tK = otherDiv === 3 ? 'teams3' : otherDiv === 2 ? 'teams2' : 'teams';
+      const mK = otherDiv === 3 ? 'matchday3' : otherDiv === 2 ? 'matchday2' : 'matchday';
+      const hK = otherDiv === 3 ? 'history3' : otherDiv === 2 ? 'history2' : 'history';
+      const wK = otherDiv === 3 ? 'showWinner3' : otherDiv === 2 ? 'showWinner2' : 'showWinner';
+      const divTeams = upd[tK];
+      if (!Array.isArray(divTeams) || divTeams.length < 2) return;
+      const res = advanceDivision(divTeams, upd[mK] || 0, upd[hK] || [], compId, otherDiv, targetMatchday);
+      upd = {
+        ...upd,
+        [tK]: res.updatedTeams,
+        [mK]: res.nextMatchday,
+        [hK]: res.newHistory,
+        [wK]: res.isFinished ? true : upd[wK]
+      };
+    });
+  return upd;
+};
+

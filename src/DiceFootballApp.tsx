@@ -80,7 +80,8 @@ import {
   isWorldCupActive,
   resolvePostCareerWcMatchWeekAdvance,
   resolveStandaloneWorldCupResetPlan,
-  shouldContinueCupAutoSim
+  shouldContinueCupAutoSim,
+  syncOtherLeagueDivisions
 } from '@/lib/seasonSync';
 import {
   hasValidDistinctPenalties,
@@ -2943,21 +2944,29 @@ function DiceFootballApp() {
     const nextCompsSnapshot: Record<string, any> = (() => {
       const next: Record<string, any> = { ...comps };
 
-      // 1. Jornada de la división del usuario
+      // 1. Jornada de la división del usuario y sincronización de las otras divisiones de su liga
       const userComp = next[compId];
       if (userComp) {
+        const userDiv: 1 | 2 | 3 = career.div === 3 ? 3 : career.div === 2 ? 2 : 1;
         const finished = careerMd >= careerSchedule.length - 1;
-        const updUserComp = {
+        let updUserComp = {
           ...userComp,
           [careerTeamsKey]: updatedTeams,
           [careerMdKey]: careerMd + 1,
-          [careerHistKey]: [{ day: careerMd + 1, results: matchdayResults }, ...(userComp[careerHistKey] || [])],
-          ...(career.div === 3
+          [careerHistKey]: [{ day: careerMd + 1, results: matchdayResults }, ...(userComp[careerHistKey] || [])].slice(0, 38),
+          ...(userDiv === 3
             ? { showWinner3: finished ? true : userComp.showWinner3 }
-            : career.div === 2
+            : userDiv === 2
               ? { showWinner2: finished ? true : userComp.showWinner2 }
               : { showWinner: finished ? true : userComp.showWinner })
         };
+        updUserComp = syncOtherLeagueDivisions({
+          comp: updUserComp,
+          compId,
+          userDiv,
+          targetMatchday: targetLeagueMd,
+          advanceDivision: advanceDivisionToMatchday
+        });
         if (leagueSeasonOver(updUserComp)) {
           updUserComp.previousStandings = buildStandingsSnapshot(updUserComp.teams) || updUserComp.previousStandings || null;
           updUserComp.previousStandings2 = buildStandingsSnapshot(updUserComp.teams2) || updUserComp.previousStandings2 || null;

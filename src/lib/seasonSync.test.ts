@@ -9,6 +9,7 @@ import {
   getLeagueMatchdayForWeek
 } from './seasonCalendar';
 import { getDefaultComps } from './knockoutEngine';
+import { leaguePendingAt } from './leagueEngine';
 import {
   canAutoOpenCareerEndSeasonModals,
   computeNextWeekAfterCupRound,
@@ -19,7 +20,8 @@ import {
   isCupTournamentFinished,
   isGlobalSeasonComplete,
   isWorldCupCareerEnded,
-  shouldContinueCupAutoSim
+  shouldContinueCupAutoSim,
+  syncOtherLeagueDivisions
 } from './seasonSync';
 
 const makeCup = (id: string, matchday: number, phase: string, opts: any = {}) => ({
@@ -693,6 +695,94 @@ test('Paso 5.1: C2 individual respeta semanas FIFA [5, 13, 21, 29, 35, 41, 42] y
     { shouldRun: false, shouldStop: false }
   );
 });
+
+test('syncOtherLeagueDivisions advances non-user divisions so career league stays synced in general interface', () => {
+  const makeDivTeams = (prefix: string, count = 20) =>
+    Array.from({ length: count }, (_, i) => ({ id: `${prefix}${i + 1}`, name: `${prefix} ${i + 1}`, p: 0, pts: 0 }));
+
+  const fakeAdvanceDivision = (
+    teams: any[],
+    currentMd: number,
+    history: any[],
+    _compId: string,
+    _div: 1 | 2 | 3,
+    targetMd: number
+  ) => {
+    const total = (teams.length - 1) * 2;
+    const nextMd = Math.min(total, Math.max(currentMd, targetMd));
+    return {
+      updatedTeams: teams.map(t => ({ ...t, p: nextMd })),
+      nextMatchday: nextMd,
+      newHistory: [{ day: nextMd, results: [] }, ...history].slice(0, 38),
+      isFinished: nextMd >= total
+    };
+  };
+
+  // Scenario A: Managing a 3ª División club after playing matchday 1 (1ª & 2ª still at 0)
+  const compDiv3User = {
+    id: 'L1',
+    type: 'league',
+    teams: makeDivTeams('D1'),
+    matchday: 0,
+    history: [],
+    showWinner: false,
+    teams2: makeDivTeams('D2'),
+    matchday2: 0,
+    history2: [],
+    showWinner2: false,
+    teams3: makeDivTeams('D3').map(t => ({ ...t, p: 1 })),
+    matchday3: 1,
+    history3: [{ day: 1, results: [] }],
+    showWinner3: false
+  };
+  assert.equal(leaguePendingAt(compDiv3User, 1), true);
+
+  const syncedFromDiv3 = syncOtherLeagueDivisions({
+    comp: compDiv3User,
+    compId: 'L1',
+    userDiv: 3,
+    targetMatchday: 1,
+    advanceDivision: fakeAdvanceDivision
+  });
+  assert.equal(syncedFromDiv3.matchday, 1);
+  assert.equal(syncedFromDiv3.matchday2, 1);
+  assert.equal(syncedFromDiv3.matchday3, 1);
+  assert.equal(syncedFromDiv3.teams[0].p, 1);
+  assert.equal(syncedFromDiv3.teams2[0].p, 1);
+  assert.equal(leaguePendingAt(syncedFromDiv3, 1), false);
+
+  // Scenario B: Managing a 1ª División club at final matchday 38 (2ª & 3ª catch up and finish)
+  const compDiv1User = {
+    id: 'L2',
+    type: 'league',
+    teams: makeDivTeams('D1').map(t => ({ ...t, p: 38 })),
+    matchday: 38,
+    history: [],
+    showWinner: true,
+    teams2: makeDivTeams('D2'),
+    matchday2: 37,
+    history2: [],
+    showWinner2: false,
+    teams3: makeDivTeams('D3'),
+    matchday3: 37,
+    history3: [],
+    showWinner3: false
+  };
+  const syncedFromDiv1 = syncOtherLeagueDivisions({
+    comp: compDiv1User,
+    compId: 'L2',
+    userDiv: 1,
+    targetMatchday: 38,
+    advanceDivision: fakeAdvanceDivision
+  });
+  assert.equal(syncedFromDiv1.matchday, 38);
+  assert.equal(syncedFromDiv1.matchday2, 38);
+  assert.equal(syncedFromDiv1.matchday3, 38);
+  assert.equal(syncedFromDiv1.showWinner2, true);
+  assert.equal(syncedFromDiv1.showWinner3, true);
+  assert.equal(leaguePendingAt(syncedFromDiv1, 38), false);
+});
+
 
 
 
