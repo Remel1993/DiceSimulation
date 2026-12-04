@@ -4,7 +4,7 @@ import { getAuthenticTeamStats } from '@/lib/teamStats';
 import { extractChampionsRepescados } from '@/lib/championsSanitizer';
 import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool } from '@/lib/worldCup';
 import { isLeagueFinished, buildStandingsSnapshot, sortStandings } from '@/lib/leagueEngine';
-import { NATIONAL_CUP_CONFIGS, NATIONAL_CUP_IDS, buildNationalCupFromLeague } from '@/lib/nationalCups';
+import { NATIONAL_CUP_CONFIGS, NATIONAL_CUP_IDS, buildNationalCupFromLeague, buildSeedOrder } from '@/lib/nationalCups';
 
 // Genera los 24 clubes y el cuadro de eliminatoria directa para la UEFA Europa League
 // Formato de eliminatoria directa:
@@ -172,17 +172,64 @@ export const buildUELKnockout = (compsState: any, forceNames: string[] = []) => 
     p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0
   }));
 
-  // Dieciseisavos: Cruces 5.º vs 6.º entre ligas europeas diferentes (garantía anti-cruce nacional en 1/16)
-  const dieciseisavosMatches = [
-    { id: 'D1', hId: 1,  aId: 4,  label: '5.º España vs 6.º Inglaterra', sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null },
-    { id: 'D2', hId: 3,  aId: 2,  label: '5.º Inglaterra vs 6.º España', sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null },
-    { id: 'D3', hId: 5,  aId: 8,  label: '5.º Italia vs 6.º Alemania',    sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null },
-    { id: 'D4', hId: 7,  aId: 6,  label: '5.º Alemania vs 6.º Italia',    sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null },
-    { id: 'D5', hId: 9,  aId: 12, label: '5.º Francia vs 6.º Países Bajos', sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null },
-    { id: 'D6', hId: 11, aId: 10, label: '5.º Países Bajos vs 6.º Francia', sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null },
-    { id: 'D7', hId: 13, aId: 16, label: '5.º Miscelánea A vs 6.º Miscelánea B', sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null },
-    { id: 'D8', hId: 15, aId: 14, label: '5.º Miscelánea B vs 6.º Miscelánea A', sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null }
-  ];
+  // Dieciseisavos: Cruces 5.º vs 6.º entre ligas europeas diferentes y cuadro sembrado por fuerza:
+  // Los 5.º más fuertes se separan en cuartos/mitades opuestas y juegan la vuelta en casa (aId).
+  // Además se evita que el 5.º y el 6.º de un mismo país caigan en la misma mitad del cuadro.
+  const uelStr = (t: any) => (Number(t?.att) || 1) + (Number(t?.opp) || 1) + (Number(t?.def) || 1);
+  const fifthsSorted = [0, 2, 4, 6, 8, 10, 12, 14]
+    .map((idx) => leagueTeams[idx])
+    .sort((a, b) => uelStr(b) - uelStr(a));
+  const sixthsPool = [1, 3, 5, 7, 9, 11, 13, 15]
+    .map((idx) => leagueTeams[idx])
+    .sort((a, b) => uelStr(a) - uelStr(b));
+
+  const seedOrder8 = buildSeedOrder(8);
+  const seededFifths = seedOrder8.map((seedIdx) => fifthsSorted[seedIdx]);
+  const fifthSlotByLeague = new Map<string, number>();
+  seededFifths.forEach((t, slotIdx) => {
+    if (t?.league) fifthSlotByLeague.set(t.league, slotIdx);
+  });
+
+  const assignSixths = (strictOppositeHalf: boolean): any[] | null => {
+    const used = new Set<number>();
+    const chosen: any[] = Array(8).fill(null);
+    const solve = (slotIdx: number): boolean => {
+      if (slotIdx === 8) return true;
+      const f = seededFifths[slotIdx];
+      const half = Math.floor(slotIdx / 4);
+      const candidates = sixthsPool.filter((s) => {
+        if (used.has(s.id)) return false;
+        if (s.league && f.league && s.league === f.league) return false;
+        if (strictOppositeHalf && s.league) {
+          const compatriotSlot = fifthSlotByLeague.get(s.league);
+          if (compatriotSlot !== undefined && Math.floor(compatriotSlot / 4) === half) {
+            return false;
+          }
+        }
+        return true;
+      });
+      for (const s of candidates) {
+        used.add(s.id);
+        chosen[slotIdx] = s;
+        if (solve(slotIdx + 1)) return true;
+        used.delete(s.id);
+      }
+      return false;
+    };
+    return solve(0) ? chosen : null;
+  };
+
+  const pairedSixths = assignSixths(true) || assignSixths(false) || sixthsPool;
+  const dieciseisavosMatches = seededFifths.map((fifthTeam, i) => {
+    const sixthTeam = pairedSixths[i];
+    return {
+      id: 'D' + (i + 1),
+      hId: sixthTeam.id,
+      aId: fifthTeam.id,
+      label: `${sixthTeam.clOrigin || sixthTeam.name} vs ${fifthTeam.clOrigin || fifthTeam.name}`,
+      sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null
+    };
+  });
 
   const isC1DoneComplete = Boolean(c1 && (c1.phase !== 'groups' || (c1.matchday || 0) >= 6) && repescados.length >= 8);
   // Octavos: Los 8 ganadores de Dieciseisavos se enfrentan a los 8 Repescados de Champions League
@@ -887,18 +934,31 @@ export const getShuffleData = (compId: string, compsState: any) => {
   const isUEL = compId === 'C3';
   if (isUEL) {
     const base = buildUELKnockout(compsState);
-    const seeded5 = [1, 3, 5, 7, 9, 11, 13, 15];
-    const unseeded6 = [2, 4, 6, 8, 10, 12, 14, 16];
-    let shuffled6 = [...unseeded6].sort(() => Math.random() - 0.5);
-    for (let attempts = 0; attempts < 100; attempts++) {
-      const hasClash = seeded5.some((sId, idx) => shuffled6[idx] === sId + 1);
+    const uelTeams = base.teams || [];
+    const teamMap = new Map<number, any>(uelTeams.map((t: any) => [t.id, t]));
+    const fifthIds = [1, 3, 5, 7, 9, 11, 13, 15];
+    const sixthIds = [2, 4, 6, 8, 10, 12, 14, 16];
+    const seeded5 = buildSeedOrder(8).map((sIdx) => {
+      const sorted5 = [...fifthIds]
+        .map((id) => teamMap.get(id))
+        .filter(Boolean)
+        .sort((a, b) => ((b.att + b.opp + b.def) - (a.att + a.opp + a.def)));
+      return sorted5[sIdx]?.id ?? fifthIds[sIdx];
+    });
+    let shuffled6 = [...sixthIds].sort(() => Math.random() - 0.5);
+    for (let attempts = 0; attempts < 120; attempts++) {
+      const hasClash = seeded5.some((sId, idx) => {
+        const fTeam = teamMap.get(sId);
+        const sTeam = teamMap.get(shuffled6[idx]);
+        return fTeam?.league && sTeam?.league ? fTeam.league === sTeam.league : shuffled6[idx] === sId + 1;
+      });
       if (!hasClash) break;
-      shuffled6 = [...unseeded6].sort(() => Math.random() - 0.5);
+      shuffled6 = [...sixthIds].sort(() => Math.random() - 0.5);
     }
-    const shuffledD = seeded5.map((hId, idx) => {
-      const aId = shuffled6[idx];
-      const hTeam = base.teams.find((t: any) => t.id === hId);
-      const aTeam = base.teams.find((t: any) => t.id === aId);
+    const shuffledD = seeded5.map((aId, idx) => {
+      const hId = shuffled6[idx];
+      const hTeam = teamMap.get(hId);
+      const aTeam = teamMap.get(aId);
       return {
         id: 'D' + (idx + 1),
         hId,
@@ -944,7 +1004,8 @@ export const generateKnockoutBrackets = (comp: any) => {
     return { first: teams[0], second: teams[1] };
   });
   const numGroups = groupResults.length;
-  const isWC = comp.id === 'C2' || numGroups === 8 || (comp.name || '').includes('Mundial') || (comp.name || '').includes('World');
+  const isExplicitWC = comp.id === 'C2' || Boolean(comp.isWorldCup) || (comp.name || '').includes('Mundial') || (comp.name || '').includes('World');
+  const isWC = isExplicitWC;
   const bracket: any = {
     Octavos: [],
     Cuartos: [],
@@ -953,22 +1014,109 @@ export const generateKnockoutBrackets = (comp: any) => {
     Final: [{ id: 'F1', hId: null, aId: null, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null }]
   };
   if (numGroups === 8) {
-    for (let i = 0; i < 8; i += 2) {
-      if (groupResults[i] && groupResults[i+1]) {
-        bracket.Octavos.push({ id: 'O'+(i+1), hId: groupResults[i].first?.id, aId: groupResults[i+1].second?.id, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null });
-        bracket.Octavos.push({ id: 'O'+(i+2), hId: groupResults[i+1].first?.id, aId: groupResults[i].second?.id, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null });
+    if (isExplicitWC) {
+      for (let i = 0; i < 8; i += 2) {
+        if (groupResults[i] && groupResults[i + 1]) {
+          bracket.Octavos.push({ id: 'O' + (i + 1), hId: groupResults[i].first?.id, aId: groupResults[i + 1].second?.id, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null });
+          bracket.Octavos.push({ id: 'O' + (i + 2), hId: groupResults[i + 1].first?.id, aId: groupResults[i].second?.id, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null });
+        }
+      }
+    } else {
+      // UEFA Champions League authentic seeded Octavos draw:
+      // 1. Group winners (1º) are ranked by group performance + team strength and separated via buildSeedOrder(8)
+      //    so #1 & #2 meet at earliest in the Final, and #1..#4 in Semis.
+      // 2. Group winners play Leg 2 at home (hId = 2º, aId = 1º).
+      // 3. Runners-up (2º) avoid same group, same domestic league (when solvable), and sit in the opposite half
+      //    from their group's winner where possible.
+      const indexedEntries = groupResults.map((gr: any, gIdx: number) => ({ ...gr, gIdx }));
+      const seedMetric = (t: any) =>
+        (Number(t?.pts) || 0) * 10000 +
+        ((Number(t?.gf) || 0) - (Number(t?.ga) || 0)) * 100 +
+        (Number(t?.att) || 1) + (Number(t?.opp) || 1) + (Number(t?.def) || 1);
+
+      const rankedWinners = [...indexedEntries].sort((a, b) => seedMetric(b.first) - seedMetric(a.first));
+      const seedOrder8 = buildSeedOrder(8);
+      const slottedWinners = seedOrder8.map((seedIdx) => rankedWinners[seedIdx]);
+      const winnerSlotByGroup = new Map<number, number>();
+      slottedWinners.forEach((entry, slotIdx) => {
+        winnerSlotByGroup.set(entry.gIdx, slotIdx);
+      });
+
+      const runners = indexedEntries.map((entry: any) => ({ team: entry.second, gIdx: entry.gIdx }));
+
+      const solveOctavos = (avoidSameLeague: boolean, avoidSameHalfGroup: boolean) => {
+        const usedGroups = new Set<number>();
+        const assigned: Array<{ team: any; gIdx: number } | null> = Array(8).fill(null);
+
+        const candidatesFor = (slotIdx: number) => {
+          const wEntry = slottedWinners[slotIdx];
+          const wTeam = wEntry.first;
+          const wHalf = Math.floor(slotIdx / 4);
+          return runners
+            .filter((r) => {
+              if (usedGroups.has(r.gIdx)) return false;
+              if (r.gIdx === wEntry.gIdx) return false;
+              if (avoidSameLeague && wTeam?.league && r.team?.league && wTeam.league === r.team.league) {
+                return false;
+              }
+              if (avoidSameHalfGroup) {
+                const compatriotWinnerSlot = winnerSlotByGroup.get(r.gIdx);
+                if (compatriotWinnerSlot !== undefined && Math.floor(compatriotWinnerSlot / 4) === wHalf) {
+                  return false;
+                }
+              }
+              return true;
+            })
+            .sort((a, b) => seedMetric(a.team) - seedMetric(b.team));
+        };
+
+        const backtrack = (slotIdx: number): boolean => {
+          if (slotIdx === 8) return true;
+          const cands = candidatesFor(slotIdx);
+          for (const c of cands) {
+            usedGroups.add(c.gIdx);
+            assigned[slotIdx] = c;
+            if (backtrack(slotIdx + 1)) return true;
+            usedGroups.delete(c.gIdx);
+          }
+          return false;
+        };
+
+        return backtrack(0) ? (assigned as Array<{ team: any; gIdx: number }>) : null;
+      };
+
+      const assignedRunners =
+        solveOctavos(true, true) ||
+        solveOctavos(true, false) ||
+        solveOctavos(false, false) ||
+        runners.map((_, i) => runners[(i + 1) % 8]);
+
+      for (let i = 0; i < 8; i++) {
+        const winnerTeam = slottedWinners[i]?.first;
+        const runnerTeam = assignedRunners[i]?.team;
+        bracket.Octavos.push({
+          id: 'O' + (i + 1),
+          hId: runnerTeam?.id ?? null,
+          aId: winnerTeam?.id ?? null,
+          sh: null,
+          sa: null,
+          penH: null,
+          penA: null,
+          sh2: null,
+          sa2: null
+        });
       }
     }
-    bracket.Cuartos = Array(4).fill(null).map((_, i) => ({ id: 'Q'+(i+1), hId: null, aId: null, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null }));
-    bracket.Semis = Array(2).fill(null).map((_, i) => ({ id: 'S'+(i+1), hId: null, aId: null, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null }));
+    bracket.Cuartos = Array(4).fill(null).map((_, i) => ({ id: 'Q' + (i + 1), hId: null, aId: null, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null }));
+    bracket.Semis = Array(2).fill(null).map((_, i) => ({ id: 'S' + (i + 1), hId: null, aId: null, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null }));
   } else if (numGroups === 4) {
     for (let i = 0; i < 4; i += 2) {
-      if (groupResults[i] && groupResults[i+1]) {
-        bracket.Cuartos.push({ id: 'Q'+(i+1), hId: groupResults[i].first?.id, aId: groupResults[i+1].second?.id, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null });
-        bracket.Cuartos.push({ id: 'Q'+(i+2), hId: groupResults[i+1].first?.id, aId: groupResults[i].second?.id, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null });
+      if (groupResults[i] && groupResults[i + 1]) {
+        bracket.Cuartos.push({ id: 'Q' + (i + 1), hId: groupResults[i].first?.id, aId: groupResults[i + 1].second?.id, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null });
+        bracket.Cuartos.push({ id: 'Q' + (i + 2), hId: groupResults[i + 1].first?.id, aId: groupResults[i].second?.id, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null });
       }
     }
-    bracket.Semis = Array(2).fill(null).map((_, i) => ({ id: 'S'+(i+1), hId: null, aId: null, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null }));
+    bracket.Semis = Array(2).fill(null).map((_, i) => ({ id: 'S' + (i + 1), hId: null, aId: null, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null }));
     bracket.Octavos = null;
   }
   return bracket;

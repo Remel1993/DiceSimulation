@@ -1192,7 +1192,9 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                         <Swords size={12} className='text-amber-400' />
                         {cupTournamentEnded
                           ? 'Final · Torneo Concluido'
-                          : bracketPhaseKey === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' :
+                          : bracketPhaseKey === 'RondaPreliminar' ? 'Ronda Preliminar' :
+                            bracketPhaseKey === 'PrimeraRonda' ? '1ª Ronda' :
+                            bracketPhaseKey === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' :
                             bracketPhaseKey === 'Octavos' ? 'Octavos de Final' :
                             bracketPhaseKey === 'Cuartos' ? 'Cuartos de Final' :
                             bracketPhaseKey === 'Semis' ? 'Semifinales' :

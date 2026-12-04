@@ -6,7 +6,6 @@ import { NationalCupId, ncPhaseLabel } from '../lib/nationalCups';
 import { resolveKnockoutMatchWinnerId } from '../lib/cupProgression';
 import {
   getNationalCupsOverview,
-  NATIONAL_CUP_STAGE_ORDER,
   NationalCupActiveStage
 } from '../lib/nationalCupsOverview';
 
@@ -25,6 +24,8 @@ interface NationalCupsModalProps {
 
 const shortStageLabel = (stage: NationalCupActiveStage): string => {
   switch (stage) {
+    case 'RondaPreliminar':
+      return 'Prelim.';
     case 'PrimeraRonda':
       return '1ª Ronda';
     case 'Dieciseisavos':
@@ -88,14 +89,14 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
   useEffect(() => {
     if (!selectedCup) return;
     if (!selectedCup.isStarted) {
-      setSelectedStage('PrimeraRonda');
+      setSelectedStage(selectedCup.stages[0] || 'PrimeraRonda');
       return;
     }
     if (selectedCup.isFinished || selectedCup.phase === 'Terminado') {
       setSelectedStage('Final');
       return;
     }
-    const validStage = NATIONAL_CUP_STAGE_ORDER.find((s) => s === selectedCup.phase);
+    const validStage = selectedCup.stages.find((s) => s === selectedCup.phase);
     if (validStage) {
       setSelectedStage(validStage);
     }
@@ -215,18 +216,19 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
                     </p>
                   </div>
 
-                  {/* 6-STAGE PROGRESS BAR */}
+                  {/* STAGE PROGRESS BAR */}
                   <div className='flex items-center gap-0.5 pt-0.5'>
-                    {NATIONAL_CUP_STAGE_ORDER.map((stageKey, sIdx) => {
+                    {cup.stages.map((stageKey, sIdx) => {
                       const isDone = sIdx < cup.completedRounds;
                       const isCurrent =
                         !cup.isFinished &&
                         cup.isStarted &&
                         cup.phase === stageKey;
+                      const stageWk = cup.matchWeeks[sIdx] ?? NATIONAL_CUP_MATCH_WEEKS[sIdx] ?? 38;
                       return (
                         <span
                           key={stageKey}
-                          title={`${shortStageLabel(stageKey)} · Sem. ${NATIONAL_CUP_MATCH_WEEKS[sIdx]}`}
+                          title={`${shortStageLabel(stageKey)} · Sem. ${stageWk}`}
                           className={`h-1.5 flex-1 rounded-xs transition-colors ${
                             isDone
                               ? 'bg-emerald-400'
@@ -275,7 +277,7 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
                         : 'bg-teal-500/15 border-teal-400/35 text-teal-200'
                   }`}
                 >
-                  {selectedCup.phaseLabel} · {selectedCup.completedRounds}/6
+                  {selectedCup.phaseLabel} · {selectedCup.completedRounds}/{selectedCup.totalRounds}
                 </span>
                 {onOpenCup && (
                   <button
@@ -333,7 +335,7 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
                     {selectedCup.userStatus.champion
                       ? `¡Campeón de ${selectedCup.config.shortName}!`
                       : selectedCup.userStatus.hasByeThisRound
-                        ? 'Exento en 1ª Ronda · Debutas en Dieciseisavos (Sem. 12).'
+                        ? `Exento en ${ncPhaseLabel(selectedCup.userStatus.phase)} · Debutas en ${ncPhaseLabel(selectedCup.userStatus.exemptUntilPhase || 'Dieciseisavos')}.`
                         : selectedCup.userStatus.alive && selectedCup.userStatus.rivalName
                           ? `Próximo cruce (${ncPhaseLabel(selectedCup.userStatus.phase)}): vs ${selectedCup.userStatus.rivalName} (${selectedCup.userStatus.isHome ? 'Local' : 'Visitante'})`
                           : selectedCup.userStatus.runnerUp
@@ -352,9 +354,9 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
             )}
 
             {/* ROUND TIMELINE & STAGE SELECTOR */}
-            <div className='grid grid-cols-3 sm:grid-cols-6 gap-1'>
-              {NATIONAL_CUP_STAGE_ORDER.map((stageKey, idx) => {
-                const weekNum = NATIONAL_CUP_MATCH_WEEKS[idx];
+            <div className={`grid grid-cols-3 ${selectedCup.stages.length >= 7 ? 'sm:grid-cols-7' : 'sm:grid-cols-6'} gap-1`}>
+              {selectedCup.stages.map((stageKey, idx) => {
+                const weekNum = selectedCup.matchWeeks[idx] ?? NATIONAL_CUP_MATCH_WEEKS[idx] ?? 38;
                 const rawArr = selectedCup.comp?.bracket?.[stageKey];
                 const matchesArr: any[] = Array.isArray(rawArr)
                   ? rawArr
@@ -400,16 +402,35 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
               })}
             </div>
 
-            {/* BYES IN PRIMERA RONDA */}
+            {/* FORMAT NOTE */}
+            <p className='text-[8px] font-bold text-teal-300/80 uppercase tracking-wide'>
+              {selectedCup.config.formatLabel}
+            </p>
+
+            {/* BYES IN EARLY ROUNDS */}
             {selectedCup.isStarted &&
-              selectedStage === 'PrimeraRonda' &&
-              selectedCup.byes.length > 0 && (
+              ((selectedStage === 'RondaPreliminar' && selectedCup.prelimByes.length > 0) ||
+                (selectedStage === 'PrimeraRonda' && (selectedCup.byes.length > 0 || selectedCup.octavosByes.length > 0)) ||
+                (selectedStage === 'Dieciseisavos' && selectedCup.octavosByes.length > 0)) && (() => {
+                const displayByeIds =
+                  selectedStage === 'RondaPreliminar'
+                    ? selectedCup.prelimByes
+                    : selectedStage === 'Dieciseisavos'
+                      ? selectedCup.octavosByes
+                      : (selectedCup.octavosByes.length > 0 ? selectedCup.octavosByes : selectedCup.byes);
+                const byeTitle =
+                  selectedStage === 'RondaPreliminar'
+                    ? `Exentos en Ronda Preliminar (${displayByeIds.length})`
+                    : selectedCup.octavosByes.length > 0
+                      ? `Exentos directos a Octavos (${displayByeIds.length})`
+                      : `Exentos directos a Dieciseisavos (${displayByeIds.length})`;
+                return (
                 <div className='bg-teal-950/35 border border-teal-500/25 rounded-sm p-2 space-y-1'>
                   <p className='text-[8px] font-black uppercase tracking-wider text-teal-300'>
-                    Exentos directos a Dieciseisavos ({selectedCup.byes.length})
+                    {byeTitle}
                   </p>
                   <div className='flex flex-wrap gap-1 max-h-24 overflow-y-auto custom-scrollbar pr-0.5'>
-                    {selectedCup.byes.map((bId) => {
+                    {displayByeIds.map((bId) => {
                       const bt = selectedCup.teams.find((t: any) => t.id === bId);
                       if (!bt) return null;
                       const isMine =
@@ -437,13 +458,14 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
                     })}
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
             {/* MATCHES LIST */}
             {!selectedCup.isStarted ? (
               <div className='p-4 rounded-sm bg-black/30 border border-white/10 text-center space-y-1'>
                 <p className='text-[10px] font-black uppercase italic text-teal-200'>
-                  Sorteo y Debut en Semana 6
+                  Sorteo y Debut en Semana {selectedCup.matchWeeks[0] ?? 6}
                 </p>
                 <p className='text-[8.5px] font-semibold text-slate-300'>
                   {selectedCup.teamsCount > 0

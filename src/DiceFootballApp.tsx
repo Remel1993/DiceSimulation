@@ -98,7 +98,7 @@ import {
   ncPhaseLabel,
   buildNationalCupFromLeague,
   resolveNationalCupMatchForTeam,
-  orderCupPairUnderdogHost
+  advanceNationalCupPhaseMatches
 } from '@/lib/nationalCups';
 import { getCountryCode, getCountryFlagUrl, inferCountryRegion } from '@/lib/countries';
 import { PRESETS, PRESETS_2, findDerby } from '@/lib/presets';
@@ -2755,7 +2755,7 @@ function DiceFootballApp() {
     const weekData = getSemanaCalendario(currentWk);
     const hasChampions = Boolean(weekData?.fixtures?.some(f => f.competicion === 'CHAMPIONS' && f.esPartido));
     const hasEuropa = Boolean(weekData?.fixtures?.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido));
-    const hasNc = Boolean(weekData?.fixtures?.some(f => f.competicion === 'COPA_NACIONAL' && f.esPartido));
+    const hasNc = Boolean(careerNcId && isNationalCupMatchWeek(currentWk, careerNcId) && weekData?.fixtures?.some(f => f.competicion === 'COPA_NACIONAL' && f.esPartido));
     const isClGroupsFinished = Boolean(!comps['C1'] || comps['C1'].phase !== 'groups' || (comps['C1'].matchday || 0) >= 6);
     const uelPhase = comps['C3']?.phase || 'Dieciseisavos';
     const isUelReady = uelPhase === 'Dieciseisavos' || isClGroupsFinished;
@@ -2918,7 +2918,7 @@ function DiceFootballApp() {
     const currentWk = seasonState.currentWeek || 1;
     const hasChampions = isChampionsMatchWeek(currentWk);
     const hasEuropa = isEuropaLeagueMatchWeek(currentWk);
-    const hasNcWeek = isNationalCupMatchWeek(currentWk);
+    const hasNcWeek = careerNcId ? isNationalCupMatchWeek(currentWk, careerNcId) : isNationalCupMatchWeek(currentWk);
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const targetLeagueMd = expLeagueMd ?? (careerMd + 1);
 
@@ -3047,7 +3047,7 @@ function DiceFootballApp() {
       // 3b. Copas Nacionales NC1..NC8 hasta currentWk (sin saltar eliminatoria activa del usuario)
       NATIONAL_CUP_IDS.forEach((ncId) => {
         const expNcForCup = getLatestExpectedCupMatchdayUpToWeek(ncId, currentWk);
-        if (expNcForCup <= 0 && !hasNcWeek) return;
+        if (expNcForCup <= 0 && !isNationalCupMatchWeek(currentWk, ncId)) return;
         const cfg = NATIONAL_CUP_CONFIGS[ncId];
         let nc = next[ncId];
         if ((!nc || !nc.teams || nc.teams.length === 0) && next[cfg.leagueId]) {
@@ -3521,7 +3521,7 @@ function DiceFootballApp() {
     const isCareerAliveInC3 = Boolean(careerUelInfo?.alive && !careerUelInfo?.champion && !comps['C3']?.showWinner && comps['C3']?.phase !== 'Terminado');
     const userPendingCl = hasChampions && isCareerAliveInC1 && ((comps['C1']?.matchday || 0) < (expClMd ?? 99)) && currentWk <= 42;
     const userPendingUel = hasEuropa && isCareerAliveInC3 && ((comps['C3']?.matchday || 0) < (expUelMd ?? 99)) && currentWk <= 42;
-    const userPendingNc = Boolean(hasNc && isCareerAliveInNc && careerNcId && !careerNcInfo?.hasByeThisRound && careerNcInfo?.roundMatch && ((ncComp?.matchday || 0) < (expNcMd ?? 99)) && currentWk <= 42);
+    const userPendingNc = Boolean(hasNc && expNcMd !== null && isCareerAliveInNc && careerNcId && !careerNcInfo?.hasByeThisRound && careerNcInfo?.roundMatch && ((ncComp?.matchday || 0) < expNcMd) && currentWk <= 42);
     const userPendingWc = hasWorldCup && isCareerAliveInC2 && ((comps['C2']?.matchday || 0) < (expWcMd ?? 99)) && currentWk <= 42;
     const isLeaguePlayableNow = Boolean(
       career.compId !== 'C2' &&
@@ -3706,7 +3706,7 @@ function DiceFootballApp() {
       currentWk <= 42 &&
       !careerNcInfo?.hasByeThisRound &&
       careerNcInfo?.roundMatch &&
-      ((hasNc && ((ncComp?.matchday || 0) < (expNcMd ?? 99))) || ((ncComp?.matchday || 0) < latestExpNc))
+      ((hasNc && expNcMd !== null && ((ncComp?.matchday || 0) < expNcMd)) || ((ncComp?.matchday || 0) < latestExpNc))
     );
     const userPendingWc = isCareerAliveInC2 && currentWk <= 42 && (
       (hasWorldCup && ((comps['C2']?.matchday || 0) < (expWcMd ?? 99))) ||
@@ -5108,6 +5108,7 @@ function DiceFootballApp() {
       careerPlaysCl: isCareerAliveInC1,
       careerPlaysUel: isCareerAliveInC3,
       careerPlaysNc: isCareerAliveInNc,
+      careerNcId,
       careerPlaysWc: isCareerAliveInC2,
       hasWorldCupActive: hasWcActive,
       seasonNumber: currentSeasonNum
@@ -9961,14 +9962,6 @@ function DiceFootballApp() {
        const isNationalCup = cId.startsWith('NC') || currentComp.id?.startsWith('NC') || Boolean(currentComp.isNationalCup);
        const isChampions = !isNationalCup && (cId === 'C1' || cId === 'C3' || currentComp.id === 'C1' || currentComp.id === 'C3' || currentComp.name?.includes('Champions') || currentComp.name?.includes('Europa')) && cId !== 'C2' && currentComp.id !== 'C2' && !currentComp.name?.includes('Mundial') && !currentComp.name?.includes('World');
        const isWC = !isNationalCup && (cId === 'C2' || currentComp.id === 'C2' || !!currentComp.isWorldCup || currentComp.name?.includes('Mundial') || currentComp.name?.includes('World'));
-       const orderNcPairIds = (idA: any, idB: any): [any, any] => {
-         if (!isNationalCup || idA == null || idB == null) return [idA ?? null, idB ?? null];
-         const teamA = (currentComp.teams || []).find((t: any) => t?.id === idA);
-         const teamB = (currentComp.teams || []).find((t: any) => t?.id === idB);
-         if (!teamA || !teamB) return [idA, idB];
-         const [home, away] = orderCupPairUnderdogHost(teamA, teamB);
-         return [home?.id ?? idA, away?.id ?? idB];
-       };
        const phase = currentComp.phase;
        const isVuelta = isChampions && currentComp.matchday % 2 !== 0 && phase !== 'Final';
        const isTwoLeggedRound = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
@@ -10011,64 +10004,54 @@ function DiceFootballApp() {
        let transitionInfo: ReturnType<typeof resolvePostSemisCupTransition> | null = null;
        let resolvedWinners: Array<number | string | null> = [];
 
-       if (!isChampions || isVuelta || phase === 'Final') {
+        if (!isChampions || isVuelta || phase === 'Final') {
           resolvedWinners = matchesToProcess.map((m: any) => resolveKnockoutMatchWinnerId(m, isTwoLeggedRound));
-          if (phase === 'PrimeraRonda') {
+          if (isNationalCup) {
+            const adv = advanceNationalCupPhaseMatches({
+              cup: { ...currentComp, bracket: newBracket },
+              phase,
+              winners: resolvedWinners
+            });
+            nextPhase = adv.nextPhase;
+            showWinner = adv.showWinner;
+            if (nextPhase !== 'Terminado') {
+              newBracket[nextPhase] = adv.nextMatches;
+            }
+          } else if (phase === 'PrimeraRonda') {
             nextPhase = 'Dieciseisavos';
             const byes: any[] = Array.isArray(newBracket.byeTeamIds) ? newBracket.byeTeamIds : [];
             const qualified = [...byes, ...resolvedWinners].filter((id) => id !== null && id !== undefined);
-            newBracket.Dieciseisavos = Array(Math.floor(qualified.length / 2)).fill(0).map((_, i) => {
-              const [hId, aId] = orderNcPairIds(qualified[i * 2], qualified[i * 2 + 1]);
-              return {
-                id: 'D' + (i + 1),
-                hId: hId ?? null,
-                aId: aId ?? null,
-                sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-              };
-            });
+            newBracket.Dieciseisavos = Array(Math.floor(qualified.length / 2)).fill(0).map((_, i) => ({
+              id: 'D' + (i + 1),
+              hId: qualified[i * 2] ?? null,
+              aId: qualified[i * 2 + 1] ?? null,
+              sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+            }));
           } else if (phase === 'Dieciseisavos') {
             nextPhase = 'Octavos';
-            if (isNationalCup) {
-              newBracket.Octavos = Array(8).fill(0).map((_, i) => {
-                const [hId, aId] = orderNcPairIds(resolvedWinners[i * 2], resolvedWinners[i * 2 + 1]);
-                return {
-                  id: 'O' + (i + 1),
-                  hId: hId ?? null,
-                  aId: aId ?? null,
-                  sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-                };
-              });
-            } else {
-              const repescadoTeams = (currentComp.teams || []).filter((t: any) => t.isRepesca || (t.clOrigin && t.clOrigin.includes('Repesca')));
-              newBracket.Octavos = Array(8).fill(0).map((_, i) => ({
-                id: 'O' + (i + 1),
-                hId: resolvedWinners[i] ?? (currentComp.teams?.[i]?.id ?? (i + 1)),
-                aId: repescadoTeams[i]?.id ?? (17 + i),
-                sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-              }));
-            }
+            const repescadoTeams = (currentComp.teams || []).filter((t: any) => t.isRepesca || (t.clOrigin && t.clOrigin.includes('Repesca')));
+            newBracket.Octavos = Array(8).fill(0).map((_, i) => ({
+              id: 'O' + (i + 1),
+              hId: resolvedWinners[i] ?? (currentComp.teams?.[i]?.id ?? (i + 1)),
+              aId: newBracket.Octavos?.[i]?.aId ?? repescadoTeams[i]?.id ?? (17 + i),
+              sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+            }));
           } else if (phase === 'Octavos') {
             nextPhase = 'Cuartos';
-            newBracket.Cuartos = Array(4).fill(0).map((_, i) => {
-              const [hId, aId] = orderNcPairIds(resolvedWinners[i * 2], resolvedWinners[i * 2 + 1]);
-              return {
-                id: 'C' + (i + 1),
-                hId: hId ?? null,
-                aId: aId ?? null,
-                sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-              };
-            });
+            newBracket.Cuartos = Array(4).fill(0).map((_, i) => ({
+              id: 'C' + (i + 1),
+              hId: resolvedWinners[i * 2] ?? null,
+              aId: resolvedWinners[i * 2 + 1] ?? null,
+              sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+            }));
           } else if (phase === 'Cuartos') {
             nextPhase = 'Semis';
-            newBracket.Semis = Array(2).fill(0).map((_, i) => {
-              const [hId, aId] = orderNcPairIds(resolvedWinners[i * 2], resolvedWinners[i * 2 + 1]);
-              return {
-                id: 'S' + (i + 1),
-                hId: hId ?? null,
-                aId: aId ?? null,
-                sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-              };
-            });
+            newBracket.Semis = Array(2).fill(0).map((_, i) => ({
+              id: 'S' + (i + 1),
+              hId: resolvedWinners[i * 2] ?? null,
+              aId: resolvedWinners[i * 2 + 1] ?? null,
+              sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+            }));
           } else if (phase === 'Semis') {
             const losers = matchesToProcess.map((m: any, i: number) => {
               return m.hId === resolvedWinners[i] ? m.aId : m.hId;
@@ -10145,6 +10128,8 @@ function DiceFootballApp() {
           ? 'Gran Final'
           : phase === 'TercerPuesto'
           ? 'Tercer Puesto'
+          : isNationalCup
+          ? ncPhaseLabel(phase)
           : (phase + (isChampions ? (isVuelta ? ' (Vuelta)' : ' (Ida)') : ''));
         effectiveMatchdayAfterRound = (currentComp.matchday || 0) + matchdayIncrement;
         const updatedComp = {

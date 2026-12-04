@@ -9,16 +9,7 @@ import {
 } from './cupResolution';
 export { resolveCupFinalWinnerTeam, resolveKnockoutMatchWinnerId };
 import { sanitizeChampionsBracket } from './championsSanitizer';
-import { orderCupPairUnderdogHost } from './nationalCups';
-
-const orderPairIdsUnderdogHost = (teams: any[], idA: any, idB: any): [any, any] => {
-  if (idA == null || idB == null) return [idA ?? null, idB ?? null];
-  const teamA = (teams || []).find((t: any) => t?.id === idA);
-  const teamB = (teams || []).find((t: any) => t?.id === idB);
-  if (!teamA || !teamB) return [idA, idB];
-  const [home, away] = orderCupPairUnderdogHost(teamA, teamB);
-  return [home?.id ?? idA, away?.id ?? idB];
-};
+import { advanceNationalCupPhaseMatches, ncPhaseLabel } from './nationalCups';
 
 export function simulateSingleCupStage(
   initialComp: any,
@@ -185,70 +176,52 @@ export function simulateSingleCupStage(
       const isTwoLeggedRound = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
       const winners = matchesToProcess.map((m: any) => resolveKnockoutMatchWinnerId(m, isTwoLeggedRound));
 
-      if (phase === 'PrimeraRonda') {
+      if (isNationalCup) {
+        const adv = advanceNationalCupPhaseMatches({ cup: { ...comp, bracket: newBracket }, phase, winners });
+        nextPhase = adv.nextPhase;
+        showWinner = adv.showWinner;
+        if (nextPhase !== 'Terminado') {
+          newBracket[nextPhase] = adv.nextMatches;
+        }
+      } else if (phase === 'PrimeraRonda') {
         nextPhase = 'Dieciseisavos';
         const byes: any[] = Array.isArray(newBracket.byeTeamIds) ? newBracket.byeTeamIds : [];
         const qualified = [...byes, ...winners].filter((id) => id !== null && id !== undefined);
         const r32Matches: any[] = [];
         for (let i = 0; i < Math.floor(qualified.length / 2); i++) {
-          const [hId, aId] = isNationalCup
-            ? orderPairIdsUnderdogHost(comp.teams || [], qualified[i * 2], qualified[i * 2 + 1])
-            : [qualified[i * 2], qualified[i * 2 + 1]];
           r32Matches.push({
             id: 'D' + (i + 1),
-            hId: hId ?? null,
-            aId: aId ?? null,
+            hId: qualified[i * 2] ?? null,
+            aId: qualified[i * 2 + 1] ?? null,
             sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
           });
         }
         newBracket.Dieciseisavos = r32Matches;
       } else if (phase === 'Dieciseisavos') {
         nextPhase = 'Octavos';
-        if (isNationalCup) {
-          newBracket.Octavos = Array(8).fill(0).map((_, i) => {
-            const [hId, aId] = orderPairIdsUnderdogHost(comp.teams || [], winners[i * 2], winners[i * 2 + 1]);
-            return {
-              id: 'O' + (i + 1),
-              hId: hId ?? null,
-              aId: aId ?? null,
-              sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-            };
-          });
-        } else {
-          const repescadoTeams = (comp.teams || []).filter((t: any) => t.isRepesca || (t.clOrigin && t.clOrigin.includes('Repesca')));
-          newBracket.Octavos = Array(8).fill(0).map((_, i) => ({
-            id: 'O' + (i + 1),
-            hId: winners[i] ?? null,
-            aId: repescadoTeams[i]?.id ?? (17 + i),
-            sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-          }));
-        }
+        const repescadoTeams = (comp.teams || []).filter((t: any) => t.isRepesca || (t.clOrigin && t.clOrigin.includes('Repesca')));
+        newBracket.Octavos = Array(8).fill(0).map((_, i) => ({
+          id: 'O' + (i + 1),
+          hId: winners[i] ?? null,
+          aId: newBracket.Octavos?.[i]?.aId ?? repescadoTeams[i]?.id ?? (17 + i),
+          sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+        }));
       } else if (phase === 'Octavos') {
         nextPhase = 'Cuartos';
-        newBracket.Cuartos = Array(4).fill(0).map((_, i) => {
-          const [hId, aId] = isNationalCup
-            ? orderPairIdsUnderdogHost(comp.teams || [], winners[i * 2], winners[i * 2 + 1])
-            : [winners[i * 2], winners[i * 2 + 1]];
-          return {
-            id: 'C' + (i + 1),
-            hId: hId ?? null,
-            aId: aId ?? null,
-            sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-          };
-        });
+        newBracket.Cuartos = Array(4).fill(0).map((_, i) => ({
+          id: 'C' + (i + 1),
+          hId: winners[i * 2] ?? null,
+          aId: winners[i * 2 + 1] ?? null,
+          sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+        }));
       } else if (phase === 'Cuartos') {
         nextPhase = 'Semis';
-        newBracket.Semis = Array(2).fill(0).map((_, i) => {
-          const [hId, aId] = isNationalCup
-            ? orderPairIdsUnderdogHost(comp.teams || [], winners[i * 2], winners[i * 2 + 1])
-            : [winners[i * 2], winners[i * 2 + 1]];
-          return {
-            id: 'S' + (i + 1),
-            hId: hId ?? null,
-            aId: aId ?? null,
-            sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-          };
-        });
+        newBracket.Semis = Array(2).fill(0).map((_, i) => ({
+          id: 'S' + (i + 1),
+          hId: winners[i * 2] ?? null,
+          aId: winners[i * 2 + 1] ?? null,
+          sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+        }));
       } else if (phase === 'Semis') {
         const losers = matchesToProcess.map((m: any, i: number) => {
           return m.hId === winners[i] ? m.aId : m.hId;
@@ -282,6 +255,8 @@ export function simulateSingleCupStage(
       ? 'Gran Final'
       : phase === 'TercerPuesto'
       ? 'Tercer Puesto'
+      : isNationalCup
+      ? ncPhaseLabel(phase)
       : (phase + (isChampions ? (isVuelta ? ' (Vuelta)' : ' (Ida)') : ''));
 
     comp = {

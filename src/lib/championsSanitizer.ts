@@ -495,19 +495,53 @@ export const syncChampionsRepescadosToUEL = (c1Comp: any, uelComp: any): any => 
     });
   }
 
+  // Asignar repescados en Octavos cruzando fuerza invertida frente a los cruces sembrados de Dieciseisavos
+  // (ej. los repescados más fuertes quedan en mitades opuestas y evitan enfrentarse entre sí antes de Semis/Final,
+  // evitando en lo posible coincidir con la misma liga del club sembrado en esa llave).
+  const repStrength = (r: any) =>
+    (Number(r?.att) || 1) + (Number(r?.opp) || 1) + (Number(r?.def) || 1);
+  const repByStrengthDesc = [...repescadosWithUelIds].sort((a, b) => repStrength(b) - repStrength(a));
+  // Orden de los 8 slots D1..D8 según buildSeedOrder(8): [0,7,3,4,1,6,2,5]
+  // Slot 0 (#1 5º) recibe el repescado #8 (7), Slot 4 (#2 5º) recibe #7 (6), ..., Slot 1 (#8 5º) recibe #1 (0)
+  const slotSeedRank = [0, 7, 3, 4, 1, 6, 2, 5];
+  const dMatches = Array.isArray(updatedBracket.Dieciseisavos) ? updatedBracket.Dieciseisavos : [];
+  const usedRepIds = new Set<number>();
+  const assignedRepIdBySlot: number[] = Array(8).fill(17);
+
+  // Asignar primero a los slots de cabezas de serie más altos (#1..#8) empezando por los mejores cruces
+  const slotsByDifficulty = [1, 5, 7, 3, 2, 6, 4, 0]; // #8 slot -> gets best repescado, #1 slot -> weakest repescado
+  slotsByDifficulty.forEach((slotIdx) => {
+    const dMatch = dMatches[slotIdx];
+    const dHomeLeague = dMatch ? leagueTeams.find((t: any) => t.id === dMatch.hId)?.league : null;
+    const dAwayLeague = dMatch ? leagueTeams.find((t: any) => t.id === dMatch.aId)?.league : null;
+    const targetRank = 7 - (slotSeedRank[slotIdx] ?? slotIdx);
+    const available = repByStrengthDesc.filter((r) => !usedRepIds.has(r.id));
+    const noClash = available.filter(
+      (r) => !r.league || (r.league !== dHomeLeague && r.league !== dAwayLeague)
+    );
+    const pool = noClash.length > 0 ? noClash : available;
+    // Prefer repescado closest to targetRank strength tier
+    const idealRep = repByStrengthDesc[targetRank];
+    const picked = (idealRep && pool.some((r) => r.id === idealRep.id)) ? idealRep : pool[0];
+    if (picked) {
+      usedRepIds.add(picked.id);
+      assignedRepIdBySlot[slotIdx] = picked.id;
+    }
+  });
+
   // Inyectar los repescados en aId de Octavos.
   // hId se completará con el ganador de Dieciseisavos ÚNICAMENTE si ya se jugó y concluyó. De lo contrario debe ser null.
   if (Array.isArray(updatedBracket.Octavos) && updatedBracket.Octavos.length === 8) {
     updatedBracket.Octavos = updatedBracket.Octavos.map((m: any, i: number) => ({
       ...m,
       hId: dieciseisavosWinners[i] ?? null,
-      aId: 17 + i
+      aId: assignedRepIdBySlot[i] ?? (17 + i)
     }));
   } else {
     updatedBracket.Octavos = Array(8).fill(0).map((_, i) => ({
       id: 'O' + (i + 1),
       hId: dieciseisavosWinners[i] ?? null,
-      aId: 17 + i,
+      aId: assignedRepIdBySlot[i] ?? (17 + i),
       sh: null,
       sa: null,
       sh2: null,

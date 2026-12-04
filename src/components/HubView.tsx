@@ -140,10 +140,11 @@ export const HubView = ({
     careerPlaysCl: Boolean(careerPlaysCl),
     careerPlaysUel: Boolean(careerPlaysUel),
     careerPlaysNc: Boolean(careerPlaysNc),
+    careerNcId,
     careerPlaysWc: Boolean(careerPlaysWc),
     hasWorldCupActive,
     seasonNumber
-  }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, careerPlaysNc, careerPlaysWc, hasWorldCupActive, seasonNumber]);
+  }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, careerPlaysNc, careerNcId, careerPlaysWc, hasWorldCupActive, seasonNumber]);
   const isCareerSeasonDoneForClub = Boolean(career?.active && careerDivisionFinished && !careerPlaysCl && !careerPlaysUel && !careerPlaysNc && !careerPlaysWc);
   const isGlobalSeasonOver = isGlobalSeasonComplete({
     currentWeek: rawCurrentWeek,

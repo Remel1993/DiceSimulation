@@ -1,7 +1,6 @@
 import {
   CHAMPIONS_MATCH_WEEKS,
   EUROPA_LEAGUE_MATCH_WEEKS,
-  NATIONAL_CUP_MATCH_WEEKS,
   getCompetitionWeekStatus,
   getLatestExpectedCupMatchdayUpToWeek,
   getLeagueMatchdayForWeek,
@@ -12,6 +11,7 @@ import {
   isWorldCupSeason,
   getNextWorldCupSeason
 } from './seasonCalendar';
+import { getNationalCupMatchWeeks } from './nationalCups';
 
 export const isCupTournamentFinished = (comp: any): boolean => {
   if (!comp || !Array.isArray(comp.teams) || comp.teams.length === 0) return false;
@@ -120,7 +120,7 @@ export const isCupDateActiveForWeek = ({
   if (compId.startsWith('NC') || targetComp?.isNationalCup) {
     const latestExp = getLatestExpectedCupMatchdayUpToWeek(compId, wk);
     const md = targetComp?.matchday || 0;
-    return (latestExp > 0 && md < latestExp) || (isNationalCupMatchWeek(wk) && md < latestExp);
+    return (latestExp > 0 && md < latestExp) || (isNationalCupMatchWeek(wk, compId) && md < latestExp);
   }
 
   if (compId === 'C1') {
@@ -283,7 +283,8 @@ export const computePostRemainingLeaguesPlan = ({
       const nc = comps?.[careerNcId];
       if (nc && !isCupTournamentFinished(nc)) {
         const ncMd = nc?.matchday || 0;
-        const w = NATIONAL_CUP_MATCH_WEEKS.find(
+        const ncWeeks = getNationalCupMatchWeeks(careerNcId);
+        const w = ncWeeks.find(
           (wk) => wk >= curWk && wk <= 40 && ncMd < getLatestExpectedCupMatchdayUpToWeek(careerNcId, wk)
         );
         if (w !== undefined) {
@@ -295,7 +296,8 @@ export const computePostRemainingLeaguesPlan = ({
     for (const [id, nc] of Object.entries(comps)) {
       if ((id.startsWith('NC') || nc?.isNationalCup) && !isCupTournamentFinished(nc)) {
         const ncMd = nc?.matchday || 0;
-        const w = NATIONAL_CUP_MATCH_WEEKS.find(
+        const ncWeeks = getNationalCupMatchWeeks(id);
+        const w = ncWeeks.find(
           (wk) => wk >= curWk && wk <= 40 && ncMd < getLatestExpectedCupMatchdayUpToWeek(id, wk)
         );
         if (w !== undefined) {

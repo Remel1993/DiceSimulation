@@ -1,3 +1,5 @@
+import { getNationalCupMatchWeeks, hasNationalCupPrelimRound } from './nationalCups';
+
 // 42-week season calendar
 export type Slot = "FINDE" | "MITAD" | "UNICO";
 
@@ -81,6 +83,15 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         leagueMatchday: 2,
         title: "Liga · Jornada 2",
         desc: "Segunda fecha del campeonato doméstico."
+      },
+      {
+        id: "w4-nc-prelim",
+        competicion: "COPA_NACIONAL",
+        ronda: "Ronda Preliminar",
+        slot: "MITAD",
+        esPartido: true,
+        title: "Copa Nacional · Ronda Preliminar",
+        desc: "Ronda preliminar en Italia (Coppa Italia), Inglaterra (FA Cup) y Francia (Coupe de France)."
       }
     ]
   },
@@ -1260,29 +1271,49 @@ export const getNextWorldCupMatchWeek = (currentWeek: number): number | null => 
   return next || (currentWeek >= 42 ? null : 42);
 };
 
-// Semanas oficiales con fechas de Copas Nacionales (NC1..NC8: 6 rondas a partido único)
+// Semanas oficiales con fechas de Copas Nacionales (6 rondas estándar o 7 rondas con Ronda Preliminar en S.4)
 export const NATIONAL_CUP_MATCH_WEEKS = [6, 12, 19, 26, 33, 38];
-export const NATIONAL_CUP_CALENDAR_WEEKS = [6, 12, 19, 26, 33, 38];
+export const NATIONAL_CUP_CALENDAR_WEEKS = [4, 6, 12, 19, 26, 33, 38];
 
-export const isNationalCupWeek = (weekIndex: number): boolean => {
+export const isNationalCupWeek = (weekIndex: number, ncId?: string | null): boolean => {
+  if (ncId) {
+    return getNationalCupMatchWeeks(ncId).includes(weekIndex);
+  }
   return NATIONAL_CUP_CALENDAR_WEEKS.includes(weekIndex);
 };
 
-export const isNationalCupMatchWeek = (weekIndex: number): boolean => {
-  return NATIONAL_CUP_MATCH_WEEKS.includes(weekIndex);
+export const isNationalCupMatchWeek = (weekIndex: number, ncId?: string | null): boolean => {
+  if (ncId) {
+    return getNationalCupMatchWeeks(ncId).includes(weekIndex);
+  }
+  return NATIONAL_CUP_CALENDAR_WEEKS.includes(weekIndex);
 };
 
-export const getNextNationalCupWeek = (currentWeek: number): number | null => {
-  const next = NATIONAL_CUP_CALENDAR_WEEKS.find(w => w > currentWeek);
+export const getNextNationalCupWeek = (currentWeek: number, ncId?: string | null): number | null => {
+  const weeks = ncId ? getNationalCupMatchWeeks(ncId) : NATIONAL_CUP_MATCH_WEEKS;
+  const next = weeks.find(w => w > currentWeek);
   return next || (currentWeek >= 38 ? null : 38);
 };
 
-export const getNextNationalCupMatchWeek = (currentWeek: number): number | null => {
-  const next = NATIONAL_CUP_MATCH_WEEKS.find(w => w >= currentWeek);
+export const getNextNationalCupMatchWeek = (currentWeek: number, ncId?: string | null): number | null => {
+  const weeks = ncId ? getNationalCupMatchWeeks(ncId) : NATIONAL_CUP_MATCH_WEEKS;
+  const next = weeks.find(w => w >= currentWeek);
   return next || (currentWeek >= 38 ? null : 38);
 };
 
-export const getNcRoundName = (roundIndex: number): string => {
+export const getNcRoundName = (roundIndex: number, ncId?: string | null): string => {
+  if (hasNationalCupPrelimRound(ncId)) {
+    switch (roundIndex) {
+      case 1: return "Ronda Preliminar";
+      case 2: return "1ª Ronda";
+      case 3: return "Dieciseisavos de Final";
+      case 4: return "Octavos de Final";
+      case 5: return "Cuartos de Final";
+      case 6: return "Semifinales";
+      case 7: return "Gran Final";
+      default: return "Copa Nacional";
+    }
+  }
   switch (roundIndex) {
     case 1: return "1ª Ronda";
     case 2: return "Dieciseisavos de Final";
@@ -1363,10 +1394,9 @@ export const getExpectedCupMatchdayForWeek = (compId: string, week: number): num
     return wcMap[week] ?? null;
   }
   if (compId.startsWith('NC')) {
-    const ncMap: Record<number, number> = {
-      6: 1, 12: 2, 19: 3, 26: 4, 33: 5, 38: 6
-    };
-    return ncMap[week] ?? null;
+    const weeks = getNationalCupMatchWeeks(compId);
+    const idx = weeks.indexOf(week);
+    return idx !== -1 ? idx + 1 : null;
   }
   return null;
 };
@@ -1411,13 +1441,12 @@ export const getLatestExpectedCupMatchdayUpToWeek = (compId: string, week: numbe
     return 8;
   }
   if (compId.startsWith('NC')) {
-    if (week < 6) return 0;
-    if (week < 12) return 1;
-    if (week < 19) return 2;
-    if (week < 26) return 3;
-    if (week < 33) return 4;
-    if (week < 38) return 5;
-    return 6;
+    const weeks = getNationalCupMatchWeeks(compId);
+    let reached = 0;
+    for (let i = 0; i < weeks.length; i++) {
+      if (week >= weeks[i]) reached = i + 1;
+    }
+    return reached;
   }
   return 0;
 };
@@ -1855,8 +1884,9 @@ export const getCompetitionWeekStatus = (
     }
 
     const roundIndex = (actualComp?.matchday || 0) + 1;
-    const targetWeek = NATIONAL_CUP_MATCH_WEEKS[roundIndex - 1] || 38;
-    const roundName = getNcRoundName(roundIndex);
+    const ncWeeks = getNationalCupMatchWeeks(compId);
+    const targetWeek = ncWeeks[roundIndex - 1] || 38;
+    const roundName = getNcRoundName(roundIndex, compId);
 
     if (currentWeek === targetWeek) {
       return {
@@ -2074,6 +2104,7 @@ export interface NextMatchLookupInput {
   careerPlaysCl?: boolean;
   careerPlaysUel?: boolean;
   careerPlaysNc?: boolean;
+  careerNcId?: string | null;
   careerPlaysWc?: boolean;
   hasWorldCupActive?: boolean;
   seasonNumber?: number;
@@ -2093,7 +2124,11 @@ export const findNextPlayableWeek = (
       const hasLeague = !opts.careerDivisionFinished && fixtures.some(f => f.competicion === 'LIGA' && f.esPartido);
       const hasCl = Boolean(opts.careerPlaysCl) && fixtures.some(f => f.competicion === 'CHAMPIONS' && f.esPartido);
       const hasUel = Boolean(opts.careerPlaysUel) && fixtures.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido);
-      const hasNc = Boolean(opts.careerPlaysNc) && fixtures.some(f => f.competicion === 'COPA_NACIONAL' && f.esPartido);
+      const hasNc = Boolean(opts.careerPlaysNc) && fixtures.some(f =>
+        f.competicion === 'COPA_NACIONAL' &&
+        f.esPartido &&
+        (!opts.careerNcId || isNationalCupMatchWeek(wk, opts.careerNcId))
+      );
       const hasWc = wcAllowed && Boolean(opts.careerPlaysWc) && fixtures.some(f => f.competicion === 'MUNDIAL' && f.esPartido);
       if (hasLeague || hasCl || hasUel || hasNc || hasWc) return wk;
     } else {

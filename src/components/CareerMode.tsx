@@ -29,7 +29,7 @@ import {
   isWorldCupSeason, getNextWorldCupSeason,
   isTransferMarketOpen, getTransferMarketWindow, getTransferMarketNotice
 } from '../lib/seasonCalendar';
-import { NATIONAL_CUP_MATCH_WEEKS, NATIONAL_CUP_PHASES, ncPhaseLabel } from '../lib/nationalCups';
+import { getNationalCupActivePhases, getNationalCupMatchWeeks, ncPhaseLabel } from '../lib/nationalCups';
 import { sortStandings } from '../lib/leagueEngine';
 import {
   FmMatchBallIcon,
@@ -541,15 +541,15 @@ export const CareerView: React.FC<CareerViewProps> = ({
     comp: ncComp,
     allComps
   });
-  const hasNcThisWeek = Boolean(currentWeekCalendar?.fixtures?.some((f: any) => f.competicion === 'COPA_NACIONAL' && f.esPartido));
-  const expNcMd = ncId ? (getExpectedCupMatchdayForWeek(ncId, careerCurrentWeek) ?? 99) : 99;
+  const hasNcThisWeek = Boolean(ncId && getExpectedCupMatchdayForWeek(ncId, careerCurrentWeek) !== null);
+  const expNcMd = ncId ? (getExpectedCupMatchdayForWeek(ncId, careerCurrentWeek) ?? 0) : 0;
   const latestExpNcMd = ncId ? getLatestExpectedCupMatchdayUpToWeek(ncId, careerCurrentWeek) : 0;
   const ncMd = ncComp?.matchday || 0;
   const isNcPending = !isNationalCareer && careerCurrentWeek <= 42 && isNcAlive && !ncInfo?.hasByeThisRound && Boolean(ncInfo?.roundMatch) && (
     (hasNcThisWeek && ncMd < expNcMd) ||
     ncMd < latestExpNcMd
   );
-  const nextNcWeek = getNextNationalCupMatchWeek(careerCurrentWeek) || getNextNationalCupWeek(careerCurrentWeek);
+  const nextNcWeek = getNextNationalCupMatchWeek(careerCurrentWeek, ncId) || getNextNationalCupWeek(careerCurrentWeek, ncId);
 
   const hasPendingEuropeanMatch = isClPending || isUelPending;
 
@@ -1198,13 +1198,21 @@ export const CareerView: React.FC<CareerViewProps> = ({
       }
 
       // Si coincide con semana de Copa Nacional (NC1..NC8)
-      const ncRoundIdx = (NATIONAL_CUP_MATCH_WEEKS as readonly number[]).indexOf(w);
+      const ncMatchWeeks = getNationalCupMatchWeeks(ncId);
+      const ncPhasesForCup = getNationalCupActivePhases(ncId);
+      const ncRoundIdx = ncMatchWeeks.indexOf(w);
       if (ncRoundIdx !== -1 && ncComp && !ncInfo?.notQualified) {
-        const ncPhaseName = NATIONAL_CUP_PHASES[ncRoundIdx] || 'PrimeraRonda';
+        const ncPhaseName = ncPhasesForCup[ncRoundIdx] || 'PrimeraRonda';
         const ncBracket = ncComp.bracket || {};
         const myNcTeam = ncInfo?.teamMember || (team?.name ? ncTeams.find((t: any) => t.name === team.name) : null);
+        const prelimByeIds: number[] = Array.isArray(ncBracket.rondaPreliminarByeIds) ? ncBracket.rondaPreliminarByeIds : [];
         const byeIds: number[] = Array.isArray(ncBracket.byeTeamIds) ? ncBracket.byeTeamIds : [];
-        const isByeRound = ncPhaseName === 'PrimeraRonda' && Boolean(myNcTeam && byeIds.includes(myNcTeam.id));
+        const octavosByeIds: number[] = Array.isArray(ncBracket.octavosByeTeamIds) ? ncBracket.octavosByeTeamIds : [];
+        const isByeRound = Boolean(myNcTeam && (
+          (ncPhaseName === 'RondaPreliminar' && (prelimByeIds.includes(myNcTeam.id) || byeIds.includes(myNcTeam.id) || octavosByeIds.includes(myNcTeam.id))) ||
+          (ncPhaseName === 'PrimeraRonda' && (byeIds.includes(myNcTeam.id) || octavosByeIds.includes(myNcTeam.id))) ||
+          (ncPhaseName === 'Dieciseisavos' && octavosByeIds.includes(myNcTeam.id))
+        ));
         const playedNcMatch = ncLogList.find((nl: any) =>
           nl.phase === ncPhaseName || (nl.matchday && String(nl.matchday).includes(ncPhaseLabel(ncPhaseName)))
         );
@@ -1224,7 +1232,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
         let ncScoreText: string | null = null;
 
         if (isByeRound) {
-          ncRival = { name: 'Exento 1ª Ronda', color1: '#0f766e', color2: '#14b8a6' };
+          ncRival = { name: `Exento (${ncPhaseLabel(ncPhaseName)})`, color1: '#0f766e', color2: '#14b8a6' };
         } else if (playedNcMatch) {
           isPlayed = true;
           ncResult = playedNcMatch.result;
@@ -3047,12 +3055,12 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     </Panel>
                   )}
 
-                  {!isNationalCareer && careerCurrentWeek === 6 && ncInfo?.hasByeThisRound && !ncFinished && (
+                  {!isNationalCareer && hasNcThisWeek && ncInfo?.hasByeThisRound && !ncFinished && (
                     <div className='rounded-md px-2.5 py-1.5 border border-teal-400/35 bg-teal-950/45 flex items-center justify-between gap-2'>
                       <div className='flex items-center gap-2 min-w-0'>
                         <Trophy size={13} className='text-teal-300 shrink-0' />
                         <p className='text-[8.5px] font-bold text-teal-100 leading-tight break-words'>
-                          <span className='font-black uppercase text-teal-300'>Exento en 1ª Ronda ({ncComp?.shortName || 'Copa'})</span> · Debutas directo en 1/16 (Sem. 12).
+                          <span className='font-black uppercase text-teal-300'>Exento en {ncPhaseLabel(ncInfo.phase)} ({ncComp?.shortName || 'Copa'})</span> · Debutas directo en {ncPhaseLabel(ncInfo.exemptUntilPhase || 'Dieciseisavos')}.
                         </p>
                       </div>
                       <button

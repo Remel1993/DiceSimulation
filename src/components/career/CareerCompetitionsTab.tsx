@@ -12,7 +12,7 @@ import {
   Clock
 } from 'lucide-react';
 import { sortStandings } from '@/lib/leagueEngine';
-import { NATIONAL_CUP_LIST, NATIONAL_CUP_PHASES, getNationalCupConfig, ncPhaseLabel } from '@/lib/nationalCups';
+import { NATIONAL_CUP_LIST, getNationalCupActivePhases, getNationalCupConfig, ncPhaseLabel } from '@/lib/nationalCups';
 import { resolveKnockoutMatchWinnerId } from '@/lib/cupResolution';
 import { getTeamCode } from '@/lib/teamCodes';
 import { formatGoalDiff } from '@/lib/careerStandingsView';
@@ -189,7 +189,9 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
 
   const activeNcCfg = getNationalCupConfig(selectedNcBrowserId);
   const ncTeamsList: any[] = Array.isArray(browsedNcComp?.teams) ? browsedNcComp.teams : [];
+  const ncPrelimByeIds: number[] = Array.isArray(browsedNcComp?.bracket?.rondaPreliminarByeIds) ? browsedNcComp.bracket.rondaPreliminarByeIds : [];
   const ncByeIds: number[] = Array.isArray(browsedNcComp?.bracket?.byeTeamIds) ? browsedNcComp.bracket.byeTeamIds : [];
+  const ncOctavosByeIds: number[] = Array.isArray(browsedNcComp?.bracket?.octavosByeTeamIds) ? browsedNcComp.bracket.octavosByeTeamIds : [];
   const ncPhaseMatches: any[] = Array.isArray(browsedNcComp?.bracket?.[selectedNcPhase])
     ? browsedNcComp.bracket[selectedNcPhase]
     : (browsedNcComp?.bracket?.[selectedNcPhase] ? [browsedNcComp.bracket[selectedNcPhase]] : []);
@@ -821,14 +823,14 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
               <div className='p-2.5 rounded-md bg-teal-950/55 border border-teal-400/35 flex items-center justify-between gap-2'>
                 <div className='min-w-0'>
                   <p className='text-[9.5px] font-black uppercase italic text-teal-200'>
-                    Exento en 1ª Ronda
+                    Exento en {ncPhaseLabel(ncInfo.phase)}
                   </p>
                   <p className='text-[8px] font-bold text-slate-300'>
-                    Tu club debutará directamente en Dieciseisavos de Final (Semana 12).
+                    Tu club debutará directamente en {ncPhaseLabel(ncInfo.exemptUntilPhase || 'Dieciseisavos')}.
                   </p>
                 </div>
                 <span className='px-2 py-0.5 rounded-sm bg-teal-500/20 text-teal-200 border border-teal-400/40 text-[8px] font-black uppercase shrink-0'>
-                  Sem. 12
+                  {ncInfo.exemptUntilPhase === 'Octavos' ? 'Sem. 19' : ncInfo.exemptUntilPhase === 'PrimeraRonda' ? 'Sem. 6' : 'Sem. 12'}
                 </span>
               </div>
             ) : ncInfo?.alive && ncInfo?.roundMatch ? (
@@ -936,9 +938,8 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
           </div>
 
           <div className='flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5'>
-            {NATIONAL_CUP_PHASES.filter(p => p !== 'Terminado').map((phaseKey) => {
+            {getNationalCupActivePhases(selectedNcBrowserId).map((phaseKey) => {
               const matchesArr = Array.isArray(browsedNcComp?.bracket?.[phaseKey]) ? browsedNcComp.bracket[phaseKey] : [];
-              if (phaseKey === 'PrimeraRonda' && matchesArr.length === 0) return null;
               const active = selectedNcPhase === phaseKey;
               return (
                 <button
@@ -957,33 +958,49 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
             })}
           </div>
 
-          {selectedNcPhase === 'PrimeraRonda' && ncByeIds.length > 0 && (
-            <div className='bg-teal-950/35 border border-teal-500/25 rounded-sm p-2 space-y-1'>
-              <p className='text-[7.5px] font-black uppercase tracking-wider text-teal-300'>
-                Exentos directos a Dieciseisavos ({ncByeIds.length})
-              </p>
-              <div className='flex flex-wrap gap-1'>
-                {ncByeIds.map((bId) => {
-                  const bt = ncTeamsList.find(t => t.id === bId);
-                  if (!bt) return null;
-                  const isMine = team?.name && bt.name === team.name;
-                  return (
-                    <span
-                      key={bId}
-                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border text-[8px] font-black uppercase ${
-                        isMine
-                          ? 'bg-amber-500/20 text-amber-200 border-amber-400/45'
-                          : 'bg-black/40 text-slate-200 border-white/10'
-                      }`}
-                    >
-                      <Shield color1={bt.color1} color2={bt.color2} initial={bt.name} size='xs' />
-                      <span>{bt.name}</span>
-                    </span>
-                  );
-                })}
+          {((selectedNcPhase === 'RondaPreliminar' && ncPrelimByeIds.length > 0) ||
+            (selectedNcPhase === 'PrimeraRonda' && (ncByeIds.length > 0 || ncOctavosByeIds.length > 0)) ||
+            (selectedNcPhase === 'Dieciseisavos' && ncOctavosByeIds.length > 0)) && (() => {
+            const byeList =
+              selectedNcPhase === 'RondaPreliminar'
+                ? ncPrelimByeIds
+                : selectedNcPhase === 'Dieciseisavos'
+                  ? ncOctavosByeIds
+                  : (ncOctavosByeIds.length > 0 ? ncOctavosByeIds : ncByeIds);
+            const byeLabel =
+              selectedNcPhase === 'RondaPreliminar'
+                ? `Exentos en Ronda Preliminar (${byeList.length})`
+                : ncOctavosByeIds.length > 0
+                  ? `Exentos directos a Octavos (${byeList.length})`
+                  : `Exentos directos a Dieciseisavos (${byeList.length})`;
+            return (
+              <div className='bg-teal-950/35 border border-teal-500/25 rounded-sm p-2 space-y-1'>
+                <p className='text-[7.5px] font-black uppercase tracking-wider text-teal-300'>
+                  {byeLabel}
+                </p>
+                <div className='flex flex-wrap gap-1'>
+                  {byeList.map((bId) => {
+                    const bt = ncTeamsList.find(t => t.id === bId);
+                    if (!bt) return null;
+                    const isMine = team?.name && bt.name === team.name;
+                    return (
+                      <span
+                        key={bId}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border text-[8px] font-black uppercase ${
+                          isMine
+                            ? 'bg-amber-500/20 text-amber-200 border-amber-400/45'
+                            : 'bg-black/40 text-slate-200 border-white/10'
+                        }`}
+                      >
+                        <Shield color1={bt.color1} color2={bt.color2} initial={bt.name} size='xs' />
+                        <span>{bt.name}</span>
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {ncPhaseMatches.length > 0 ? (
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[42dvh] overflow-y-auto custom-scrollbar pr-0.5'>

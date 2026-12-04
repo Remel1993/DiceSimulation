@@ -6,6 +6,9 @@ import {
   NationalCupId,
   NationalCupPhase,
   NationalCupTeamSummary,
+  getNationalCupActivePhases,
+  getNationalCupMatchWeeks,
+  hasNationalCupPrelimRound,
   ncPhaseLabel,
   resolveNationalCupMatchForTeam
 } from './nationalCups';
@@ -20,6 +23,7 @@ import { isCupTournamentFinished } from './seasonSync';
 import { resolveCupFinalWinnerTeam, resolveKnockoutMatchWinnerId } from './cupProgression';
 
 export const NATIONAL_CUP_STAGE_ORDER = [
+  'RondaPreliminar',
   'PrimeraRonda',
   'Dieciseisavos',
   'Octavos',
@@ -40,11 +44,15 @@ export interface NationalCupOverviewItem {
   isDateActiveForCup: boolean;
   phase: string;
   phaseLabel: string;
+  stages: NationalCupActiveStage[];
+  matchWeeks: readonly number[];
   completedRounds: number;
   totalRounds: number;
   teamsCount: number;
   teams: any[];
+  prelimByes: number[];
   byes: number[];
+  octavosByes: number[];
   champion: any | null;
   runnerUp: any | null;
   userStatus: NationalCupTeamSummary | null;
@@ -61,13 +69,14 @@ export interface NationalCupsOverviewSummary {
   badgeLabel: string;
 }
 
-const countCompletedRounds = (comp: any): number => {
+const countCompletedRounds = (comp: any, stages: NationalCupActiveStage[]): number => {
+  const total = stages.length;
   if (!comp) return 0;
-  if (isCupTournamentFinished(comp)) return 6;
+  if (isCupTournamentFinished(comp)) return total;
   const md = Number(comp.matchday || 0);
-  if (md > 0) return Math.min(6, md);
+  if (md > 0) return Math.min(total, md);
   let count = 0;
-  for (const stage of NATIONAL_CUP_STAGE_ORDER) {
+  for (const stage of stages) {
     const raw = comp.bracket?.[stage];
     const matches = Array.isArray(raw) ? raw : raw ? [raw] : [];
     if (
@@ -150,17 +159,27 @@ export const getNationalCupsOverview = ({
     if (isFinished) finishedCount += 1;
     if (isDateActiveForCup) pendingThisWeekCount += 1;
 
-    const phase = isStarted ? comp.phase || 'PrimeraRonda' : 'PrimeraRonda';
+    const stages = getNationalCupActivePhases(ncId) as NationalCupActiveStage[];
+    const matchWeeks = getNationalCupMatchWeeks(ncId);
+    const defaultStartPhase = hasNationalCupPrelimRound(ncId) ? 'RondaPreliminar' : 'PrimeraRonda';
+    const startWeek = matchWeeks[0] ?? 6;
+    const phase = isStarted ? comp.phase || defaultStartPhase : defaultStartPhase;
     const phaseLabel = isFinished
       ? 'Campeón'
       : isStarted
         ? ncPhaseLabel(phase)
-        : 'Inicia S.6';
-    const completedRounds = isStarted ? countCompletedRounds(comp) : 0;
+        : `Inicia S.${startWeek}`;
+    const completedRounds = isStarted ? countCompletedRounds(comp, stages) : 0;
     const teams: any[] = isStarted ? comp.teams : [];
     const teamsCount = isStarted ? teams.length : countLeagueClubPool(leagueComp);
+    const prelimByes: number[] = Array.isArray(comp?.bracket?.rondaPreliminarByeIds)
+      ? comp.bracket.rondaPreliminarByeIds
+      : [];
     const byes: number[] = Array.isArray(comp?.bracket?.byeTeamIds)
       ? comp.bracket.byeTeamIds
+      : [];
+    const octavosByes: number[] = Array.isArray(comp?.bracket?.octavosByeTeamIds)
+      ? comp.bracket.octavosByeTeamIds
       : [];
     const champion = isFinished ? resolveCupFinalWinnerTeam(comp) : null;
     const runnerUp = isFinished ? resolveCupRunnerUpTeam(comp, champion) : null;
@@ -180,11 +199,15 @@ export const getNationalCupsOverview = ({
       isDateActiveForCup,
       phase,
       phaseLabel,
+      stages,
+      matchWeeks,
       completedRounds,
-      totalRounds: 6,
+      totalRounds: stages.length,
       teamsCount,
       teams,
+      prelimByes,
       byes,
+      octavosByes,
       champion,
       runnerUp,
       userStatus,
@@ -198,13 +221,15 @@ export const getNationalCupsOverview = ({
   } else if (pendingThisWeekCount > 0) {
     const activePhase = items.find((i) => i.isDateActiveForCup)?.phase;
     badgeLabel =
-      activePhase === 'PrimeraRonda'
-        ? '1ª Ronda'
-        : activePhase === 'Dieciseisavos'
-          ? '1/16'
-          : activePhase === 'Final'
-            ? 'Final'
-            : activePhase || 'En juego';
+      activePhase === 'RondaPreliminar'
+        ? 'Prelim.'
+        : activePhase === 'PrimeraRonda'
+          ? '1ª Ronda'
+          : activePhase === 'Dieciseisavos'
+            ? '1/16'
+            : activePhase === 'Final'
+              ? 'Final'
+              : activePhase || 'En juego';
   } else if (startedCount > 0 && nextWeek) {
     badgeLabel = `S.${nextWeek}`;
   } else if (nextWeek) {
@@ -222,13 +247,15 @@ export const getNationalCupsOverview = ({
   };
 };
 
-export const getNationalCupStageWeek = (phase: NationalCupActiveStage): number => {
-  const idx = NATIONAL_CUP_STAGE_ORDER.indexOf(phase);
-  return NATIONAL_CUP_MATCH_WEEKS[idx] ?? 6;
+export const getNationalCupStageWeek = (phase: NationalCupActiveStage, ncId?: string | null): number => {
+  const phases = ncId ? getNationalCupActivePhases(ncId) : NATIONAL_CUP_STAGE_ORDER;
+  const weeks = ncId ? getNationalCupMatchWeeks(ncId) : NATIONAL_CUP_MATCH_WEEKS;
+  const idx = phases.indexOf(phase as any);
+  return (idx >= 0 ? weeks[idx] : undefined) ?? 6;
 };
 
-export const getNationalCupExpectedMatchday = (week: number): number | null =>
-  getExpectedCupMatchdayForWeek('NC1', week);
+export const getNationalCupExpectedMatchday = (week: number, ncId: string = 'NC1'): number | null =>
+  getExpectedCupMatchdayForWeek(ncId, week);
 
 export type { NationalCupPhase };
 export { NATIONAL_CUP_PHASES };
