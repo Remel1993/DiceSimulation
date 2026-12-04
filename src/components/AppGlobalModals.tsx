@@ -14,6 +14,7 @@ import { CareerDismissalModal } from './CareerDismissalModal';
 import { SeasonCalendarModal } from './SeasonCalendarModal';
 import { NationalCupsModal } from './NationalCupsModal';
 import { NationalCupId } from '@/lib/nationalCups';
+import { isDetachedFromCurrentClub } from '@/lib/seasonSync';
 
 export interface AppGlobalModalsProps {
   view: string;
@@ -55,6 +56,8 @@ export interface AppGlobalModalsProps {
   setShowExitConfirmModal: (open: boolean) => void;
   confirmExitApp: () => void;
   exitReadyNotice: boolean;
+  allLeaguesFinished?: boolean;
+  gameMode?: 'technical' | 'worldcup' | 'custom';
   careerUi: any;
 }
 
@@ -98,6 +101,8 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
   setShowExitConfirmModal,
   confirmExitApp,
   exitReadyNotice,
+  allLeaguesFinished = false,
+  gameMode = 'technical',
   careerUi
 }) => {
   return (
@@ -130,13 +135,17 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
             pendingNewSeason={pendingNewSeasonAfterReview}
             onProceedNewSeason={proceedNewSeasonAfterReview}
             onFinishWorldCup={finishWorldCupCareer}
-            onContinueWorldCup={(career?.signedForSeason === (seasonState.season || 1) || !isWorldCupSeason((seasonState.season || 1) + 1)) ? undefined : continueWorldCupCareer}
+            onContinueWorldCup={(career?.signedForSeason === (seasonState.season || 1) || Boolean(career?.pendingNextSeasonContract) || !isWorldCupSeason((seasonState.season || 1) + 1)) ? undefined : continueWorldCupCareer}
             standings={career?.compId && career.compId !== 'C2' && comps?.[career.compId] ? sortStandings((career.div === 3 ? comps[career.compId]?.teams3 : career.div === 2 ? comps[career.compId]?.teams2 : comps[career.compId]?.teams) || []) : []}
             wcTeam={careerWcTeam || careerTeam}
             teamId={career?.teamId}
             isDiv2={career?.div === 2}
             div={career?.div}
             compName={career?.compId ? comps?.[career.compId]?.name : ''}
+            allComps={comps}
+            currentWeek={seasonState?.currentWeek || 1}
+            allLeaguesFinished={allLeaguesFinished}
+            gameMode={gameMode}
             ui={careerUi}
           />
         )}
@@ -221,7 +230,7 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
             comps={comps}
             currentWeek={seasonState?.currentWeek || 1}
             seasonNumber={seasonState?.season || 1}
-            careerActive={Boolean(career?.active && !career?.fired)}
+            careerActive={Boolean(career?.active && !isDetachedFromCurrentClub(career))}
             careerNcId={careerNcId}
             careerTeamName={careerTeam?.name || null}
             careerTeamId={career?.teamId ?? null}

@@ -7,6 +7,7 @@ import { FmPromotionArrowIcon } from '@/components/ui/FmIcons';
 import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
 import { getLeagueZoneMeta, computeClubTableStats, getLeagueZoneLegend } from '@/lib/careerStandingsView';
+import { resolveContractTakeoverTiming } from '@/lib/seasonSync';
 import { Stat, ConfirmSignModal } from './CareerSharedUI';
 
 export interface CareerSeasonReviewModalProps {
@@ -25,6 +26,10 @@ export interface CareerSeasonReviewModalProps {
   isDiv2?: boolean;
   div?: 1 | 2 | 3;
   compName?: string;
+  allComps?: Record<string, any>;
+  currentWeek?: number;
+  allLeaguesFinished?: boolean;
+  gameMode?: 'technical' | 'worldcup' | 'custom';
   ui: any;
 }
 
@@ -44,6 +49,10 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
   isDiv2 = false,
   div,
   compName = '',
+  allComps,
+  currentWeek = 42,
+  allLeaguesFinished = true,
+  gameMode = 'technical',
   ui
 }) => {
   const resolvedDiv: 1 | 2 | 3 = div ?? (isDiv2 ? 2 : 1);
@@ -97,6 +106,17 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
     : review.contractEnd
       ? 'Fin de contrato: renovar o cambiar de aires'
       : 'Mercado de entrenadores';
+
+  const getOfferTiming = (o: any) => resolveContractTakeoverTiming({
+    offer: o,
+    targetComp: allComps?.[o?.compId],
+    currentSeason: review.season || 1,
+    currentWeek,
+    allLeaguesFinished,
+    hasActiveCareerReview: true,
+    careerFired: Boolean(review.fired),
+    gameMode
+  });
 
   return (
     <div className='fixed inset-0 z-50 bg-[#030c06]/55 flex items-center justify-center p-1.5 sm:p-3 shortland:p-1'>
@@ -314,30 +334,40 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                     )}
                   </div>
                   <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
-                    {review.offers.map((o: any, oIdx: number) => (
-                      <button
-                        key={o.id ? `renew-${o.id}-${oIdx}` : `renew-${oIdx}`}
-                        type='button'
-                        onClick={() => setPendingOffer(o)}
-                        className='w-full flex items-center gap-2.5 bg-[#05140b] hover:bg-amber-600/20 rounded-sm p-2 border border-emerald-400/20 text-left active:scale-95 transition-all cursor-pointer'
-                      >
-                        <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='sm' isFlag={o.isFlag} />
-                        <div className='flex-grow min-w-0'>
-                          <div className='flex items-center gap-1 flex-wrap'>
-                            <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>{o.teamName}</p>
-                            {o.isRescue && (
-                              <span className='text-[7px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
-                                Rescate
-                              </span>
-                            )}
+                    {review.offers.map((o: any, oIdx: number) => {
+                      const timing = getOfferTiming(o);
+                      return (
+                        <button
+                          key={o.id ? `renew-${o.id}-${oIdx}` : `renew-${oIdx}`}
+                          type='button'
+                          onClick={() => setPendingOffer(o)}
+                          className='w-full flex items-center gap-2.5 bg-[#05140b] hover:bg-amber-600/20 rounded-sm p-2 border border-emerald-400/20 text-left active:scale-95 transition-all cursor-pointer'
+                        >
+                          <Shield color1={o.color1} color2={o.color2} initial={o.teamName} size='sm' isFlag={o.isFlag} />
+                          <div className='flex-grow min-w-0'>
+                            <div className='flex items-center gap-1 flex-wrap'>
+                              <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>{o.teamName}</p>
+                              {o.isRescue && (
+                                <span className='text-[7px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
+                                  Rescate
+                                </span>
+                              )}
+                            </div>
+                            <p className='text-[8px] font-bold uppercase text-slate-300 leading-tight break-words'>
+                              {o.compName} · {o.compId === 'C2' ? 'Selección' : `${o.div || 1}ª`} · T{o.tier}
+                            </p>
+                            <span className={`mt-1 inline-block text-[6.5px] font-black uppercase px-1 py-0.2 rounded-xs border ${
+                              timing.mode === 'next_season'
+                                ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/35'
+                                : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
+                            }`}>
+                              {timing.badgeLabel}
+                            </span>
                           </div>
-                          <p className='text-[8px] font-bold uppercase text-slate-300 leading-tight break-words'>
-                            {o.compName} · {o.compId === 'C2' ? 'Selección' : `${o.div || 1}ª`} · T{o.tier}
-                          </p>
-                        </div>
-                        <Check size={13} className='text-emerald-400 shrink-0' />
-                      </button>
-                    ))}
+                          <Check size={13} className='text-emerald-400 shrink-0' />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -560,21 +590,27 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
       </motion.div>
 
       <AnimatePresence>
-        {pendingOffer && (
-          <ConfirmSignModal
-            title='¿Estás seguro?'
-            teamName={pendingOffer.teamName}
-            detail={`${pendingOffer.compName} · ${pendingOffer.compId === 'C2' ? 'Selección Nacional' : `${pendingOffer.div || 1}ª División`} · Tier ${pendingOffer.tier}`}
-            contractObjectives={pendingOffer.contractObjectives || []}
-            note={(() => {
-              const bonus = signingRepBonus({ fromTier: review.currentTier || 1, toTier: pendingOffer.tier || 1 });
-              const base = `Firmarás ${CONTRACT_SEASONS} temporadas y dejarás ${review.teamName}. Tu reputación viaja contigo; los PE del club actual no.`;
-              return bonus > 0 ? `${base} Plus por dar el salto: +${bonus} de reputación.` : base;
-            })()}
-            onCancel={() => setPendingOffer(null)}
-            onConfirm={() => { const o = pendingOffer; setPendingOffer(null); onAcceptOffer(o); }}
-          />
-        )}
+        {pendingOffer && (() => {
+          const timing = getOfferTiming(pendingOffer);
+          const bonus = signingRepBonus({ fromTier: review.currentTier || 1, toTier: pendingOffer.tier || 1 });
+          const base = timing.mode === 'next_season'
+            ? (review.fired
+                ? `Firmarás un precontrato de ${CONTRACT_SEASONS} temporadas y asumirás el mando de ${pendingOffer.teamName} al inicio de la Temp. ${timing.startSeason}. Tu reputación viaja contigo.`
+                : `Firmarás un precontrato de ${CONTRACT_SEASONS} temporadas: cerrarás la campaña en ${review.teamName} y tomarás el mando de ${pendingOffer.teamName} al inicio de la Temp. ${timing.startSeason}. Tu reputación viaja contigo; los PE del club actual no.`)
+            : `Firmarás ${CONTRACT_SEASONS} temporadas y dejarás ${review.teamName}. Tu reputación viaja contigo; los PE del club actual no.`;
+          return (
+            <ConfirmSignModal
+              title={timing.mode === 'next_season' ? '¿Firmar precontrato?' : '¿Estás seguro?'}
+              teamName={pendingOffer.teamName}
+              takeoverBadge={timing.badgeLabel}
+              detail={`${pendingOffer.compName} · ${pendingOffer.compId === 'C2' ? 'Selección Nacional' : `${pendingOffer.div || 1}ª División`} · Tier ${pendingOffer.tier}`}
+              contractObjectives={pendingOffer.contractObjectives || []}
+              note={bonus > 0 ? `${base} Plus por dar el salto: +${bonus} de reputación.` : base}
+              onCancel={() => setPendingOffer(null)}
+              onConfirm={() => { const o = pendingOffer; setPendingOffer(null); onAcceptOffer(o); }}
+            />
+          );
+        })()}
         {confirmRenew && (
           <ConfirmSignModal
             title='¿Renovar contrato?'

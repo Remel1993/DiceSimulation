@@ -53,9 +53,11 @@ import {
   canAutoOpenCareerEndSeasonModals,
   isCupDateActiveForWeek,
   isCupTournamentFinished,
+  isDetachedFromCurrentClub,
   isGlobalSeasonComplete,
   isWorldCupActive,
-  resolveCareerMainViewMode
+  resolveCareerMainViewMode,
+  resolveContractTakeoverTiming
 } from '../lib/seasonSync';
 import { TrainingModal } from './TrainingModal';
 import { TrainingDrillModal } from './TrainingDrillModal';
@@ -1407,8 +1409,22 @@ export const CareerView: React.FC<CareerViewProps> = ({
     careerWorldCupEliminated: isWcEliminated,
     gameMode: careerGameMode
   });
+  const pendingContract = career?.pendingNextSeasonContract || null;
+  const isDetachedClub = isDetachedFromCurrentClub(career);
+  const effectiveContractSigned = Boolean(contractSigned || pendingContract);
+  const getOfferTiming = (offer: any) => resolveContractTakeoverTiming({
+    offer,
+    targetComp: allComps?.[offer?.compId],
+    currentSeason: season || 1,
+    currentWeek: careerCurrentWeek,
+    allLeaguesFinished: Boolean(allLeaguesFinished),
+    hasActiveCareerReview: false,
+    careerFired: Boolean(career?.fired),
+    gameMode: careerGameMode
+  });
   const mainViewMode = resolveCareerMainViewMode({
     fired: Boolean(career.fired),
+    detachedFromCurrentClub: isDetachedClub,
     divisionFinished,
     isPreseasonWeek,
     totalPendingMatchesThisWeek,
@@ -1433,13 +1449,13 @@ export const CareerView: React.FC<CareerViewProps> = ({
       hasPendingUserEuropeanMatches: hasPendingEuropeanMatches,
       comps: allComps || { C1: clComp, C3: uelComp },
       reviewDone,
-      contractSigned,
+      contractSigned: effectiveContractSigned,
       careerWorldCupEliminated: isWcEliminated,
       gameMode: careerGameMode
     })) {
       setShowEndSeasonModal(true);
     }
-  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, contractSigned, isWcEliminated, careerGameMode]);
+  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, effectiveContractSigned, isWcEliminated, careerGameMode]);
 
   const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isNationalCup && !l.isNc && !l.isWorldCup), [log]);
   const wcOnlyLog = useMemo(() => log.filter((l: any) => l.isWorldCup), [log]);
@@ -2174,6 +2190,17 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
               ) : mainViewMode === 'pending_match' ? (
                 <div className='space-y-2'>
+                  {/* BANDA COMPACTA DE PRECONTRATO ACTIVO */}
+                  {pendingContract && (
+                    <div className='rounded-md px-2.5 py-1.5 border border-cyan-400/40 bg-gradient-to-r from-cyan-950/60 via-[#082012]/90 to-emerald-950/60 flex items-center justify-between gap-2'>
+                      <div className='flex items-center gap-2 min-w-0'>
+                        <FileSignature size={13} className='text-cyan-300 shrink-0' />
+                        <p className='text-[8.5px] font-black uppercase tracking-wider text-cyan-200 leading-tight break-words'>
+                          Precontrato · Asumirás {pendingContract.teamName} (Temp. {pendingContract.startSeason})
+                        </p>
+                      </div>
+                    </div>
+                  )}
                   {/* BANDA COMPACTA POST-LIGA CUANDO HAY FINAL / COPA PENDIENTE TRAS FINALIZAR LA LIGA */}
                   {divisionFinished && (
                     <div className='rounded-md px-2.5 py-1.5 border border-amber-400/40 bg-gradient-to-r from-amber-950/60 via-[#082012]/90 to-emerald-950/60 flex items-center justify-between gap-2'>
@@ -3266,27 +3293,41 @@ export const CareerView: React.FC<CareerViewProps> = ({
                       </div>
                     )}
 
+                    {pendingContract && (
+                      <div className='px-2.5 py-1.5 rounded-md bg-cyan-950/50 border border-cyan-400/40 flex items-center justify-between gap-2'>
+                        <div className='flex items-center gap-1.5 min-w-0'>
+                          <FileSignature size={13} className='text-cyan-300 shrink-0' />
+                          <span className='text-[8.5px] font-black uppercase tracking-wider text-cyan-200 leading-tight break-words'>
+                            Precontrato: {pendingContract.teamName} · Temp. {pendingContract.startSeason}
+                          </span>
+                        </div>
+                        <span className='text-[7.5px] font-black uppercase text-cyan-300 shrink-0'>Confirmado</span>
+                      </div>
+                    )}
+
                     <p className='text-[9px] font-bold text-slate-300 text-center leading-snug shortland:hidden'>
-                      {isWcEliminatedEarly
-                        ? (contractSigned
-                            ? `Continuidad confirmada en ${team?.name || 'tu selección'}. Avanza a la próxima temporada.`
-                            : `Participación concluida. Revisa el balance, acepta una oferta${isWorldCupSeason((season || 1) + 1) ? ', sigue en el cargo' : ''} o elige destino.`)
-                        : contractSigned
-                          ? (isNationalCareer
-                              ? `Continuidad confirmada en ${team?.name || 'tu selección'}. Inicia Temp. ${(season || 1) + 1} para sortear el Mundial.`
-                              : `Contrato confirmado para la Temporada ${(season || 1) + 1}.`)
-                          : isNationalCareer
-                            ? (onContinueWorldCup
-                                ? 'Mundial concluido. Sigue con tu selección, revisa ofertas o elige nuevo proyecto.'
-                                : `Mundial concluido (próx. edición: Temp. ${getNextWorldCupSeason((season || 1) + 1)}). Firma oferta o elige nuevo destino.`)
-                            : reviewDone
-                              ? `Balance resuelto. Listo para iniciar la Temporada ${(season || 1) + 1}.`
-                              : 'Temporada completada. Revisa el balance directivo o inicia la siguiente campaña.'}
+                      {pendingContract
+                        ? `Acuerdo cerrado con ${pendingContract.teamName} (${pendingContract.compName}). Inicia la Temp. ${pendingContract.startSeason} para tomar el mando.`
+                        : isWcEliminatedEarly
+                          ? (effectiveContractSigned
+                              ? `Continuidad confirmada en ${team?.name || 'tu selección'}. Avanza a la próxima temporada.`
+                              : `Participación concluida. Revisa el balance, acepta una oferta${isWorldCupSeason((season || 1) + 1) ? ', sigue en el cargo' : ''} o elige destino.`)
+                          : effectiveContractSigned
+                            ? (isNationalCareer
+                                ? `Continuidad confirmada en ${team?.name || 'tu selección'}. Inicia Temp. ${(season || 1) + 1} para sortear el Mundial.`
+                                : `Contrato confirmado para la Temporada ${(season || 1) + 1}.`)
+                            : isNationalCareer
+                              ? (onContinueWorldCup
+                                  ? 'Mundial concluido. Sigue con tu selección, revisa ofertas o elige nuevo proyecto.'
+                                  : `Mundial concluido (próx. edición: Temp. ${getNextWorldCupSeason((season || 1) + 1)}). Firma oferta o elige nuevo destino.`)
+                              : reviewDone
+                                ? `Balance resuelto. Listo para iniciar la Temporada ${(season || 1) + 1}.`
+                                : 'Temporada completada. Revisa el balance directivo o inicia la siguiente campaña.'}
                     </p>
 
                     {/* Acciones Principales */}
                     <div className='space-y-1.5'>
-                      {onContinueWorldCup && isNationalCareer && !contractSigned && (
+                      {onContinueWorldCup && isNationalCareer && !effectiveContractSigned && (
                         <button
                           onClick={onContinueWorldCup}
                           className='w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer cn-primary-cta shadow-md'
@@ -3298,20 +3339,22 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                       {onNewSeason && (
                         <button
-                          onClick={isNationalCareer && !contractSigned ? (onFinishWorldCup || onNewSeason) : onNewSeason}
+                          onClick={isNationalCareer && !effectiveContractSigned ? (onFinishWorldCup || onNewSeason) : onNewSeason}
                           className={`w-full py-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                            isNationalCareer && !contractSigned && onContinueWorldCup
+                            isNationalCareer && !effectiveContractSigned && onContinueWorldCup
                               ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35 shadow-md'
                               : 'cn-primary-cta'
                           }`}
                         >
                           <RotateCcw size={13} className='stroke-[2.5]' />
                           <span>
-                            {isNationalCareer && !contractSigned
-                              ? 'Finalizar Mundial · Elegir Equipo'
-                              : isNationalCareer && contractSigned
-                                ? `Sortear Mundial T.${(season || 1) + 1}`
-                                : `Iniciar Temporada ${(season || 1) + 1}`}
+                            {pendingContract
+                              ? `Asumir ${pendingContract.teamName} · Temp. ${pendingContract.startSeason}`
+                              : isNationalCareer && !effectiveContractSigned
+                                ? 'Finalizar Mundial · Elegir Equipo'
+                                : isNationalCareer && effectiveContractSigned
+                                  ? `Sortear Mundial T.${(season || 1) + 1}`
+                                  : `Iniciar Temporada ${(season || 1) + 1}`}
                           </span>
                         </button>
                       )}
@@ -3379,32 +3422,57 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                 return (
                   <Panel className={`p-2.5 sm:p-3 relative overflow-hidden space-y-2.5 ${
-                    isNationalCareer
-                      ? 'border-cyan-400/35 bg-gradient-to-br from-[#061c24]/95 via-[#071f29]/85 to-[#041118]/95'
-                      : 'border-emerald-400/30 bg-gradient-to-br from-[#071c11]/95 via-[#092014]/88 to-[#05140b]/95'
+                    isDetachedClub && pendingContract
+                      ? 'border-cyan-400/40 bg-gradient-to-br from-[#061c24]/95 via-[#071f29]/85 to-[#041118]/95'
+                      : isNationalCareer
+                        ? 'border-cyan-400/35 bg-gradient-to-br from-[#061c24]/95 via-[#071f29]/85 to-[#041118]/95'
+                        : 'border-emerald-400/30 bg-gradient-to-br from-[#071c11]/95 via-[#092014]/88 to-[#05140b]/95'
                   }`}>
-                    {/* Cabecera Post-Liga */}
+                    {/* Cabecera Post-Liga / Esperando Precontrato */}
                     <div className='flex items-center justify-between gap-2'>
                       <div className='flex items-center gap-2 min-w-0'>
-                        <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
+                        {isDetachedClub && pendingContract ? (
+                          <Shield color1={pendingContract.color1} color2={pendingContract.color2} initial={pendingContract.teamName} size='sm' isFlag={pendingContract.isFlag} />
+                        ) : (
+                          <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
+                        )}
                         <div className='min-w-0'>
-                          <p className={`text-[8px] font-black uppercase tracking-widest leading-tight ${isNationalCareer ? 'text-cyan-300' : 'text-emerald-300'}`}>
-                            {isNationalCareer ? 'Mundial Concluido' : `Liga Concluida · ${comp?.name || 'Liga'}`}
+                          <p className={`text-[8px] font-black uppercase tracking-widest leading-tight ${isDetachedClub && pendingContract ? 'text-cyan-300' : isNationalCareer ? 'text-cyan-300' : 'text-emerald-300'}`}>
+                            {isDetachedClub && pendingContract
+                              ? `Precontrato Firmado · Inicio Temp. ${pendingContract.startSeason}`
+                              : isNationalCareer
+                                ? 'Mundial Concluido'
+                                : `Liga Concluida · ${comp?.name || 'Liga'}`}
                           </p>
                           <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words mt-0.5'>
-                            {team?.name || 'Tu Equipo'}
+                            {isDetachedClub && pendingContract ? pendingContract.teamName : (team?.name || 'Tu Equipo')}
                           </h3>
                         </div>
                       </div>
                       <span className='px-2 py-0.5 rounded-sm bg-slate-800/90 text-amber-200 border border-amber-400/30 text-[8.5px] font-black uppercase tabular-nums shrink-0'>
-                        {isNationalCareer
+                        {isDetachedClub && pendingContract
                           ? `Sem. ${displayCareerWeek}/42`
-                          : `${position > 0 ? `${position}º · ` : ''}Sem. ${displayCareerWeek}/42`}
+                          : isNationalCareer
+                            ? `Sem. ${displayCareerWeek}/42`
+                            : `${position > 0 ? `${position}º · ` : ''}Sem. ${displayCareerWeek}/42`}
                       </span>
                     </div>
 
+                    {pendingContract && (
+                      <div className='px-2.5 py-1.5 rounded-md bg-cyan-950/45 border border-cyan-400/35 flex items-center justify-between gap-2 text-left'>
+                        <div className='flex items-center gap-1.5 min-w-0'>
+                          <FileSignature size={13} className='text-cyan-300 shrink-0' />
+                          <span className='text-[8.5px] font-bold text-cyan-100 leading-tight break-words'>
+                            {isDetachedClub
+                              ? `A la espera del cierre de temporada para debutar con ${pendingContract.teamName} en la Temp. ${pendingContract.startSeason}.`
+                              : `Precontrato confirmado: tomarás ${pendingContract.teamName} al iniciar la Temp. ${pendingContract.startSeason}.`}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Resumen compacto de liga/mundial */}
-                    {summaryStats && summaryStats.played > 0 && (
+                    {!isDetachedClub && summaryStats && summaryStats.played > 0 && (
                       <div className='grid grid-cols-4 gap-1 bg-black/35 rounded-md p-1.5 border border-white/10 text-center tabular-nums'>
                         <div>
                           <p className='text-[7px] font-bold uppercase text-slate-400'>{isNationalCareer ? 'PJ' : 'PTS'}</p>
@@ -3428,7 +3496,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     )}
 
                     {/* Cita pendiente del usuario si sigue vivo en Copa/Europa */}
-                    {nextAliveCupLabel && (
+                    {!isDetachedClub && nextAliveCupLabel && (
                       <div className='px-2.5 py-1.5 rounded-md bg-amber-500/15 border border-amber-400/35 flex items-center justify-between gap-2 text-left'>
                         <span className='text-[8.5px] font-black uppercase tracking-wider text-amber-200 leading-tight break-words'>
                           Tu próxima cita: {nextAliveCupLabel}
@@ -4310,6 +4378,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
               onRejectOffer={onRejectOffer}
               rejectionDiagnostic={rejectionDiagnostic}
               spells={spells}
+              getOfferTiming={getOfferTiming}
             />
           )}
             </div>
@@ -4371,9 +4440,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
           if (onOpenUel) onOpenUel();
           setTab('main');
         }}
-        onNewSeason={isGlobalSeasonOver ? (isNationalCareer && !contractSigned ? (onFinishWorldCup || onNewSeason) : onNewSeason) : undefined}
+        onNewSeason={isGlobalSeasonOver ? (isNationalCareer && !effectiveContractSigned ? (onFinishWorldCup || onNewSeason) : onNewSeason) : undefined}
         onContinueWorldCup={isNationalCareer && onContinueWorldCup ? onContinueWorldCup : undefined}
-        contractSigned={contractSigned}
+        contractSigned={effectiveContractSigned}
+        pendingContractTeam={pendingContract ? { teamName: pendingContract.teamName, startSeason: pendingContract.startSeason } : null}
         isClQualified={isClQualified}
         championsFinished={championsFinished}
         isUelQualified={isUelQualified && !!uelInfo?.alive}
@@ -4402,25 +4472,31 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
       {/* CONFIRMACIÓN DE FIRMA DESDE BUZÓN */}
       <AnimatePresence>
-        {pendingSigningOffer && (
-          <ConfirmSignModal
-            title='¿Firmar nuevo contrato?'
-            teamName={pendingSigningOffer.teamName}
-            detail={`${pendingSigningOffer.compName} · ${pendingSigningOffer.compId === 'C2' ? 'Selección Nacional' : `${pendingSigningOffer.div || 1}ª División`} · Tier ${pendingSigningOffer.tier}`}
-            contractObjectives={pendingSigningOffer.contractObjectives || []}
-            note={(() => {
-              const bonus = signingRepBonus({ fromTier: career.tier || 1, toTier: pendingSigningOffer.tier || 1 });
-              const baseNote = `Firmarás ${CONTRACT_SEASONS} temporadas y dejarás ${team?.name}. Tu reputación viaja contigo; los PE del club actual no.`;
-              return bonus > 0 ? `${baseNote} Plus por dar el salto: +${bonus} de reputación.` : baseNote;
-            })()}
-            onCancel={() => setPendingSigningOffer(null)}
-            onConfirm={() => {
-              const o = pendingSigningOffer;
-              setPendingSigningOffer(null);
-              onAcceptOffer && onAcceptOffer(o);
-            }}
-          />
-        )}
+        {pendingSigningOffer && (() => {
+          const timing = getOfferTiming(pendingSigningOffer);
+          const bonus = signingRepBonus({ fromTier: career.tier || 1, toTier: pendingSigningOffer.tier || 1 });
+          const baseNote = timing.mode === 'next_season'
+            ? (career.fired
+                ? `Firmarás un precontrato de ${CONTRACT_SEASONS} temporadas y asumirás el mando de ${pendingSigningOffer.teamName} al inicio de la Temp. ${timing.startSeason}. Tu reputación viaja contigo.`
+                : `Firmarás un precontrato de ${CONTRACT_SEASONS} temporadas: finalizarás esta campaña en ${team?.name} y asumirás ${pendingSigningOffer.teamName} al inicio de la Temp. ${timing.startSeason}. Tu reputación viaja contigo; los PE del club actual no.`)
+            : `Firmarás ${CONTRACT_SEASONS} temporadas y dejarás ${team?.name}. Tu reputación viaja contigo; los PE del club actual no.`;
+          return (
+            <ConfirmSignModal
+              title={timing.mode === 'next_season' ? '¿Firmar precontrato?' : '¿Firmar nuevo contrato?'}
+              teamName={pendingSigningOffer.teamName}
+              takeoverBadge={timing.badgeLabel}
+              detail={`${pendingSigningOffer.compName} · ${pendingSigningOffer.compId === 'C2' ? 'Selección Nacional' : `${pendingSigningOffer.div || 1}ª División`} · Tier ${pendingSigningOffer.tier}`}
+              contractObjectives={pendingSigningOffer.contractObjectives || []}
+              note={bonus > 0 ? `${baseNote} Plus por dar el salto: +${bonus} de reputación.` : baseNote}
+              onCancel={() => setPendingSigningOffer(null)}
+              onConfirm={() => {
+                const o = pendingSigningOffer;
+                setPendingSigningOffer(null);
+                onAcceptOffer && onAcceptOffer(o);
+              }}
+            />
+          );
+        })()}
       </AnimatePresence>
 
       {/* MODAL DE ALERTA EMERGENTE DE RESOLUCIÓN DE CANDIDATURA */}
@@ -4428,6 +4504,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
         isOpen={!!career.pendingAppResolutionModal}
         resolution={career.pendingAppResolutionModal}
         career={career}
+        takeoverTiming={career.pendingAppResolutionModal?.offer ? getOfferTiming(career.pendingAppResolutionModal.offer) : null}
         onAccept={(offer) => {
           if (onDismissAppResolutionModal) onDismissAppResolutionModal();
           if (onAcceptOffer) {

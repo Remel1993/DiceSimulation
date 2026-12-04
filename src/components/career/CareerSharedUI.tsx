@@ -65,6 +65,7 @@ export interface ConfirmSignModalProps {
   title: string;
   teamName: string;
   detail: string;
+  takeoverBadge?: string;
   note?: string;
   contractObjectives?: any[];
   onCancel: () => void;
@@ -75,6 +76,7 @@ export const ConfirmSignModal: React.FC<ConfirmSignModalProps> = ({
   title,
   teamName,
   detail,
+  takeoverBadge,
   note,
   contractObjectives = [],
   onCancel,
@@ -100,6 +102,17 @@ export const ConfirmSignModal: React.FC<ConfirmSignModalProps> = ({
       </div>
 
       <div className='relative z-10 flex-1 min-h-0 overflow-y-auto custom-scrollbar py-2 space-y-2 pr-0.5'>
+        {takeoverBadge && (
+          <div className='flex justify-center'>
+            <span className={`px-2 py-0.5 rounded-xs text-[8px] font-black uppercase tracking-wider border ${
+              takeoverBadge.toLowerCase().includes('precontrato')
+                ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+                : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+            }`}>
+              {takeoverBadge}
+            </span>
+          </div>
+        )}
         <p className='text-[9.5px] font-bold uppercase tracking-wider text-slate-300'>{detail}</p>
         {note && <p className='text-[9.5px] font-bold text-slate-300 leading-relaxed'>{note}</p>}
 

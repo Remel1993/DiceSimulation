@@ -19,9 +19,11 @@ import {
   getHubCupBadgeMeta,
   isCupDateActiveForWeek,
   isCupTournamentFinished,
+  isDetachedFromCurrentClub,
   isGlobalSeasonComplete,
   isWorldCupCareerEnded,
   resolveCareerMainViewMode,
+  resolveContractTakeoverTiming,
   resolveOfferDivisionStatus,
   shouldContinueCupAutoSim,
   syncOtherLeagueDivisions
@@ -946,4 +948,196 @@ test('computePostRemainingLeaguesPlan advances Week 41 and Week 42 cleanly witho
   assert.equal(w42Close.stopWeek, null);
   assert.equal(w42Close.targetCupWeekCeiling, 42);
   assert.equal(w42Close.nextCurrentWeek, 43);
+});
+
+test('resolveContractTakeoverTiming distinguishes immediate vs Football Manager start-of-season pre-contracts', () => {
+  const activeClub20 = {
+    id: 'ES',
+    type: 'league',
+    teams: Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: `ES ${i + 1}` })),
+    matchday: 12,
+    showWinner: false
+  };
+  const lateClub20 = {
+    id: 'ES',
+    type: 'league',
+    teams: Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: `ES ${i + 1}` })),
+    matchday: 32,
+    showWinner: false
+  };
+  const finishedClub18 = {
+    id: 'NL',
+    type: 'league',
+    teams: Array.from({ length: 18 }, (_, i) => ({ id: i + 1, name: `NL ${i + 1}` })),
+    matchday: 34,
+    showWinner: true
+  };
+  const wcNotStarted = {
+    id: 'C2',
+    type: 'cup',
+    isWorldCup: true,
+    inactiveForSeason: false,
+    phase: 'groups',
+    matchday: 0,
+    teams: Array.from({ length: 32 }, (_, i) => ({ id: 500 + i, name: `Sel ${i + 1}` }))
+  };
+  const wcStarted = {
+    ...wcNotStarted,
+    matchday: 2
+  };
+
+  // 1. Preseason Week 1-2 club signing is immediate
+  const wk2Club = resolveContractTakeoverTiming({
+    offer: { compId: 'ES', div: 1, teamName: 'ES 1' },
+    targetComp: { ...activeClub20, matchday: 0 },
+    currentSeason: 2,
+    currentWeek: 2,
+    allLeaguesFinished: false
+  });
+  assert.equal(wk2Club.mode, 'immediate');
+  assert.equal(wk2Club.reasonCode, 'preseason');
+
+  // 2. Active mid-season club (Week 16, >=8 rounds left) takes over immediately
+  const midClub = resolveContractTakeoverTiming({
+    offer: { compId: 'ES', div: 1, teamName: 'ES 1' },
+    targetComp: activeClub20,
+    currentSeason: 2,
+    currentWeek: 16,
+    allLeaguesFinished: false
+  });
+  assert.equal(midClub.mode, 'immediate');
+  assert.equal(midClub.reasonCode, 'midseason_window');
+
+  // 3. Late-season club (Week 32, only 6 rounds left and past Week 29) becomes Season S+1 pre-contract
+  const lateClub = resolveContractTakeoverTiming({
+    offer: { compId: 'ES', div: 1, teamName: 'ES 1' },
+    targetComp: lateClub20,
+    currentSeason: 2,
+    currentWeek: 32,
+    allLeaguesFinished: false
+  });
+  assert.equal(lateClub.mode, 'next_season');
+  assert.equal(lateClub.startSeason, 3);
+  assert.equal(lateClub.reasonCode, 'late_season');
+
+  // 4. Finished 18-team target division (e.g. Week 35) becomes Season S+1 pre-contract
+  const finished18 = resolveContractTakeoverTiming({
+    offer: { compId: 'NL', div: 1, teamName: 'NL 1' },
+    targetComp: finishedClub18,
+    currentSeason: 2,
+    currentWeek: 35,
+    allLeaguesFinished: false
+  });
+  assert.equal(finished18.mode, 'next_season');
+  assert.equal(finished18.startSeason, 3);
+  assert.equal(finished18.reasonCode, 'target_finished');
+
+  // 5. Fired manager rescue in Week 20 (>= 6 rounds left) is immediate; fired in Week 38 becomes Season S+1 pre-contract
+  const firedMid = resolveContractTakeoverTiming({
+    offer: { compId: 'ES', div: 1, teamName: 'ES 1', isRescue: true },
+    targetComp: activeClub20,
+    currentSeason: 2,
+    currentWeek: 20,
+    allLeaguesFinished: false,
+    careerFired: true
+  });
+  assert.equal(firedMid.mode, 'immediate');
+  assert.equal(firedMid.reasonCode, 'midseason_rescue');
+
+  const firedVeryLate = resolveContractTakeoverTiming({
+    offer: { compId: 'ES', div: 1, teamName: 'ES 1', isRescue: true },
+    targetComp: { ...activeClub20, matchday: 36 },
+    currentSeason: 2,
+    currentWeek: 38,
+    allLeaguesFinished: false,
+    careerFired: true
+  });
+  assert.equal(firedVeryLate.mode, 'next_season');
+  assert.equal(firedVeryLate.startSeason, 3);
+
+  // 6. CareerSeasonReviewModal end-of-season offers always start in Season S+1
+  const reviewClub = resolveContractTakeoverTiming({
+    offer: { compId: 'ES', div: 1, teamName: 'ES 1', isEndOfSeason: true },
+    targetComp: activeClub20,
+    currentSeason: 2,
+    currentWeek: 42,
+    allLeaguesFinished: true,
+    hasActiveCareerReview: true
+  });
+  assert.equal(reviewClub.mode, 'next_season');
+  assert.equal(reviewClub.startSeason, 3);
+  assert.equal(reviewClub.reasonCode, 'end_of_season');
+
+  // 7. World Cup C2 takeover rules:
+  // Season 4 Week 2 before WC kickoff -> immediate
+  const wcSeason4Pre = resolveContractTakeoverTiming({
+    offer: { compId: 'C2', teamName: 'Sel 1' },
+    targetComp: wcNotStarted,
+    currentSeason: 4,
+    currentWeek: 2,
+    allLeaguesFinished: false
+  });
+  assert.equal(wcSeason4Pre.mode, 'immediate');
+  assert.equal(wcSeason4Pre.reasonCode, 'preseason');
+
+  // Season 4 Week 10 once WC started -> next_season (not mid-tournament dead club)
+  const wcSeason4Mid = resolveContractTakeoverTiming({
+    offer: { compId: 'C2', teamName: 'Sel 1' },
+    targetComp: wcStarted,
+    currentSeason: 4,
+    currentWeek: 10,
+    allLeaguesFinished: false
+  });
+  assert.equal(wcSeason4Mid.mode, 'next_season');
+  assert.equal(wcSeason4Mid.startSeason, 5);
+  assert.equal(wcSeason4Mid.reasonCode, 'wc_next_cycle');
+
+  // Season 3 end pre-contract for Season 4 WC -> next_season (Season 4)
+  const wcSeason3End = resolveContractTakeoverTiming({
+    offer: { compId: 'C2', teamName: 'Sel 1', targetSeason: 4, isEndOfSeason: true },
+    targetComp: wcNotStarted,
+    currentSeason: 3,
+    currentWeek: 42,
+    allLeaguesFinished: true,
+    hasActiveCareerReview: true
+  });
+  assert.equal(wcSeason3End.mode, 'next_season');
+  assert.equal(wcSeason3End.startSeason, 4);
+  assert.equal(wcSeason3End.reasonCode, 'wc_next_cycle');
+});
+
+test('isDetachedFromCurrentClub and resolveCareerMainViewMode hide old club matches after fired pre-contract signing', () => {
+  assert.equal(isDetachedFromCurrentClub({ fired: true, pendingNextSeasonContract: null }), true);
+  assert.equal(
+    isDetachedFromCurrentClub({ fired: false, pendingNextSeasonContract: { wasFiredBeforeSigning: true } }),
+    true
+  );
+  assert.equal(
+    isDetachedFromCurrentClub({ fired: false, pendingNextSeasonContract: { wasFiredBeforeSigning: false } }),
+    false
+  );
+
+  // Fired manager who signed next-season pre-contract waits cleanly until global season ends
+  assert.equal(
+    resolveCareerMainViewMode({
+      fired: false,
+      detachedFromCurrentClub: true,
+      divisionFinished: false,
+      isPreseasonWeek: false,
+      totalPendingMatchesThisWeek: 2,
+      isGlobalSeasonOver: false
+    }),
+    'waiting_post_league'
+  );
+  assert.equal(
+    resolveCareerMainViewMode({
+      fired: false,
+      detachedFromCurrentClub: true,
+      divisionFinished: false,
+      isPreseasonWeek: false,
+      totalPendingMatchesThisWeek: 1,
+      isGlobalSeasonOver: true
+    }),
+    'season_over'
+  );
 });

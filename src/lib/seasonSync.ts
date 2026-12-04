@@ -626,20 +626,205 @@ export const resolveCareerMainViewMode = ({
   isPreseasonWeek,
   totalPendingMatchesThisWeek,
   isGlobalSeasonOver,
-  divisionFinished
+  divisionFinished,
+  detachedFromCurrentClub = false
 }: {
   fired: boolean;
   isPreseasonWeek: boolean;
   totalPendingMatchesThisWeek: number;
   isGlobalSeasonOver: boolean;
   divisionFinished: boolean;
+  detachedFromCurrentClub?: boolean;
 }): CareerMainViewMode => {
   if (fired) return 'fired';
+  if (detachedFromCurrentClub) {
+    return isGlobalSeasonOver ? 'season_over' : 'waiting_post_league';
+  }
   if (isPreseasonWeek) return 'preseason';
   if (totalPendingMatchesThisWeek > 0) return 'pending_match';
   if (isGlobalSeasonOver) return 'season_over';
   if (divisionFinished) return 'waiting_post_league';
   return 'idle_week';
+};
+
+export const isDetachedFromCurrentClub = (career: any): boolean => {
+  if (!career) return false;
+  return Boolean(career.fired || career.pendingNextSeasonContract?.wasFiredBeforeSigning);
+};
+
+export type ContractTakeoverMode = 'immediate' | 'next_season';
+
+export type ContractTakeoverReasonCode =
+  | 'preseason'
+  | 'wc_fallback'
+  | 'midseason_window'
+  | 'midseason_rescue'
+  | 'end_of_season'
+  | 'late_season'
+  | 'target_finished'
+  | 'wc_next_cycle';
+
+export interface ContractTakeoverTimingResult {
+  mode: ContractTakeoverMode;
+  startSeason: number;
+  isCountryOffer: boolean;
+  targetDivisionFinished: boolean;
+  targetRemainingRounds: number;
+  reasonCode: ContractTakeoverReasonCode;
+  badgeLabel: string;
+}
+
+export const resolveContractTakeoverTiming = ({
+  offer,
+  targetComp,
+  currentSeason,
+  currentWeek,
+  careerFired = false,
+  allLeaguesFinished = false,
+  hasActiveCareerReview = false,
+  gameMode = 'technical'
+}: {
+  offer: any;
+  targetComp?: any;
+  currentSeason: number;
+  currentWeek: number;
+  careerFired?: boolean;
+  allLeaguesFinished?: boolean;
+  hasActiveCareerReview?: boolean;
+  gameMode?: 'technical' | 'worldcup' | 'custom';
+}): ContractTakeoverTimingResult => {
+  const season = Math.max(1, Number(currentSeason) || 1);
+  const wk = Math.max(1, Number(currentWeek) || 1);
+  const isCountryOffer = offer?.compId === 'C2';
+  const isExplicitEndOfSeason = Boolean(
+    offer?.isEndOfSeason || hasActiveCareerReview || allLeaguesFinished || wk >= 40
+  );
+
+  if (isCountryOffer) {
+    const currentSeasonHasWc = gameMode === 'worldcup' || isWorldCupSeason(season);
+    const nextSeasonHasWc = gameMode === 'worldcup' || isWorldCupSeason(season + 1);
+    const wcFinished = isCupTournamentFinished(targetComp);
+    const wcStarted = Boolean(
+      (targetComp?.matchday || 0) > 0 || (targetComp?.phase && targetComp.phase !== 'groups')
+    );
+
+    if (
+      currentSeasonHasWc &&
+      !targetComp?.inactiveForSeason &&
+      !wcFinished &&
+      !wcStarted &&
+      !isExplicitEndOfSeason &&
+      wk <= 4
+    ) {
+      const reasonCode: ContractTakeoverReasonCode = offer?.isWorldCupFallback ? 'wc_fallback' : 'preseason';
+      return {
+        mode: 'immediate',
+        startSeason: season,
+        isCountryOffer: true,
+        targetDivisionFinished: false,
+        targetRemainingRounds: Math.max(0, 7 - (targetComp?.matchday || 0)),
+        reasonCode,
+        badgeLabel: `Inicio Inmediato · Mundial Temp. ${season}`
+      };
+    }
+
+    if (nextSeasonHasWc || isExplicitEndOfSeason || wk >= 5 || wcStarted || wcFinished || !currentSeasonHasWc) {
+      return {
+        mode: 'next_season',
+        startSeason: season + 1,
+        isCountryOffer: true,
+        targetDivisionFinished: wcFinished,
+        targetRemainingRounds: 0,
+        reasonCode: 'wc_next_cycle',
+        badgeLabel: `Precontrato · Inicio Temp. ${season + 1}`
+      };
+    }
+  }
+
+  const resolvedDiv: 1 | 2 | 3 = offer?.div === 3 ? 3 : offer?.div === 2 ? 2 : 1;
+  const targetTeams =
+    resolvedDiv === 3 ? targetComp?.teams3 : resolvedDiv === 2 ? targetComp?.teams2 : targetComp?.teams;
+  const targetMd =
+    (resolvedDiv === 3 ? targetComp?.matchday3 : resolvedDiv === 2 ? targetComp?.matchday2 : targetComp?.matchday) || 0;
+  const targetTotalRounds =
+    Array.isArray(targetTeams) && targetTeams.length >= 2 ? (targetTeams.length - 1) * 2 : 38;
+  const targetRemainingRounds = Math.max(0, targetTotalRounds - targetMd);
+  const targetShowWinner = Boolean(
+    resolvedDiv === 3 ? targetComp?.showWinner3 : resolvedDiv === 2 ? targetComp?.showWinner2 : targetComp?.showWinner
+  );
+  const targetDivisionFinished = Boolean(
+    targetShowWinner || (targetTotalRounds > 0 && targetMd >= targetTotalRounds)
+  );
+
+  if (offer?.isWorldCupFallback && !targetDivisionFinished) {
+    return {
+      mode: 'immediate',
+      startSeason: season,
+      isCountryOffer: false,
+      targetDivisionFinished,
+      targetRemainingRounds,
+      reasonCode: 'wc_fallback',
+      badgeLabel: `Incorporación Inmediata · Temp. ${season}`
+    };
+  }
+
+  if (wk <= 2 && !targetDivisionFinished && !isExplicitEndOfSeason) {
+    return {
+      mode: 'immediate',
+      startSeason: season,
+      isCountryOffer: false,
+      targetDivisionFinished,
+      targetRemainingRounds,
+      reasonCode: 'preseason',
+      badgeLabel: `Inicio Temp. ${season} (Pretemporada)`
+    };
+  }
+
+  if (
+    (careerFired || offer?.isRescue) &&
+    !isExplicitEndOfSeason &&
+    !targetDivisionFinished &&
+    targetRemainingRounds >= 6 &&
+    wk <= 34
+  ) {
+    return {
+      mode: 'immediate',
+      startSeason: season,
+      isCountryOffer: false,
+      targetDivisionFinished,
+      targetRemainingRounds,
+      reasonCode: 'midseason_rescue',
+      badgeLabel: `Rescate Inmediato (${targetRemainingRounds} J. restantes)`
+    };
+  }
+
+  if (!isExplicitEndOfSeason && !targetDivisionFinished && wk <= 29 && targetRemainingRounds >= 8) {
+    return {
+      mode: 'immediate',
+      startSeason: season,
+      isCountryOffer: false,
+      targetDivisionFinished,
+      targetRemainingRounds,
+      reasonCode: 'midseason_window',
+      badgeLabel: `Incorporación Inmediata (${targetRemainingRounds} J. restantes)`
+    };
+  }
+
+  const reasonCode: ContractTakeoverReasonCode = isExplicitEndOfSeason
+    ? 'end_of_season'
+    : targetDivisionFinished
+      ? 'target_finished'
+      : 'late_season';
+
+  return {
+    mode: 'next_season',
+    startSeason: season + 1,
+    isCountryOffer: false,
+    targetDivisionFinished,
+    targetRemainingRounds,
+    reasonCode,
+    badgeLabel: `Precontrato · Inicio Temp. ${season + 1}`
+  };
 };
 
 export const resolveOfferDivisionStatus = ({
@@ -707,5 +892,6 @@ export const resolveOfferDivisionStatus = ({
     effectiveIsEndOfSeasonOffer: isActiveLeagueClubTransition ? false : Boolean(hasActiveCareerReview || offerIsEndOfSeason)
   };
 };
+
 
 

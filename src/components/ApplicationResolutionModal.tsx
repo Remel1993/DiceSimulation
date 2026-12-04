@@ -10,6 +10,7 @@ import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
 import { FmBriefcaseIcon, FmManagerIcon } from './ui/FmIcons';
 import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
+import type { ContractTakeoverTimingResult } from '@/lib/seasonSync';
 
 interface ApplicationResolutionModalProps {
   isOpen: boolean;
@@ -29,6 +30,7 @@ interface ApplicationResolutionModalProps {
     offer?: any;
   } | null;
   career?: any;
+  takeoverTiming?: ContractTakeoverTimingResult | null;
   onAccept: (offer: any) => void;
   onReject: (offer: any) => void;
   onDecideLater: (offer: any) => void;
@@ -40,6 +42,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
   isOpen,
   resolution,
   career,
+  takeoverTiming,
   onAccept,
   onReject,
   onDecideLater,
@@ -202,6 +205,15 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
               {isAccepted && (
                 <div className="pt-1.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[9px] font-bold text-slate-300">
                   <span>Contrato: <strong className="text-white">{CONTRACT_SEASONS} Temp.</strong></span>
+                  {takeoverTiming?.badgeLabel && (
+                    <span className={`px-1.5 py-0.5 rounded-xs text-[7.5px] font-black uppercase border ${
+                      takeoverTiming.mode === 'next_season'
+                        ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+                        : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                    }`}>
+                      {takeoverTiming.badgeLabel}
+                    </span>
+                  )}
                   {repBonus > 0 && (
                     <span className="text-amber-300 font-black">Salto: +{repBonus} Rep.</span>
                   )}
@@ -291,10 +303,14 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
               <FmManagerIcon size={26} className="relative z-10 text-amber-300 mx-auto" />
               <div className="relative z-10">
                 <h4 className="text-sm font-black uppercase italic text-white">
-                  ¿Firmar con {resolution.teamName}?
+                  {takeoverTiming?.mode === 'next_season'
+                    ? `¿Firmar precontrato con ${resolution.teamName}?`
+                    : `¿Firmar con ${resolution.teamName}?`}
                 </h4>
                 <p className="text-[10px] font-bold text-slate-300 mt-1">
-                  Contrato de {CONTRACT_SEASONS} temp. con mando inmediato.
+                  {takeoverTiming?.mode === 'next_season'
+                    ? `Precontrato de ${CONTRACT_SEASONS} temp.: asumirás el mando al inicio de la Temp. ${takeoverTiming.startSeason}.`
+                    : `Contrato de ${CONTRACT_SEASONS} temp. con mando inmediato.`}
                 </p>
               </div>
               <div className="relative z-10 grid grid-cols-2 gap-2">
@@ -314,7 +330,7 @@ export const ApplicationResolutionModal: React.FC<ApplicationResolutionModalProp
                   }}
                   className="py-2 rounded-sm cn-primary-cta text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 shadow-md cursor-pointer"
                 >
-                  Firmar Ahora
+                  {takeoverTiming?.mode === 'next_season' ? 'Firmar Precontrato' : 'Firmar Ahora'}
                 </button>
               </div>
             </motion.div>

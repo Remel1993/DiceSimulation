@@ -335,3 +335,76 @@ test('standalone World Cup allows manual/sim play in all phases and increments e
   assert.equal(postReset.nextEdition, 2);
 });
 
+test('buildOffers blocks C2 offers during active or finished Season 4 World Cup and allows pre-season or Season 3 end pre-contracts', () => {
+  const sampleClub = (id: number, name: string) => ({ id, name, att: 3, opp: 3, def: 3, p: 20, w: 12, d: 4, l: 4, gf: 32, ga: 18, pts: 40 });
+  const baseComps: Record<string, any> = {
+    L1: {
+      id: 'L1',
+      name: 'LaLiga',
+      type: 'league',
+      teams: Array.from({ length: 20 }, (_, i) => sampleClub(i + 1, `Club1_${i + 1}`)),
+      teams2: Array.from({ length: 20 }, (_, i) => sampleClub(100 + i, `Club2_${i + 1}`))
+    },
+    C2: {
+      id: 'C2',
+      name: 'Copa del Mundo',
+      type: 'cup',
+      isWorldCup: true,
+      inactiveForSeason: false,
+      phase: 'groups',
+      matchday: 0,
+      teams: Array.from({ length: 32 }, (_, i) => ({ id: 500 + i, name: `Sel_${i + 1}`, att: 4, opp: 4, def: 4, isFlag: true }))
+    }
+  };
+
+  // Season 4 Week 10: WC already started (matchday 2) and Season 5 has NO WC -> must NOT offer dead C2 jobs
+  const midWcComps = {
+    ...baseComps,
+    C2: { ...baseComps.C2, matchday: 2, phase: 'groups' }
+  };
+  const offersS4W10 = buildOffers({
+    comps: midWcComps,
+    career: { compId: 'L1', div: 1, teamId: 1, tier: 3 },
+    reputation: 70,
+    performance: { score: 2 },
+    objectivesMet: 2,
+    isChampion: false,
+    isSeasonEnd: false,
+    season: 4,
+    currentWeek: 10
+  });
+  assert.equal(offersS4W10.some((o) => o.compId === 'C2'), false);
+
+  // Season 4 Week 2: Preseason before WC starts (matchday 0) -> C2 offer IS allowed for Season 4
+  const offersS4W2 = buildOffers({
+    comps: baseComps,
+    career: { compId: 'L1', div: 1, teamId: 1, tier: 3 },
+    reputation: 70,
+    performance: { score: 2 },
+    objectivesMet: 2,
+    isChampion: false,
+    isSeasonEnd: false,
+    season: 4,
+    currentWeek: 2
+  });
+  const wcS4Offer = offersS4W2.find((o) => o.compId === 'C2');
+  assert.ok(wcS4Offer);
+  assert.equal(wcS4Offer.targetSeason, 4);
+
+  // Season 3 Week 35 (late season before WC Season 4): C2 pre-contract for Season 4 IS allowed
+  const offersS3W35 = buildOffers({
+    comps: { ...baseComps, C2: { ...baseComps.C2, inactiveForSeason: true } },
+    career: { compId: 'L1', div: 1, teamId: 1, tier: 3 },
+    reputation: 70,
+    performance: { score: 2 },
+    objectivesMet: 2,
+    isChampion: false,
+    isSeasonEnd: false,
+    season: 3,
+    currentWeek: 35
+  });
+  const wcS3Pre = offersS3W35.find((o) => o.compId === 'C2');
+  assert.ok(wcS3Pre);
+  assert.equal(wcS3Pre.targetSeason, 4);
+  assert.equal(wcS3Pre.isEndOfSeason, true);
+});

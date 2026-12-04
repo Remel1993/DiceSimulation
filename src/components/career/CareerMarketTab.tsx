@@ -8,6 +8,7 @@ import { TRANSFER_WINDOWS } from '@/lib/seasonCalendar';
 import { FmLockOpenIcon, FmLockClosedIcon, FmBriefcaseIcon } from '@/components/ui/FmIcons';
 import { RumorsTicker } from '@/components/RumorsTicker';
 import { Panel } from './CareerSharedUI';
+import type { ContractTakeoverTimingResult } from '@/lib/seasonSync';
 
 export interface CareerMarketTabProps {
   marketWindow: any;
@@ -27,6 +28,7 @@ export interface CareerMarketTabProps {
   onRejectOffer?: (offerId: any) => void;
   rejectionDiagnostic: { title: string; message: string };
   spells: any[];
+  getOfferTiming?: (offer: any) => ContractTakeoverTimingResult;
 }
 
 export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
@@ -46,7 +48,8 @@ export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
   setPendingSigningOffer,
   onRejectOffer,
   rejectionDiagnostic,
-  spells
+  spells,
+  getOfferTiming
 }) => (
   <div className='space-y-2.5 shortland:space-y-1.5'>
     {/* BANNER DE VENTANAS ANUALES DE TRASPASOS */}
@@ -200,11 +203,29 @@ export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
           </div>
 
           {(() => {
-            const alreadyTransferredOrSigned = career.transferredInSeason === (seasonState?.season || 1) || career.signedForSeason === (seasonState?.season || 1);
+            const pendingContract = career?.pendingNextSeasonContract || null;
+            const alreadyTransferredOrSigned =
+              career.transferredInSeason === (seasonState?.season || 1) ||
+              career.signedForSeason === (seasonState?.season || 1) ||
+              Boolean(pendingContract);
 
             return (
               <>
-                {alreadyTransferredOrSigned ? (
+                {pendingContract ? (
+                  <div className='bg-cyan-950/40 border border-cyan-400/40 rounded-sm p-2.5 flex items-center gap-2.5'>
+                    <div className='w-7 h-7 rounded-sm bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0'>
+                      <FileSignature size={14} />
+                    </div>
+                    <div>
+                      <p className='text-[8.5px] font-black uppercase text-cyan-300'>
+                        Precontrato Firmado · Inicio Temp. {pendingContract.startSeason}
+                      </p>
+                      <p className='text-[8.5px] font-semibold text-slate-200 mt-0.5 leading-snug'>
+                        Asumirás el banquillo de <strong className='text-white uppercase'>{pendingContract.teamName}</strong> al iniciar la Temporada {pendingContract.startSeason}.
+                      </p>
+                    </div>
+                  </div>
+                ) : alreadyTransferredOrSigned ? (
                   <div className='bg-emerald-950/35 border border-emerald-500/35 rounded-sm p-2.5 flex items-center gap-2.5'>
                     <div className='w-7 h-7 rounded-sm bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0'>
                       <Check size={14} />
@@ -393,11 +414,23 @@ export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
           </div>
 
           {(() => {
+            const pendingContract = career?.pendingNextSeasonContract || null;
             const allOffers = career.offers || [];
             const expiredOffers = allOffers.filter((o: any) => typeof o.weeksRemaining === 'number' && o.weeksRemaining <= 0);
 
             return allOffers.length > 0 ? (
               <div className='space-y-2 mt-2'>
+                {pendingContract && (
+                  <div className='bg-cyan-950/40 border border-cyan-400/40 rounded-sm p-2.5 flex items-center gap-2.5'>
+                    <FileSignature size={15} className='text-cyan-300 shrink-0' />
+                    <div className='text-[8.5px] font-bold text-slate-200 leading-snug'>
+                      <span className='font-black uppercase tracking-wider text-cyan-300 block'>
+                        Precontrato Confirmado · Temp. {pendingContract.startSeason}
+                      </span>
+                      Tomarás el mando de <strong className='text-white uppercase'>{pendingContract.teamName}</strong> al arrancar la próxima temporada.
+                    </div>
+                  </div>
+                )}
                 {expiredOffers.length > 0 && (
                   <div className='bg-rose-500/15 border border-rose-500/35 rounded-sm p-2.5 flex items-center gap-2 text-rose-200'>
                     <AlertOctagon size={14} className='text-rose-400 shrink-0' />
@@ -412,6 +445,7 @@ export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
                   {allOffers.map((o: any, oIdx: number) => {
                     const weeksLeft = o.weeksRemaining !== undefined && o.weeksRemaining !== null ? o.weeksRemaining : 2;
                     const isExpired = weeksLeft <= 0 || o.expired;
+                    const timing = getOfferTiming ? getOfferTiming(o) : null;
 
                     return (
                       <div
@@ -428,8 +462,17 @@ export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
                             <div className='min-w-0'>
                               <h4 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>{o.teamName}</h4>
                               <p className='text-[8.5px] font-bold uppercase text-slate-400 leading-tight break-words'>
-                                {o.compName} · {o.div || 1}ª Div · Tier {o.tier}
+                                {o.compName} · {o.compId === 'C2' ? 'Selección' : `${o.div || 1}ª Div`} · Tier {o.tier}
                               </p>
+                              {timing && !isExpired && (
+                                <span className={`mt-1 inline-block text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${
+                                  timing.mode === 'next_season'
+                                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+                                    : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
+                                }`}>
+                                  {timing.badgeLabel}
+                                </span>
+                              )}
                             </div>
                           </div>
                           <div className='text-right space-y-0.5 shrink-0'>
@@ -536,7 +579,7 @@ export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
                                 onClick={() => setPendingSigningOffer(o)}
                                 className='flex-grow cn-primary-cta py-2 rounded-sm text-[8.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                               >
-                                <FileSignature size={12} /> Firmar ({CONTRACT_SEASONS} Temp.)
+                                <FileSignature size={12} /> {timing?.mode === 'next_season' ? `Precontrato · T.${timing.startSeason}` : `Firmar (${CONTRACT_SEASONS} Temp.)`}
                               </button>
                               {onRejectOffer && (
                                 <button
@@ -552,6 +595,16 @@ export const CareerMarketTab: React.FC<CareerMarketTabProps> = ({
                       </div>
                     );
                   })}
+                </div>
+              </div>
+            ) : pendingContract ? (
+              <div className='bg-cyan-950/40 border border-cyan-400/40 rounded-sm p-3 mt-2 flex items-center gap-2.5'>
+                <FileSignature size={18} className='text-cyan-300 shrink-0' />
+                <div className='text-[9px] font-bold text-slate-200 leading-snug'>
+                  <span className='font-black uppercase tracking-wider text-cyan-300 block'>
+                    Precontrato Confirmado · Temp. {pendingContract.startSeason}
+                  </span>
+                  Ya tienes acuerdo cerrado con <strong className='text-white uppercase'>{pendingContract.teamName}</strong>. Asumirás el banquillo al iniciar la Temporada {pendingContract.startSeason}.
                 </div>
               </div>
             ) : (

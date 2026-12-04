@@ -25,6 +25,7 @@ import {
   getHubCupBadgeMeta,
   isCupDateActiveForWeek,
   isCupTournamentFinished,
+  isDetachedFromCurrentClub,
   isGlobalSeasonComplete,
   isWorldCupActive
 } from '@/lib/seasonSync';
@@ -127,10 +128,10 @@ export const HubView = ({
       getNationalCupsOverview({
         comps,
         currentWeek,
-        careerActive: Boolean(career?.active && !career?.fired),
+        careerActive: Boolean(career?.active && !isDetachedFromCurrentClub(career)),
         careerNcId
       }),
-    [comps, currentWeek, career?.active, career?.fired, careerNcId]
+    [comps, currentWeek, career?.active, career?.fired, career?.pendingNextSeasonContract?.wasFiredBeforeSigning, careerNcId]
   );
   const marketWindow = useMemo(() => getTransferMarketWindow(currentWeek), [currentWeek]);
   const hasWorldCupActive = isWcSeason && isWorldCupActive(comps?.['C2']);

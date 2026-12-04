@@ -30,6 +30,7 @@ interface EndSeasonModalProps {
   onNewSeason?: () => void;
   onContinueWorldCup?: () => void;
   contractSigned?: boolean;
+  pendingContractTeam?: { teamName: string; startSeason: number } | null;
   isClQualified?: boolean;
   championsFinished?: boolean;
   isUelQualified?: boolean;
@@ -75,6 +76,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   onNewSeason,
   onContinueWorldCup,
   contractSigned = false,
+  pendingContractTeam = null,
   isClQualified = false,
   championsFinished,
   isUelQualified = false,
@@ -299,19 +301,21 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                     <FmBriefcaseIcon size={12} className="text-amber-300" /> {isGlobalSeasonOver ? 'Aviso de Contrataciones' : 'Calendario Global en Curso'}
                   </p>
                   <p className="text-[10px] font-bold text-slate-100 leading-snug">
-                    {isWorldCup
-                      ? (isGlobalSeasonOver
-                          ? 'Sigue en tu selección rumbo al próximo Mundial, firma en Buzón o cambia de proyecto.'
-                          : 'Participación mundialista cerrada. Avanza las semanas restantes para desbloquear el cierre global.')
-                      : isGlobalSeasonOver
-                        ? 'Revisa tu Buzón de ofertas, consulta tu balance o inicia la nueva temporada.'
-                        : !allLeaguesFinished
-                          ? 'Tu liga ha concluido, pero otras ligas europeas siguen en juego. Avanza o simula el resto para iniciar la siguiente temporada.'
-                          : isClQualified && !championsFinished
-                            ? 'Tu campaña liguera terminó, pero sigues disputando la Champions League. Resuelve la competición antes del cierre.'
-                            : isUelQualified && !uelFinished
-                              ? 'Tu campaña liguera terminó, pero sigues disputando la Europa League. Resuelve la competición antes del cierre.'
-                              : 'Quedan finales oficiales por resolverse hasta la Semana 42. Revisa ofertas o avanza la semana.'}
+                    {pendingContractTeam
+                      ? `Precontrato confirmado con ${pendingContractTeam.teamName}: asumirás el mando al iniciar la Temporada ${pendingContractTeam.startSeason}.`
+                      : isWorldCup
+                        ? (isGlobalSeasonOver
+                            ? 'Sigue en tu selección rumbo al próximo Mundial, firma en Buzón o cambia de proyecto.'
+                            : 'Participación mundialista cerrada. Avanza las semanas restantes para desbloquear el cierre global.')
+                        : isGlobalSeasonOver
+                          ? 'Revisa tu Buzón de ofertas, consulta tu balance o inicia la nueva temporada.'
+                          : !allLeaguesFinished
+                            ? 'Tu liga ha concluido, pero otras ligas europeas siguen en juego. Avanza o simula el resto para iniciar la siguiente temporada.'
+                            : isClQualified && !championsFinished
+                              ? 'Tu campaña liguera terminó, pero sigues disputando la Champions League. Resuelve la competición antes del cierre.'
+                              : isUelQualified && !uelFinished
+                                ? 'Tu campaña liguera terminó, pero sigues disputando la Europa League. Resuelve la competición antes del cierre.'
+                                : 'Quedan finales oficiales por resolverse hasta la Semana 42. Revisa ofertas o avanza la semana.'}
                   </p>
                 </div>
               </div>
@@ -354,7 +358,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                     }}
                     className={`w-full ${isWorldCup && onContinueWorldCup && !contractSigned ? 'bg-[#092214] hover:bg-[#0e311d] text-amber-300 border border-amber-400/35' : 'cn-primary-cta'} py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer`}
                   >
-                    <RotateCcw size={14} /> {isWorldCup && !contractSigned ? 'Finalizar Mundial · Elegir Equipo' : 'Iniciar Nueva Temporada'}
+                    <RotateCcw size={14} /> {pendingContractTeam ? `Asumir ${pendingContractTeam.teamName} · Temp. ${pendingContractTeam.startSeason}` : isWorldCup && !contractSigned ? 'Finalizar Mundial · Elegir Equipo' : 'Iniciar Nueva Temporada'}
                   </button>
                 )}
 

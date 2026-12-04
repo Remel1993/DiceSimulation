@@ -1722,6 +1722,8 @@ export const buildOffers = ({
   performance,
   reputation = 10,
   season,
+  currentWeek = null,
+  gameMode = 'technical',
   leagueNames,
   kind = 'performance',
   objectivesMet = 0,
@@ -1991,12 +1993,32 @@ export const buildOffers = ({
     });
   });
 
-  // Añadir Selecciones Nacionales de la Copa del Mundo ('C2') solo si la temporada objetivo corresponde a año Mundialista (cada 4 temporadas)
-  const targetWcSeason = isSeasonEnd ? (Number(season) || 1) + 1 : (Number(season) || 1);
-  const allowWcOffers = isWorldCupSeason(targetWcSeason);
+  // Añadir Selecciones Nacionales de la Copa del Mundo ('C2') únicamente cuando sea jugable de inicio:
+  // - Al cierre de temporada (o recta final Sem. 30+) si la Temporada S+1 tiene Mundial (o modo standalone WC), como precontrato para Semana 1.
+  // - Antes de arrancar el Mundial en Temp. S (Sem. <= 4 y C2 aún en J0) para asumir de inmediato todo el torneo.
+  // Nunca ofrecer selecciones en mitad/final de un Mundial ya en curso ni cuando el torneo va a quedar inactivo al curso siguiente.
+  const curSeasonNum = Number(season) || 1;
+  const nextSeasonNum = curSeasonNum + 1;
   const wcComp = comps['C2'];
+  const wcAlreadyStarted = Boolean(
+    wcComp && ((wcComp.matchday || 0) > 0 || (wcComp.phase && wcComp.phase !== 'groups') || wcComp.showWinner)
+  );
+  const currentSeasonHasWc = gameMode === 'worldcup' || isWorldCupSeason(curSeasonNum);
+  const nextSeasonHasWc = gameMode === 'worldcup' || isWorldCupSeason(nextSeasonNum);
+  const wkNum = typeof currentWeek === 'number' && currentWeek > 0 ? currentWeek : null;
+  const allowWcForNextSeason = Boolean(
+    nextSeasonHasWc && (isSeasonEnd || (wkNum !== null && wkNum >= 30))
+  );
+  const allowWcForCurrentSeason = Boolean(
+    !isSeasonEnd &&
+    currentSeasonHasWc &&
+    !wcComp?.inactiveForSeason &&
+    !wcAlreadyStarted &&
+    (wkNum === null || wkNum <= 4)
+  );
+  const allowWcOffers = allowWcForNextSeason || allowWcForCurrentSeason;
   const wcTeams: any[] = allowWcOffers
-    ? (Array.isArray(wcComp?.teams) && wcComp.teams.length > 0
+    ? (!allowWcForNextSeason && Array.isArray(wcComp?.teams) && wcComp.teams.length > 0
         ? wcComp.teams
         : (wcComp ? ALL_WORLD_CUP_TEAMS.map((t: any, i: number) => ({ ...t, id: i + 1 })) : []))
     : [];
@@ -2203,16 +2225,18 @@ export const buildOffers = ({
 
   return chosen.slice(0, wanted).map(c => {
     if (c.compId === 'C2') {
-      const wcGroups = Array.isArray(wcComp?.groups) ? wcComp.groups : [];
+      const wcGroups = !allowWcForNextSeason && Array.isArray(wcComp?.groups) ? wcComp.groups : [];
       const foundGroup = wcGroups.find((g: any) => Array.isArray(g.teamIds) && g.teamIds.includes(c.team.id));
       const groupTeams = foundGroup
         ? sortStandings(wcTeams.filter((t: any) => foundGroup.teamIds.includes(t.id)))
         : [];
       const groupIdx = groupTeams.findIndex((t: any) => t.id === c.team.id);
       const groupPos = groupIdx >= 0 ? groupIdx + 1 : 1;
-      const standingStatus = (wcComp?.matchday || 0) > 0 && foundGroup
+      const standingStatus = !allowWcForNextSeason && (wcComp?.matchday || 0) > 0 && foundGroup
         ? `🌍 ${foundGroup.name} (${groupPos}º)`
-        : `🌍 Selección Clasificada (${c.team.region || 'FIFA'})`;
+        : allowWcForNextSeason
+          ? `🌍 Ciclo Mundial Temp. ${nextSeasonNum}`
+          : `🌍 Selección Clasificada (${c.team.region || 'FIFA'})`;
       const requiredObjective = c.tier >= 4
         ? 'Alcanzar Semifinales o conquistar la Copa del Mundo'
         : c.tier === 3
@@ -2221,9 +2245,12 @@ export const buildOffers = ({
             ? 'Superar la Fase de Grupos (Octavos de Final)'
             : 'Competir en Fase de Grupos y sumar victorias históricas';
       const isRescue = kind === 'fired';
+      const isWcNextCycleOffer = Boolean(allowWcForNextSeason);
       return {
         id: `${season}-C2-1-${c.team.id}`,
         season,
+        targetSeason: isWcNextCycleOffer ? nextSeasonNum : curSeasonNum,
+        isEndOfSeason: Boolean(isSeasonEnd || isWcNextCycleOffer),
         compId: 'C2',
         compName: c.compName,
         div: 1,
@@ -2236,7 +2263,7 @@ export const buildOffers = ({
         tier: c.tier,
         cls: c.cls,
         position: groupPos,
-        pts: c.team.pts || 0,
+        pts: allowWcForNextSeason ? 0 : (c.team.pts || 0),
         standingStatus,
         requiredObjective,
         contractObjectives: [
@@ -2301,9 +2328,12 @@ export const buildOffers = ({
 
     const isRescue = kind === 'fired';
 
+    const isNextSeasonClubOffer = Boolean(isSeasonEnd || (wkNum !== null && wkNum >= 30));
     return {
       id: `${season}-${c.compId}-${c.div}-${c.team.id}`,
       season,
+      targetSeason: isNextSeasonClubOffer ? nextSeasonNum : curSeasonNum,
+      isEndOfSeason: Boolean(isSeasonEnd),
       compId: c.compId,
       compName: c.compName,
       div: c.div,
@@ -2765,7 +2795,9 @@ export const evaluateMidSeasonDismissal = ({
   uelInfo = null,
   clQualified = false,
   uelQualified = false,
-  previousBoardConfidenceScore
+  previousBoardConfidenceScore,
+  currentWeek = null,
+  gameMode = 'technical'
 }: {
   career: any;
   teams: any[];
@@ -2782,8 +2814,10 @@ export const evaluateMidSeasonDismissal = ({
   clQualified?: boolean;
   uelQualified?: boolean;
   previousBoardConfidenceScore?: number;
+  currentWeek?: number | null;
+  gameMode?: 'technical' | 'worldcup' | 'custom';
 }): MidSeasonBoardEvalResult => {
-  if (!career?.active || career?.fired) return { shouldFire: false };
+  if (!career?.active || career?.fired || career?.pendingNextSeasonContract) return { shouldFire: false };
   if (career.compId === 'C2') return { shouldFire: false };
   const matchesManaged = getMatchesManagedAtClub(career, played, season);
   if (matchesManaged < 6 || (totalRounds > 0 && played >= totalRounds)) {
@@ -2846,6 +2880,8 @@ export const evaluateMidSeasonDismissal = ({
       performance: { ...performance, score: Math.min(performance.score, -2), label: 'Despedido en curso' },
       reputation: repAfter,
       season,
+      currentWeek,
+      gameMode,
       leagueNames,
       kind: 'fired',
       objectivesMet,
@@ -3343,6 +3379,26 @@ export const getEuropaLeagueScheduledWeeks = () => [
   { uelRoundIdx: 8, phaseKey: 'Final', phaseName: 'Final', isVuelta: false, label: 'Europa League · Gran Final', shortLabel: 'UEL Final', defaultWeek: 39 }
 ];
 
+export interface PendingNextSeasonContract {
+  compId: string;
+  compName: string;
+  div: 1 | 2 | 3;
+  teamId: number | string;
+  teamName: string;
+  tier: number;
+  color1?: string;
+  color2?: string;
+  isFlag?: boolean;
+  isNationalTeam?: boolean;
+  startSeason: number;
+  signingBonus: number;
+  standingStatus?: string;
+  requiredObjective?: string;
+  contractObjectives?: any[];
+  wasFiredBeforeSigning?: boolean;
+  detachedFromPrevClub?: boolean;
+}
+
 export const DEFAULT_CAREER = {
   active: false,
   manager: 'Nuevo Técnico',
@@ -3368,8 +3424,10 @@ export const DEFAULT_CAREER = {
   badStreak: 0,
   lastObjectivesMet: 0,
   lastProcessedSeason: 0,
-  // Temporada en la que ya se firmó (renovación o club nuevo): bloquea el balance
+  // Temporada en la que ya se firmó (renovación o precontrato): bloquea el balance de fichajes extra
   signedForSeason: 0,
+  // Precontrato sellado para incorporarse al inicio (Semana 1) de la próxima temporada (estilo Football Manager)
+  pendingNextSeasonContract: null as PendingNextSeasonContract | null,
   // Jornada y temporada de incorporación al club actual (margen de adaptación real en el nuevo proyecto)
   joinedMatchday: 0,
   joinedSeason: 1,
@@ -3591,6 +3649,8 @@ export const resolveCareerApplicationAndOffers = (
     reputationOverride = null,
     matchdayLabel = 0,
     season = 1,
+    currentWeek = null,
+    gameMode = 'technical',
     wcComp = null
   }: {
     currentTeams?: any[];
@@ -3598,6 +3658,8 @@ export const resolveCareerApplicationAndOffers = (
     reputationOverride?: number | null;
     matchdayLabel?: number;
     season?: number;
+    currentWeek?: number | null;
+    gameMode?: 'technical' | 'worldcup' | 'custom';
     wcComp?: any;
   } = {}
 ) => {
@@ -3701,9 +3763,12 @@ export const resolveCareerApplicationAndOffers = (
       };
 
       if (evalRes.accepted) {
+        const isLateWeekOffer = typeof currentWeek === 'number' && currentWeek >= 30;
         newOffer = {
           id: `${season || 1}-${updatedActiveApp.compId}-${updatedActiveApp.div}-${updatedActiveApp.teamId}`,
           season: season || 1,
+          targetSeason: isLateWeekOffer ? (season || 1) + 1 : (season || 1),
+          isEndOfSeason: isLateWeekOffer,
           compId: updatedActiveApp.compId,
           compName: updatedActiveApp.compName,
           div: updatedActiveApp.div,
@@ -3744,8 +3809,18 @@ export const resolveCareerApplicationAndOffers = (
     }
   }
 
+  const nextSeasonHasWc = gameMode === 'worldcup' || isWorldCupSeason((Number(season) || 1) + 1);
+  const wcStartedNow = Boolean(
+    wcComp && ((wcComp.matchday || 0) > 0 || (wcComp.phase && wcComp.phase !== 'groups') || wcComp.showWinner)
+  );
   const prunedOffers = (careerState?.offers || [])
-    .filter((o: any) => (typeof o?.weeksRemaining === 'number' ? o.weeksRemaining : 2) > 0)
+    .filter((o: any) => {
+      if ((typeof o?.weeksRemaining === 'number' ? o.weeksRemaining : 2) <= 0) return false;
+      if (o?.compId === 'C2' && !nextSeasonHasWc && (wcStartedNow || (typeof currentWeek === 'number' && currentWeek > 4))) {
+        return false;
+      }
+      return true;
+    })
     .map((o: any) => {
       const currentWeeks = typeof o?.weeksRemaining === 'number' ? o.weeksRemaining : 2;
       const newWeeks = currentWeeks - 1;
@@ -3968,7 +4043,8 @@ export const computeCareerSeasonEndSummary = ({
   uelInfo = null,
   ncInfo = null,
   wcInfo = null,
-  fireRoll = null
+  fireRoll = null,
+  gameMode = 'technical'
 }: {
   career: any;
   careerTeam: any;
@@ -3979,6 +4055,7 @@ export const computeCareerSeasonEndSummary = ({
   ncInfo?: any;
   wcInfo?: any;
   fireRoll?: number | null;
+  gameMode?: 'technical' | 'worldcup' | 'custom';
 }) => {
   if (!career || !careerTeam || !comps) return null;
   const comp = comps[career.compId];
@@ -4054,6 +4131,8 @@ export const computeCareerSeasonEndSummary = ({
           performance,
           reputation: repAfter,
           season,
+          currentWeek: 42,
+          gameMode,
           leagueNames,
           kind,
           objectivesMet: wcBoard.objectivesMet,
@@ -4311,6 +4390,8 @@ export const computeCareerSeasonEndSummary = ({
         performance,
         reputation: repAfter,
         season,
+        currentWeek: 42,
+        gameMode,
         leagueNames,
         kind,
         objectivesMet,
@@ -4484,6 +4565,7 @@ export const shouldInterceptNewSeasonForCareerBalance = ({
 }) => {
   if (targetView !== 'career') return false;
   if (!career?.active || !hasCareerTeam) return false;
+  if (career?.pendingNextSeasonContract) return false;
   const season = Math.max(1, Number(currentSeason) || 1);
   return career.lastProcessedSeason !== season && career.signedForSeason !== season;
 };
@@ -4500,6 +4582,7 @@ export const shouldEndWorldCupCareerCycle = ({
   season?: number;
 }): boolean => {
   if (!career?.active || career.compId !== 'C2') return false;
+  if (career?.pendingNextSeasonContract) return false;
   const seasonNum = Math.max(1, Number(season) || 1);
   if (career.signedForSeason === seasonNum) return false;
   return true;
