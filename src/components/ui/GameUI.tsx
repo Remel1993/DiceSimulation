@@ -4,7 +4,7 @@ import {
   Trophy, TrendingUp, AlertCircle, Flame, Dice6, Swords, Eye, Star, Newspaper,
   Dice1, Dice2, Dice3, Dice4, Dice5, Dices, ChevronLeft, X 
 } from 'lucide-react';
-import { getCountryCode } from '@/lib/countries';
+import { getCountryCode, getLocalFlagUrlForCode, getRemoteFlagUrlForCode } from '@/lib/countries';
 import { getActiveCustomCrest, type CustomCrestStyle } from '@/lib/customClubCrests';
 import { openTeamSpotlight } from '@/lib/teamSpotlight';
 import { ModalBackgroundLayer, type ModalBgKind } from './ModalBackgroundLayer';
@@ -152,7 +152,7 @@ const ShieldComponent = ({ color1, color2, initial, size = 'md', isFlag = false,
   const slug = !isFlag ? getTeamLogoSlug(initial) : '';
   const isKnownMissingCrest = Boolean(slug && failedCrestSlugs.has(slug));
   const [logoFailed, setLogoFailed] = useState(isKnownMissingCrest);
-  const [flagFailed, setFlagFailed] = useState(false);
+  const [flagStage, setFlagStage] = useState<'local' | 'remote' | 'failed'>('local');
 
   const registryCrest = !isFlag && initial ? getActiveCustomCrest(initial) : null;
   const hasExplicitCustom = logoUrl !== null || crestStyle !== null;
@@ -181,12 +181,18 @@ const ShieldComponent = ({ color1, color2, initial, size = 'md', isFlag = false,
 
   useEffect(() => {
     setLogoFailed(!effectiveLogoUrl && isKnownMissingCrest);
-    setFlagFailed(false);
+    setFlagStage('local');
   }, [initial, isFlag, effectiveLogoUrl, isKnownMissingCrest]);
 
   if (isFlag) {
     const code = getCountryCode(initial);
-    if (code && !flagFailed) {
+    const flagSrc =
+      flagStage === 'local'
+        ? getLocalFlagUrlForCode(code)
+        : flagStage === 'remote'
+          ? getRemoteFlagUrlForCode(code)
+          : null;
+    if (code && flagSrc && flagStage !== 'failed') {
       return (
         <div
           onClick={canInspect ? handleInspect : undefined}
@@ -194,12 +200,18 @@ const ShieldComponent = ({ color1, color2, initial, size = 'md', isFlag = false,
           className={`${imgDims} relative overflow-hidden shadow-sm rounded-sm border border-white/10 shrink-0 ${inspectCls}`}
         >
           <img
-            src={`https://flagcdn.com/${code}.svg`}
+            src={flagSrc}
             alt={initial}
             loading='lazy'
             decoding='async'
             className='w-full h-full object-cover'
-            onError={() => setFlagFailed(true)}
+            onError={() => {
+              if (flagStage === 'local' && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+                setFlagStage('remote');
+              } else {
+                setFlagStage('failed');
+              }
+            }}
           />
         </div>
       );

@@ -326,18 +326,22 @@ export const getCountryCode = (teamName: string): string | undefined => {
   return bestMatch;
 };
 
+export const getLocalFlagUrlForCode = (code?: string | null): string | null => {
+  if (!code) return null;
+  return `/flags/${code}.svg`;
+};
+
+export const getRemoteFlagUrlForCode = (code?: string | null): string | null => {
+  if (!code) return null;
+  return `https://flagcdn.com/${code}.svg`;
+};
+
 /**
- * Retorna la URL oficial del SVG de la bandera en FlagCDN
+ * Retorna la URL local del SVG de la bandera (soporte 100% offline en PWA y APK)
  */
 export const getCountryFlagUrl = (teamName: string): string | null => {
   const code = getCountryCode(teamName);
-  if (!code) return null;
-  // Manejo de banderas del Reino Unido (England, Scotland, Wales) en FlagCDN
-  if (code === 'gb-eng') return 'https://flagcdn.com/gb-eng.svg';
-  if (code === 'gb-sct') return 'https://flagcdn.com/gb-sct.svg';
-  if (code === 'gb-wls') return 'https://flagcdn.com/gb-wls.svg';
-  if (code === 'gb-nir') return 'https://flagcdn.com/gb-nir.svg';
-  return `https://flagcdn.com/${code}.svg`;
+  return getLocalFlagUrlForCode(code);
 };
 
 /**
