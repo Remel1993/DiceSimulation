@@ -294,7 +294,14 @@ function DiceFootballApp() {
     } catch (e) {}
     return [];
   });
-  useEffect(() => { try { window.localStorage.setItem(`${APP_ID}_archive`, JSON.stringify(archive)); } catch(e){} }, [archive]);
+  const archiveMountRef = useRef(false);
+  useEffect(() => {
+    if (!archiveMountRef.current) {
+      archiveMountRef.current = true;
+      return;
+    }
+    try { window.localStorage.setItem(`${APP_ID}_archive`, JSON.stringify(archive)); } catch(e){}
+  }, [archive]);
 
   const [selectedArchiveEntry, setSelectedArchiveEntry] = useState(null);
 
@@ -358,13 +365,23 @@ function DiceFootballApp() {
     return freshDefaults;
   });
 
-  useEffect(() => { try { window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(pruneCompsForStorage(comps, 38))); } catch(e){} }, [comps]);
+  const compsMountRef = useRef(false);
+  useEffect(() => {
+    if (!compsMountRef.current) {
+      compsMountRef.current = true;
+      return;
+    }
+    try { window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(pruneCompsForStorage(comps, 38))); } catch(e){}
+  }, [comps]);
 
   // Recupera en el registro permanente cualquier edición que todavía exista
   // en el historial visual de una partida creada antes del palmarés acumulativo.
   useEffect(() => {
-    const recoverableTitles = extractRecoverableTitlesFromState(comps, career, LEAGUE_IDS);
-    registerTitles(recoverableTitles);
+    const timer = window.setTimeout(() => {
+      const recoverableTitles = extractRecoverableTitlesFromState(compsRef.current, careerRef.current, LEAGUE_IDS);
+      registerTitles(recoverableTitles);
+    }, 350);
+    return () => window.clearTimeout(timer);
     // La recuperación solo se ejecuta al cargar la partida.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -426,7 +443,14 @@ function DiceFootballApp() {
     }
   };
 
-  useEffect(() => { try { window.localStorage.setItem(SEASON_KEY, JSON.stringify(seasonState)); } catch(e){} }, [seasonState]);
+  const seasonMountRef = useRef(false);
+  useEffect(() => {
+    if (!seasonMountRef.current) {
+      seasonMountRef.current = true;
+      return;
+    }
+    try { window.localStorage.setItem(SEASON_KEY, JSON.stringify(seasonState)); } catch(e){}
+  }, [seasonState]);
 
   const globalMatchday = seasonState.globalMatchday;
 
@@ -2246,7 +2270,14 @@ function DiceFootballApp() {
     } catch (e) {}
     return { ...DEFAULT_CAREER };
   });
-  useEffect(() => { try { window.localStorage.setItem(CAREER_KEY, JSON.stringify(career)); } catch (e) {} }, [career]);
+  const careerMountRef = useRef(false);
+  useEffect(() => {
+    if (!careerMountRef.current) {
+      careerMountRef.current = true;
+      return;
+    }
+    try { window.localStorage.setItem(CAREER_KEY, JSON.stringify(career)); } catch (e) {}
+  }, [career]);
 
   const [pastCareers, setPastCareers] = useState<any[]>(() => {
     try {
@@ -2258,7 +2289,12 @@ function DiceFootballApp() {
     } catch (e) {}
     return [];
   });
+  const pastCareersMountRef = useRef(false);
   useEffect(() => {
+    if (!pastCareersMountRef.current) {
+      pastCareersMountRef.current = true;
+      return;
+    }
     try {
       window.localStorage.setItem(CAREER_HISTORY_KEY, JSON.stringify(pastCareers));
     } catch (e) {}
@@ -12314,18 +12350,29 @@ function DiceFootballApp() {
   const gameModeRef = useRef<GameMode>(gameMode);
   gameModeRef.current = gameMode;
 
-  const buildCurrentSlotSnapshot = (slotId: SlotId, existingName?: string): SaveSlotSnapshot => ({
-    slotId,
-    name: existingName || slotsRegistryRef.current.slots[slotId]?.name || `Partida ${slotId}`,
-    updatedAt: Date.now(),
-    gameMode: gameModeRef.current,
-    comps: pruneCompsForStorage(compsRef.current, 38),
-    seasonState: { ...seasonStateRef.current, gameMode: gameModeRef.current },
-    archive: archiveRef.current,
-    career: careerRef.current,
-    pastCareers: pastCareersRef.current,
-    palmares: getTitles()
-  });
+  const buildCurrentSlotSnapshot = (slotId: SlotId, prunedCompsOverride?: any): SaveSlotSnapshot => {
+    const existing = slotsRegistryRef.current.slots[slotId];
+    const modeNow = gameModeRef.current;
+    const prunedComps = prunedCompsOverride ?? pruneCompsForStorage(compsRef.current, 38);
+    const defaultName =
+      modeNow === 'worldcup'
+        ? `Mundial ${slotId}`
+        : modeNow === 'custom'
+          ? (prunedComps?.['CUSTOM']?.name || `Torneo ${slotId}`)
+          : `Partida ${slotId}`;
+    return {
+      slotId,
+      name: existing?.name || defaultName,
+      updatedAt: Date.now(),
+      gameMode: modeNow,
+      comps: prunedComps,
+      seasonState: { ...seasonStateRef.current, gameMode: modeNow },
+      archive: archiveRef.current,
+      career: careerRef.current,
+      pastCareers: pastCareersRef.current,
+      palmares: getTitles()
+    };
+  };
 
   const flushActiveSlotNowSync = (overrideSlotId?: SlotId | null) => {
     if (hydratingSlotRef.current) return;
@@ -12340,18 +12387,18 @@ function DiceFootballApp() {
       slotSaveTimerRef.current = null;
     }
 
-    const curComps = compsRef.current;
+    const curComps = pruneCompsForStorage(compsRef.current, 38);
     const curMode: GameMode = gameModeRef.current;
     const curSeason = { ...seasonStateRef.current, gameMode: curMode };
     try {
-      window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(pruneCompsForStorage(curComps, 38)));
+      window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(curComps));
       window.localStorage.setItem(SEASON_KEY, JSON.stringify(curSeason));
       window.localStorage.setItem(`${APP_ID}_archive`, JSON.stringify(archiveRef.current));
       window.localStorage.setItem(`${APP_ID}_career`, JSON.stringify(careerRef.current));
       window.localStorage.setItem(`${APP_ID}_career_history`, JSON.stringify(pastCareersRef.current));
     } catch {}
 
-    const snap = buildCurrentSlotSnapshot(targetId);
+    const snap = buildCurrentSlotSnapshot(targetId, curComps);
     const nextRegistry = saveSlotInRegistry(slotsRegistryRef.current, snap);
     slotsRegistryRef.current = nextRegistry;
     persistSaveSlotsRegistry(nextRegistry);
@@ -12665,8 +12712,11 @@ function DiceFootballApp() {
 
   const handleOpenWelcome = () => {
     setCupAutoSim(false);
-    flushActiveSlotNowSync();
+    const pendingSlotId = activeSlotIdRef.current ?? (findFirstFreeSlotId(slotsRegistryRef.current) ?? 1);
     setView('welcome');
+    window.setTimeout(() => {
+      flushActiveSlotRef.current?.(pendingSlotId);
+    }, 40);
   };
 
   const handleSaveTeamOverrides = (nextOverrides: CustomTeamOverridesMap) => {

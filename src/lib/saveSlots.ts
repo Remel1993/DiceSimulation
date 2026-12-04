@@ -127,6 +127,18 @@ function safeParseJson<T>(raw: string | null, fallback: T): T {
   }
 }
 
+const prunedCompsCache = new WeakSet<object>();
+
+function ensurePrunedComps(comps: any): any {
+  if (!comps || typeof comps !== 'object') return comps;
+  if (prunedCompsCache.has(comps)) return comps;
+  const pruned = pruneCompsForStorage(comps, 38);
+  if (pruned && typeof pruned === 'object') {
+    prunedCompsCache.add(pruned);
+  }
+  return pruned;
+}
+
 export function loadSaveSlotsRegistry(storage: StorageLike | null = getDefaultStorage()): SaveSlotsRegistry {
   if (!storage) return createEmptyRegistry();
 
@@ -138,6 +150,9 @@ export function loadSaveSlotsRegistry(storage: StorageLike | null = getDefaultSt
       for (const id of SAVE_SLOT_IDS) {
         const slot = (parsed.slots as Record<string, SaveSlotSnapshot | undefined>)[String(id)];
         if (slot && typeof slot === 'object' && slot.comps) {
+          if (typeof slot.comps === 'object') {
+            prunedCompsCache.add(slot.comps);
+          }
           const resolvedMode: GameMode =
             slot.gameMode === 'worldcup' || slot.seasonState?.gameMode === 'worldcup'
               ? 'worldcup'
@@ -190,7 +205,7 @@ export function loadSaveSlotsRegistry(storage: StorageLike | null = getDefaultSt
           slotId: 1,
           name: 'Partida 1',
           updatedAt: Date.now(),
-          comps: pruneCompsForStorage(legacyComps, 38),
+          comps: ensurePrunedComps(legacyComps),
           seasonState: { ...DEFAULT_SEASON_STATE, ...(legacySeason || {}) },
           archive: Array.isArray(legacyArchive) ? legacyArchive : [],
           career: legacyCareer || null,
@@ -219,7 +234,7 @@ export function persistSaveSlotsRegistry(
         cleanSlots[id] = {
           ...slot,
           slotId: id,
-          comps: pruneCompsForStorage(slot.comps, 38)
+          comps: ensurePrunedComps(slot.comps)
         };
       }
     }
@@ -271,7 +286,7 @@ export function saveSlotInRegistry(
       ...registry.slots,
       [snapshot.slotId]: {
         ...snapshot,
-        comps: pruneCompsForStorage(snapshot.comps, 38)
+        comps: ensurePrunedComps(snapshot.comps)
       }
     }
   };

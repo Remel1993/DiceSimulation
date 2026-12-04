@@ -70,11 +70,22 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     saveMusicPrefs(prefs);
   }, [prefs]);
 
+  const initialMountDeferredRef = useRef(false);
+  const ensureCurrentTrackLoaded = useCallback((audio: HTMLAudioElement | null, track: MusicTrack | null) => {
+    if (!audio || !track) return;
+    if (loadedSrcRef.current !== track.src) {
+      loadedSrcRef.current = track.src;
+      audio.src = track.src;
+      audio.load();
+    }
+  }, []);
+
   const tryPlayAudio = useCallback(() => {
     const audio = audioRef.current;
     if (!audio || !prefsRef.current.enabled) return;
     if (typeof document !== 'undefined' && document.hidden) return;
 
+    ensureCurrentTrackLoaded(audio, resolveTrackByIndex(prefsRef.current.trackIndex, BUILTIN_MUSIC_TRACKS));
     audio.volume = prefsRef.current.volume;
     audio.muted = prefsRef.current.muted;
 
@@ -96,9 +107,9 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setAwaitingGesture(true);
         });
     }
-  }, []);
+  }, [ensureCurrentTrackLoaded]);
 
-  // Sync volume, mute, track source, and enabled play/pause state
+  // Sync volume, mute, track source, and enabled play/pause state (defer first load briefly so Welcome paints smoothly)
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !currentTrack) return;
@@ -106,11 +117,24 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     audio.volume = prefs.volume;
     audio.muted = prefs.muted;
 
-    if (loadedSrcRef.current !== currentTrack.src) {
-      loadedSrcRef.current = currentTrack.src;
-      audio.src = currentTrack.src;
-      audio.load();
+    if (!initialMountDeferredRef.current) {
+      initialMountDeferredRef.current = true;
+      if (!prefs.enabled) {
+        audio.pause();
+        setIsPlaying(false);
+        setAwaitingGesture(false);
+        pausedByBackgroundRef.current = false;
+        return;
+      }
+      const timer = window.setTimeout(() => {
+        if (!prefsRef.current.enabled) return;
+        ensureCurrentTrackLoaded(audioRef.current, resolveTrackByIndex(prefsRef.current.trackIndex, BUILTIN_MUSIC_TRACKS));
+        tryPlayAudio();
+      }, 220);
+      return () => window.clearTimeout(timer);
     }
+
+    ensureCurrentTrackLoaded(audio, currentTrack);
 
     if (prefs.enabled) {
       tryPlayAudio();
@@ -120,7 +144,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setAwaitingGesture(false);
       pausedByBackgroundRef.current = false;
     }
-  }, [currentTrack, prefs.enabled, prefs.volume, prefs.muted, tryPlayAudio]);
+  }, [currentTrack, prefs.enabled, prefs.volume, prefs.muted, tryPlayAudio, ensureCurrentTrackLoaded]);
 
   // Unlock autoplay on the first user interaction when music is enabled
   useEffect(() => {
@@ -354,7 +378,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       <audio
         ref={audioRef}
         data-testid='game-music-audio'
-        preload='auto'
+        preload='metadata'
         playsInline
         onCanPlay={() => {
           const audio = audioRef.current;

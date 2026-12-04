@@ -4,7 +4,6 @@ import {
   Repeat, ListMusic, Sliders, Search, RotateCcw, Check, Shield as ShieldIcon,
   Plus, Trash2, ArrowLeftRight, Upload, Palette, ShieldPlus
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useMusicPlayer } from '@/components/MusicPlayer';
 import { Shield, AttrStepper } from '@/components/ui/GameUI';
 import { GameSelectButton, GameColorSwatch } from '@/components/ui/GamePickers';
@@ -183,6 +182,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
   const currentCompMeta = COMP_TABS.find((c) => c.id === selectedCompId) || COMP_TABS[0];
 
   const teamRows = useMemo<EditableTeamRow[]>(() => {
+    if (!isOpen || activeTab !== 'teams') return [];
     const effectiveDiv: 1 | 2 | 3 = currentCompMeta.divCount === 1 ? 1 : selectedDiv;
     const baseList = getBaseTeamsForSelection(selectedCompId, effectiveDiv);
     return baseList.map((base) => {
@@ -205,16 +205,33 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
         baseColor2: base.color2
       };
     });
-  }, [selectedCompId, selectedDiv, currentCompMeta.divCount, draftOverrides]);
+  }, [isOpen, activeTab, selectedCompId, selectedDiv, currentCompMeta.divCount, draftOverrides]);
 
-  const filteredTeams = useMemo(
-    () =>
-      filterAndSortBySearch(teamRows, searchQuery, (t) => [
-        t.name,
-        getTeamCode(t.name)
-      ]),
-    [teamRows, searchQuery]
-  );
+  const filteredTeams = useMemo(() => {
+    if (!isOpen || activeTab !== 'teams') return [];
+    return filterAndSortBySearch(teamRows, searchQuery, (t) => [
+      t.name,
+      getTeamCode(t.name)
+    ]);
+  }, [isOpen, activeTab, teamRows, searchQuery]);
+
+  const visibleBankClubs = useMemo(() => {
+    if (!isOpen || activeTab !== 'bank') return [];
+    const clubs = clubBank?.clubs || [];
+    if (clubs.length === 0) return [];
+    const leagueFiltered = clubs.filter((club) => {
+      if (bankLeagueFilter === 'ALL') return true;
+      if (bankLeagueFilter === 'MISC') {
+        return club.targetLeague === 'ANY' || club.targetLeague === 'MI' || club.targetLeague === 'MB';
+      }
+      return club.targetLeague === bankLeagueFilter;
+    });
+    return filterAndSortBySearch(leagueFiltered, bankSearchQuery, (club) => [
+      club.name,
+      club.code,
+      club.country
+    ]);
+  }, [isOpen, activeTab, clubBank?.clubs, bankLeagueFilter, bankSearchQuery]);
 
   const modifiedCount = Object.keys(draftOverrides).length;
 
@@ -372,24 +389,16 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.12 }}
+    <div
       className='fixed inset-0 z-[140] flex items-center justify-center p-2.5 sm:p-4 bg-[#030c06]/55'
       onClick={onClose}
     >
-      <motion.div
-        initial={{ scale: 0.96, y: 8, opacity: 0 }}
-        animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.96, y: 8, opacity: 0 }}
-        transition={{ duration: 0.12 }}
+      <div
         role='dialog'
         aria-modal='true'
         aria-labelledby='welcome-settings-title'
         onClick={(e) => e.stopPropagation()}
-        className='w-full max-w-2xl max-h-[92dvh] bg-[#06180d]/82 sim-modal-shell border border-emerald-400/35 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
+        className='sim-view-enter w-full max-w-2xl max-h-[92dvh] bg-[#06180d]/82 sim-modal-shell border border-emerald-400/35 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden'
       >
         {/* Header */}
         <div className='shrink-0 px-3.5 sm:px-4 py-2.5 bg-[#092418]/72 border-b border-emerald-400/20 flex items-center justify-between gap-2'>
@@ -754,7 +763,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                     return (
                       <div
                         key={`${row.compId}-${row.div}-${row.name}`}
-                        className={`p-2.5 rounded-lg border space-y-2 transition-colors ${
+                        className={`sim-list-row p-2.5 rounded-lg border space-y-2 transition-colors ${
                           isEdited
                             ? 'bg-emerald-950/55 border-emerald-400/50'
                             : 'bg-black/35 border-white/10'
@@ -1309,27 +1318,11 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                     Añade clubes (por ejemplo, de 4ª División) usando el formulario superior si deseas activar rotaciones al final de cada temporada en 3ª División.
                   </p>
                 </div>
-              ) : (() => {
-                const leagueFiltered = (clubBank?.clubs || []).filter((club) => {
-                  if (bankLeagueFilter === 'ALL') return true;
-                  if (bankLeagueFilter === 'MISC') {
-                    return club.targetLeague === 'ANY' || club.targetLeague === 'MI' || club.targetLeague === 'MB';
-                  }
-                  return club.targetLeague === bankLeagueFilter;
-                });
-                const visibleBankClubs = filterAndSortBySearch(leagueFiltered, bankSearchQuery, (club) => [
-                  club.name,
-                  club.code,
-                  club.country
-                ]);
-                if (visibleBankClubs.length === 0) {
-                  return (
-                    <div className='py-6 text-center text-xs font-bold text-slate-400 uppercase'>
-                      Sin clubes para &quot;{bankSearchQuery}&quot;
-                    </div>
-                  );
-                }
-                return (
+              ) : visibleBankClubs.length === 0 ? (
+                <div className='py-6 text-center text-xs font-bold text-slate-400 uppercase'>
+                  Sin clubes para &quot;{bankSearchQuery}&quot;
+                </div>
+              ) : (
                 <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
                   {visibleBankClubs.map((club) => {
                     const targetLabelMap: Record<BankTargetLeague, string> = {
@@ -1348,7 +1341,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                     return (
                     <div
                       key={club.id}
-                      className={`p-2.5 rounded-lg border space-y-2 transition-colors ${
+                      className={`sim-list-row p-2.5 rounded-lg border space-y-2 transition-colors ${
                         club.enabled
                           ? 'bg-black/40 border-emerald-400/25'
                           : 'bg-black/25 border-white/10 opacity-65'
@@ -1594,8 +1587,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                   );
                   })}
                 </div>
-                );
-              })()}
+              )}
             </div>
 
             {/* Footer */}
@@ -1633,7 +1625,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
             </div>
           </div>
         )}
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 };

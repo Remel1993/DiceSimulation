@@ -252,7 +252,7 @@ function getFallbackAudio(key: SfxKey): HTMLAudioElement | null {
   if (slot.fallbackPool.length === 0) {
     for (let i = 0; i < FALLBACK_POOL_SIZE; i++) {
       const el = new Audio(cfg.src);
-      el.preload = 'auto';
+      el.preload = 'none';
       el.volume = cfg.fallbackVolume;
       slot.fallbackPool.push(el);
     }
@@ -486,44 +486,46 @@ export function resumeAudioEngine(): void {
     if (state === 'suspended' || state === 'interrupted') {
       ctx.resume().catch(() => {});
     }
-    void ensureDecodedBuffer('click', ctx);
-    void ensureDecodedBuffer('back', ctx);
-    void ensureDecodedBuffer('action', ctx);
-    void ensureDecodedBuffer('board', ctx);
-    void ensureDecodedBuffer('injury', ctx);
-    void ensureDecodedBuffer('signing', ctx);
-    void ensureDecodedBuffer('goal', ctx);
   } catch {
     // Ignore resume errors when called outside user gesture
   }
 }
 
+let preloadScheduled = false;
+
 export function preloadClickSound(): void {
-  if (typeof window === 'undefined') return;
-  void fetchRawBytes('click');
-  void fetchRawBytes('back');
-  void fetchRawBytes('action');
-  void fetchRawBytes('board');
-  void fetchRawBytes('injury');
-  void fetchRawBytes('signing');
-  void fetchRawBytes('goal');
-  getFallbackAudio('click');
-  getFallbackAudio('back');
-  getFallbackAudio('action');
-  getFallbackAudio('board');
-  getFallbackAudio('injury');
-  getFallbackAudio('signing');
-  getFallbackAudio('goal');
-  const ctx = ensureAudioContext();
-  if (ctx) {
-    void ensureDecodedBuffer('click', ctx);
-    void ensureDecodedBuffer('back', ctx);
-    void ensureDecodedBuffer('action', ctx);
-    void ensureDecodedBuffer('board', ctx);
-    void ensureDecodedBuffer('injury', ctx);
-    void ensureDecodedBuffer('signing', ctx);
-    void ensureDecodedBuffer('goal', ctx);
-  }
+  if (typeof window === 'undefined' || preloadScheduled) return;
+  preloadScheduled = true;
+
+  const schedule = (fn: () => void, delayMs: number) => {
+    window.setTimeout(fn, delayMs);
+  };
+
+  // Prioritize immediate UI tap/back/action sounds after initial render paints
+  schedule(() => {
+    const ctx = ensureAudioContext();
+    const coreKeys: SfxKey[] = ['click', 'back', 'action'];
+    for (const key of coreKeys) {
+      if (ctx) {
+        void ensureDecodedBuffer(key, ctx);
+      } else {
+        void fetchRawBytes(key);
+      }
+    }
+  }, 400);
+
+  // Defer match/notification SFX slightly longer so Welcome/Modals stay responsive
+  schedule(() => {
+    const ctx = ensureAudioContext();
+    const secondaryKeys: SfxKey[] = ['board', 'injury', 'signing', 'goal'];
+    for (const key of secondaryKeys) {
+      if (ctx) {
+        void ensureDecodedBuffer(key, ctx);
+      } else {
+        void fetchRawBytes(key);
+      }
+    }
+  }, 1500);
 }
 
 export function initAudioLifecycle(): () => void {
@@ -557,6 +559,7 @@ export function initAudioLifecycle(): () => void {
 
   return () => {
     lifecycleInitialized = false;
+    preloadScheduled = false;
     document.removeEventListener('visibilitychange', handleForeground);
     window.removeEventListener('pageshow', handleForeground);
     window.removeEventListener('focus', handleForeground);

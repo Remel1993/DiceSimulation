@@ -131,7 +131,9 @@ const renderCustomCrestSymbol = (symbol: CustomCrestStyle['symbol'], safeInitial
   );
 };
 
-export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, logoUrl = null, crestStyle = null, inspectable = true }: {
+const failedCrestSlugs = new Set<string>();
+
+const ShieldComponent = ({ color1, color2, initial, size = 'md', isFlag = false, logoUrl = null, crestStyle = null, inspectable = true }: {
   color1?: string;
   color2?: string;
   initial?: string;
@@ -147,7 +149,9 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
   const imgDims = size === '2xl' ? 'w-28 h-20 sm:w-32 sm:h-24' : size === 'xl' ? 'w-24 h-18' : size === 'lg' ? 'w-20 h-14' : size === 'sm' ? 'w-8 h-6' : size === 'xs' ? 'w-5 h-4' : 'w-12 h-8';
   const fontSize = size === '2xl' ? 'text-4xl' : size === 'xl' ? 'text-3xl' : size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-[10px]' : size === 'xs' ? 'text-[8px]' : 'text-sm';
   const safeInitial = initial ? initial.trim()[0]?.toUpperCase() || '?' : '?';
-  const [logoFailed, setLogoFailed] = useState(false);
+  const slug = !isFlag ? getTeamLogoSlug(initial) : '';
+  const isKnownMissingCrest = Boolean(slug && failedCrestSlugs.has(slug));
+  const [logoFailed, setLogoFailed] = useState(isKnownMissingCrest);
   const [flagFailed, setFlagFailed] = useState(false);
 
   const registryCrest = !isFlag && initial ? getActiveCustomCrest(initial) : null;
@@ -159,6 +163,7 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
   const canInspect = inspectable !== false && Boolean(trimmedName && !['?', 'club', 'país', 'pais', 'tbd'].includes(trimmedName.toLowerCase()));
   const inspectCls = canInspect ? 'cursor-pointer hover:scale-105 active:scale-95 transition-transform' : '';
   const inspectTitle = canInspect ? `Ver ficha de ${trimmedName}` : undefined;
+  const shadowCls = size === 'xs' || size === 'sm' || size === '2xl' ? '' : 'drop-shadow-sm';
 
   const handleInspect = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!canInspect) return;
@@ -175,9 +180,9 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
   };
 
   useEffect(() => {
-    setLogoFailed(false);
+    setLogoFailed(!effectiveLogoUrl && isKnownMissingCrest);
     setFlagFailed(false);
-  }, [initial, isFlag, effectiveLogoUrl]);
+  }, [initial, isFlag, effectiveLogoUrl, isKnownMissingCrest]);
 
   if (isFlag) {
     const code = getCountryCode(initial);
@@ -186,9 +191,16 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
         <div
           onClick={canInspect ? handleInspect : undefined}
           title={inspectTitle}
-          className={`${imgDims} relative overflow-hidden shadow-md rounded-sm border border-white/10 shrink-0 ${inspectCls}`}
+          className={`${imgDims} relative overflow-hidden shadow-sm rounded-sm border border-white/10 shrink-0 ${inspectCls}`}
         >
-          <img src={`https://flagcdn.com/${code}.svg`} alt={initial} className='w-full h-full object-cover' onError={() => setFlagFailed(true)} />
+          <img
+            src={`https://flagcdn.com/${code}.svg`}
+            alt={initial}
+            loading='lazy'
+            decoding='async'
+            className='w-full h-full object-cover'
+            onError={() => setFlagFailed(true)}
+          />
         </div>
       );
     }
@@ -196,14 +208,14 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
       <div
         onClick={canInspect ? handleInspect : undefined}
         title={inspectTitle}
-        className={`${dims} relative overflow-hidden shadow-md rounded-lg border border-white/10 shrink-0 ${inspectCls}`}
+        className={`${dims} relative overflow-hidden shadow-sm rounded-lg border border-white/10 shrink-0 ${inspectCls}`}
       >
         <div className='absolute inset-0 flex flex-col'>
           <div className='h-1/2 w-full' style={{ backgroundColor: color1 || '#333' }}></div>
           <div className='h-1/2 w-full' style={{ backgroundColor: color2 || '#666' }}></div>
         </div>
         <div className='absolute inset-0 flex items-center justify-center'>
-          <span className={`${fontSize} font-black text-white mix-blend-difference italic drop-shadow-md`}>{safeInitial}</span>
+          <span className={`${fontSize} font-black text-white mix-blend-difference italic`}>{safeInitial}</span>
         </div>
       </div>
     );
@@ -219,8 +231,9 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
         <img
           src={effectiveLogoUrl}
           alt={initial || 'Escudo'}
+          loading='lazy'
           decoding='async'
-          className={`w-full h-full object-contain rounded-sm ${size === '2xl' ? '' : 'drop-shadow-md'}`}
+          className={`w-full h-full object-contain rounded-sm ${shadowCls}`}
           onError={() => setLogoFailed(true)}
         />
       </div>
@@ -236,7 +249,7 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
         title={inspectTitle}
         className={`${dims} relative flex items-center justify-center shrink-0 ${inspectCls}`}
       >
-        <svg viewBox='0 0 64 72' className='w-full h-full drop-shadow-md overflow-visible' aria-label={initial || 'Escudo'}>
+        <svg viewBox='0 0 64 72' className={`w-full h-full overflow-visible ${shadowCls}`} aria-label={initial || 'Escudo'}>
           <defs>
             <clipPath id={clipId}>
               {renderCustomCrestShape(effectiveCrestStyle.shape, {})}
@@ -283,8 +296,7 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
     );
   }
 
-  const slug = getTeamLogoSlug(initial);
-  const potentialLogo = slug ? `/crests/${slug}.png` : null;
+  const potentialLogo = slug && !isKnownMissingCrest ? `/crests/${slug}.png` : null;
 
   if (potentialLogo && !logoFailed) {
     return (
@@ -296,8 +308,13 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
         <img
           src={potentialLogo}
           alt={initial || 'Escudo'}
-          className='w-full h-full object-contain drop-shadow-md'
-          onError={() => setLogoFailed(true)}
+          loading='lazy'
+          decoding='async'
+          className={`w-full h-full object-contain ${shadowCls}`}
+          onError={() => {
+            if (slug) failedCrestSlugs.add(slug);
+            setLogoFailed(true);
+          }}
         />
       </div>
     );
@@ -307,7 +324,7 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
     <div
       onClick={canInspect ? handleInspect : undefined}
       title={inspectTitle}
-      className={`${dims} relative overflow-hidden shadow-md shrink-0 ${inspectCls}`}
+      className={`${dims} relative overflow-hidden shadow-sm shrink-0 ${inspectCls}`}
       style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 80%, 50% 100%, 0% 80%)' }}
     >
       <div className='absolute inset-0 flex'>
@@ -315,11 +332,13 @@ export const Shield = ({ color1, color2, initial, size = 'md', isFlag = false, l
         <div className='w-1/2 h-full' style={{ backgroundColor: color2 || '#666' }}></div>
       </div>
       <div className='absolute inset-0 flex items-center justify-center'>
-        <span className={`${fontSize} font-black text-white mix-blend-difference italic drop-shadow-md`}>{safeInitial}</span>
+        <span className={`${fontSize} font-black text-white mix-blend-difference italic`}>{safeInitial}</span>
       </div>
     </div>
   );
 };
+
+export const Shield = React.memo(ShieldComponent);
 
 export const DieIcon = ({ value, className }: { value: number; className?: string }) => {
   const icons = [Dice1, Dice2, Dice3, Dice4, Dice5, Dice6];

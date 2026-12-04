@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Settings, FolderOpen, X, Trash2, Play, Pause, SkipForward, Music, Calendar, AlertTriangle, Lock, BookOpen,
   Globe, Dices, Trophy, ChevronRight
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
 import { FmManagerIcon } from '@/components/ui/FmIcons';
 import { PWAInstallButton } from '@/components/PWAControls';
@@ -341,22 +340,33 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     onStartNewGame('custom', undefined, config);
   };
 
+  const modalOpenRef = useRef(false);
+  modalOpenRef.current = Boolean(
+    showLoadModal ||
+      showSettingsModal ||
+      showRulesModal ||
+      showNewGameModeModal ||
+      showCustomTournamentModal ||
+      showOverwriteModal ||
+      musicCtx?.isModalOpen
+  );
+
   // Support Enter / Space shortcut on the welcome screen when no modal is open
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (showLoadModal || showSettingsModal || showRulesModal || showNewGameModeModal || showCustomTournamentModal || showOverwriteModal || musicCtx?.isModalOpen) return;
+      if (modalOpenRef.current) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
         return;
       }
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        handleNewGameClick();
+        setShowNewGameModeModal(true);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  });
+  }, []);
 
   return (
     <div className='relative h-dvh w-full overflow-hidden bg-[#020b06] text-white select-none flex flex-col'>
@@ -389,7 +399,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             >
               <svg
                 viewBox='0 0 48 48'
-                className='absolute inset-0 w-full h-full drop-shadow-[0_6px_14px_rgba(0,0,0,0.78)]'
+                className='absolute inset-0 w-full h-full'
                 aria-hidden='true'
               >
                 <polygon
@@ -413,7 +423,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             >
               <svg
                 viewBox='0 0 48 48'
-                className='absolute inset-0 w-full h-full drop-shadow-[0_6px_14px_rgba(0,0,0,0.78)]'
+                className='absolute inset-0 w-full h-full'
                 aria-hidden='true'
               >
                 <polygon
@@ -430,11 +440,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
         {/* Center Hero Lockup & 2 Main Actions */}
         <main className='flex-1 min-h-0 flex flex-col items-center justify-center px-3 pb-8 sm:pb-12 shortland:px-4 shortland:pb-10'>
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className='w-full max-w-md shortland:max-w-2xl flex flex-col shortland:flex-row items-center justify-center text-center shortland:gap-7'
+          <div
+            className='sim-view-enter w-full max-w-md shortland:max-w-2xl flex flex-col shortland:flex-row items-center justify-center text-center shortland:gap-7'
           >
             {/* Brand Lockup */}
             <div className='flex flex-col items-center text-center shrink-0'>
@@ -496,7 +503,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 </div>
               </button>
             </div>
-          </motion.div>
+          </div>
         </main>
       </div>
 
@@ -561,30 +568,21 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
       })()}
 
       {/* Sub-interfaz: Cargar Partida (3 Slots, vacíos atenuados sin permitir iniciar partida nueva) */}
-      <AnimatePresence>
-        {showLoadModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.12 }}
-            className='fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-4 bg-black/55'
-            onClick={() => {
-              setConfirmDeleteSlotId(null);
-              setShowLoadModal(false);
-            }}
+      {showLoadModal && (
+        <div
+          className='fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-4 bg-black/55'
+          onClick={() => {
+            setConfirmDeleteSlotId(null);
+            setShowLoadModal(false);
+          }}
+        >
+          <div
+            role='dialog'
+            aria-modal='true'
+            aria-labelledby='load-slots-title'
+            onClick={(e) => e.stopPropagation()}
+            className='sim-view-enter w-full max-w-[340px] sm:max-w-[390px] shortland:max-w-[440px] max-h-[88dvh] shortland:max-h-[92dvh] bg-[#06180d]/82 sim-modal-shell border border-emerald-400/35 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden'
           >
-            <motion.div
-              initial={{ scale: 0.97, y: 8, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.97, y: 8, opacity: 0 }}
-              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
-              role='dialog'
-              aria-modal='true'
-              aria-labelledby='load-slots-title'
-              onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-[340px] sm:max-w-[390px] shortland:max-w-[440px] max-h-[88dvh] shortland:max-h-[92dvh] bg-[#06180d]/82 sim-modal-shell border border-emerald-400/35 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden'
-            >
               {/* Modal Header */}
               <div className='shrink-0 px-3.5 py-2.5 shortland:py-2 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
                 <div className='flex items-center gap-2 min-w-0'>
@@ -834,34 +832,24 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   Usa <strong className='text-emerald-300'>Nueva Partida</strong> en inicio para crear otra.
                 </p>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+          </div>
+      )}
 
       {/* Modal de Selección de Modo al pulsar Nueva Partida */}
-      <AnimatePresence>
-        {showNewGameModeModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.12 }}
-            className='fixed inset-0 z-[132] flex items-center justify-center p-3 sm:p-4 bg-black/55'
-            onClick={() => setShowNewGameModeModal(false)}
+      {showNewGameModeModal && (
+        <div
+          className='fixed inset-0 z-[132] flex items-center justify-center p-3 sm:p-4 bg-black/55'
+          onClick={() => setShowNewGameModeModal(false)}
+        >
+          <div
+            role='dialog'
+            aria-modal='true'
+            aria-labelledby='new-game-mode-title'
+            data-testid='new-game-mode-modal'
+            onClick={(e) => e.stopPropagation()}
+            className='sim-view-enter w-full max-w-[320px] sm:max-w-[355px] shortland:max-w-[545px] max-h-[90dvh] bg-[#06180d]/82 sim-modal-shell border border-emerald-400/40 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden'
           >
-            <motion.div
-              initial={{ scale: 0.97, y: 8, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.97, y: 8, opacity: 0 }}
-              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
-              role='dialog'
-              aria-modal='true'
-              aria-labelledby='new-game-mode-title'
-              data-testid='new-game-mode-modal'
-              onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-[320px] sm:max-w-[355px] shortland:max-w-[545px] max-h-[90dvh] bg-[#06180d]/82 sim-modal-shell border border-emerald-400/40 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden'
-            >
               <div className='shrink-0 px-3.5 py-2.5 shortland:py-2 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/20 flex items-center justify-between gap-2'>
                 <div className='flex items-center gap-2 min-w-0'>
                   <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-md bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0'>
@@ -975,36 +963,26 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   </button>
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+          </div>
+      )}
 
       {/* Modal de Reemplazo (Solo si las 3 ranuras están llenas al pulsar Nueva Partida) */}
-      <AnimatePresence>
-        {showOverwriteModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.12 }}
-            className='fixed inset-0 z-[135] flex items-center justify-center p-3 sm:p-4 bg-black/60'
-            onClick={() => {
-              setShowOverwriteModal(false);
-              setPendingNewGame(null);
-            }}
+      {showOverwriteModal && (
+        <div
+          className='fixed inset-0 z-[135] flex items-center justify-center p-3 sm:p-4 bg-black/60'
+          onClick={() => {
+            setShowOverwriteModal(false);
+            setPendingNewGame(null);
+          }}
+        >
+          <div
+            role='dialog'
+            aria-modal='true'
+            aria-labelledby='overwrite-slot-title'
+            onClick={(e) => e.stopPropagation()}
+            className='sim-view-enter w-full max-w-[330px] sm:max-w-[370px] shortland:max-w-[440px] max-h-[90dvh] bg-[#06180d]/84 sim-modal-shell border border-amber-400/45 rounded-xl shadow-2xl flex flex-col overflow-hidden'
           >
-            <motion.div
-              initial={{ scale: 0.97, y: 8, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.97, y: 8, opacity: 0 }}
-              transition={{ duration: 0.12, ease: [0.16, 1, 0.3, 1] }}
-              role='dialog'
-              aria-modal='true'
-              aria-labelledby='overwrite-slot-title'
-              onClick={(e) => e.stopPropagation()}
-              className='w-full max-w-[330px] sm:max-w-[370px] shortland:max-w-[440px] max-h-[90dvh] bg-[#06180d]/84 sim-modal-shell border border-amber-400/45 rounded-xl shadow-2xl flex flex-col overflow-hidden'
-            >
               <div className='shrink-0 px-3.5 py-2.5 shortland:py-2 bg-amber-950/45 border-b border-amber-400/25 flex items-center justify-between gap-2'>
                 <div className='flex items-center gap-2 min-w-0'>
                   <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-md bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0'>
@@ -1086,49 +1064,42 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   </button>
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+          </div>
+      )}
 
       {/* Modal de Configuración (Sonido + Atributos de Equipos) */}
-      <AnimatePresence>
-        {showSettingsModal && (
-          <WelcomeSettingsModal
-            isOpen={showSettingsModal}
-            onClose={() => setShowSettingsModal(false)}
-            overrides={teamOverrides}
-            onSaveOverrides={onSaveTeamOverrides}
-            onResetAllOverrides={onResetAllTeamOverrides}
-            clubBank={clubBank}
-            onSaveClubBank={onSaveClubBank}
-            onResetClubBank={onResetClubBank}
-          />
-        )}
-      </AnimatePresence>
+      {showSettingsModal && (
+        <WelcomeSettingsModal
+          isOpen={showSettingsModal}
+          onClose={() => setShowSettingsModal(false)}
+          overrides={teamOverrides}
+          onSaveOverrides={onSaveTeamOverrides}
+          onResetAllOverrides={onResetAllTeamOverrides}
+          clubBank={clubBank}
+          onSaveClubBank={onSaveClubBank}
+          onResetClubBank={onResetClubBank}
+        />
+      )}
 
       {/* Modal de Reglas y Manual de Usuario */}
-      <AnimatePresence>
-        {showRulesModal && (
-          <WelcomeRulesModal
-            isOpen={showRulesModal}
-            onClose={() => setShowRulesModal(false)}
-          />
-        )}
-      </AnimatePresence>
+      {showRulesModal && (
+        <WelcomeRulesModal
+          isOpen={showRulesModal}
+          onClose={() => setShowRulesModal(false)}
+        />
+      )}
 
       {/* Modal de Configuración de Torneo Personalizado */}
-      <AnimatePresence>
-        {showCustomTournamentModal && (
-          <CustomTournamentModal
-            isOpen={showCustomTournamentModal}
-            onClose={() => setShowCustomTournamentModal(false)}
-            onConfirm={handleConfirmCustomTournament}
-            teamOverrides={teamOverrides}
-            clubBank={clubBank}
-          />
-        )}
-      </AnimatePresence>
+      {showCustomTournamentModal && (
+        <CustomTournamentModal
+          isOpen={showCustomTournamentModal}
+          onClose={() => setShowCustomTournamentModal(false)}
+          onConfirm={handleConfirmCustomTournament}
+          teamOverrides={teamOverrides}
+          clubBank={clubBank}
+        />
+      )}
     </div>
   );
 };

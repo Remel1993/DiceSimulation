@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   X, Trophy, Shuffle, Check, Search, Users, Trash2, Sparkles, Star, ArrowRight
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
 import { GameSelectButton } from '@/components/ui/GamePickers';
 import { useBackHandler } from '@/lib/backNavigation';
@@ -53,6 +52,54 @@ const SELECTION_MODE_OPTIONS: Array<{
 ];
 
 const KNOCKOUT_SIZES: CustomKnockoutSize[] = [4, 8, 16];
+const CATALOG_BATCH_SIZE = 48;
+
+interface CatalogClubCardProps {
+  club: CustomClubOption;
+  isSelected: boolean;
+  disabled: boolean;
+  onToggle: (clubKey: string) => void;
+}
+
+const CatalogClubCard = React.memo<CatalogClubCardProps>(({
+  club,
+  isSelected,
+  disabled,
+  onToggle
+}) => (
+  <button
+    type='button'
+    disabled={disabled}
+    onClick={() => onToggle(club.key)}
+    className={`sim-list-row flex items-center justify-between gap-1.5 px-2 py-1.5 rounded border text-left transition-colors ${
+      isSelected
+        ? 'bg-emerald-600/30 border-emerald-300 text-white cursor-pointer'
+        : disabled
+          ? 'bg-black/20 border-white/5 text-slate-500 opacity-50 cursor-not-allowed'
+          : 'bg-[#081d11]/80 border-white/10 hover:border-emerald-400/50 text-slate-100 cursor-pointer'
+    }`}
+  >
+    <div className='flex items-center gap-1.5 min-w-0'>
+      <Shield
+        color1={club.color1}
+        color2={club.color2}
+        initial={club.name}
+        size='xs'
+        logoUrl={club.logoUrl || null}
+        crestStyle={club.crestStyle || null}
+      />
+      <div className='min-w-0'>
+        <p className='text-[9.5px] font-black uppercase italic truncate leading-tight'>
+          {club.name}
+        </p>
+        <p className='text-[8px] font-semibold text-slate-400 truncate leading-tight'>
+          {club.sourceLabel} · A{club.att}/O{club.opp}/D{club.def}
+        </p>
+      </div>
+    </div>
+    {isSelected && <Check size={12} className='text-emerald-300 shrink-0' />}
+  </button>
+));
 
 export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
   isOpen,
@@ -77,12 +124,14 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
   const [divFilter, setDivFilter] = useState<'ALL' | 1 | 2 | 3>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [autofillSources, setAutofillSources] = useState<CustomLeagueSourceId[]>([]);
+  const [visibleCatalogLimit, setVisibleCatalogLimit] = useState(CATALOG_BATCH_SIZE);
+  const catalogScrollRef = useRef<HTMLDivElement | null>(null);
 
   useBackHandler(isOpen, onClose);
 
   const catalog = useMemo(
-    () => buildCustomClubCatalog({ clubBank, teamOverrides }),
-    [clubBank, teamOverrides]
+    () => (isOpen ? buildCustomClubCatalog({ clubBank, teamOverrides }) : []),
+    [isOpen, clubBank, teamOverrides]
   );
 
   const catalogByKey = useMemo(() => {
@@ -159,22 +208,43 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
     });
   }, [catalog, sourceFilter, divFilter, searchQuery]);
 
+  useEffect(() => {
+    setVisibleCatalogLimit(CATALOG_BATCH_SIZE);
+    if (catalogScrollRef.current) {
+      catalogScrollRef.current.scrollTop = 0;
+    }
+  }, [isOpen, sourceFilter, divFilter, searchQuery]);
+
+  const visibleCatalog = useMemo(
+    () => filteredCatalog.slice(0, visibleCatalogLimit),
+    [filteredCatalog, visibleCatalogLimit]
+  );
+
+  const handleCatalogScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 140) {
+      setVisibleCatalogLimit((prev) =>
+        prev < filteredCatalog.length ? Math.min(filteredCatalog.length, prev + CATALOG_BATCH_SIZE) : prev
+      );
+    }
+  }, [filteredCatalog.length]);
+
   const bankCount = useMemo(
     () => catalog.filter((c) => c.sourceId === 'BANK').length,
     [catalog]
   );
 
-  const toggleClub = (clubKey: string) => {
+  const toggleClub = useCallback((clubKey: string) => {
     if (selectionMode === 'autofill') return;
     setManualKeys((prev) => {
       if (prev.includes(clubKey)) {
-        if (userTeamKey === clubKey) setUserTeamKey(null);
+        setUserTeamKey((curUser) => (curUser === clubKey ? null : curUser));
         return prev.filter((k) => k !== clubKey);
       }
       if (prev.length >= targetCount) return prev;
       return [...prev, clubKey];
     });
-  };
+  }, [selectionMode, targetCount]);
 
   const handleCompleteMixedNow = () => {
     const completed = resolveCustomTournamentParticipants({
@@ -236,25 +306,17 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
   const missingForMixed = Math.max(0, targetCount - manualKeys.length);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.14 }}
-      className='fixed inset-0 z-[136] flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-[2px]'
+    <div
+      className='fixed inset-0 z-[136] flex items-center justify-center p-2 sm:p-4 bg-[#030c06]/78'
       onClick={onClose}
     >
-      <motion.div
-        initial={{ scale: 0.97, y: 8, opacity: 0 }}
-        animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.97, y: 8, opacity: 0 }}
-        transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+      <div
         role='dialog'
         aria-modal='true'
         aria-labelledby='custom-tournament-title'
         data-testid='custom-tournament-modal'
         onClick={(e) => e.stopPropagation()}
-        className='w-full max-w-[820px] h-[92dvh] max-h-[760px] bg-[#06180d]/95 sim-modal-shell border border-emerald-400/40 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-white'
+        className='w-full max-w-[820px] h-[92dvh] max-h-[760px] bg-[#06180d]/95 sim-modal-shell sim-view-enter border border-emerald-400/40 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-white'
       >
         {/* Header */}
         <div className='shrink-0 px-3.5 sm:px-4 py-2.5 shortland:py-1.5 bg-gradient-to-r from-[#092418] to-[#06180d] border-b border-emerald-400/25 flex items-center justify-between gap-2'>
@@ -633,47 +695,36 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
                 </div>
               </div>
 
-              <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1 pr-0.5'>
-                {filteredCatalog.map((club) => {
+              <div
+                ref={catalogScrollRef}
+                onScroll={handleCatalogScroll}
+                className='flex-1 min-h-0 overflow-y-auto custom-scrollbar mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1 pr-0.5'
+              >
+                {visibleCatalog.map((club) => {
                   const isSelected = selectedSet.has(club.key);
                   const disabled =
                     selectionMode === 'autofill' || (!isSelected && activeSelectedClubs.length >= targetCount);
                   return (
-                    <button
+                    <CatalogClubCard
                       key={club.key}
-                      type='button'
+                      club={club}
+                      isSelected={isSelected}
                       disabled={disabled}
-                      onClick={() => toggleClub(club.key)}
-                      className={`flex items-center justify-between gap-1.5 px-2 py-1.5 rounded border text-left transition-all ${
-                        isSelected
-                          ? 'bg-emerald-600/30 border-emerald-300 text-white cursor-pointer'
-                          : disabled
-                            ? 'bg-black/20 border-white/5 text-slate-500 opacity-50 cursor-not-allowed'
-                            : 'bg-[#081d11]/80 border-white/10 hover:border-emerald-400/50 text-slate-100 cursor-pointer'
-                      }`}
-                    >
-                      <div className='flex items-center gap-1.5 min-w-0'>
-                        <Shield
-                          color1={club.color1}
-                          color2={club.color2}
-                          initial={club.name}
-                          size='xs'
-                          logoUrl={club.logoUrl || null}
-                          crestStyle={club.crestStyle || null}
-                        />
-                        <div className='min-w-0'>
-                          <p className='text-[9.5px] font-black uppercase italic truncate leading-tight'>
-                            {club.name}
-                          </p>
-                          <p className='text-[8px] font-semibold text-slate-400 truncate leading-tight'>
-                            {club.sourceLabel} · A{club.att}/O{club.opp}/D{club.def}
-                          </p>
-                        </div>
-                      </div>
-                      {isSelected && <Check size={12} className='text-emerald-300 shrink-0' />}
-                    </button>
+                      onToggle={toggleClub}
+                    />
                   );
                 })}
+                {filteredCatalog.length > visibleCatalogLimit && (
+                  <button
+                    type='button'
+                    onClick={() =>
+                      setVisibleCatalogLimit((prev) => Math.min(filteredCatalog.length, prev + CATALOG_BATCH_SIZE))
+                    }
+                    className='col-span-full py-2 px-3 rounded border border-emerald-400/35 bg-emerald-950/50 hover:bg-emerald-900/60 text-[10px] font-black uppercase tracking-wider text-emerald-200 cursor-pointer'
+                  >
+                    Mostrar más clubes ({filteredCatalog.length - visibleCatalogLimit} restantes)
+                  </button>
+                )}
                 {filteredCatalog.length === 0 && (
                   <div className='col-span-full py-6 text-center text-[10px] text-slate-400'>
                     No se encontraron clubes con ese filtro.
@@ -728,7 +779,7 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
             </button>
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 };

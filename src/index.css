@@ -111,7 +111,7 @@ a,
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]),
 a.cursor-pointer {
-  transition-property: transform, border-color, background-color, color, opacity, filter;
+  transition-property: transform, border-color, background-color, color, opacity;
   transition-duration: 85ms;
   transition-timing-function: var(--ease-snappy);
 }
@@ -234,6 +234,11 @@ select,
   animation: simPanelEnter 85ms var(--ease-snappy) both;
 }
 
+.sim-list-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -293,8 +298,6 @@ body[data-career-active="true"] .career-music-modal {
 
 /* Sub-window / modal dialog shells with their own dedicated stadium background (skip when ModalBackgroundLayer is mounted to avoid double paint) */
 .career-glass-ui [role="dialog"]:not(.fixed.inset-0):not(:has(> [data-modal-bg="true"])),
-.career-glass-ui .fixed.inset-0 > [class*="bg-[#06180d]"]:not(:has(> [data-modal-bg="true"])),
-.career-glass-ui .fixed.inset-0 > [class*="from-slate-900"]:not(:has(> [data-modal-bg="true"])),
 .career-glass-ui .fixed.inset-0 .sim-modal-shell:not(:has(> [data-modal-bg="true"])),
 body[data-career-active="true"] .career-music-modal [role="dialog"]:not(:has(> [data-modal-bg="true"])) {
   background-color: #04140a;
