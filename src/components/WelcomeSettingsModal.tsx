@@ -894,9 +894,9 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                 className='hidden'
               />
 
-              {/* Create / Found club for Bank form */}
+              {/* Create / Found club for Bank container */}
               <form
-                onSubmit={handleAddClubToBank}
+                onSubmit={(e) => e.preventDefault()}
                 className='rounded-lg bg-[#041109]/85 border border-emerald-400/25 p-3 space-y-2.5'
               >
                 <div className='flex items-center justify-between gap-2'>
@@ -928,7 +928,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                     value={newBankName}
                     onChange={(e) => setNewBankName(e.target.value)}
                     onKeyDown={(e) => {
-                      if (isKeyboardCancelEvent(e)) {
+                      if (isKeyboardCommitEvent(e) || isKeyboardCancelEvent(e)) {
                         e.preventDefault();
                         dismissMobileKeyboard(e.currentTarget);
                       }
@@ -948,7 +948,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                     value={newBankCode}
                     onChange={(e) => setNewBankCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
                     onKeyDown={(e) => {
-                      if (isKeyboardCancelEvent(e)) {
+                      if (isKeyboardCommitEvent(e) || isKeyboardCancelEvent(e)) {
                         e.preventDefault();
                         dismissMobileKeyboard(e.currentTarget);
                       }
@@ -1215,7 +1215,8 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                   </div>
 
                   <button
-                    type='submit'
+                    type='button'
+                    onClick={() => handleAddClubToBank()}
                     disabled={!newBankName.trim()}
                     data-sfx='action'
                     className='px-3.5 py-1.5 rounded-md cn-primary-cta text-[10px] font-black uppercase italic tracking-wider flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer active:scale-95 transition-all'

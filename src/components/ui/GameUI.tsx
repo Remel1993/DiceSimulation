@@ -346,9 +346,9 @@ export const AttrStepper = ({ label, val, min, max, onUpdate }: { label: string;
   <div className='flex flex-col items-center bg-black/45 rounded-md p-1.5 border border-white/15'>
     <span className='text-[7px] font-black uppercase text-slate-300 mb-1'>{label}</span>
     <div className='flex items-center gap-2 w-full justify-center'>
-      <button onClick={() => onUpdate(Math.max(min, val - 1))} className='w-5 h-5 bg-slate-800/90 hover:bg-slate-700 rounded-sm text-white text-xs font-bold active:scale-95 flex items-center justify-center transition-all'>-</button>
+      <button type='button' onClick={() => onUpdate(Math.max(min, val - 1))} className='w-5 h-5 bg-slate-800/90 hover:bg-slate-700 rounded-sm text-white text-xs font-bold active:scale-95 flex items-center justify-center transition-all cursor-pointer'>-</button>
       <span className='text-[10px] font-black w-2 text-center text-white'>{val}</span>
-      <button onClick={() => onUpdate(Math.min(max, val + 1))} className='w-5 h-5 bg-slate-800/90 hover:bg-slate-700 rounded-sm text-white text-xs font-bold active:scale-95 flex items-center justify-center transition-all'>+</button>
+      <button type='button' onClick={() => onUpdate(Math.min(max, val + 1))} className='w-5 h-5 bg-slate-800/90 hover:bg-slate-700 rounded-sm text-white text-xs font-bold active:scale-95 flex items-center justify-center transition-all cursor-pointer'>+</button>
     </div>
   </div>
 );
@@ -362,6 +362,7 @@ export const MenuButton = ({ icon, label, onClick, disabled = false, isDanger = 
   isWide?: boolean;
 }) => (
   <button 
+    type='button'
     onClick={onClick} 
     disabled={disabled}
     className={`
