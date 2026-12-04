@@ -263,8 +263,13 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const moraleStatus = useMemo(() => getMoraleStatus(career.morale), [career.morale]);
   const moraleArrow = useMemo(() => getMoraleArrow(moraleStatus.score), [moraleStatus.score]);
   const moraleMods = useMemo(
-    () => resolveCareerMoraleMatchModifiers({ morale: career.morale, tier, baseDist: base }),
-    [career.morale, tier, base]
+    () => resolveCareerMoraleMatchModifiers({
+      morale: career.morale,
+      tier,
+      baseDist: base,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
+    }),
+    [career.morale, tier, base, career.ultimoAlientoCooldown]
   );
 
   const effectiveBase = useMemo(() => {

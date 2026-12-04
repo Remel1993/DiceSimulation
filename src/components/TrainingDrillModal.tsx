@@ -1,7 +1,7 @@
 // Training Drill Modal
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { roll1D6 } from '../lib/career';
+import { roll1D6, strengthOf, trainingDrillPeForStrength } from '../lib/career';
 import {
   Dumbbell, Dices, HeartPulse, AlertTriangle, ShieldCheck, Check,
   X, Zap, Sparkles, Award, ArrowRight, ShieldAlert, Activity, RotateCcw,
@@ -72,6 +72,9 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
     ? 'Champions / Élite'
     : '1ª División';
   const canAffordPhysio = currentPE >= physioCost;
+  const ownStrength = strengthOf(team || career?.baseDist);
+  const peOn1 = trainingDrillPeForStrength(1, ownStrength);
+  const peOn2 = trainingDrillPeForStrength(2, ownStrength);
 
   // Resetear siempre el estado cuando se abre el modal en cualquier jornada
   useEffect(() => {
@@ -107,26 +110,30 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
 
   const processDrillOutcome = (die: number) => {
     if (die === 1) {
-      // Dado 1: +2 PE
+      // Dado 1: PE escalados según fuerza del club
       setDrillOutcome({
         die,
-        type: 'master',
-        title: '¡Sesión Sobresaliente!',
-        desc: 'Entrenamiento táctico y físico de máxima intensidad.',
-        peGained: 2,
-        badge: '+2 PE Ganados',
+        type: peOn1 > 0 ? 'master' : 'neutral',
+        title: peOn1 > 0 ? '¡Sesión Sobresaliente!' : 'Sesión de Mantenimiento',
+        desc: peOn1 > 0
+          ? 'Entrenamiento táctico y físico de máxima intensidad.'
+          : 'Trabajo óptimo, pero una plantilla de élite ya no genera PE extra en sesiones semanales.',
+        peGained: peOn1,
+        badge: peOn1 > 0 ? `+${peOn1} PE Ganado${peOn1 > 1 ? 's' : ''}` : '0 PE (Plantilla Élite)',
         injuryOccurred: false,
         immunityPrevented: false
       });
     } else if (die === 2) {
-      // Dado 2: +1 PE
+      // Dado 2: PE escalados según fuerza del club
       setDrillOutcome({
         die,
-        type: 'good',
-        title: '¡Buen Entrenamiento!',
-        desc: 'Gran respuesta del plantel a las indicaciones tácticas.',
-        peGained: 1,
-        badge: '+1 PE Ganado',
+        type: peOn2 > 0 ? 'good' : 'neutral',
+        title: peOn2 > 0 ? '¡Buen Entrenamiento!' : 'Sesión Controlada',
+        desc: peOn2 > 0
+          ? 'Gran respuesta del plantel a las indicaciones tácticas.'
+          : 'Buen ritmo semanal sin ganancia de PE dado el alto nivel actual de tu club.',
+        peGained: peOn2,
+        badge: peOn2 > 0 ? `+${peOn2} PE Ganado${peOn2 > 1 ? 's' : ''}` : '0 PE (Plantilla Élite)',
         injuryOccurred: false,
         immunityPrevented: false
       });
@@ -455,8 +462,8 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                   ) : (
                     <div className="bg-[#041109] border border-emerald-400/15 rounded-sm p-2.5 space-y-1.5 h-full flex flex-col justify-center">
                       <div className="grid grid-cols-3 gap-1 text-[8px] font-black uppercase text-center">
-                        <span className="bg-amber-950/60 text-amber-300 p-1.5 rounded-xs border border-amber-500/25">1: +2 PE</span>
-                        <span className="bg-cyan-950/60 text-cyan-300 p-1.5 rounded-xs border border-cyan-500/25">2: +1 PE</span>
+                        <span className="bg-amber-950/60 text-amber-300 p-1.5 rounded-xs border border-amber-500/25">1: +{peOn1} PE</span>
+                        <span className="bg-cyan-950/60 text-cyan-300 p-1.5 rounded-xs border border-cyan-500/25">2: +{peOn2} PE</span>
                         <span className="bg-slate-800/80 text-slate-300 p-1.5 rounded-xs border border-white/10">3-5: 0 PE</span>
                       </div>
                       <div className="text-[8px] font-black uppercase text-center text-red-300 bg-red-950/45 p-1.5 rounded-xs border border-red-500/25">

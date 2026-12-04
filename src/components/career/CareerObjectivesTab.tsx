@@ -11,7 +11,7 @@ import {
   MessageCircle
 } from 'lucide-react';
 import { BOARD_STRICTNESS_OPTIONS, type BoardStrictness } from '@/lib/career';
-import { MORALE_TALK_BOOST, MORALE_TALK_PE_COST } from '@/lib/careerMorale';
+import { getLockerRoomTalkBoost, MORALE_TALK_PE_COST } from '@/lib/careerMorale';
 import {
   FmManagerIcon,
   FmLossCrossIcon,
@@ -176,41 +176,60 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
               </p>
             </div>
 
-            {onSetBoardStrictness && (
-              <div className='land:col-span-5 bg-[#041109]/85 rounded-sm p-2.5 shortland:p-2 border border-white/10 flex flex-col justify-between gap-1.5'>
-                <div>
-                  <p className='text-[8px] font-black uppercase tracking-widest text-amber-300'>
-                    Exigencia de Directiva
-                  </p>
-                  <p className='text-[8.5px] font-semibold text-slate-300 mt-0.5 leading-snug'>
-                    {BOARD_STRICTNESS_OPTIONS.find(o => o.id === (career.boardStrictness || 'exigente'))?.shortDesc}
-                  </p>
+            {onSetBoardStrictness && (() => {
+              const isStrictnessLocked = Boolean(
+                career.fired ||
+                career.activeUltimatum ||
+                career.pendingUltimatumModal ||
+                (Array.isArray(career.seasonLog) && career.seasonLog.length > 0)
+              );
+              return (
+                <div className='land:col-span-5 bg-[#041109]/85 rounded-sm p-2.5 shortland:p-2 border border-white/10 flex flex-col justify-between gap-1.5'>
+                  <div>
+                    <div className='flex items-center justify-between gap-1.5 flex-wrap'>
+                      <p className='text-[8px] font-black uppercase tracking-widest text-amber-300'>
+                        Exigencia de Directiva
+                      </p>
+                      {isStrictnessLocked && (
+                        <span className='text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-amber-500/15 text-amber-200 border border-amber-400/30'>
+                          {career.activeUltimatum || career.pendingUltimatumModal ? 'Ultimátum activo' : 'Bloqueado en curso'}
+                        </span>
+                      )}
+                    </div>
+                    <p className='text-[8.5px] font-semibold text-slate-300 mt-0.5 leading-snug'>
+                      {BOARD_STRICTNESS_OPTIONS.find(o => o.id === (career.boardStrictness || 'exigente'))?.shortDesc}
+                    </p>
+                  </div>
+                  <div className='grid grid-cols-3 gap-1 shrink-0'>
+                    {BOARD_STRICTNESS_OPTIONS.map(opt => {
+                      const active = (career.boardStrictness || 'exigente') === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type='button'
+                          disabled={isStrictnessLocked}
+                          title={isStrictnessLocked ? 'Solo puedes cambiar la exigencia en pretemporada sin ultimátum activo' : undefined}
+                          onClick={() => onSetBoardStrictness(opt.id)}
+                          className={`px-1.5 py-1.5 rounded-sm text-[8px] font-black uppercase tracking-wider border transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+                            !isStrictnessLocked ? 'cursor-pointer' : ''
+                          } ${
+                            active
+                              ? opt.id === 'implacable'
+                                ? 'bg-[#2b0c14] text-rose-200 border-rose-400/55'
+                                : opt.id === 'exigente'
+                                ? 'bg-[#241c09] text-amber-200 border-amber-400/55'
+                                : 'bg-[#0c321c] text-emerald-200 border-emerald-400/55'
+                              : 'bg-black/45 text-slate-300 border-white/15 hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className='grid grid-cols-3 gap-1 shrink-0'>
-                  {BOARD_STRICTNESS_OPTIONS.map(opt => {
-                    const active = (career.boardStrictness || 'exigente') === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type='button'
-                        onClick={() => onSetBoardStrictness(opt.id)}
-                        className={`px-1.5 py-1.5 rounded-sm text-[8px] font-black uppercase tracking-wider border transition-all cursor-pointer ${
-                          active
-                            ? opt.id === 'implacable'
-                              ? 'bg-[#2b0c14] text-rose-200 border-rose-400/55'
-                              : opt.id === 'exigente'
-                              ? 'bg-[#241c09] text-amber-200 border-amber-400/55'
-                              : 'bg-[#0c321c] text-emerald-200 border-emerald-400/55'
-                            : 'bg-black/45 text-slate-300 border-white/15 hover:text-white'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         </Panel>
 
@@ -257,6 +276,11 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
                     {(career.lastMoraleEvent.delta || 0) > 0 ? `+${career.lastMoraleEvent.delta}` : career.lastMoraleEvent.delta}% · {career.lastMoraleEvent.reason}
                   </span>
                 )}
+                {(career.ultimoAlientoCooldown || 0) > 0 && (
+                  <span className='text-[8px] font-black px-1.5 py-0.5 rounded-xs border bg-amber-500/15 text-amber-300 border-amber-500/35'>
+                    Último Aliento en enfriamiento ({career.ultimoAlientoCooldown} part.)
+                  </span>
+                )}
               </div>
             </div>
 
@@ -282,7 +306,7 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
                     ? 'Moral al Máximo'
                     : (career.pe || 0) < MORALE_TALK_PE_COST
                     ? `Requiere ${MORALE_TALK_PE_COST} P/E`
-                    : `Charla de Vestuario (+${MORALE_TALK_BOOST}% · ${MORALE_TALK_PE_COST} P/E)`}
+                    : `Charla de Vestuario (+${getLockerRoomTalkBoost(moraleStatus.score)}% · ${MORALE_TALK_PE_COST} P/E)`}
                 </span>
               </button>
             )}
@@ -310,6 +334,8 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
               ? 'Vestuario en crisis: tu club modesto protege sus atributos base, pero la directiva resta -3 pts de confianza.'
               : moraleMods.crisisDefPenalty > 0
               ? 'Castigo B activo: el peso del vestuario resta -1 DEF temporal hasta que superes el 20% de moral.'
+              : moraleStatus.hasUltimoAliento && !moraleMods.rerollAvailable && (career.ultimoAlientoCooldown || 0) > 0
+              ? `Vestuario eufórico (+1 intento disponible en ${career.ultimoAlientoCooldown} partido${career.ultimoAlientoCooldown > 1 ? 's' : ''} por enfriamiento de Último Aliento).`
               : moraleStatus.description}
           </p>
         </Panel>

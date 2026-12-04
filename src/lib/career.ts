@@ -160,8 +160,53 @@ export const tacticalOptions = (base, tier) => {
 
 export const sameDist = (a, b) => !!a && !!b && a.att === b.att && a.opp === b.opp && a.def === b.def;
 
-// PE por resultado (GDD §9)
-export const peForResult = (result) => (result === 'W' ? 3 : result === 'D' ? 1 : 0);
+// PE por resultado (escalado por fuerza propia y del rival para frenar acumulación en equipos élite)
+export const peForResult = (result: string, ownStrength?: number, rivalStrength?: number): number => {
+  if (result !== 'W' && result !== 'D') return 0;
+  if (typeof ownStrength !== 'number' || !Number.isFinite(ownStrength) || ownStrength <= 0) {
+    return result === 'W' ? 3 : 1;
+  }
+  const hasRival = typeof rivalStrength === 'number' && Number.isFinite(rivalStrength) && rivalStrength > 0;
+  const gap = hasRival ? rivalStrength - ownStrength : 0;
+
+  if (ownStrength <= 9) {
+    return result === 'W' ? 3 : 1;
+  }
+  if (ownStrength <= 11) {
+    if (result === 'W') return gap >= 1 ? 3 : 2;
+    return 1;
+  }
+  if (ownStrength === 12) {
+    if (result === 'W') return gap >= 0 ? 2 : 1;
+    return gap >= 1 ? 1 : 0;
+  }
+  if (ownStrength === 13) {
+    if (result === 'W') return gap >= 0 ? 2 : 1;
+    return 0;
+  }
+  // Fuerza >= 14 (plantilla al máximo 5-5-4): +1 PE sólo al ganar ante rivales fuertes (>= 12)
+  if (result === 'W') return hasRival && rivalStrength >= 12 ? 1 : 0;
+  return 0;
+};
+
+// PE obtenido en entrenamiento semanal 1D6 escalado por fuerza del plantel
+export const trainingDrillPeForStrength = (die: number, ownStrength?: number): number => {
+  const s = typeof ownStrength === 'number' && Number.isFinite(ownStrength) && ownStrength > 0 ? ownStrength : 0;
+  if (s >= 14) return 0;
+  if (s >= 12) return die === 1 ? 1 : 0;
+  if (s === 11) return die === 1 ? 2 : 0;
+  return die === 1 ? 2 : die === 2 ? 1 : 0;
+};
+
+// Escala de premios de PE al cierre de temporada según fuerza del plantel
+export const scaleSeasonPeByStrength = (basePe: number, ownStrength?: number): number => {
+  if (!basePe || basePe <= 0) return 0;
+  if (typeof ownStrength !== 'number' || !Number.isFinite(ownStrength) || ownStrength <= 0) return basePe;
+  if (ownStrength >= 14) return 0;
+  if (ownStrength === 13) return Math.round(basePe * 0.5);
+  if (ownStrength === 12) return Math.round(basePe * 0.75);
+  return basePe;
+};
 
 // Reputación por partido con contexto de rival y exigencia progresiva
 export const repForMatch = (result, ownStrength, rivalStrength, coachRep = 10) => {
@@ -389,11 +434,14 @@ export const getContractObjectivesForTeam = ({
   const winRate = leagueTargetPos <= 1 ? 0.62 : leagueTargetPos <= 4 ? 0.50 : leagueTargetPos <= 8 ? 0.38 : 0.28;
   const winTarget = Math.max(4, Math.round(rounds * winRate));
 
-  // 3. Objetivo de Desarrollo (PEs / Entrenamiento)
-  const peTarget = tTier >= 4 ? 30 : tTier === 3 ? 24 : tTier === 2 ? 18 : 12;
+  // 3. Objetivo de Desarrollo (PEs / Entrenamiento ajustado por fuerza del tier)
+  const peTarget = tTier >= 4 ? 8 : tTier === 3 ? 14 : tTier === 2 ? 15 : 12;
 
   // 4. Objetivo de Reputación
-  const repTarget = clampRep(Math.min(100, Math.max((coachRep || 10) + (tTier >= 3 ? 4 : 6), tTier * 20)));
+  const isCeilingRep = (coachRep || 10) >= 96;
+  const repTarget = isCeilingRep
+    ? 95
+    : clampRep(Math.min(100, Math.max((coachRep || 10) + (tTier >= 3 ? 4 : 6), tTier * 20)));
 
   return [
     {
@@ -418,8 +466,10 @@ export const getContractObjectivesForTeam = ({
       key: 'development',
       category: 'Desarrollo',
       priority: 'Media',
-      label: `Evolucionar la plantilla (acumular/invertir ${peTarget} PE)`,
-      detail: 'Mejora de atributos mediante entrenamientos y partidos',
+      label: tTier >= 4
+        ? `Gestión de plantilla (generar ${peTarget} PE)`
+        : `Evolucionar la plantilla (generar ${peTarget} PE)`,
+      detail: 'Mejora y gestión mediante entrenamientos y partidos de la temporada',
       targetValue: `${peTarget} PE`,
       done: false
     },
@@ -427,9 +477,11 @@ export const getContractObjectivesForTeam = ({
       key: 'reputation',
       category: 'Prestigio',
       priority: 'Alta',
-      label: `Alcanzar ${repTarget} pts de reputación de mánager`,
+      label: isCeilingRep
+        ? `Mantener estatus de élite (${repTarget}+ pts)`
+        : `Alcanzar ${repTarget} pts de reputación de mánager`,
       detail: 'Consolidar la jerarquía técnica en el banquillo',
-      targetValue: `${repTarget} pts`,
+      targetValue: isCeilingRep ? `${repTarget}+ pts` : `${repTarget} pts`,
       done: false
     }
   ];
@@ -549,12 +601,25 @@ export const seasonObjectives = ({
     }
   }
 
-  // 3) Desarrollo de Plantilla (Inversión / Acumulación de PEs)
-  const peTarget = tier >= 4 ? 25 : tier === 3 ? 20 : tier === 2 ? 15 : 10;
-  // Calculamos PE histórico acumulado en temporada o PE actual + victorias
-  const estimatedSeasonPE = Math.max(pe, wins * 3 + draws * 1);
+  // 3) Desarrollo de Plantilla (PE generados exclusivamente en la temporada en curso, sin arrastrar saldo previo)
+  const ownStrengthEst = career?.baseDist
+    ? (career.baseDist.att || 0) + (career.baseDist.opp || 0) + (career.baseDist.def || 0)
+    : (tier >= 4 ? 14 : tier === 3 ? 13 : tier === 2 ? 11 : 9);
+  const peTarget = ownStrengthEst >= 14 ? 6 : tier >= 4 ? 12 : tier === 3 ? 14 : tier === 2 ? 15 : 10;
+  const seasonLogPe = Array.isArray(career?.seasonLog)
+    ? career.seasonLog.reduce((acc: number, entry: any) => acc + Math.max(0, Number(entry?.pe) || 0), 0)
+    : 0;
+  const hasExplicitSeasonPe = typeof career?.seasonPeEarned === 'number' && Number.isFinite(career.seasonPeEarned);
+  const hasSeasonLog = Array.isArray(career?.seasonLog) && career.seasonLog.length > 0;
+  const estimatedSeasonPE = hasExplicitSeasonPe
+    ? Math.max(0, career.seasonPeEarned, seasonLogPe)
+    : hasSeasonLog
+      ? seasonLogPe
+      : played === 0
+        ? 0
+        : Math.max(0, wins * peForResult('W', ownStrengthEst) + draws * peForResult('D', ownStrengthEst));
   const isPeDone = estimatedSeasonPE >= peTarget;
-  const peProgress = Math.min(100, Math.round((estimatedSeasonPE / peTarget) * 100));
+  const peProgress = Math.min(100, Math.round((estimatedSeasonPE / Math.max(1, peTarget)) * 100));
 
   let peStatus: 'completed' | 'on_track' | 'at_risk' | 'failed' = 'on_track';
   let peStatusLabel = 'En Progreso';
@@ -570,12 +635,20 @@ export const seasonObjectives = ({
     peStatusLabel = `${estimatedSeasonPE}/${peTarget} PE`;
   }
 
-  // 4) Reputación del Mánager: se ancla a la reputación inicial de la temporada para que la meta sea fija y alcanzable
+  // 4) Reputación del Mánager: se ancla a la reputación inicial; en techo (96+) exige sostener prestigio hasta el cierre
   const baseRep = career?.seasonStartReputation ?? Math.max(10, (reputation || 10) - Math.round(wins * 0.3));
+  const isCeilingRep = baseRep >= 96;
   const repIncrement = tier >= 3 ? 4 : 6;
-  const repTarget = clampRep(Math.min(100, baseRep + repIncrement));
-  const isRepDone = (reputation || 0) >= repTarget;
-  const repProgress = Math.min(100, Math.max(10, Math.round(((reputation || 10) / Math.max(1, repTarget)) * 100)));
+  const repMaintainFloor = 95;
+  const repTarget = isCeilingRep ? repMaintainFloor : clampRep(Math.min(100, baseRep + repIncrement));
+  const isRepDone = isCeilingRep
+    ? (played >= rounds && (reputation || 0) >= repMaintainFloor)
+    : (reputation || 0) >= repTarget;
+  const repProgress = isCeilingRep
+    ? ((reputation || 0) >= repMaintainFloor
+        ? (played >= rounds ? 100 : Math.min(95, Math.max(50, Math.round((played / Math.max(1, rounds)) * 95))))
+        : Math.max(10, Math.round(((reputation || 10) / repMaintainFloor) * 90)))
+    : Math.min(100, Math.max(10, Math.round(((reputation || 10) / Math.max(1, repTarget)) * 100)));
 
   let repStatus: 'completed' | 'on_track' | 'at_risk' | 'failed' = 'on_track';
   let repStatusLabel = 'En Progreso';
@@ -585,6 +658,9 @@ export const seasonObjectives = ({
   } else if (played >= rounds) {
     repStatus = 'failed';
     repStatusLabel = `${reputation || 0}/${repTarget} pts`;
+  } else if (isCeilingRep) {
+    repStatus = (reputation || 0) >= repMaintainFloor ? 'on_track' : 'at_risk';
+    repStatusLabel = (reputation || 0) >= repMaintainFloor ? 'Élite Sostenida' : `${reputation || 0}/${repMaintainFloor} pts`;
   } else {
     const midSeasonMark = Math.max(12, Math.round(rounds * 0.45));
     repStatus = ((reputation || 0) >= repTarget - 2 || (played < midSeasonMark && (reputation || 0) >= baseRep - 1))
@@ -624,8 +700,10 @@ export const seasonObjectives = ({
       key: 'development',
       category: 'Desarrollo',
       priority: 'Media',
-      label: `Desarrollo de plantilla: generar ${peTarget} PE`,
-      detail: `Llevas ${estimatedSeasonPE} PE generados (entrenamientos y resultados)`,
+      label: ownStrengthEst >= 14
+        ? `Gestión de plantilla: generar ${peTarget} PE`
+        : `Desarrollo de plantilla: generar ${peTarget} PE`,
+      detail: `Llevas ${estimatedSeasonPE} PE generados esta temporada`,
       done: isPeDone,
       progress: peProgress,
       currentValue: `${estimatedSeasonPE} PE`,
@@ -637,12 +715,16 @@ export const seasonObjectives = ({
       key: 'reputation',
       category: 'Prestigio',
       priority: 'Alta',
-      label: `Elevar la reputación técnica a ${repTarget} pts`,
-      detail: `Reputación actual del mánager: ${reputation} pts (Meta: ${repTarget} pts)`,
+      label: isCeilingRep
+        ? `Mantener estatus de élite (${repMaintainFloor}+ pts)`
+        : `Elevar la reputación técnica a ${repTarget} pts`,
+      detail: isCeilingRep
+        ? `Reputación actual: ${reputation} pts (Exigencia de cierre: ${repMaintainFloor}+ pts)`
+        : `Reputación actual del mánager: ${reputation} pts (Meta: ${repTarget} pts)`,
       done: isRepDone,
       progress: repProgress,
       currentValue: `${reputation} pts`,
-      targetValue: `${repTarget} pts`,
+      targetValue: isCeilingRep ? `${repMaintainFloor}+ pts` : `${repTarget} pts`,
       status: repStatus,
       statusLabel: repStatusLabel
     }
@@ -1005,7 +1087,7 @@ export const calculateBoardConfidence = ({
     ? (matchesManaged - 5) / 5
     : 1;
 
-  let baseScore = 72;
+  let baseScore = 68;
 
   // Rendimiento de objetivos (en FM, los objetivos secundarios/largo plazo no hunden la confianza en el arranque)
   const coreObjs = objectives.filter(o => !o.extra);
@@ -1025,7 +1107,7 @@ export const calculateBoardConfidence = ({
       : 1;
 
   const objPenalty = (primaryAtRisk * 7 * primaryRiskWeight) + (secondaryAtRisk * 5 * secondaryRiskWeight) + (failed * 16);
-  baseScore += (completed * 8) + (onTrack * 3) - Math.round(scalePenalty(objPenalty) * inheritedWeight);
+  baseScore += (completed * 8) + (onTrack * 2) - Math.round(scalePenalty(objPenalty) * inheritedWeight);
 
   // Rendimiento respecto a expectativa de plantilla
   baseScore += performanceScore >= 0
@@ -1047,7 +1129,7 @@ export const calculateBoardConfidence = ({
     const repBonus = repSurplus >= 30 ? 5 : 3;
     baseScore += Math.round(repBonus * profile.repCushionScale);
   } else if (tier >= 3 && repSurplus <= -20 && performanceScore < 0) {
-    baseScore -= scalePenalty(3);
+    baseScore -= Math.round(scalePenalty(3) * inheritedWeight);
   }
 
   // Racha histórica de malas temporadas
@@ -1109,6 +1191,9 @@ export const calculateBoardConfidence = ({
   // Exigencia adicional por jerarquía del club
   if (tier >= 4 && performanceScore < 0) baseScore -= Math.round(scalePenalty(12) * inheritedWeight);
   else if (tier === 3 && performanceScore <= -2) baseScore -= Math.round(scalePenalty(8) * inheritedWeight);
+  if (tier >= 4 && played >= 6 && typeof position === 'number' && position >= 5 && inheritedWeight > 0) {
+    baseScore -= Math.round(scalePenalty(position >= 8 ? 10 : 6) * inheritedWeight);
+  }
 
   // Respaldo institucional tras superar un ultimátum (reflejado de forma idéntica en panel y modal)
   if (played > 0 && ultimatumCooldownUntilMatchday > 0 && played <= ultimatumCooldownUntilMatchday) {
@@ -1216,7 +1301,8 @@ export const resolveCareerBoardState = ({
           : 'Competir y sumar puntos en Fase de Grupos';
     const winGoal = resolvedTier >= 4 ? 4 : resolvedTier === 3 ? 3 : resolvedTier === 2 ? 2 : 1;
     const baseWcRep = career?.seasonStartReputation ?? resolvedRep;
-    const repGoal = clampRep(Math.min(100, baseWcRep + 4));
+    const isWcCeilingRep = baseWcRep >= 96;
+    const repGoal = isWcCeilingRep ? 95 : clampRep(Math.min(100, baseWcRep + 4));
 
     const phaseObjDone = isWcChampion || (resolvedTier >= 2
       ? reachedRank >= targetRank
@@ -1254,7 +1340,9 @@ export const resolveCareerBoardState = ({
         ? 'No Alcanzado'
         : `${wcWins}/${winGoal} W`;
 
-    const repDone = resolvedRep >= repGoal;
+    const repDone = isWcCeilingRep
+      ? ((isWcChampion || isWcEliminated || wcMatchesPlayed >= 3) && resolvedRep >= repGoal)
+      : resolvedRep >= repGoal;
 
     const wcObjectives: any[] = [
       {
@@ -1287,14 +1375,16 @@ export const resolveCareerBoardState = ({
         key: 'reputation',
         category: 'Prestigio',
         priority: 'Media',
-        label: `Elevar reputación de seleccionador a ${repGoal} pts`,
+        label: isWcCeilingRep
+          ? `Mantener estatus mundial de élite (${repGoal}+ pts)`
+          : `Elevar reputación de seleccionador a ${repGoal} pts`,
         detail: `Reputación actual: ${resolvedRep} pts`,
         done: repDone,
         progress: Math.min(100, Math.round((resolvedRep / Math.max(1, repGoal)) * 100)),
         currentValue: `${resolvedRep} pts`,
-        targetValue: `${repGoal} pts`,
-        status: repDone ? 'completed' : 'on_track',
-        statusLabel: repDone ? 'Cumplido' : `${resolvedRep}/${repGoal}`
+        targetValue: isWcCeilingRep ? `${repGoal}+ pts` : `${repGoal} pts`,
+        status: repDone ? 'completed' : isWcEliminated && !isWcCeilingRep ? 'failed' : (resolvedRep >= repGoal || !isWcCeilingRep ? 'on_track' : 'at_risk'),
+        statusLabel: repDone ? 'Cumplido' : isWcCeilingRep ? (resolvedRep >= repGoal ? 'Élite Sostenida' : `${resolvedRep}/${repGoal}`) : `${resolvedRep}/${repGoal}`
       }
     ];
     const coreWc = wcObjectives;
@@ -2949,7 +3039,7 @@ export const evaluateMidSeasonDismissal = ({
       ultimatumReason = `La confianza de la junta cayó al ${boardConfidence.score}% y exige una reacción inmediata en liga.`;
     } else if (consecutiveWinless >= effectiveWinlessUltimatum && position > expected) {
       ultimatumReason = `Acumulas ${consecutiveWinless} jornadas seguidas sin ganar (${position}º vs ${expected}º esperado); la directiva exige puntos ya.`;
-    } else if (tier >= 4 && played >= firstThirdThreshold && position >= 7 && boardConfidence.score <= 46) {
+    } else if (tier >= 4 && played >= firstThirdThreshold && position >= 6 && boardConfidence.score <= 48) {
       ultimatumReason = `Marchas ${position}º con un gigante de ${career.div >= 2 ? 'la categoría' : 'Primera División'}; la directiva te da un último margen para reaccionar.`;
     }
 
@@ -3261,6 +3351,7 @@ export const DEFAULT_CAREER = {
   teamId: null,
   tier: 1,
   pe: 0,
+  seasonPeEarned: 0,
   reputation: 10,
   startedSeason: 1,
   contractStart: 1,
@@ -3314,6 +3405,7 @@ export const DEFAULT_CAREER = {
   // Moral del Vestuario (0-100, neutro en 60)
   morale: 60,
   moraleTalkCooldown: 0,
+  ultimoAlientoCooldown: 0,
   lastMoraleEvent: null as { delta: number; reason: string } | null,
   // Registro de estadísticas originales para restaurar el club si el DT cambia de equipo
   originalTeamStats: null,
@@ -3974,7 +4066,8 @@ export const computeCareerSeasonEndSummary = ({
           currentTeamStrength: strengthOf(resolvedTeam)
         });
     const peRoom = Math.max(0, remainingUpgradeCost(resolvedTeam, newTier) - (career.pe || 0));
-    const peGain = maxed ? 0 : Math.min(wcObjective.pe, peRoom);
+    const scaledWcPe = scaleSeasonPeByStrength(wcObjective.pe, strengthOf(resolvedTeam));
+    const peGain = maxed ? 0 : Math.min(scaledWcPe, peRoom);
     const wcPosition = isWcChamp ? 1 : isRunnerUp ? 2 : reachedRank >= 3 ? 4 : reachedRank === 2 ? 8 : reachedRank === 1 ? 16 : 24;
     const clResultText = isWcChamp
       ? '🏆 Campeón de la Copa del Mundo'
@@ -4231,7 +4324,8 @@ export const computeCareerSeasonEndSummary = ({
       });
 
   const peRoom = Math.max(0, remainingUpgradeCost(resolvedTeam, newTier) - (career.pe || 0));
-  const peGain = alreadyFiredMidSeason || maxed ? 0 : Math.min(objective.pe, peRoom);
+  const scaledObjectivePe = scaleSeasonPeByStrength(objective.pe, strengthOf(resolvedTeam));
+  const peGain = alreadyFiredMidSeason || maxed ? 0 : Math.min(scaledObjectivePe, peRoom);
 
   const isChampionsWinner = !alreadyFiredMidSeason && Boolean(clInfo?.champion || (clResult?.includes('Champions') && clResult?.includes('Campeón')));
   const isUelWinner = !alreadyFiredMidSeason && Boolean(uelInfo?.champion || (clResult?.includes('Europa League') && clResult?.includes('Campeón')));
@@ -4754,13 +4848,52 @@ export const markTrainedForMatchKey = (
   };
 };
 
+export const scaleCupPeByStrength = (
+  basePe: number,
+  ownStrength?: number,
+  rivalStrength?: number,
+  isFinalPhase: boolean = false
+): number => {
+  if (!basePe || basePe <= 0) return 0;
+  if (typeof ownStrength !== 'number' || !Number.isFinite(ownStrength) || ownStrength <= 0) {
+    return basePe;
+  }
+  const hasRival = typeof rivalStrength === 'number' && Number.isFinite(rivalStrength) && rivalStrength > 0;
+  const gap = hasRival ? rivalStrength - ownStrength : 0;
+
+  if (ownStrength <= 9) return basePe;
+  if (ownStrength <= 11) {
+    if (isFinalPhase) return Math.max(2, Math.round(basePe * 0.7));
+    if (basePe >= 3) return gap >= 1 ? 3 : 2;
+    return 1;
+  }
+  if (ownStrength === 12) {
+    if (isFinalPhase) return Math.max(2, Math.round(basePe * 0.55));
+    if (basePe >= 3) return gap >= 0 ? 2 : 1;
+    if (basePe === 2) return gap >= 1 ? 1 : 0;
+    return 0;
+  }
+  if (ownStrength === 13) {
+    if (isFinalPhase) return Math.max(1, Math.round(basePe * 0.4));
+    if (basePe >= 3) return gap >= 0 ? 2 : 1;
+    if (basePe === 2) return gap >= 1 ? 1 : 0;
+    return 0;
+  }
+  // Fuerza >= 14: en copa regular sólo suma 1 PE al vencer a otro club fuerte (>= 13) o en Final
+  if (isFinalPhase) return 2;
+  if (basePe >= 3 && hasRival && rivalStrength >= 13) return 1;
+  return 0;
+};
+
 export const resolveCareerCupMatchOutcome = ({
   competitionType,
   phase,
   isHome,
   scoreH,
   scoreA,
-  penalties
+  penalties,
+  ownStrength,
+  rivalStrength
 }: {
   competitionType: 'champions' | 'europa' | 'worldcup' | 'nationalcup';
   phase?: string | null;
@@ -4768,6 +4901,8 @@ export const resolveCareerCupMatchOutcome = ({
   scoreH: number;
   scoreA: number;
   penalties?: { scoreH?: number | null; scoreA?: number | null } | null;
+  ownStrength?: number;
+  rivalStrength?: number;
 }) => {
   const myGf = isHome ? scoreH : scoreA;
   const myGa = isHome ? scoreA : scoreH;
@@ -4792,21 +4927,23 @@ export const resolveCareerCupMatchOutcome = ({
   // When a single-match Final or decisive shootout is won on penalties, award victory rewards & morale.
   const rewardResult: 'W' | 'D' | 'L' = (isFinalPhase && shootoutWon) ? 'W' : shootoutWon ? 'W' : rawResult;
 
-  let matchPeGained = 0;
+  let baseCupPe = 0;
   let repGained = 0;
   if (competitionType === 'champions') {
-    matchPeGained = rewardResult === 'W' ? (isFinalPhase ? 6 : 3) : rewardResult === 'D' ? 2 : 0;
+    baseCupPe = rewardResult === 'W' ? (isFinalPhase ? 6 : 3) : rewardResult === 'D' ? 2 : 0;
     repGained = rewardResult === 'W' ? (isFinalPhase ? 2.5 : 0.8) : rewardResult === 'D' ? 0.3 : -0.1;
   } else if (competitionType === 'europa') {
-    matchPeGained = rewardResult === 'W' ? (isFinalPhase ? 5 : 3) : rewardResult === 'D' ? 2 : 0;
+    baseCupPe = rewardResult === 'W' ? (isFinalPhase ? 5 : 3) : rewardResult === 'D' ? 2 : 0;
     repGained = rewardResult === 'W' ? (isFinalPhase ? 2.0 : 0.6) : rewardResult === 'D' ? 0.2 : -0.1;
   } else if (competitionType === 'nationalcup') {
-    matchPeGained = rewardResult === 'W' ? (isFinalPhase ? 5 : 2) : rewardResult === 'D' ? 1 : 0;
+    baseCupPe = rewardResult === 'W' ? (isFinalPhase ? 5 : 2) : rewardResult === 'D' ? 1 : 0;
     repGained = rewardResult === 'W' ? (isFinalPhase ? 1.8 : 0.5) : rewardResult === 'D' ? 0.1 : -0.1;
   } else {
-    matchPeGained = rewardResult === 'W' ? (isFinalPhase ? 6 : 3) : rewardResult === 'D' ? 2 : 0;
+    baseCupPe = rewardResult === 'W' ? (isFinalPhase ? 6 : 3) : rewardResult === 'D' ? 2 : 0;
     repGained = rewardResult === 'W' ? (isFinalPhase ? 3.0 : 1.0) : rewardResult === 'D' ? 0.3 : -0.2;
   }
+
+  const matchPeGained = scaleCupPeByStrength(baseCupPe, ownStrength, rivalStrength, isFinalPhase && rewardResult === 'W');
 
   return {
     myGf,

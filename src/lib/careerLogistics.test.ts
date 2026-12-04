@@ -32,7 +32,11 @@ import {
   clearActiveInjuryForScope,
   hasTrainedForMatchKey,
   markTrainedForMatchKey,
-  resolveCareerCupMatchOutcome
+  resolveCareerCupMatchOutcome,
+  peForResult,
+  trainingDrillPeForStrength,
+  scaleSeasonPeByStrength,
+  scaleCupPeByStrength
 } from './career';
 import {
   getLeagueMatchdayForWeek,
@@ -2371,6 +2375,133 @@ test('FM-style board strictness protects Tier 1 First Division survival, rewards
   assert.equal(normalAtEight.ultimatumOutcome, 'issued');
   assert.equal(normalAtEight.nextUltimatum?.matchesTotal, 4);
 });
+
+test('PE acquisition scales down by club strength across league, cups, drills, and season bonuses', () => {
+  // Small club (strength 8) keeps full 3/1/0 league PE & 2/1 training PE
+  assert.equal(peForResult('W', 8, 10), 3);
+  assert.equal(peForResult('D', 8, 10), 1);
+  assert.equal(trainingDrillPeForStrength(1, 8), 2);
+  assert.equal(trainingDrillPeForStrength(2, 8), 1);
+
+  // Mid-upper club (strength 12) gets 2 PE vs strong rivals, 1 PE vs weaker, 1 for draws only vs strictly stronger
+  assert.equal(peForResult('W', 12, 13), 2);
+  assert.equal(peForResult('W', 12, 10), 1);
+  assert.equal(peForResult('D', 12, 13), 1);
+  assert.equal(peForResult('D', 12, 12), 0);
+  assert.equal(peForResult('D', 12, 9), 0);
+  assert.equal(trainingDrillPeForStrength(1, 12), 1);
+  assert.equal(trainingDrillPeForStrength(2, 12), 0);
+
+  // Maxed elite club (strength 14) only gets 1 PE vs >=12 rivals, 0 vs weak rivals or in drills
+  assert.equal(peForResult('W', 14, 14), 1);
+  assert.equal(peForResult('W', 14, 10), 0);
+  assert.equal(peForResult('D', 14, 14), 0);
+  assert.equal(trainingDrillPeForStrength(1, 14), 0);
+  assert.equal(trainingDrillPeForStrength(2, 14), 0);
+
+  // Cup & Season bonuses also scale down for 14-strength clubs
+  assert.ok(scaleSeasonPeByStrength(10, 14) < scaleSeasonPeByStrength(10, 8));
+  assert.ok(scaleCupPeByStrength(6, 14, 10, false) < scaleCupPeByStrength(6, 8, 12, false));
+
+  const eliteCupOutcomeWeak = resolveCareerCupMatchOutcome({
+    competitionType: 'champions',
+    phase: 'groups',
+    isHome: true,
+    scoreH: 3,
+    scoreA: 0,
+    ownStrength: 14,
+    rivalStrength: 11
+  });
+  assert.equal(eliteCupOutcomeWeak.matchPeGained, 0);
+
+  const eliteCupOutcomeStrong = resolveCareerCupMatchOutcome({
+    competitionType: 'champions',
+    phase: 'groups',
+    isHome: true,
+    scoreH: 2,
+    scoreA: 0,
+    ownStrength: 14,
+    rivalStrength: 14
+  });
+  assert.equal(eliteCupOutcomeStrong.matchPeGained, 1);
+
+  const eliteCupFinalOutcome = resolveCareerCupMatchOutcome({
+    competitionType: 'champions',
+    phase: 'Final',
+    isHome: true,
+    scoreH: 2,
+    scoreA: 1,
+    ownStrength: 14,
+    rivalStrength: 14
+  });
+  assert.equal(eliteCupFinalOutcome.matchPeGained, 2);
+});
+
+test('Board objectives do not auto-complete from banked PE or 96+ ceiling rep on day 1, and Tier 4 suffers rank pressure', () => {
+  const day1Objectives = seasonObjectives({
+    tier: 4,
+    position: 1,
+    expected: 2,
+    wins: 0,
+    draws: 0,
+    played: 0,
+    total: 20,
+    reputation: 98,
+    pe: 40, // Carried over from prior season
+    career: {
+      seasonStartReputation: 98,
+      seasonPeEarned: 0,
+      seasonLog: [],
+      baseDist: { att: 5, opp: 5, def: 4 }
+    }
+  });
+
+  const devObj = day1Objectives.find((o: any) => o.key === 'development');
+  const repObj = day1Objectives.find((o: any) => o.key === 'reputation');
+  assert.ok(devObj && !devObj.done && devObj.currentValue === '0 PE' && devObj.progress === 0, 'Banked career.pe must not count toward new season development PE');
+  assert.ok(repObj && !repObj.done, 'Ceiling reputation >= 96 must not auto-complete on day 1');
+
+  const endSeasonCeilingRep = seasonObjectives({
+    tier: 4,
+    position: 1,
+    expected: 2,
+    wins: 28,
+    draws: 5,
+    played: 38,
+    total: 20,
+    totalRounds: 38,
+    reputation: 97,
+    pe: 40,
+    career: {
+      seasonStartReputation: 98,
+      seasonPeEarned: 8,
+      seasonLog: [],
+      baseDist: { att: 5, opp: 5, def: 4 }
+    }
+  }).find((o: any) => o.key === 'reputation');
+  assert.equal(endSeasonCeilingRep?.done, true);
+
+  const tier4At2nd = calculateBoardConfidence({
+    objectives: [{ key: 'league', done: false, status: 'on_track' }],
+    performanceScore: 0,
+    tier: 4,
+    position: 2,
+    expected: 2,
+    played: 10,
+    boardStrictness: 'exigente'
+  });
+  const tier4At8th = calculateBoardConfidence({
+    objectives: [{ key: 'league', done: false, status: 'at_risk' }],
+    performanceScore: -1,
+    tier: 4,
+    position: 8,
+    expected: 2,
+    played: 10,
+    boardStrictness: 'exigente'
+  });
+  assert.ok(tier4At2nd.score - tier4At8th.score >= 20, 'Tier 4 slipping to 8th should sharply drop board confidence');
+});
+
 
 
 

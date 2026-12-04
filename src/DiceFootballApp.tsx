@@ -117,6 +117,7 @@ import {
   resolveCareerBoardState, buildCareerArchiveEntry, mergeCareerSnapshotWithEndSummary,
   isInjuryValidForScope, shouldKeepActiveInjury, clearActiveInjuryForScope,
   hasTrainedForMatchKey, markTrainedForMatchKey, resolveCareerCupMatchOutcome,
+  trainingDrillPeForStrength,
   type BoardStrictness
 } from '@/lib/career';
 import {
@@ -125,7 +126,8 @@ import {
   computePostMatchMoraleUpdate,
   applyLockerRoomTalk,
   resetMoraleForNewSeason,
-  simMatchGoalsWithMorale
+  simMatchGoalsWithMorale,
+  getUltimoAlientoCooldown
 } from '@/lib/careerMorale';
 import { recordH2HMatch } from '@/lib/h2h';
 import {
@@ -1133,7 +1135,9 @@ function DiceFootballApp() {
         lastSimulationFeedback: null,
         morale: resetMoraleForNewSeason(c.morale),
         moraleTalkCooldown: 0,
+        ultimoAlientoCooldown: 0,
         lastMoraleEvent: null,
+        seasonPeEarned: 0,
         seasonLog: []
       };
     });
@@ -1721,7 +1725,8 @@ function DiceFootballApp() {
           const moraleMods = resolveCareerMoraleMatchModifiers({
             morale: career.morale,
             tier: career.tier,
-            baseDist: base
+            baseDist: base,
+            ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
           });
           if (moraleMods.crisisDefPenalty > 0) {
             dist = { ...dist, def: Math.max(1, (dist.def || 1) - moraleMods.crisisDefPenalty) };
@@ -2446,6 +2451,8 @@ function DiceFootballApp() {
       trainedWcMatchKey: null,
       morale: MORALE_DEFAULT,
       moraleTalkCooldown: 0,
+      ultimoAlientoCooldown: 0,
+      seasonPeEarned: 0,
       lastMoraleEvent: null,
       originalTeamStats: {
         teamId: team.id,
@@ -2543,6 +2550,8 @@ function DiceFootballApp() {
       trainedWcMatchKey: null,
       morale: MORALE_DEFAULT,
       moraleTalkCooldown: 0,
+      ultimoAlientoCooldown: 0,
+      seasonPeEarned: 0,
       lastMoraleEvent: null,
       originalTeamStats: {
         teamId: foundedClub.id,
@@ -2712,6 +2721,7 @@ function DiceFootballApp() {
       setCareer(c => ({
         ...c,
         pe: (c.pe || 0) + result.peGained,
+        seasonPeEarned: (c.seasonPeEarned || 0) + result.peGained,
         ...markTrainedForMatchKey(c, currentMatchKey, careerMd),
         trainedWeek: currentWk,
         lastTrainingResult: drillFeedback
@@ -2805,7 +2815,8 @@ function DiceFootballApp() {
     const moraleMods = resolveCareerMoraleMatchModifiers({
       morale: career.morale,
       tier: career.tier,
-      baseDist: base
+      baseDist: base,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
     });
     if (moraleMods.crisisDefPenalty > 0) {
       dist = {
@@ -3077,12 +3088,12 @@ function DiceFootballApp() {
     const rivalStrength = (careerRival?.att || 0) + (careerRival?.opp || 0) + (careerRival?.def || 0);
     // Plus de gesta: en tiers bajos, vencer o empatar a un equipo grande premia extra
     const gap = rivalStrength - ownStrength;
-    const lowTier = (career.tier || 1) <= 2;
+    const lowTier = (career.tier || 1) <= 2 && ownStrength <= 12;
     const bigRival = gap >= 2;
     const bonusPE = lowTier && bigRival ? (result === 'W' ? 3 : result === 'D' ? 2 : 0) : 0;
     const bonusRep = lowTier && bigRival ? (result === 'W' ? 0.5 : result === 'D' ? 0.25 : 0) : 0;
     const rep = Math.round((repForMatch(result, ownStrength, rivalStrength, career.reputation || 10) + bonusRep) * 10) / 10;
-    const matchPe = peForResult(result) + bonusPE;
+    const matchPe = peForResult(result, ownStrength, rivalStrength) + bonusPE;
     const totalPeGained = matchPe + (extraTrainingPe || 0);
 
     const effectiveTraining = trainingFeedback || ((career.trainedMatchKey === leagueMatchKey || (!career.trainedMatchKey && career.trainedMatchday === careerMd)) ? career.lastTrainingResult : null);
@@ -3101,7 +3112,8 @@ function DiceFootballApp() {
       myGa,
       myStrength: ownStrength,
       rivalStrength,
-      competitionType: 'league'
+      competitionType: 'league',
+      ultimoAlientoUsed: Boolean(moraleSimInfo?.moraleRerollUsed)
     });
 
     const simFeedback = {
@@ -3191,7 +3203,12 @@ function DiceFootballApp() {
 
     const midSeasonDismissal = !career.fired
       ? evaluateMidSeasonDismissal({
-          career: { ...career, pe: Math.max(0, (career.pe || 0) + totalPeGained), morale: moraleUpdate.nextMorale },
+          career: {
+            ...career,
+            pe: Math.max(0, (career.pe || 0) + totalPeGained),
+            seasonPeEarned: (career.seasonPeEarned || 0) + Math.max(0, matchPe + Math.max(0, extraTrainingPe || 0)),
+            morale: moraleUpdate.nextMorale
+          },
           teams: updatedTeams,
           position: posAfter,
           reputation: newRepComputed,
@@ -3249,6 +3266,7 @@ function DiceFootballApp() {
         : Math.max(0, (c.medicalImmunityWeeks || 0) - 1);
 
       const isFiredNow = Boolean(midSeasonDismissal?.shouldFire);
+      const leagueRerollUsed = Boolean(moraleSimInfo?.moraleRerollUsed);
       const freshMorale = computePostMatchMoraleUpdate({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         tier: c.tier || 1,
@@ -3258,12 +3276,14 @@ function DiceFootballApp() {
         myGa,
         myStrength: ownStrength,
         rivalStrength,
-        competitionType: 'league'
+        competitionType: 'league',
+        ultimoAlientoUsed: leagueRerollUsed
       });
 
       return {
         ...c,
         pe: isFiredNow ? 0 : Math.max(0, (c.pe || 0) + totalPeGained),
+        seasonPeEarned: isFiredNow ? 0 : (c.seasonPeEarned || 0) + Math.max(0, matchPe + Math.max(0, extraTrainingPe || 0)),
         reputation: isFiredNow ? midSeasonDismissal.repAfter : newRep,
         fired: isFiredNow ? true : c.fired,
         dismissalBoardConfidence: isFiredNow
@@ -3279,6 +3299,11 @@ function DiceFootballApp() {
         tactic: cleanBase,
         morale: isFiredNow ? MORALE_DEFAULT : freshMorale.nextMorale,
         moraleTalkCooldown: isFiredNow ? 0 : Math.max(0, (c.moraleTalkCooldown || 0) - 1),
+        ultimoAlientoCooldown: isFiredNow
+          ? 0
+          : leagueRerollUsed
+          ? getUltimoAlientoCooldown(c.tier || 1, ownStrength)
+          : Math.max(0, (c.ultimoAlientoCooldown || 0) - 1),
         lastMoraleEvent: isFiredNow
           ? null
           : {
@@ -3387,7 +3412,8 @@ function DiceFootballApp() {
     const moraleMods = resolveCareerMoraleMatchModifiers({
       morale: career.morale,
       tier: career.tier,
-      baseDist: baseTeamStats
+      baseDist: baseTeamStats,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
     });
     if (moraleMods.crisisDefPenalty > 0) {
       finalStats.def = Math.max(1, (finalStats.def || 1) - moraleMods.crisisDefPenalty);
@@ -3525,25 +3551,21 @@ function DiceFootballApp() {
     const alreadyTrainedThisMatch = hasTrainedForMatchKey(career, leagueMatchKey, careerMd);
     if (!alreadyTrainedThisMatch) {
       const die = roll1D6();
-      if (die === 1) {
-        extraPeGained = 2;
+      const simTrainStrength = Math.max(career.baseDist?.att || 1, careerTeam.att || 1)
+        + Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1)
+        + Math.max(career.baseDist?.def || 1, careerTeam.def || 1);
+      if (die === 1 || die === 2) {
+        const drillPe = trainingDrillPeForStrength(die, simTrainStrength);
+        extraPeGained = drillPe;
         trainingFeedback = {
           simulated: true,
-          die: 1,
-          peGained: 2,
+          die,
+          peGained: drillPe,
           injuryOccurred: false,
           immunityPrevented: false,
-          message: '¡Entrenamiento sobresaliente! +2 PE ganados.'
-        };
-      } else if (die === 2) {
-        extraPeGained = 1;
-        trainingFeedback = {
-          simulated: true,
-          die: 2,
-          peGained: 1,
-          injuryOccurred: false,
-          immunityPrevented: false,
-          message: '¡Buen entrenamiento! +1 PE ganado.'
+          message: drillPe > 0
+            ? (die === 1 ? `¡Entrenamiento sobresaliente! +${drillPe} PE ganados.` : `¡Buen entrenamiento! +${drillPe} PE ganado.`)
+            : 'Sesión táctica intensa sin PE extra (plantilla de élite).'
         };
       } else if (die >= 3 && die <= 5) {
         trainingFeedback = {
@@ -3735,6 +3757,7 @@ function DiceFootballApp() {
       myStrength: number;
       rivalStrength: number;
       competitionType: 'league' | 'champions' | 'europa' | 'nationalcup' | 'worldcup';
+      ultimoAlientoUsed?: boolean;
     }> = [];
     let weekMoraleRerollUsed = false;
     let weekMoraleRerollSavedGoal = false;
@@ -3762,7 +3785,8 @@ function DiceFootballApp() {
       const leagueMoraleMods = resolveCareerMoraleMatchModifiers({
         morale: career.morale,
         tier: career.tier,
-        baseDist: baseStats
+        baseDist: baseStats,
+        ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
       });
       if (leagueMoraleMods.crisisDefPenalty > 0) {
         tactic.def = Math.max(1, (tactic.def || 1) - leagueMoraleMods.crisisDefPenalty);
@@ -3794,14 +3818,15 @@ function DiceFootballApp() {
         myGa,
         myStrength: ownStr,
         rivalStrength: rivalStr,
-        competitionType: 'league'
+        competitionType: 'league',
+        ultimoAlientoUsed: Boolean(moraleRerollUsed)
       });
       const gap = rivalStr - ownStr;
-      const lowTier = (career.tier || 1) <= 2;
+      const lowTier = (career.tier || 1) <= 2 && ownStr <= 12;
       const bigRival = gap >= 2;
       const bonusPE = lowTier && bigRival ? (res === 'W' ? 3 : res === 'D' ? 2 : 0) : 0;
       const bonusRep = lowTier && bigRival ? (res === 'W' ? 0.5 : res === 'D' ? 0.25 : 0) : 0;
-      const matchPe = peForResult(res);
+      const matchPe = peForResult(res, ownStr, rivalStr);
       const leaguePe = matchPe + bonusPE;
       const rep = Math.round((repForMatch(res, ownStr, rivalStr, career.reputation || 10) + bonusRep) * 10) / 10;
 
@@ -3908,7 +3933,8 @@ function DiceFootballApp() {
       const clMoraleMods = resolveCareerMoraleMatchModifiers({
         morale: career.morale,
         tier: career.tier,
-        baseDist: baseClStats
+        baseDist: baseClStats,
+        ultimoAlientoCooldown: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0)
       });
       if (clMoraleMods.crisisDefPenalty > 0) {
         clTactic.def = Math.max(1, (clTactic.def || 1) - clMoraleMods.crisisDefPenalty);
@@ -3948,13 +3974,17 @@ function DiceFootballApp() {
         }
       }
 
+      const clOwnStrength = baseClStats.att + baseClStats.opp + baseClStats.def;
+      const clRivalStrength = (clRival?.att || 0) + (clRival?.opp || 0) + (clRival?.def || 0);
       const clOutcome = resolveCareerCupMatchOutcome({
         competitionType: 'champions',
         phase: clPhaseNow,
         isHome: isClHome,
         scoreH: clSh,
         scoreA: clSa,
-        penalties: clPenH !== null && clPenA !== null ? { scoreH: clPenH, scoreA: clPenA } : null
+        penalties: clPenH !== null && clPenA !== null ? { scoreH: clPenH, scoreA: clPenA } : null,
+        ownStrength: clOwnStrength,
+        rivalStrength: clRivalStrength
       });
       const myClGf = clOutcome.myGf;
       const myClGa = clOutcome.myGa;
@@ -3964,9 +3994,10 @@ function DiceFootballApp() {
         isHome: isClHome,
         myGf: myClGf,
         myGa: myClGa,
-        myStrength: baseClStats.att + baseClStats.opp + baseClStats.def,
-        rivalStrength: (clRival?.att || 0) + (clRival?.opp || 0) + (clRival?.def || 0),
-        competitionType: 'champions'
+        myStrength: clOwnStrength,
+        rivalStrength: clRivalStrength,
+        competitionType: 'champions',
+        ultimoAlientoUsed: Boolean(clRerollUsed)
       });
       const clPe = clOutcome.matchPeGained;
       const clRep = clOutcome.repGained;
@@ -4042,7 +4073,8 @@ function DiceFootballApp() {
       const uelMoraleMods = resolveCareerMoraleMatchModifiers({
         morale: career.morale,
         tier: career.tier,
-        baseDist: baseUelStats
+        baseDist: baseUelStats,
+        ultimoAlientoCooldown: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0)
       });
       if (uelMoraleMods.crisisDefPenalty > 0) {
         uelTactic.def = Math.max(1, (uelTactic.def || 1) - uelMoraleMods.crisisDefPenalty);
@@ -4080,13 +4112,17 @@ function DiceFootballApp() {
         uelPenA = penRes.scoreA;
       }
 
+      const uelOwnStrength = baseUelStats.att + baseUelStats.opp + baseUelStats.def;
+      const uelRivalStrength = (uelRival?.att || 0) + (uelRival?.opp || 0) + (uelRival?.def || 0);
       const uelOutcome = resolveCareerCupMatchOutcome({
         competitionType: 'europa',
         phase: uelPhaseNow,
         isHome: isUelHome,
         scoreH: uelSh,
         scoreA: uelSa,
-        penalties: uelPenH !== null && uelPenA !== null ? { scoreH: uelPenH, scoreA: uelPenA } : null
+        penalties: uelPenH !== null && uelPenA !== null ? { scoreH: uelPenH, scoreA: uelPenA } : null,
+        ownStrength: uelOwnStrength,
+        rivalStrength: uelRivalStrength
       });
       const myUelGf = uelOutcome.myGf;
       const myUelGa = uelOutcome.myGa;
@@ -4096,9 +4132,10 @@ function DiceFootballApp() {
         isHome: isUelHome,
         myGf: myUelGf,
         myGa: myUelGa,
-        myStrength: baseUelStats.att + baseUelStats.opp + baseUelStats.def,
-        rivalStrength: (uelRival?.att || 0) + (uelRival?.opp || 0) + (uelRival?.def || 0),
-        competitionType: 'europa'
+        myStrength: uelOwnStrength,
+        rivalStrength: uelRivalStrength,
+        competitionType: 'europa',
+        ultimoAlientoUsed: Boolean(uelRerollUsed)
       });
       const uelPe = uelOutcome.matchPeGained;
       const uelRep = uelOutcome.repGained;
@@ -4175,7 +4212,8 @@ function DiceFootballApp() {
       const wcMoraleMods = resolveCareerMoraleMatchModifiers({
         morale: career.morale,
         tier: career.tier,
-        baseDist: baseWcStats
+        baseDist: baseWcStats,
+        ultimoAlientoCooldown: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0)
       });
       if (wcMoraleMods.crisisDefPenalty > 0) {
         wcTactic.def = Math.max(1, (wcTactic.def || 1) - wcMoraleMods.crisisDefPenalty);
@@ -4207,13 +4245,17 @@ function DiceFootballApp() {
         wcPenA = penRes.scoreA;
       }
 
+      const wcOwnStrength = baseWcStats.att + baseWcStats.opp + baseWcStats.def;
+      const wcRivalStrength = (wcRival?.att || 0) + (wcRival?.opp || 0) + (wcRival?.def || 0);
       const wcOutcome = resolveCareerCupMatchOutcome({
         competitionType: 'worldcup',
         phase: wcPhaseNow,
         isHome: isWcHome,
         scoreH: wcSh,
         scoreA: wcSa,
-        penalties: wcPenH !== null && wcPenA !== null ? { scoreH: wcPenH, scoreA: wcPenA } : null
+        penalties: wcPenH !== null && wcPenA !== null ? { scoreH: wcPenH, scoreA: wcPenA } : null,
+        ownStrength: wcOwnStrength,
+        rivalStrength: wcRivalStrength
       });
       const myWcGf = wcOutcome.myGf;
       const myWcGa = wcOutcome.myGa;
@@ -4223,9 +4265,10 @@ function DiceFootballApp() {
         isHome: isWcHome,
         myGf: myWcGf,
         myGa: myWcGa,
-        myStrength: baseWcStats.att + baseWcStats.opp + baseWcStats.def,
-        rivalStrength: (wcRival?.att || 0) + (wcRival?.opp || 0) + (wcRival?.def || 0),
-        competitionType: 'worldcup'
+        myStrength: wcOwnStrength,
+        rivalStrength: wcRivalStrength,
+        competitionType: 'worldcup',
+        ultimoAlientoUsed: Boolean(wcRerollUsed)
       });
       const wcPe = wcOutcome.matchPeGained;
       const wcRep = wcOutcome.repGained;
@@ -4304,7 +4347,8 @@ function DiceFootballApp() {
       const ncMoraleMods = resolveCareerMoraleMatchModifiers({
         morale: career.morale,
         tier: career.tier,
-        baseDist: baseNcStats
+        baseDist: baseNcStats,
+        ultimoAlientoCooldown: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0)
       });
       if (ncMoraleMods.crisisDefPenalty > 0) {
         ncTactic.def = Math.max(1, (ncTactic.def || 1) - ncMoraleMods.crisisDefPenalty);
@@ -4335,13 +4379,17 @@ function DiceFootballApp() {
         ncPenA = penRes.scoreA;
       }
 
+      const ncOwnStrength = baseNcStats.att + baseNcStats.opp + baseNcStats.def;
+      const ncRivalStrength = (ncRival?.att || 0) + (ncRival?.opp || 0) + (ncRival?.def || 0);
       const ncOutcome = resolveCareerCupMatchOutcome({
         competitionType: 'nationalcup',
         phase: ncPhaseNow,
         isHome: isNcHome,
         scoreH: ncSh,
         scoreA: ncSa,
-        penalties: ncPenH !== null && ncPenA !== null ? { scoreH: ncPenH, scoreA: ncPenA } : null
+        penalties: ncPenH !== null && ncPenA !== null ? { scoreH: ncPenH, scoreA: ncPenA } : null,
+        ownStrength: ncOwnStrength,
+        rivalStrength: ncRivalStrength
       });
       const myNcGf = ncOutcome.myGf;
       const myNcGa = ncOutcome.myGa;
@@ -4351,9 +4399,10 @@ function DiceFootballApp() {
         isHome: isNcHome,
         myGf: myNcGf,
         myGa: myNcGa,
-        myStrength: baseNcStats.att + baseNcStats.opp + baseNcStats.def,
-        rivalStrength: (ncRival?.att || 0) + (ncRival?.opp || 0) + (ncRival?.def || 0),
-        competitionType: 'nationalcup'
+        myStrength: ncOwnStrength,
+        rivalStrength: ncRivalStrength,
+        competitionType: 'nationalcup',
+        ultimoAlientoUsed: Boolean(ncRerollUsed)
       });
       const ncPe = ncOutcome.matchPeGained;
       const ncRep = ncOutcome.repGained;
@@ -4698,7 +4747,12 @@ function DiceFootballApp() {
 
       const midSeasonDismissal = (userPendingLeague && managerUpdatedTeams && leagueMatchFeedback && !career.fired)
         ? evaluateMidSeasonDismissal({
-            career: { ...career, pe: Math.max(0, (career.pe || 0) + totalSimPe), morale: weekMoralePreview.nextMorale },
+            career: {
+              ...career,
+              pe: Math.max(0, (career.pe || 0) + totalSimPe),
+              seasonPeEarned: (career.seasonPeEarned || 0) + Math.max(0, totalSimPe),
+              morale: weekMoralePreview.nextMorale
+            },
             teams: leagueTeamsForCheck,
             position: leagueMatchFeedback.posAfter,
             reputation: newRepForCheck,
@@ -4798,6 +4852,7 @@ function DiceFootballApp() {
         return {
           ...c,
           pe: isFiredNow ? 0 : Math.max(0, (c.pe || 0) + totalSimPe),
+          seasonPeEarned: isFiredNow ? 0 : (c.seasonPeEarned || 0) + Math.max(0, totalSimPe),
           reputation: isFiredNow ? midSeasonDismissal.repAfter : newRep,
           fired: isFiredNow ? true : c.fired,
           dismissalBoardConfidence: isFiredNow
@@ -4844,6 +4899,16 @@ function DiceFootballApp() {
           tactic: c.baseDist || c.tactic,
           morale: isFiredNow ? MORALE_DEFAULT : freshWeekMorale.nextMorale,
           moraleTalkCooldown: isFiredNow ? 0 : Math.max(0, (c.moraleTalkCooldown || 0) - matchesCount),
+          ultimoAlientoCooldown: isFiredNow
+            ? 0
+            : weekMoraleRerollUsed
+            ? getUltimoAlientoCooldown(
+                c.tier || 1,
+                Math.max(c.baseDist?.att || 1, careerTeam?.att || 1)
+                  + Math.max(c.baseDist?.opp || 1, careerTeam?.opp || 1)
+                  + Math.max(c.baseDist?.def || 1, careerTeam?.def || 1)
+              )
+            : Math.max(0, (c.ultimoAlientoCooldown || 0) - matchesCount),
           lastMoraleEvent: isFiredNow
             ? null
             : {
@@ -5907,7 +5972,8 @@ function DiceFootballApp() {
     const clMoraleMods = resolveCareerMoraleMatchModifiers({
       morale: career.morale,
       tier: career.tier,
-      baseDist: baseTeamStats
+      baseDist: baseTeamStats,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
     });
     if (clMoraleMods.crisisDefPenalty > 0) {
       myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - clMoraleMods.crisisDefPenalty);
@@ -6076,13 +6142,20 @@ function DiceFootballApp() {
     );
 
     // 2. Recompensas por partido europeo (con resolución de penaltis en Final/eliminatoria)
+    const clOwnStrengthPre = Math.max(career.baseDist?.att || 1, careerTeam.att || 1)
+      + Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1)
+      + Math.max(career.baseDist?.def || 1, careerTeam.def || 1);
+    const clRivalTeamPre = isHome ? activeAway : activeHome;
+    const clRivalStrengthPre = (clRivalTeamPre?.att || 0) + (clRivalTeamPre?.opp || 0) + (clRivalTeamPre?.def || 0);
     const clOutcome = resolveCareerCupMatchOutcome({
       competitionType: 'champions',
       phase: currentPhase,
       isHome,
       scoreH,
       scoreA,
-      penalties
+      penalties,
+      ownStrength: clOwnStrengthPre,
+      rivalStrength: clRivalStrengthPre
     });
     const { myGf, myGa, rewardResult: result, matchPeGained, repGained, isChampion: isChampionsWinner, shootoutWon, shootoutLost, myPen, rivalPen } = clOutcome;
     const totalPeGained = Math.max(0, matchPeGained + extraTrainingPe);
@@ -6113,6 +6186,7 @@ function DiceFootballApp() {
       const rivalTeamObj = isHome ? activeAway : activeHome;
       const myStrength = cleanBase.att + cleanBase.opp + cleanBase.def;
       const rivalStrength = (rivalTeamObj?.att || 0) + (rivalTeamObj?.opp || 0) + (rivalTeamObj?.def || 0);
+      const clRerollUsedFlag = Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed);
       const moraleUpdate = computePostMatchMoraleUpdate({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         tier: c.tier || 1,
@@ -6122,12 +6196,14 @@ function DiceFootballApp() {
         myGa,
         myStrength,
         rivalStrength,
-        competitionType: 'champions'
+        competitionType: 'champions',
+        ultimoAlientoUsed: clRerollUsedFlag
       });
 
       return {
         ...c,
         pe: Math.max(0, (c.pe || 0) + totalPeGained),
+        seasonPeEarned: (c.seasonPeEarned || 0) + Math.max(0, matchPeGained + Math.max(0, extraTrainingPe || 0)),
         reputation: newRep,
         activeInjury: clearActiveInjuryForScope(c.activeInjury, 'C1'),
         medicalImmunityWeeks: resolvedImmunity,
@@ -6137,6 +6213,9 @@ function DiceFootballApp() {
         tactic: cleanBase,
         morale: moraleUpdate.nextMorale,
         moraleTalkCooldown: Math.max(0, (c.moraleTalkCooldown || 0) - 1),
+        ultimoAlientoCooldown: clRerollUsedFlag
+          ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
+          : Math.max(0, (c.ultimoAlientoCooldown || 0) - 1),
         lastMoraleEvent: {
           delta: moraleUpdate.delta,
           reason: moraleUpdate.reason,
@@ -6467,7 +6546,8 @@ function DiceFootballApp() {
     const clMoraleMods = resolveCareerMoraleMatchModifiers({
       morale: career.morale,
       tier: career.tier,
-      baseDist: baseTeamStats
+      baseDist: baseTeamStats,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
     });
     if (clMoraleMods.crisisDefPenalty > 0) {
       myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - clMoraleMods.crisisDefPenalty);
@@ -6608,25 +6688,21 @@ function DiceFootballApp() {
     // Si aún no entrenó voluntariamente en este partido de Champions, se simula con 1D6
     if (!hasTrainedForMatchKey(career, clMatchKey || currentMatchKey, careerMd)) {
       const die = roll1D6();
-      if (die === 1) {
-        extraTrainingPe = 2;
+      const simTrainStrength = Math.max(career.baseDist?.att || 1, careerTeam.att || 1)
+        + Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1)
+        + Math.max(career.baseDist?.def || 1, careerTeam.def || 1);
+      if (die === 1 || die === 2) {
+        const drillPe = trainingDrillPeForStrength(die, simTrainStrength);
+        extraTrainingPe = drillPe;
         trainingFeedback = {
           simulated: true,
-          die: 1,
-          peGained: 2,
+          die,
+          peGained: drillPe,
           injuryOccurred: false,
           immunityPrevented: false,
-          message: '¡Entrenamiento europeo de alto rendimiento! +2 PE ganados.'
-        };
-      } else if (die === 2) {
-        extraTrainingPe = 1;
-        trainingFeedback = {
-          simulated: true,
-          die: 2,
-          peGained: 1,
-          injuryOccurred: false,
-          immunityPrevented: false,
-          message: '¡Buen entrenamiento táctico! +1 PE ganado.'
+          message: drillPe > 0
+            ? (die === 1 ? `¡Entrenamiento europeo de alto rendimiento! +${drillPe} PE ganados.` : `¡Buen entrenamiento táctico! +${drillPe} PE ganado.`)
+            : 'Sesión europea intensa sin PE extra (plantilla de élite).'
         };
       } else if (die >= 3 && die <= 5) {
         trainingFeedback = {
@@ -6748,7 +6824,8 @@ function DiceFootballApp() {
     const wcMoraleMods = resolveCareerMoraleMatchModifiers({
       morale: career.morale,
       tier: career.tier,
-      baseDist: baseTeamStats
+      baseDist: baseTeamStats,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
     });
     if (wcMoraleMods.crisisDefPenalty > 0) {
       myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - wcMoraleMods.crisisDefPenalty);
@@ -6901,13 +6978,20 @@ function DiceFootballApp() {
       c2Comp
     );
 
+    const wcOwnStrengthPre = Math.max(career.baseDist?.att || 1, careerTeam.att || 1)
+      + Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1)
+      + Math.max(career.baseDist?.def || 1, careerTeam.def || 1);
+    const wcRivalTeamPre = isHome ? activeAway : activeHome;
+    const wcRivalStrengthPre = (wcRivalTeamPre?.att || 0) + (wcRivalTeamPre?.opp || 0) + (wcRivalTeamPre?.def || 0);
     const wcOutcome = resolveCareerCupMatchOutcome({
       competitionType: 'worldcup',
       phase: currentPhase,
       isHome,
       scoreH,
       scoreA,
-      penalties
+      penalties,
+      ownStrength: wcOwnStrengthPre,
+      rivalStrength: wcRivalStrengthPre
     });
     const { myGf, myGa, rewardResult: result, matchPeGained, repGained, isChampion: isWcWinner, shootoutWon, shootoutLost, myPen, rivalPen } = wcOutcome;
     const totalPeGained = Math.max(0, matchPeGained + extraTrainingPe);
@@ -6964,6 +7048,7 @@ function DiceFootballApp() {
       const rivalTeamObj = isHome ? activeAway : activeHome;
       const myStrength = cleanBase.att + cleanBase.opp + cleanBase.def;
       const rivalStrength = (rivalTeamObj?.att || 0) + (rivalTeamObj?.opp || 0) + (rivalTeamObj?.def || 0);
+      const wcRerollUsedFlag = Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed);
       const moraleUpdate = computePostMatchMoraleUpdate({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         tier: c.tier || 1,
@@ -6973,12 +7058,14 @@ function DiceFootballApp() {
         myGa,
         myStrength,
         rivalStrength,
-        competitionType: 'worldcup'
+        competitionType: 'worldcup',
+        ultimoAlientoUsed: wcRerollUsedFlag
       });
 
       return {
         ...c,
         pe: Math.max(0, (c.pe || 0) + totalPeGained),
+        seasonPeEarned: (c.seasonPeEarned || 0) + Math.max(0, matchPeGained + Math.max(0, extraTrainingPe || 0)),
         reputation: newRep,
         activeInjury: clearActiveInjuryForScope(c.activeInjury, 'C2'),
         medicalImmunityWeeks: resolvedImmunity,
@@ -6987,6 +7074,9 @@ function DiceFootballApp() {
         tactic: cleanBase,
         morale: moraleUpdate.nextMorale,
         moraleTalkCooldown: Math.max(0, (c.moraleTalkCooldown || 0) - 1),
+        ultimoAlientoCooldown: wcRerollUsedFlag
+          ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
+          : Math.max(0, (c.ultimoAlientoCooldown || 0) - 1),
         lastMoraleEvent: {
           delta: moraleUpdate.delta,
           reason: moraleUpdate.reason,
@@ -7194,7 +7284,8 @@ function DiceFootballApp() {
     const wcMoraleMods = resolveCareerMoraleMatchModifiers({
       morale: career.morale,
       tier: career.tier,
-      baseDist: baseTeamStats
+      baseDist: baseTeamStats,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
     });
     if (wcMoraleMods.crisisDefPenalty > 0) {
       myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - wcMoraleMods.crisisDefPenalty);
@@ -7308,12 +7399,22 @@ function DiceFootballApp() {
 
     if (!hasTrainedForMatchKey(career, wcMatchKey || currentMatchKey, careerMd)) {
       const die = roll1D6();
-      if (die === 1) {
-        extraTrainingPe = 2;
-        trainingFeedback = { simulated: true, die: 1, peGained: 2, injuryOccurred: false, immunityPrevented: false, message: '¡Entrenamiento mundialista de alto nivel! +2 PE ganados.' };
-      } else if (die === 2) {
-        extraTrainingPe = 1;
-        trainingFeedback = { simulated: true, die: 2, peGained: 1, injuryOccurred: false, immunityPrevented: false, message: '¡Buena concentración FIFA! +1 PE ganado.' };
+      const simTrainStrength = Math.max(career.baseDist?.att || 1, careerTeam.att || 1)
+        + Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1)
+        + Math.max(career.baseDist?.def || 1, careerTeam.def || 1);
+      if (die === 1 || die === 2) {
+        const drillPe = trainingDrillPeForStrength(die, simTrainStrength);
+        extraTrainingPe = drillPe;
+        trainingFeedback = {
+          simulated: true,
+          die,
+          peGained: drillPe,
+          injuryOccurred: false,
+          immunityPrevented: false,
+          message: drillPe > 0
+            ? (die === 1 ? `¡Entrenamiento mundialista de alto nivel! +${drillPe} PE ganados.` : `¡Buena concentración FIFA! +${drillPe} PE ganado.`)
+            : 'Sesión internacional intensa sin PE extra (plantilla de élite).'
+        };
       } else if (die >= 3 && die <= 5) {
         trainingFeedback = { simulated: true, die, peGained: 0, injuryOccurred: false, immunityPrevented: false, message: 'Sesión internacional sin incidencias.' };
       } else if (die === 6) {
@@ -7396,7 +7497,8 @@ function DiceFootballApp() {
     const uelMoraleMods = resolveCareerMoraleMatchModifiers({
       morale: career.morale,
       tier: career.tier,
-      baseDist: baseTeamStats
+      baseDist: baseTeamStats,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
     });
     if (uelMoraleMods.crisisDefPenalty > 0) {
       myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - uelMoraleMods.crisisDefPenalty);
@@ -7522,13 +7624,20 @@ function DiceFootballApp() {
     );
 
     // 2. Recompensas por partido en UEFA Europa League (con resolución de penaltis)
+    const uelOwnStrengthPre = Math.max(career.baseDist?.att || 1, careerTeam.att || 1)
+      + Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1)
+      + Math.max(career.baseDist?.def || 1, careerTeam.def || 1);
+    const uelRivalTeamPre = isHome ? activeAway : activeHome;
+    const uelRivalStrengthPre = (uelRivalTeamPre?.att || 0) + (uelRivalTeamPre?.opp || 0) + (uelRivalTeamPre?.def || 0);
     const uelOutcome = resolveCareerCupMatchOutcome({
       competitionType: 'europa',
       phase: currentPhase,
       isHome,
       scoreH,
       scoreA,
-      penalties
+      penalties,
+      ownStrength: uelOwnStrengthPre,
+      rivalStrength: uelRivalStrengthPre
     });
     const { myGf, myGa, rewardResult: result, matchPeGained, repGained, isChampion: isUelWinner, shootoutWon, shootoutLost, myPen, rivalPen } = uelOutcome;
     const totalPeGained = Math.max(0, matchPeGained + extraTrainingPe);
@@ -7559,6 +7668,7 @@ function DiceFootballApp() {
       const rivalTeamObj = isHome ? activeAway : activeHome;
       const myStrength = cleanBase.att + cleanBase.opp + cleanBase.def;
       const rivalStrength = (rivalTeamObj?.att || 0) + (rivalTeamObj?.opp || 0) + (rivalTeamObj?.def || 0);
+      const uelRerollUsedFlag = Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed);
       const moraleUpdate = computePostMatchMoraleUpdate({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         tier: c.tier || 1,
@@ -7568,12 +7678,14 @@ function DiceFootballApp() {
         myGa,
         myStrength,
         rivalStrength,
-        competitionType: 'europa'
+        competitionType: 'europa',
+        ultimoAlientoUsed: uelRerollUsedFlag
       });
 
       return {
         ...c,
         pe: Math.max(0, (c.pe || 0) + totalPeGained),
+        seasonPeEarned: (c.seasonPeEarned || 0) + Math.max(0, matchPeGained + Math.max(0, extraTrainingPe || 0)),
         reputation: newRep,
         activeInjury: clearActiveInjuryForScope(c.activeInjury, 'C3'),
         medicalImmunityWeeks: resolvedImmunity,
@@ -7583,6 +7695,9 @@ function DiceFootballApp() {
         tactic: cleanBase,
         morale: moraleUpdate.nextMorale,
         moraleTalkCooldown: Math.max(0, (c.moraleTalkCooldown || 0) - 1),
+        ultimoAlientoCooldown: uelRerollUsedFlag
+          ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
+          : Math.max(0, (c.ultimoAlientoCooldown || 0) - 1),
         lastMoraleEvent: {
           delta: moraleUpdate.delta,
           reason: moraleUpdate.reason,
@@ -7915,7 +8030,8 @@ function DiceFootballApp() {
     const uelMoraleMods = resolveCareerMoraleMatchModifiers({
       morale: career.morale,
       tier: career.tier,
-      baseDist: baseTeamStats
+      baseDist: baseTeamStats,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
     });
     if (uelMoraleMods.crisisDefPenalty > 0) {
       myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - uelMoraleMods.crisisDefPenalty);
@@ -8006,25 +8122,21 @@ function DiceFootballApp() {
 
     if (!hasTrainedForMatchKey(career, uelMatchKey || currentMatchKey, careerMd)) {
       const die = roll1D6();
-      if (die === 1) {
-        extraTrainingPe = 2;
+      const simTrainStrength = Math.max(career.baseDist?.att || 1, careerTeam.att || 1)
+        + Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1)
+        + Math.max(career.baseDist?.def || 1, careerTeam.def || 1);
+      if (die === 1 || die === 2) {
+        const drillPe = trainingDrillPeForStrength(die, simTrainStrength);
+        extraTrainingPe = drillPe;
         trainingFeedback = {
           simulated: true,
-          die: 1,
-          peGained: 2,
+          die,
+          peGained: drillPe,
           injuryOccurred: false,
           immunityPrevented: false,
-          message: '¡Gran sesión táctica de Europa League! +2 PE ganados.'
-        };
-      } else if (die === 2) {
-        extraTrainingPe = 1;
-        trainingFeedback = {
-          simulated: true,
-          die: 2,
-          peGained: 1,
-          injuryOccurred: false,
-          immunityPrevented: false,
-          message: '¡Buen entrenamiento para Europa League! +1 PE ganado.'
+          message: drillPe > 0
+            ? (die === 1 ? `¡Gran sesión táctica de Europa League! +${drillPe} PE ganados.` : `¡Buen entrenamiento para Europa League! +${drillPe} PE ganado.`)
+            : 'Sesión de Europa League intensa sin PE extra (plantilla de élite).'
         };
       } else if (die >= 3 && die <= 5) {
         trainingFeedback = {
@@ -8141,7 +8253,8 @@ function DiceFootballApp() {
     const ncMoraleMods = resolveCareerMoraleMatchModifiers({
       morale: career.morale,
       tier: career.tier,
-      baseDist: baseTeamStats
+      baseDist: baseTeamStats,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
     });
     if (ncMoraleMods.crisisDefPenalty > 0) {
       myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - ncMoraleMods.crisisDefPenalty);
@@ -8244,13 +8357,20 @@ function DiceFootballApp() {
     );
 
     // 2. Recompensas por partido de Copa Nacional
+    const ncOwnStrengthPre = Math.max(career.baseDist?.att || 1, careerTeam.att || 1)
+      + Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1)
+      + Math.max(career.baseDist?.def || 1, careerTeam.def || 1);
+    const ncRivalTeamPre = isHome ? activeAway : activeHome;
+    const ncRivalStrengthPre = (ncRivalTeamPre?.att || 0) + (ncRivalTeamPre?.opp || 0) + (ncRivalTeamPre?.def || 0);
     const ncOutcome = resolveCareerCupMatchOutcome({
       competitionType: 'nationalcup',
       phase: currentPhase,
       isHome,
       scoreH,
       scoreA,
-      penalties
+      penalties,
+      ownStrength: ncOwnStrengthPre,
+      rivalStrength: ncRivalStrengthPre
     });
     const { myGf, myGa, rewardResult: result, matchPeGained, repGained, isChampion: isNcWinner, shootoutWon, shootoutLost, myPen, rivalPen } = ncOutcome;
     const totalPeGained = Math.max(0, matchPeGained + extraTrainingPe);
@@ -8281,6 +8401,7 @@ function DiceFootballApp() {
       const rivalTeamObj = isHome ? activeAway : activeHome;
       const myStrength = cleanBase.att + cleanBase.opp + cleanBase.def;
       const rivalStrength = (rivalTeamObj?.att || 0) + (rivalTeamObj?.opp || 0) + (rivalTeamObj?.def || 0);
+      const ncRerollUsedFlag = Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed);
       const moraleUpdate = computePostMatchMoraleUpdate({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         tier: c.tier || 1,
@@ -8290,7 +8411,8 @@ function DiceFootballApp() {
         myGa,
         myStrength,
         rivalStrength,
-        competitionType: 'nationalcup'
+        competitionType: 'nationalcup',
+        ultimoAlientoUsed: ncRerollUsedFlag
       });
 
       const cupTitle = ncCompNow.name || 'Copa Nacional';
@@ -8299,6 +8421,7 @@ function DiceFootballApp() {
       return {
         ...c,
         pe: Math.max(0, (c.pe || 0) + totalPeGained),
+        seasonPeEarned: (c.seasonPeEarned || 0) + Math.max(0, matchPeGained + Math.max(0, extraTrainingPe || 0)),
         reputation: newRep,
         activeInjury: clearActiveInjuryForScope(c.activeInjury, 'NC'),
         medicalImmunityWeeks: resolvedImmunity,
@@ -8307,6 +8430,9 @@ function DiceFootballApp() {
         tactic: cleanBase,
         morale: moraleUpdate.nextMorale,
         moraleTalkCooldown: Math.max(0, (c.moraleTalkCooldown || 0) - 1),
+        ultimoAlientoCooldown: ncRerollUsedFlag
+          ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
+          : Math.max(0, (c.ultimoAlientoCooldown || 0) - 1),
         lastMoraleEvent: {
           delta: moraleUpdate.delta,
           reason: moraleUpdate.reason,
@@ -8676,7 +8802,8 @@ function DiceFootballApp() {
     const ncMoraleMods = resolveCareerMoraleMatchModifiers({
       morale: career.morale,
       tier: career.tier,
-      baseDist: baseTeamStats
+      baseDist: baseTeamStats,
+      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
     });
     if (ncMoraleMods.crisisDefPenalty > 0) {
       myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - ncMoraleMods.crisisDefPenalty);
@@ -8735,25 +8862,21 @@ function DiceFootballApp() {
 
     if (!hasTrainedForMatchKey(career, ncMatchKey || currentMatchKey, careerMd)) {
       const die = roll1D6();
-      if (die === 1) {
-        extraTrainingPe = 2;
+      const simTrainStrength = Math.max(career.baseDist?.att || 1, careerTeam.att || 1)
+        + Math.max(career.baseDist?.opp || 1, careerTeam.opp || 1)
+        + Math.max(career.baseDist?.def || 1, careerTeam.def || 1);
+      if (die === 1 || die === 2) {
+        const drillPe = trainingDrillPeForStrength(die, simTrainStrength);
+        extraTrainingPe = drillPe;
         trainingFeedback = {
           simulated: true,
-          die: 1,
-          peGained: 2,
+          die,
+          peGained: drillPe,
           injuryOccurred: false,
           immunityPrevented: false,
-          message: `¡Gran sesión copera previa a ${ncCompNow.name || 'Copa'}! +2 PE ganados.`
-        };
-      } else if (die === 2) {
-        extraTrainingPe = 1;
-        trainingFeedback = {
-          simulated: true,
-          die: 2,
-          peGained: 1,
-          injuryOccurred: false,
-          immunityPrevented: false,
-          message: `¡Buen entrenamiento de Copa! +1 PE ganado.`
+          message: drillPe > 0
+            ? (die === 1 ? `¡Gran sesión copera previa a ${ncCompNow.name || 'Copa'}! +${drillPe} PE ganados.` : `¡Buen entrenamiento de Copa! +${drillPe} PE ganado.`)
+            : `Sesión de ${ncCompNow.name || 'Copa'} intensa sin PE extra (plantilla de élite).`
         };
       } else if (die >= 3 && die <= 5) {
         trainingFeedback = {
@@ -9197,6 +9320,8 @@ function DiceFootballApp() {
       lastSimulationFeedback: null,
       morale: MORALE_DEFAULT,
       moraleTalkCooldown: 0,
+      ultimoAlientoCooldown: 0,
+      seasonPeEarned: 0,
       lastMoraleEvent: null,
       originalTeamStats: team ? {
         teamId: team.id,
@@ -9249,6 +9374,8 @@ function DiceFootballApp() {
       lastSimulationFeedback: null,
       morale: resetMoraleForNewSeason(c.morale),
       moraleTalkCooldown: 0,
+      ultimoAlientoCooldown: 0,
+      seasonPeEarned: 0,
       lastMoraleEvent: null,
       seasonLog: []
     }));
@@ -11768,7 +11895,12 @@ function DiceFootballApp() {
                   onDismissAppResolutionModal={() => setCareer(c => ({ ...c, pendingAppResolutionModal: null }))}
                   onDeleteCareer={handleDeleteCareerHard}
                   onArchiveAndResetCareer={handleArchiveAndResetCareer}
-                  onSetBoardStrictness={(strictness: BoardStrictness) => setCareer(c => ({ ...c, boardStrictness: strictness }))}
+                  onSetBoardStrictness={(strictness: BoardStrictness) => setCareer(c => {
+                    if (c.fired || c.activeUltimatum || c.pendingUltimatumModal || (Array.isArray(c.seasonLog) && c.seasonLog.length > 0)) {
+                      return c;
+                    }
+                    return { ...c, boardStrictness: strictness };
+                  })}
                   onMoraleTalk={handleLockerRoomTalk}
                   pastCareers={pastCareers}
                   onDeletePastCareer={handleDeletePastCareer}

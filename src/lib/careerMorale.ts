@@ -4,6 +4,20 @@ export const MORALE_DEFAULT = 60;
 export const MORALE_TALK_COOLDOWN_MATCHES = 5;
 export const MORALE_TALK_BOOST = 14;
 export const MORALE_TALK_PE_COST = 1;
+export const ULTIMO_ALIENTO_COOLDOWN_SMALL = 3;
+export const ULTIMO_ALIENTO_COOLDOWN_STRONG = 4;
+
+export function getUltimoAlientoCooldown(tier?: number, myStrength?: number): number {
+  const effectiveStrong = (tier || 1) >= 3 || (myStrength || 0) >= 12;
+  return effectiveStrong ? ULTIMO_ALIENTO_COOLDOWN_STRONG : ULTIMO_ALIENTO_COOLDOWN_SMALL;
+}
+
+export function getLockerRoomTalkBoost(rawMorale: unknown): number {
+  const score = clampMorale(rawMorale);
+  if (score < 40) return MORALE_TALK_BOOST; // +14 en crisis/tensa
+  if (score < 65) return 10;               // +10 en estable
+  return 6;                                // +6 en moral alta (evita saltar 68 -> 82 por 1 PE)
+}
 
 export type MoraleTier = 'euphoric' | 'high' | 'stable' | 'tense' | 'crisis';
 
@@ -20,6 +34,7 @@ export interface MoraleStatus {
 export interface MoraleMatchModifiers {
   status: MoraleStatus;
   rerollAvailable: boolean;
+  ultimoAlientoCooldown: number;
   crisisDefPenalty: number;
   protectedFromStatPenalty: boolean;
   boardWinBonus: number;
@@ -36,6 +51,7 @@ export interface MoralePostMatchInput {
   myStrength: number;
   rivalStrength: number;
   competitionType?: 'league' | 'champions' | 'europa' | 'nationalcup' | 'worldcup';
+  ultimoAlientoUsed?: boolean;
 }
 
 export interface MoralePostMatchResult {
@@ -201,6 +217,7 @@ export function resolveCareerMoraleMatchModifiers(params: {
   morale?: number | null;
   tier?: number;
   baseDist?: { att?: number; opp?: number; def?: number } | null;
+  ultimoAlientoCooldown?: number | null;
 }): MoraleMatchModifiers {
   const status = getMoraleStatus(params.morale);
   const eligiblePenalty = isEligibleForCrisisDefPenalty({
@@ -208,10 +225,12 @@ export function resolveCareerMoraleMatchModifiers(params: {
     baseDist: params.baseDist
   });
   const crisisDefPenalty = status.isCrisis && eligiblePenalty ? 1 : 0;
+  const ultimoAlientoCooldown = Math.max(0, Math.round(params.ultimoAlientoCooldown || 0));
 
   return {
     status,
-    rerollAvailable: status.hasUltimoAliento,
+    rerollAvailable: status.hasUltimoAliento && ultimoAlientoCooldown === 0,
+    ultimoAlientoCooldown,
     crisisDefPenalty,
     protectedFromStatPenalty: status.isCrisis && !eligiblePenalty,
     boardWinBonus: status.score >= 65 ? 2 : 0,
@@ -222,9 +241,14 @@ export function resolveCareerMoraleMatchModifiers(params: {
 export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): MoralePostMatchResult {
   const current = clampMorale(input.currentMorale);
   const tier = input.tier || 1;
-  const isSmallClub = tier <= 2;
+  const myStrength = input.myStrength || 0;
+  const effectiveTier = Math.max(
+    tier,
+    myStrength >= 14 ? 4 : myStrength >= 13 ? 3 : myStrength >= 11 ? 2 : 1
+  );
+  const isSmallClub = effectiveTier <= 2;
   const gd = (input.myGf || 0) - (input.myGa || 0);
-  const rivalGap = (input.rivalStrength || 0) - (input.myStrength || 0);
+  const rivalGap = (input.rivalStrength || 0) - myStrength;
   const isStrongerRival = rivalGap >= 1;
   const isWeakerRival = rivalGap <= -2;
   const isCup = input.competitionType && input.competitionType !== 'league';
@@ -246,18 +270,38 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
         ? 'Triunfo de carácter fuera de casa'
         : 'Victoria que fortalece al grupo';
     } else {
-      delta = 6;
-      if (gd >= 3) delta += 3;
-      else if (gd >= 2) delta += 1;
-      if (!input.isHome) delta += 1;
-      if (isStrongerRival || isCup) delta += 2;
-      reason = isCup
-        ? (input.competitionType === 'nationalcup'
-          ? 'Triunfo de peso en copa nacional'
-          : 'Triunfo de peso en torneo internacional')
-        : gd >= 3
-        ? 'Goleada que ilusiona al vestuario'
-        : 'Victoria sólida del plantel';
+      // Clubes fuertes/élite: ganar ante rivales menores da poca euforia; sostener 80+ exige grandes noches
+      if (isWeakerRival) {
+        delta = gd >= 3 ? 3 : 2;
+        if (isCup && gd >= 2) delta += 1;
+        reason = gd >= 3
+          ? 'Goleada solvente ante un rival inferior'
+          : 'Triunfo esperado ante un rival menor';
+      } else if (isStrongerRival || (isCup && rivalGap >= -1)) {
+        delta = 5;
+        if (gd >= 3) delta += 3;
+        else if (gd >= 2) delta += 1;
+        if (!input.isHome) delta += 1;
+        if (isStrongerRival) delta += 1;
+        reason = isCup
+          ? (input.competitionType === 'nationalcup'
+            ? 'Triunfo de peso en copa nacional'
+            : 'Triunfo de peso en torneo internacional')
+          : 'Triunfo de jerarquía ante un rival directo';
+      } else {
+        delta = 4;
+        if (gd >= 3) delta += 2;
+        else if (gd >= 2) delta += 1;
+        if (!input.isHome) delta += 1;
+        reason = gd >= 3
+          ? 'Goleada que ilusiona al vestuario'
+          : 'Victoria sólida del plantel';
+      }
+
+      // Amortiguación en la cima: evitar quedarse fijado en 95-100% con triunfos rutinarios
+      if (current >= 80 && !isStrongerRival && !isCup && delta > 2) {
+        delta = Math.max(1, Math.round(delta * 0.5));
+      }
     }
   } else if (input.result === 'D') {
     if (isSmallClub) {
@@ -271,11 +315,11 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
         reason = 'Empate en casa sin sobresaltos en el vestuario';
       }
     } else {
-      if (tier >= 4 && input.isHome && !isStrongerRival) {
-        delta = -3;
+      if (effectiveTier >= 4 && input.isHome && !isStrongerRival) {
+        delta = isWeakerRival ? -4 : -3;
         reason = 'Empate en casa que deja mal sabor por la exigencia';
       } else if (isWeakerRival) {
-        delta = -2;
+        delta = -3;
         reason = 'Tropiezo ante un rival inferior';
       } else if (!input.isHome && isStrongerRival) {
         delta = 1;
@@ -306,13 +350,23 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
         delta = -12;
         reason = 'Goleada dolorosa que sacude el vestuario';
       } else if (input.isHome && isWeakerRival) {
-        delta = -11;
+        delta = -12;
         reason = 'Derrota en casa ante un rival menor';
+      } else if (isWeakerRival) {
+        delta = -10;
+        reason = 'Derrota inesperada frente a un rival inferior';
       } else {
         delta = -8;
         reason = 'Derrota que genera tensión interna';
       }
     }
+  }
+
+  // Desgaste tras gastar el Último Aliento en el partido: libera tensión y baja el pico de euforia
+  if (input.ultimoAlientoUsed) {
+    const wear = isSmallClub ? 6 : 8;
+    delta -= wear;
+    reason = `${reason} (Último Aliento gastado: -${wear}% desgaste)`;
   }
 
   const nextMorale = clampMorale(current + delta);
@@ -384,7 +438,8 @@ export function applyLockerRoomTalk(params: {
     };
   }
 
-  const nextMorale = clampMorale(current + MORALE_TALK_BOOST);
+  const talkBoost = getLockerRoomTalkBoost(current);
+  const nextMorale = clampMorale(current + talkBoost);
   const delta = nextMorale - current;
   const nextPE = Math.max(0, currentPE - MORALE_TALK_PE_COST);
   const status = getMoraleStatus(nextMorale);

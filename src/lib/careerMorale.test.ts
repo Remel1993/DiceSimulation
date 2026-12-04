@@ -11,7 +11,9 @@ import {
   MORALE_ARROW_ICONS,
   resetMoraleForNewSeason,
   resolveCareerMoraleMatchModifiers,
-  simMatchGoalsWithMorale
+  simMatchGoalsWithMorale,
+  getLockerRoomTalkBoost,
+  getUltimoAlientoCooldown
 } from './careerMorale';
 
 test('getMoraleStatus classifies all 5 tiers and defaults legacy saves to 60 Estable', () => {
@@ -225,3 +227,78 @@ test('getMoraleArrow maps all 9 morale levels and defaults cleanly', () => {
     assert.ok(meta.src.startsWith('/assets/aistudio/') && meta.src.endsWith('.png'));
   }
 });
+
+test('Ultimo Aliento cooldown blocks reroll, strong clubs gain restrained morale vs weak rivals, and usage applies morale wear', () => {
+  assert.equal(getUltimoAlientoCooldown(4, 14), 4);
+  assert.equal(getUltimoAlientoCooldown(1, 8), 3);
+
+  const blockedByCooldown = resolveCareerMoraleMatchModifiers({
+    morale: 95,
+    tier: 4,
+    baseDist: { att: 5, opp: 5, def: 4 },
+    ultimoAlientoCooldown: 2
+  });
+  assert.equal(blockedByCooldown.rerollAvailable, false);
+  assert.equal(blockedByCooldown.ultimoAlientoCooldown, 2);
+
+  const readyAtZero = resolveCareerMoraleMatchModifiers({
+    morale: 95,
+    tier: 4,
+    baseDist: { att: 5, opp: 5, def: 4 },
+    ultimoAlientoCooldown: 0
+  });
+  assert.equal(readyAtZero.rerollAvailable, true);
+
+  // Strong 14-strength club beating a weak 10-strength rival in league only gets a modest boost (+2/+3)
+  const strongRout = computePostMatchMoraleUpdate({
+    currentMorale: 70,
+    tier: 4,
+    result: 'W',
+    isHome: true,
+    myGf: 4,
+    myGa: 0,
+    myStrength: 14,
+    rivalStrength: 10,
+    competitionType: 'league'
+  });
+  assert.ok(strongRout.delta <= 3, `Expected restrained win boost <= 3 for 14-strength club, got ${strongRout.delta}`);
+
+  // Using Ultimo Aliento applies -8 morale wear for strong clubs (-6 for small clubs)
+  const withoutWear = computePostMatchMoraleUpdate({
+    currentMorale: 85,
+    tier: 4,
+    result: 'W',
+    isHome: true,
+    myGf: 2,
+    myGa: 1,
+    myStrength: 14,
+    rivalStrength: 13,
+    competitionType: 'league',
+    ultimoAlientoUsed: false
+  });
+  const withWear = computePostMatchMoraleUpdate({
+    currentMorale: 85,
+    tier: 4,
+    result: 'W',
+    isHome: true,
+    myGf: 2,
+    myGa: 1,
+    myStrength: 14,
+    rivalStrength: 13,
+    competitionType: 'league',
+    ultimoAlientoUsed: true
+  });
+  assert.equal(withoutWear.delta - withWear.delta, 8);
+});
+
+test('getLockerRoomTalkBoost tapers at high morale to prevent instant Ultimo Aliento farming', () => {
+  assert.equal(getLockerRoomTalkBoost(25), 14);
+  assert.equal(getLockerRoomTalkBoost(55), 10);
+  assert.equal(getLockerRoomTalkBoost(72), 6);
+
+  const highTalk = applyLockerRoomTalk({ currentMorale: 78, cooldown: 0, currentPE: 5 });
+  assert.equal(highTalk.applied, true);
+  assert.equal(highTalk.delta, 6);
+  assert.equal(highTalk.nextMorale, 84);
+});
+
