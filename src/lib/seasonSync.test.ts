@@ -10,6 +10,7 @@ import {
 } from './seasonCalendar';
 import { getDefaultComps } from './knockoutEngine';
 import { leaguePendingAt } from './leagueEngine';
+import { resolveSignedForSeasonOnOffer } from './career';
 import {
   canAutoOpenCareerEndSeasonModals,
   computeNextWeekAfterCupRound,
@@ -20,6 +21,8 @@ import {
   isCupTournamentFinished,
   isGlobalSeasonComplete,
   isWorldCupCareerEnded,
+  resolveCareerMainViewMode,
+  resolveOfferDivisionStatus,
   shouldContinueCupAutoSim,
   syncOtherLeagueDivisions
 } from './seasonSync';
@@ -783,7 +786,164 @@ test('syncOtherLeagueDivisions advances non-user divisions so career league stay
   assert.equal(leaguePendingAt(syncedFromDiv1, 38), false);
 });
 
+test('resolveCareerMainViewMode prioritizes pending_match over divisionFinished and isGlobalSeasonOver', () => {
+  // Post-league Copa Final (Sem. 38) or UCL Final (Sem. 41) after 18-team league ended (J34)
+  assert.equal(
+    resolveCareerMainViewMode({
+      fired: false,
+      isPreseasonWeek: false,
+      totalPendingMatchesThisWeek: 1,
+      isGlobalSeasonOver: false,
+      divisionFinished: true
+    }),
+    'pending_match'
+  );
 
+  // Even at Week 42 / global edge cases, pending matches render preview first
+  assert.equal(
+    resolveCareerMainViewMode({
+      fired: false,
+      isPreseasonWeek: false,
+      totalPendingMatchesThisWeek: 1,
+      isGlobalSeasonOver: true,
+      divisionFinished: true
+    }),
+    'pending_match'
+  );
 
+  assert.equal(
+    resolveCareerMainViewMode({
+      fired: false,
+      isPreseasonWeek: false,
+      totalPendingMatchesThisWeek: 0,
+      isGlobalSeasonOver: false,
+      divisionFinished: true
+    }),
+    'waiting_post_league'
+  );
 
+  assert.equal(
+    resolveCareerMainViewMode({
+      fired: false,
+      isPreseasonWeek: false,
+      totalPendingMatchesThisWeek: 0,
+      isGlobalSeasonOver: true,
+      divisionFinished: true
+    }),
+    'season_over'
+  );
 
+  assert.equal(
+    resolveCareerMainViewMode({
+      fired: true,
+      isPreseasonWeek: false,
+      totalPendingMatchesThisWeek: 1,
+      isGlobalSeasonOver: false,
+      divisionFinished: true
+    }),
+    'fired'
+  );
+});
+
+test('resolveOfferDivisionStatus detects 18-team finished club transferring into active 20-team club mid-season', () => {
+  const esLeague20 = {
+    id: 'ES',
+    type: 'league',
+    teams: Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: `ES ${i + 1}` })),
+    matchday: 34,
+    showWinner: false
+  };
+  const nlLeague18 = {
+    id: 'NL',
+    type: 'league',
+    teams: Array.from({ length: 18 }, (_, i) => ({ id: 100 + i, name: `NL ${i + 1}` })),
+    matchday: 34,
+    showWinner: true
+  };
+
+  // Moving from finished 18-team league (NL, Week 36) -> unfinished 20-team league (ES, 34/38)
+  const stTo20 = resolveOfferDivisionStatus({
+    targetComp: esLeague20,
+    resolvedDiv: 1,
+    isCountryOffer: false,
+    prevCompId: 'NL',
+    prevDivisionFinished: true,
+    allLeaguesFinished: false,
+    currentWeek: 36,
+    hasActiveCareerReview: true,
+    offerIsEndOfSeason: true
+  });
+  assert.equal(stTo20.targetDivisionFinished, false);
+  assert.equal(stTo20.isActiveLeagueClubTransition, true);
+  assert.equal(stTo20.effectiveDivisionFinished, false);
+  assert.equal(stTo20.effectiveIsEndOfSeasonOffer, false);
+
+  const contractTo20 = resolveSignedForSeasonOnOffer({
+    currentSeason: 2,
+    currentWeek: 36,
+    divisionFinished: stTo20.effectiveDivisionFinished,
+    allLeaguesFinished: false,
+    isEndOfSeasonOffer: stTo20.effectiveIsEndOfSeasonOffer,
+    isMidSeasonClubTransition: stTo20.isActiveLeagueClubTransition,
+    prevSignedForSeason: 0
+  });
+  assert.equal(contractTo20.signedForSeason, 0);
+  assert.equal(contractTo20.transferredInSeason, 2);
+
+  // Moving to an already-finished 18-team league keeps finished status
+  const stTo18 = resolveOfferDivisionStatus({
+    targetComp: nlLeague18,
+    resolvedDiv: 1,
+    isCountryOffer: false,
+    prevCompId: 'DE',
+    prevDivisionFinished: true,
+    allLeaguesFinished: false,
+    currentWeek: 36,
+    hasActiveCareerReview: true,
+    offerIsEndOfSeason: true
+  });
+  assert.equal(stTo18.targetDivisionFinished, true);
+  assert.equal(stTo18.isActiveLeagueClubTransition, false);
+  assert.equal(stTo18.effectiveDivisionFinished, true);
+});
+
+test('computePostRemainingLeaguesPlan advances Week 41 and Week 42 cleanly without stalling', () => {
+  const c1OpenFinal = makeCup('C1', 12, 'Final');
+  const c1Done = makeCup('C1', 13, 'Terminado', { showWinner: true });
+  const c2Inactive = { id: 'C2', type: 'cup', inactiveForSeason: true, teams: [] };
+
+  const w41Unblocked = computePostRemainingLeaguesPlan({
+    currentWeek: 41,
+    maxWeeks: 42,
+    comps: { C1: c1OpenFinal, C2: c2Inactive },
+    careerActive: true,
+    careerPlaysCl: false,
+    careerPlaysWc: false
+  });
+  assert.equal(w41Unblocked.stopWeek, null);
+  assert.equal(w41Unblocked.targetCupWeekCeiling, 41);
+  assert.equal(w41Unblocked.nextCurrentWeek, 42);
+
+  const w41UserUcl = computePostRemainingLeaguesPlan({
+    currentWeek: 41,
+    maxWeeks: 42,
+    comps: { C1: c1OpenFinal, C2: c2Inactive },
+    careerActive: true,
+    careerPlaysCl: true,
+    careerPlaysWc: false
+  });
+  assert.equal(w41UserUcl.stopWeek, 41);
+  assert.equal(w41UserUcl.nextCurrentWeek, 41);
+
+  const w42Close = computePostRemainingLeaguesPlan({
+    currentWeek: 42,
+    maxWeeks: 42,
+    comps: { C1: c1Done, C2: c2Inactive },
+    careerActive: true,
+    careerPlaysCl: false,
+    careerPlaysWc: false
+  });
+  assert.equal(w42Close.stopWeek, null);
+  assert.equal(w42Close.targetCupWeekCeiling, 42);
+  assert.equal(w42Close.nextCurrentWeek, 43);
+});

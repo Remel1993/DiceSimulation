@@ -148,10 +148,14 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
             </div>
             <div className="min-w-0">
               <p className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${isWorldCup ? 'text-cyan-300' : 'text-amber-400'}`}>
-                Temporada {season}{compName ? ` · ${compName}` : ''}
+                Temporada {season}{compName ? ` · ${compName}` : ''}{!isGlobalSeasonOver && !isWorldCup ? ' · Cierre Parcial' : ''}
               </p>
               <h2 className="text-xs sm:text-sm font-black uppercase italic text-white tracking-tight leading-tight break-words mt-0.5">
-                {isWorldCup ? (isEliminatedEarly ? '¡Participación Concluida!' : '¡Mundial Terminado!') : '¡Liga Terminada!'}
+                {isWorldCup
+                  ? (isEliminatedEarly ? '¡Participación Concluida!' : '¡Mundial Terminado!')
+                  : isGlobalSeasonOver
+                    ? `¡Temporada ${season} Terminada!`
+                    : '¡Liga Terminada!'}
               </h2>
             </div>
           </div>
@@ -292,16 +296,22 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
 
                 <div className="bg-[#081d11] border border-amber-400/30 rounded-sm p-2.5 text-left">
                   <p className="text-[8.5px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1 mb-0.5">
-                    <FmBriefcaseIcon size={12} className="text-amber-300" /> Aviso de Contrataciones
+                    <FmBriefcaseIcon size={12} className="text-amber-300" /> {isGlobalSeasonOver ? 'Aviso de Contrataciones' : 'Calendario Global en Curso'}
                   </p>
                   <p className="text-[10px] font-bold text-slate-100 leading-snug">
                     {isWorldCup
-                      ? 'Sigue en tu selección rumbo al próximo Mundial, firma en Buzón o cambia de proyecto.'
-                      : isClQualified && !championsFinished
-                        ? 'Revisa tu Buzón de ofertas, consulta tu balance o avanza de temporada.'
-                        : isUelQualified && !uelFinished
-                          ? 'Disputa la Europa League, revisa el Buzón o avanza de temporada.'
-                          : 'Revisa tu Buzón de ofertas, consulta tu balance o inicia nueva temporada.'}
+                      ? (isGlobalSeasonOver
+                          ? 'Sigue en tu selección rumbo al próximo Mundial, firma en Buzón o cambia de proyecto.'
+                          : 'Participación mundialista cerrada. Avanza las semanas restantes para desbloquear el cierre global.')
+                      : isGlobalSeasonOver
+                        ? 'Revisa tu Buzón de ofertas, consulta tu balance o inicia la nueva temporada.'
+                        : !allLeaguesFinished
+                          ? 'Tu liga ha concluido, pero otras ligas europeas siguen en juego. Avanza o simula el resto para iniciar la siguiente temporada.'
+                          : isClQualified && !championsFinished
+                            ? 'Tu campaña liguera terminó, pero sigues disputando la Champions League. Resuelve la competición antes del cierre.'
+                            : isUelQualified && !uelFinished
+                              ? 'Tu campaña liguera terminó, pero sigues disputando la Europa League. Resuelve la competición antes del cierre.'
+                              : 'Quedan finales oficiales por resolverse hasta la Semana 42. Revisa ofertas o avanza la semana.'}
                   </p>
                 </div>
               </div>

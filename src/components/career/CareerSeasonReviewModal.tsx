@@ -452,7 +452,9 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
               <button
                 type='button'
                 onClick={() => setConfirmRenew(true)}
-                className='w-full cn-primary-cta py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+                className={`w-full cn-primary-cta py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer ${
+                  pendingNewSeason && onProceedNewSeason ? '' : 'sm:col-span-1'
+                }`}
               >
                 Renovar {CONTRACT_SEASONS} Temp. en {review.teamName}
               </button>
@@ -523,20 +525,31 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
               </>
             ) : (
               <>
-                {!pendingNewSeason && (
+                {!pendingNewSeason && !review.contractEnd && (
                   <button
                     type='button'
                     onClick={onStay}
                     className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-white/10 cursor-pointer'
                   >
-                    {review.contractEnd ? 'Decidir más tarde' : 'Continuar en el club'}
+                    Continuar en el club
+                  </button>
+                )}
+                {!pendingNewSeason && review.contractEnd && (
+                  <button
+                    type='button'
+                    onClick={onStay}
+                    className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-white/10 cursor-pointer'
+                  >
+                    Decidir más tarde
                   </button>
                 )}
                 <button
                   type='button'
                   data-sfx='back'
                   onClick={onStay}
-                  className='w-full bg-black/50 hover:bg-black/70 text-slate-300 hover:text-white border border-white/10 py-2 px-3 rounded-sm text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                  className={`w-full bg-black/50 hover:bg-black/70 text-slate-300 hover:text-white border border-white/10 py-2 px-3 rounded-sm text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                    review.contractEnd ? 'sm:col-span-2 shortland:col-span-2' : ''
+                  }`}
                 >
                   <ChevronLeft size={12} /> Volver al club
                 </button>

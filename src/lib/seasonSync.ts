@@ -322,9 +322,56 @@ export const computePostRemainingLeaguesPlan = ({
   }
 
   // No unplayed career European/Cup fixture inside Weeks [curWk..40]:
+  const wcHasW41 = isWorldCupActive(c2) && (c2?.matchday || 0) < 6;
+  const wcHasPending = isWorldCupActive(c2) && !c2Finished;
+
+  if (curWk === 41) {
+    const userBlocksW41 = careerActive && ((careerPlaysCl && !c1Finished) || (careerPlaysWc && wcHasW41));
+    if (userBlocksW41) {
+      return {
+        stopWeek: 41,
+        targetLeagueMatchday: 38,
+        targetCupWeekCeiling: 40,
+        nextCurrentWeek: 41,
+        targetWeek: 41,
+        nextGlobalMatchday: 38
+      };
+    }
+    return {
+      stopWeek: null,
+      targetLeagueMatchday: 38,
+      targetCupWeekCeiling: 41,
+      nextCurrentWeek: Math.min(maxWeeks, 42),
+      targetWeek: Math.min(maxWeeks, 42),
+      nextGlobalMatchday: 38
+    };
+  }
+
+  if (curWk >= 42) {
+    const userBlocksW42 = careerActive && careerPlaysWc && wcHasPending;
+    if (userBlocksW42) {
+      return {
+        stopWeek: 42,
+        targetLeagueMatchday: 38,
+        targetCupWeekCeiling: 41,
+        nextCurrentWeek: 42,
+        targetWeek: 42,
+        nextGlobalMatchday: 38
+      };
+    }
+    const postClosureWeek = Math.max(maxWeeks + 1, 43);
+    return {
+      stopWeek: null,
+      targetLeagueMatchday: 38,
+      targetCupWeekCeiling: 42,
+      nextCurrentWeek: postClosureWeek,
+      targetWeek: postClosureWeek,
+      nextGlobalMatchday: 38
+    };
+  }
+
   // Finish all domestic leagues (Week 40 = J38) and resolve cups up to Week 40 (including Week 38 NC Final & Week 39 UEL Final if not user-played),
   // landing on Week 41 for UCL Final / WC Semis (or Week 42 if both are already concluded/past Semis).
-  const wcHasW41 = isWorldCupActive(c2) && (c2?.matchday || 0) < 6;
   const nextWeekAfterLeagues = Math.min(maxWeeks, (c1Finished && !wcHasW41) ? Math.max(curWk, 42) : Math.max(curWk, 41));
   return {
     stopWeek: null,
@@ -565,4 +612,100 @@ export const syncOtherLeagueDivisions = ({
     });
   return upd;
 };
+
+export type CareerMainViewMode =
+  | 'fired'
+  | 'preseason'
+  | 'pending_match'
+  | 'season_over'
+  | 'waiting_post_league'
+  | 'idle_week';
+
+export const resolveCareerMainViewMode = ({
+  fired,
+  isPreseasonWeek,
+  totalPendingMatchesThisWeek,
+  isGlobalSeasonOver,
+  divisionFinished
+}: {
+  fired: boolean;
+  isPreseasonWeek: boolean;
+  totalPendingMatchesThisWeek: number;
+  isGlobalSeasonOver: boolean;
+  divisionFinished: boolean;
+}): CareerMainViewMode => {
+  if (fired) return 'fired';
+  if (isPreseasonWeek) return 'preseason';
+  if (totalPendingMatchesThisWeek > 0) return 'pending_match';
+  if (isGlobalSeasonOver) return 'season_over';
+  if (divisionFinished) return 'waiting_post_league';
+  return 'idle_week';
+};
+
+export const resolveOfferDivisionStatus = ({
+  targetComp,
+  resolvedDiv,
+  isCountryOffer,
+  prevCompId,
+  prevDivisionFinished,
+  allLeaguesFinished,
+  currentWeek,
+  hasActiveCareerReview,
+  offerIsEndOfSeason
+}: {
+  targetComp: any;
+  resolvedDiv: 1 | 2 | 3;
+  isCountryOffer: boolean;
+  prevCompId?: string | null;
+  prevDivisionFinished?: boolean;
+  allLeaguesFinished: boolean;
+  currentWeek: number;
+  hasActiveCareerReview?: boolean;
+  offerIsEndOfSeason?: boolean;
+}): {
+  targetDivisionFinished: boolean;
+  isActiveLeagueClubTransition: boolean;
+  effectiveDivisionFinished: boolean;
+  effectiveIsEndOfSeasonOffer: boolean;
+} => {
+  const wk = Math.max(1, Number(currentWeek) || 1);
+  if (isCountryOffer) {
+    const wcFinished = isCupTournamentFinished(targetComp);
+    return {
+      targetDivisionFinished: wcFinished,
+      isActiveLeagueClubTransition: false,
+      effectiveDivisionFinished: Boolean(prevDivisionFinished && wcFinished),
+      effectiveIsEndOfSeasonOffer: Boolean(hasActiveCareerReview || offerIsEndOfSeason)
+    };
+  }
+
+  const targetTeams =
+    resolvedDiv === 3 ? targetComp?.teams3 : resolvedDiv === 2 ? targetComp?.teams2 : targetComp?.teams;
+  const targetMd =
+    (resolvedDiv === 3 ? targetComp?.matchday3 : resolvedDiv === 2 ? targetComp?.matchday2 : targetComp?.matchday) || 0;
+  const targetTotalRounds =
+    Array.isArray(targetTeams) && targetTeams.length >= 2 ? (targetTeams.length - 1) * 2 : 38;
+  const targetFinishedByRounds = targetTotalRounds > 0 && targetMd >= targetTotalRounds;
+  const targetShowWinner = Boolean(
+    resolvedDiv === 3 ? targetComp?.showWinner3 : resolvedDiv === 2 ? targetComp?.showWinner2 : targetComp?.showWinner
+  );
+  const targetDivisionFinished = Boolean(targetShowWinner || targetFinishedByRounds);
+
+  // Al pasar de C2 o de una liga de 18 clubes ya terminada (Sem. 36-39) a un club cuya liga de 20 aún tiene jornadas pendientes:
+  // no debe heredar el estado de temporada cerrada ni marcar signedForSeason antes de J38/Sem. 40.
+  const isActiveLeagueClubTransition = Boolean(
+    !allLeaguesFinished &&
+    wk < 40 &&
+    !targetDivisionFinished &&
+    (prevCompId === 'C2' || Boolean(prevDivisionFinished))
+  );
+
+  return {
+    targetDivisionFinished,
+    isActiveLeagueClubTransition,
+    effectiveDivisionFinished: isActiveLeagueClubTransition ? false : targetDivisionFinished,
+    effectiveIsEndOfSeasonOffer: isActiveLeagueClubTransition ? false : Boolean(hasActiveCareerReview || offerIsEndOfSeason)
+  };
+};
+
 
