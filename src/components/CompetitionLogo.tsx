@@ -24,6 +24,7 @@ const LOGO_PATHS: Record<string, string[]> = {
   'C1': ['/logos/champions.png', '/logos/champions.svg', '/logos/champions.webp', '/logos/champions.jpg', '/logos/C1.png', '/logos/champions_league.png', '/logos/ucl.png'],
   'C2': ['/logos/fifa.png', '/logos/fifa.svg', '/logos/fifa.webp', '/logos/fifa.jpg', '/logos/C2.png', '/logos/worldcup.png', '/logos/copa_del_mundo.png', '/logos/mundial.png'],
   'C3': ['/logos/europaleague.png', '/logos/europa_league.png', '/logos/uel.png', '/logos/C3.png', '/logos/europa.png', '/logos/uefa_europa_league.png'],
+  'CUSTOM': [],
 };
 
 // ==========================================
@@ -168,6 +169,17 @@ export const EuropaLeagueLogo: React.FC<{ size?: number; className?: string }> =
   </svg>
 );
 
+export const CustomTournamentLogo: React.FC<{ size?: number; className?: string }> = ({ size = 32, className = '' }) => (
+  <svg viewBox="0 0 512 512" width={size} height={size} className={`inline-block shrink-0 ${className}`} fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M256 36 L430 112 V252 C430 358 355 438 256 476 C157 438 82 358 82 252 V112 Z" fill="#065F46" stroke="#FBBF24" strokeWidth="18" />
+    <path d="M180 144 H332 L308 256 C298 292 276 312 256 312 C236 312 214 292 204 256 Z" fill="#FBBF24" />
+    <path d="M140 160 H182 V224 C156 224 140 202 140 176 Z" fill="#FDE68A" />
+    <path d="M372 160 H330 V224 C356 224 372 202 372 176 Z" fill="#FDE68A" />
+    <rect x="236" y="310" width="40" height="44" fill="#F59E0B" />
+    <rect x="196" y="354" width="120" height="28" rx="8" fill="#FDE68A" />
+  </svg>
+);
+
 // Fallback selector
 const FallbackLogo: React.FC<{ compId: CompetitionId; size?: number }> = ({ compId, size = 32 }) => {
   switch (compId) {
@@ -182,6 +194,7 @@ const FallbackLogo: React.FC<{ compId: CompetitionId; size?: number }> = ({ comp
     case 'C1': return <ChampionsLeagueLogo size={size} />;
     case 'C2': return <FifaLogo size={size} />;
     case 'C3': return <EuropaLeagueLogo size={size} />;
+    case 'CUSTOM': return <CustomTournamentLogo size={size} />;
     default:   return <UefaLogo size={size} />;
   }
 };

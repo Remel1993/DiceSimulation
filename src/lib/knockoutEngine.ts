@@ -1004,7 +1004,10 @@ export const generateKnockoutBrackets = (comp: any) => {
     return { first: teams[0], second: teams[1] };
   });
   const numGroups = groupResults.length;
-  const isExplicitWC = comp.id === 'C2' || Boolean(comp.isWorldCup) || (comp.name || '').includes('Mundial') || (comp.name || '').includes('World');
+  const isExplicitWC =
+    !comp.isCustomTournament &&
+    comp.id !== 'CUSTOM' &&
+    (comp.id === 'C2' || Boolean(comp.isWorldCup) || (comp.name || '').includes('Mundial') || (comp.name || '').includes('World'));
   const isWC = isExplicitWC;
   const bracket: any = {
     Octavos: [],
@@ -1118,6 +1121,13 @@ export const generateKnockoutBrackets = (comp: any) => {
     }
     bracket.Semis = Array(2).fill(null).map((_, i) => ({ id: 'S' + (i + 1), hId: null, aId: null, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null }));
     bracket.Octavos = null;
+  } else if (numGroups === 2) {
+    if (groupResults[0] && groupResults[1]) {
+      bracket.Semis.push({ id: 'S1', hId: groupResults[0].first?.id, aId: groupResults[1].second?.id, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null });
+      bracket.Semis.push({ id: 'S2', hId: groupResults[1].first?.id, aId: groupResults[0].second?.id, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null });
+    }
+    bracket.Octavos = null;
+    bracket.Cuartos = null;
   }
   return bracket;
 };

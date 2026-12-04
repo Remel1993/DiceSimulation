@@ -1480,11 +1480,12 @@ export const getCompetitionWeekStatus = (
   const targetDiv = typeof divOrIsDiv2 === 'number' ? divOrIsDiv2 : (divOrIsDiv2 ? 2 : 1);
   const actualComp = (typeof comp === 'string' && allComps) ? (allComps[comp] || { id: comp }) : (comp || {});
   const compId = typeof comp === 'string' ? comp : (actualComp?.id || '');
-  const isLeague = actualComp?.type === 'league' || compId?.startsWith('L');
-  const isNC = compId?.startsWith('NC') || Boolean(actualComp?.isNationalCup);
-  const isWC = compId === 'C2' || Boolean(actualComp?.isWorldCup) || actualComp?.name?.toLowerCase().includes('mundial') || actualComp?.name?.toLowerCase().includes('world cup');
-  const isCL = compId === 'C1' || actualComp?.name?.toLowerCase().includes('champions');
-  const isUEL = compId === 'C3' || (!isNC && actualComp?.name?.toLowerCase().includes('europa'));
+  const isCustom = Boolean(actualComp?.isCustomTournament) || compId === 'CUSTOM';
+  const isLeague = actualComp?.type === 'league' || (!isCustom && compId?.startsWith('L'));
+  const isNC = !isCustom && (compId?.startsWith('NC') || Boolean(actualComp?.isNationalCup));
+  const isWC = !isCustom && (compId === 'C2' || Boolean(actualComp?.isWorldCup) || actualComp?.name?.toLowerCase().includes('mundial') || actualComp?.name?.toLowerCase().includes('world cup'));
+  const isCL = !isCustom && (compId === 'C1' || actualComp?.name?.toLowerCase().includes('champions'));
+  const isUEL = !isCustom && (compId === 'C3' || (!isNC && actualComp?.name?.toLowerCase().includes('europa')));
 
   if (isLeague) {
     const teams = targetDiv === 3 ? (actualComp?.teams3 || []) : targetDiv === 2 ? (actualComp?.teams2 || []) : (actualComp?.teams || []);
@@ -1497,13 +1498,32 @@ export const getCompetitionWeekStatus = (
         isScheduledThisWeek: false,
         canPlayOrSimulate: false,
         reason: 'SEASON_COMPLETED',
-        title: 'Temporada Regular Finalizada',
+        title: isCustom ? `${actualComp?.name || 'Liga Personalizada'} Finalizada` : 'Temporada Regular Finalizada',
         badge: '🏆 TEMPORADA CONCLUIDA',
         badgeColor: 'slate',
-        message: `La liga regular (${targetDiv}ª Div) ha disputado todas sus jornadas oficiales (${totalMatchdays}/${totalMatchdays}).`,
+        message: isCustom
+          ? `La liga personalizada ha disputado todas sus jornadas oficiales (${totalMatchdays}/${totalMatchdays}).`
+          : `La liga regular (${targetDiv}ª Div) ha disputado todas sus jornadas oficiales (${totalMatchdays}/${totalMatchdays}).`,
         scheduledRoundName: 'Liga Finalizada',
         currentWeek,
         targetWeek: null,
+        compType: 'league'
+      };
+    }
+
+    if (isCustom || options?.ignoreCalendarSchedule) {
+      const nextMd = matchday + 1;
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `${actualComp?.name || 'Torneo Personalizado'} · Jornada ${nextMd}`,
+        badge: '🏆 TORNEO PERSONALIZADO',
+        badgeColor: 'emerald',
+        message: `Torneo directo activo: puedes jugar o simular la Jornada ${nextMd} en cualquier momento.`,
+        scheduledRoundName: `Jornada ${nextMd}`,
+        currentWeek,
+        targetWeek: currentWeek,
         compType: 'league'
       };
     }
@@ -1932,6 +1952,54 @@ export const getCompetitionWeekStatus = (
       currentWeek,
       targetWeek,
       compType: 'nationalcup'
+    };
+  }
+
+  if (isCustom) {
+    const customFinal = Array.isArray(actualComp?.bracket?.Final) ? actualComp.bracket.Final[0] : actualComp?.bracket?.Final;
+    const isFinished =
+      actualComp?.phase === 'Terminado' ||
+      Boolean(actualComp?.showWinner) ||
+      Boolean(
+        customFinal &&
+        customFinal.sh !== null &&
+        customFinal.sh !== undefined &&
+        (customFinal.sh !== customFinal.sa ||
+          (customFinal.penH !== null && customFinal.penH !== undefined && customFinal.penA !== null && customFinal.penA !== undefined && customFinal.penH !== customFinal.penA))
+      );
+    if (isFinished) {
+      return {
+        isScheduledThisWeek: false,
+        canPlayOrSimulate: false,
+        reason: 'SEASON_COMPLETED',
+        title: `${actualComp?.name || 'Torneo Personalizado'} Concluido`,
+        badge: '🏆 TORNEO CONCLUIDO',
+        badgeColor: 'slate',
+        message: 'El torneo personalizado ha coronado a su campeón.',
+        scheduledRoundName: 'Final Concluida',
+        currentWeek,
+        targetWeek: null,
+        compType: 'worldcup'
+      };
+    }
+
+    const maxGroupMd = Number(actualComp?.groupMatchdays) || 3;
+    const roundName =
+      actualComp?.phase === 'groups'
+        ? `Fase de Grupos · Jornada ${Math.min(maxGroupMd, (actualComp?.matchday || 0) + 1)}`
+        : (actualComp?.phase || 'Eliminatoria');
+    return {
+      isScheduledThisWeek: true,
+      canPlayOrSimulate: true,
+      reason: 'IN_WEEK',
+      title: `${actualComp?.name || 'Torneo Personalizado'} · ${roundName}`,
+      badge: '🏆 TORNEO PERSONALIZADO',
+      badgeColor: 'emerald',
+      message: `Torneo directo activo: puedes jugar o simular ${roundName} en cualquier momento.`,
+      scheduledRoundName: roundName,
+      currentWeek,
+      targetWeek: currentWeek,
+      compType: 'worldcup'
     };
   }
 

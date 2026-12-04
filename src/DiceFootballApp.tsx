@@ -202,6 +202,13 @@ import {
   buildCustomClubTeam,
   type CustomClubConfig
 } from '@/lib/customClubCrests';
+import {
+  buildCustomClubCatalog,
+  buildCustomCompetitionState,
+  resetCustomCompetitionPreservingTeams,
+  resolveCustomTournamentParticipants,
+  type CustomTournamentConfig
+} from '@/lib/customTournament';
 
 import careerStadiumBg from '@/assets/images/career_stadium_bg_1796057909034.webp';
 import championsStadiumLandscapeBg from '@/assets/images/champions_bg_landscape_1796278991377.webp';
@@ -222,7 +229,8 @@ function DiceFootballApp() {
   }
   const [view, setView] = useState<string>(() => {
     if (!isAutostartRequested()) return 'welcome';
-    return initialSeasonMetaRef.current?.gameMode === 'worldcup' ? 'competition' : 'hub';
+    const mode = initialSeasonMetaRef.current?.gameMode;
+    return mode === 'worldcup' || mode === 'custom' ? 'competition' : 'hub';
   });
   const [slotsRegistry, setSlotsRegistry] = useState<SaveSlotsRegistry>(() => loadSaveSlotsRegistry());
   const [activeSlotId, setActiveSlotId] = useState<SlotId | null>(() => loadActiveSlotId());
@@ -232,9 +240,13 @@ function DiceFootballApp() {
   const slotSaveTimerRef = useRef<number | null>(null);
   const flushActiveSlotRef = useRef<((overrideSlotId?: SlotId | null) => void) | null>(null);
   const [palmaresVersion, setPalmaresVersion] = useState(0);
-  const [activeCompId, setActiveCompId] = useState<any>(() => (
-    isAutostartRequested() && initialSeasonMetaRef.current?.gameMode === 'worldcup' ? 'C2' : null
-  ));
+  const [activeCompId, setActiveCompId] = useState<any>(() => {
+    if (!isAutostartRequested()) return null;
+    const mode = initialSeasonMetaRef.current?.gameMode;
+    if (mode === 'worldcup') return 'C2';
+    if (mode === 'custom') return 'CUSTOM';
+    return null;
+  });
   const [compView, setCompView] = useState('main');
   const [viewDiv, setViewDiv] = useState<1 | 2 | 3>(1); 
   const [championModalTab, setChampionModalTab] = useState<'stats' | 'results' | 'promotions' | 'bracket'>('stats');
@@ -358,14 +370,17 @@ function DiceFootballApp() {
           return {
             ...DEFAULT_SEASON_STATE,
             ...parsed,
-            gameMode: parsed.gameMode === 'worldcup' ? ('worldcup' as GameMode) : ('technical' as GameMode)
+            gameMode: (parsed.gameMode === 'worldcup' || parsed.gameMode === 'custom' ? parsed.gameMode : 'technical') as GameMode
           };
         }
       }
     } catch (e) {}
     return { ...DEFAULT_SEASON_STATE };
   });
-  const gameMode: GameMode = seasonState?.gameMode === 'worldcup' ? 'worldcup' : 'technical';
+  const gameMode: GameMode =
+    seasonState?.gameMode === 'worldcup' || seasonState?.gameMode === 'custom'
+      ? seasonState.gameMode
+      : 'technical';
 
   const [isSeasonCalendarOpen, setIsSeasonCalendarOpen] = useState(false);
   const [isNationalCupsOpen, setIsNationalCupsOpen] = useState(false);
@@ -1355,7 +1370,10 @@ function DiceFootballApp() {
     const currentWk = seasonState.currentWeek || 1;
     const weekStatus = getCompetitionWeekStatus(activeComp, currentWk, matchDiv, comps, {
       seasonNumber: seasonState?.season || 1,
-      ignoreCalendarSchedule: gameMode === 'worldcup' && activeCompId === 'C2'
+      ignoreCalendarSchedule:
+        (gameMode === 'worldcup' && activeCompId === 'C2') ||
+        Boolean(activeComp?.isCustomTournament) ||
+        activeCompId === 'CUSTOM'
     });
     if (!weekStatus.canPlayOrSimulate && activeComp.type !== 'knockout') {
       return;
@@ -1431,7 +1449,10 @@ function DiceFootballApp() {
       }
     }
 
-    const isTwoLegComp = activeCompId === 'C1' || activeCompId === 'C3';
+    const isTwoLegComp =
+      !activeComp?.isCustomTournament &&
+      activeCompId !== 'CUSTOM' &&
+      (activeCompId === 'C1' || activeCompId === 'C3');
     const isVuelta = isTwoLegComp && activeComp.matchday % 2 !== 0 && activeComp.phase !== 'Final' && activeComp.phase !== 'TercerPuesto' && activeComp.phase !== 'groups';
     let aggregate = null;
     if (isVuelta && activeComp.bracket) {
@@ -3656,9 +3677,37 @@ function DiceFootballApp() {
   };
 
   const simulateLeagueToGlobal = (compId?: string) => {
-    const targetComp = comps[compId || activeCompId];
+    const targetId = compId || activeCompId;
+    const latestComps = compsRef.current;
+    const targetComp = latestComps[targetId] || comps[targetId] || activeComp;
+    if (!targetComp) return;
+    const isCustom = Boolean(targetComp.isCustomTournament || targetId === 'CUSTOM' || gameMode === 'custom');
+    if (isCustom && targetComp.type === 'league') {
+      const res = simulateDivisionMatchday(
+        targetComp.teams || [],
+        targetComp.matchday || 0,
+        targetComp.history || [],
+        targetId,
+        1
+      );
+      if (!res) return;
+      const updatedCustomComp = {
+        ...targetComp,
+        teams: res.updatedTeams,
+        history: res.newHistory,
+        matchday: res.nextMatchday,
+        showWinner: res.isFinished
+      };
+      if (res.isFinished) setChampionModalDiv(1);
+      compsRef.current = { ...compsRef.current, [targetId]: updatedCustomComp };
+      updateCompById(targetId, updatedCustomComp);
+      if (res.isFinished) {
+        archiveCompetition(targetId, 1, sortStandings(res.updatedTeams)[0], updatedCustomComp);
+      }
+      return;
+    }
     const currentWk = seasonState.currentWeek || 1;
-    const status = getCompetitionWeekStatus(targetComp || activeComp, currentWk, viewDiv, comps, {
+    const status = getCompetitionWeekStatus(targetComp, currentWk, viewDiv, latestComps, {
       seasonNumber: seasonState.season || 1
     });
     if (!status.canPlayOrSimulate) {
@@ -9788,7 +9837,10 @@ function DiceFootballApp() {
       const currentWk = seasonState.currentWeek || 1;
       const status = getCompetitionWeekStatus(latestComps[cId] || currentComp, currentWk, false, latestComps, {
         seasonNumber: seasonState.season || 1,
-        ignoreCalendarSchedule: gameMode === 'worldcup' && cId === 'C2'
+        ignoreCalendarSchedule:
+          (gameMode === 'worldcup' && cId === 'C2') ||
+          Boolean(currentComp?.isCustomTournament) ||
+          cId === 'CUSTOM'
       });
       if (!status.canPlayOrSimulate) {
         if (!targetCompId && cupAutoSim) {
@@ -9812,11 +9864,13 @@ function DiceFootballApp() {
       ? [{ hId: ms.home.id, aId: ms.away.id, sh: ms.scoreH, sa: ms.scoreA, penH: ms.penalties?.scoreH, penA: ms.penalties?.scoreA }]
       : [];
     if (currentComp.phase === 'groups') {
-       const isWorldCup = cId === 'C2';
-       const maxMatchdays = isWorldCup ? 3 : 6;
+       const isCustomTournament = Boolean(currentComp.isCustomTournament || cId === 'CUSTOM');
+       const isWorldCup = !isCustomTournament && cId === 'C2';
+       const maxMatchdays = Number(currentComp.groupMatchdays) || (isWorldCup ? 3 : 6);
+       const twoLeggedGroups = maxMatchdays > 3;
        currentComp.groups.forEach(group => {
           const groupTeams = currentComp.teams.filter(t => group.teamIds.includes(t.id));
-          const currentRound = generateLeagueSchedule(groupTeams, !isWorldCup)[currentComp.matchday % maxMatchdays];
+          const currentRound = generateLeagueSchedule(groupTeams, twoLeggedGroups)[currentComp.matchday % maxMatchdays];
           if (currentRound) {
              currentRound.forEach(m => {
                 const isUserMatch = Boolean(
@@ -9846,12 +9900,17 @@ function DiceFootballApp() {
        const isEndOfGroups = nextMatchday >= maxMatchdays;
        let newBracket = null;
        if (isEndOfGroups) newBracket = generateKnockoutBrackets({ ...currentComp, teams: updatedTeams });
+       const nextKnockoutPhase = newBracket?.Octavos?.length
+         ? 'Octavos'
+         : newBracket?.Cuartos?.length
+           ? 'Cuartos'
+           : 'Semis';
         const updatedComp = { 
           ...currentComp, 
           teams: updatedTeams, 
           history: [{ day: 'Jornada ' + nextMatchday, results }, ...(currentComp.history || [])], 
           matchday: nextMatchday, 
-          phase: isEndOfGroups ? (newBracket.Octavos ? 'Octavos' : 'Cuartos') : 'groups', 
+          phase: isEndOfGroups ? nextKnockoutPhase : 'groups', 
           bracket: newBracket 
         };
         compsRef.current = { ...compsRef.current, [cId]: updatedComp };
@@ -9968,9 +10027,10 @@ function DiceFootballApp() {
 
     } else {
        // Eliminatorias
-       const isNationalCup = cId.startsWith('NC') || currentComp.id?.startsWith('NC') || Boolean(currentComp.isNationalCup);
-       const isChampions = !isNationalCup && (cId === 'C1' || cId === 'C3' || currentComp.id === 'C1' || currentComp.id === 'C3' || currentComp.name?.includes('Champions') || currentComp.name?.includes('Europa')) && cId !== 'C2' && currentComp.id !== 'C2' && !currentComp.name?.includes('Mundial') && !currentComp.name?.includes('World');
-       const isWC = !isNationalCup && (cId === 'C2' || currentComp.id === 'C2' || !!currentComp.isWorldCup || currentComp.name?.includes('Mundial') || currentComp.name?.includes('World'));
+       const isCustomTournament = Boolean(currentComp.isCustomTournament || cId === 'CUSTOM');
+       const isNationalCup = !isCustomTournament && (cId.startsWith('NC') || currentComp.id?.startsWith('NC') || Boolean(currentComp.isNationalCup));
+       const isChampions = !isCustomTournament && !isNationalCup && (cId === 'C1' || cId === 'C3' || currentComp.id === 'C1' || currentComp.id === 'C3' || currentComp.name?.includes('Champions') || currentComp.name?.includes('Europa')) && cId !== 'C2' && currentComp.id !== 'C2' && !currentComp.name?.includes('Mundial') && !currentComp.name?.includes('World');
+       const isWC = !isCustomTournament && !isNationalCup && (cId === 'C2' || currentComp.id === 'C2' || !!currentComp.isWorldCup || currentComp.name?.includes('Mundial') || currentComp.name?.includes('World'));
        const phase = currentComp.phase;
        const isVuelta = isChampions && currentComp.matchday % 2 !== 0 && phase !== 'Final';
        const isTwoLeggedRound = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
@@ -10196,7 +10256,13 @@ function DiceFootballApp() {
         }
     }
     // Avanzar la semana del calendario de la temporada únicamente si es juego standalone sincronizado (no en modo carrera ni en Copa del Mundo directa)
-    if (!targetCompId && !career?.active && view !== 'careerMatch' && !(gameMode === 'worldcup' && cId === 'C2')) {
+    if (
+      !targetCompId &&
+      !career?.active &&
+      view !== 'careerMatch' &&
+      !(gameMode === 'worldcup' && cId === 'C2') &&
+      !(gameMode === 'custom' || cId === 'CUSTOM' || currentComp?.isCustomTournament)
+    ) {
       const currentWk = seasonState.currentWeek || 1;
       const currentSeasonNum = seasonState.season || 1;
       const wcAllowedThisSeason = isWorldCupSeason(currentSeasonNum);
@@ -10382,6 +10448,18 @@ function DiceFootballApp() {
         if (isFinished) setChampionModalDiv(1);
       }
 
+      const isCustomLeague = Boolean(activeComp?.isCustomTournament || activeCompId === 'CUSTOM' || gameMode === 'custom');
+      if (isCustomLeague) {
+        const updatedCustomComp = { ...activeComp, ...playedDivUpdate };
+        compsRef.current = { ...compsRef.current, [activeCompId]: updatedCustomComp };
+        updateActiveComp(playedDivUpdate);
+        if (isFinished) {
+          archiveCompetition(activeCompId, 1, sortStandings(updatedTeams)[0], updatedCustomComp);
+        }
+        setCompView('main');
+        return;
+      }
+
       // Simular simultáneamente las OTRAS divisiones
       ([1, 2, 3] as const).filter(d => d !== matchDiv).forEach(otherDiv => {
         const tK = otherDiv === 3 ? 'teams3' : otherDiv === 2 ? 'teams2' : 'teams';
@@ -10543,7 +10621,10 @@ function DiceFootballApp() {
       currentWeek: seasonState.currentWeek || 1,
       allComps: comps,
       seasonNumber: seasonState.season || 1,
-      ignoreCalendarSchedule: gameMode === 'worldcup' && activeComp?.id === 'C2'
+      ignoreCalendarSchedule:
+        (gameMode === 'worldcup' && activeComp?.id === 'C2') ||
+        Boolean(activeComp?.isCustomTournament) ||
+        activeComp?.id === 'CUSTOM'
     });
     if (decision.shouldStop) {
       setCupAutoSim(false);
@@ -10687,6 +10768,15 @@ function DiceFootballApp() {
           ...rebuilt,
           championsHistory: prevHistory
         });
+      }
+    } else if (targetCompId === 'CUSTOM' || comps[targetCompId]?.isCustomTournament) {
+      const prevCustom = comps[targetCompId];
+      if (prevCustom) {
+        const wasFinished = Boolean(prevCustom.showWinner || prevCustom.phase === 'Terminado');
+        const nextSeason = (prevCustom.season || 1) + (wasFinished ? 1 : 0);
+        const resetCustom = resetCustomCompetitionPreservingTeams(prevCustom, nextSeason);
+        compsRef.current = { ...compsRef.current, [targetCompId]: resetCustom };
+        updateCompById(targetCompId, resetCustom);
       }
     } else {
       updateCompById(targetCompId, {
@@ -11172,7 +11262,9 @@ function DiceFootballApp() {
   }, [view, activeCompId, activeComp?.phase, activeComp?.bracket, activeComp?.teams?.length, activeComp?.groups, activeComp?.inactiveForSeason, compIsLeague]);
 
   const isViewingWorldCup = Boolean(
-    view === 'competition' && (
+    view === 'competition' &&
+    activeCompId !== 'CUSTOM' &&
+    !comps[activeCompId]?.isCustomTournament && (
       activeCompId === 'C2' ||
       comps[activeCompId]?.id === 'C2' ||
       comps[activeCompId]?.isWorldCup ||
@@ -11379,8 +11471,8 @@ function DiceFootballApp() {
     );
   };
 
-  const handleStartNewGame = (mode: GameMode = 'technical', replaceSlotId?: SlotId) => {
-    const selectedMode: GameMode = mode === 'worldcup' ? 'worldcup' : 'technical';
+  const handleStartNewGame = (mode: GameMode = 'technical', replaceSlotId?: SlotId, customConfig?: CustomTournamentConfig) => {
+    const selectedMode: GameMode = mode === 'worldcup' ? 'worldcup' : mode === 'custom' ? 'custom' : 'technical';
     const targetSlotId = replaceSlotId ?? findFirstFreeSlotId(slotsRegistry) ?? 1;
     if (slotSaveTimerRef.current) {
       window.clearTimeout(slotSaveTimerRef.current);
@@ -11391,6 +11483,24 @@ function DiceFootballApp() {
     const freshComps = applyTeamOverridesToComps(getDefaultComps(), teamOverrides);
     if (selectedMode === 'technical') {
       freshComps['C2'] = createDormantWorldCupComp(freshComps['C2'], 1);
+    } else if (selectedMode === 'custom') {
+      freshComps['C2'] = createDormantWorldCupComp(freshComps['C2'], 1);
+      let resolvedCustomConfig = customConfig;
+      if (!resolvedCustomConfig) {
+        const catalog = buildCustomClubCatalog({ clubBank, teamOverrides });
+        const selectedClubs = resolveCustomTournamentParticipants({
+          catalog,
+          targetCount: 10,
+          selectionMode: 'autofill'
+        });
+        resolvedCustomConfig = {
+          name: 'Liga Personalizada (10)',
+          format: 'league10',
+          selectionMode: 'autofill',
+          selectedClubs
+        };
+      }
+      freshComps['CUSTOM'] = buildCustomCompetitionState(resolvedCustomConfig);
     } else if (freshComps['C2']) {
       freshComps['C2'] = { ...freshComps['C2'], season: 1, inactiveForSeason: false };
     }
@@ -11405,13 +11515,18 @@ function DiceFootballApp() {
     setPastCareers([]);
     replaceTitles([]);
     resetTransientModalsAndMatch(freshSeason.currentWeek);
-    if (selectedMode === 'worldcup') {
+    if (selectedMode === 'worldcup' || selectedMode === 'custom') {
       setMilestoneToast(null);
     }
 
     const newSnapshot: SaveSlotSnapshot = {
       slotId: targetSlotId,
-      name: selectedMode === 'worldcup' ? `Mundial ${targetSlotId}` : `Partida ${targetSlotId}`,
+      name:
+        selectedMode === 'worldcup'
+          ? `Mundial ${targetSlotId}`
+          : selectedMode === 'custom'
+            ? (freshComps['CUSTOM']?.name || `Torneo ${targetSlotId}`)
+            : `Partida ${targetSlotId}`,
       updatedAt: Date.now(),
       gameMode: selectedMode,
       comps: pruneCompsForStorage(freshComps, 38),
@@ -11431,7 +11546,13 @@ function DiceFootballApp() {
     saveActiveSlotId(targetSlotId);
 
     if (selectedMode === 'worldcup') {
+      setViewDiv(1);
       setActiveCompId('C2');
+      setCompView('main');
+      setView('competition');
+    } else if (selectedMode === 'custom') {
+      setViewDiv(1);
+      setActiveCompId('CUSTOM');
       setCompView('main');
       setView('competition');
     } else {
@@ -11454,8 +11575,9 @@ function DiceFootballApp() {
     }
     hydratingSlotRef.current = true;
 
+    const rawMode = slot.gameMode || slot.seasonState?.gameMode;
     const loadedGameMode: GameMode =
-      slot.gameMode === 'worldcup' || slot.seasonState?.gameMode === 'worldcup' ? 'worldcup' : 'technical';
+      rawMode === 'worldcup' ? 'worldcup' : rawMode === 'custom' ? 'custom' : 'technical';
     const loadedCareer = slot.career ? { ...DEFAULT_CAREER, ...slot.career } : { ...DEFAULT_CAREER };
     const loadedSeason = {
       ...DEFAULT_SEASON_STATE,
@@ -11482,7 +11604,7 @@ function DiceFootballApp() {
     replaceTitles(loadedPalmares);
     registerTitles(extractRecoverableTitlesFromState(loadedComps, loadedCareer, LEAGUE_IDS));
     resetTransientModalsAndMatch(loadedSeason.currentWeek || 1);
-    if (loadedGameMode === 'worldcup') {
+    if (loadedGameMode === 'worldcup' || loadedGameMode === 'custom') {
       setMilestoneToast(null);
     }
 
@@ -11490,7 +11612,13 @@ function DiceFootballApp() {
     setActiveSlotId(slotId);
     saveActiveSlotId(slotId);
     if (loadedGameMode === 'worldcup') {
+      setViewDiv(1);
       setActiveCompId('C2');
+      setCompView('main');
+      setView('competition');
+    } else if (loadedGameMode === 'custom') {
+      setViewDiv(1);
+      setActiveCompId(loadedComps['CUSTOM'] ? 'CUSTOM' : 'L1');
       setCompView('main');
       setView('competition');
     } else {

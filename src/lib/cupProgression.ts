@@ -22,8 +22,9 @@ export function simulateSingleCupStage(
   const targetId = comp.id || compId || (comp.name?.includes('Champions') || (Array.isArray(comp.groups) && comp.groups.length === 8) ? 'C1' : 'C2');
   comp.id = targetId;
   const isNationalCup = Boolean(comp.isNationalCup || targetId.startsWith('NC'));
-  const isChampions = !isNationalCup && (targetId === 'C1' || targetId === 'C3' || comp.name?.includes('Champions') || comp.name?.includes('Europa')) && targetId !== 'C2' && !comp.name?.includes('Mundial') && !comp.name?.includes('World');
-  const isWorldCup = !isNationalCup && (targetId === 'C2' || comp.name?.includes('Mundial') || comp.name?.includes('World'));
+  const isCustomTournament = Boolean(comp.isCustomTournament || targetId === 'CUSTOM');
+  const isChampions = !isNationalCup && !isCustomTournament && (targetId === 'C1' || targetId === 'C3' || comp.name?.includes('Champions') || comp.name?.includes('Europa')) && targetId !== 'C2' && !comp.name?.includes('Mundial') && !comp.name?.includes('World');
+  const isWorldCup = !isNationalCup && !isCustomTournament && (targetId === 'C2' || comp.name?.includes('Mundial') || comp.name?.includes('World'));
 
   if (comp.phase === 'Terminado' || comp.showWinner) return comp;
 
@@ -39,12 +40,13 @@ export function simulateSingleCupStage(
   }
 
   if (comp.phase === 'groups') {
-    const maxMatchdays = isWorldCup ? 3 : 6;
+    const maxMatchdays = Number(comp.groupMatchdays) || (isWorldCup ? 3 : 6);
+    const twoLeggedGroups = maxMatchdays > 3;
     const results: any[] = [];
 
     (comp.groups || []).forEach((group: any) => {
       const groupTeams = (comp.teams || []).filter((t: any) => group.teamIds?.includes(t.id));
-      const schedule = generateLeagueSchedule(groupTeams, !isWorldCup);
+      const schedule = generateLeagueSchedule(groupTeams, twoLeggedGroups);
       const currentRound = schedule[(comp.matchday || 0) % maxMatchdays];
       if (currentRound) {
         currentRound.forEach((m: any) => {
@@ -101,7 +103,15 @@ export function simulateSingleCupStage(
       teams: updatedTeams,
       history: [{ day: 'Jornada ' + nextMatchday, results }, ...(comp.history || [])],
       matchday: nextMatchday,
-      phase: isEndOfGroups ? (newBracket?.Octavos ? 'Octavos' : (newBracket?.Dieciseisavos ? 'Dieciseisavos' : 'Cuartos')) : 'groups',
+      phase: isEndOfGroups
+        ? (Array.isArray(newBracket?.Octavos) && newBracket.Octavos.length > 0
+            ? 'Octavos'
+            : Array.isArray(newBracket?.Dieciseisavos) && newBracket.Dieciseisavos.length > 0
+              ? 'Dieciseisavos'
+              : Array.isArray(newBracket?.Cuartos) && newBracket.Cuartos.length > 0
+                ? 'Cuartos'
+                : 'Semis')
+        : 'groups',
       bracket: newBracket
     };
   } else {

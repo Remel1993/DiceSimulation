@@ -73,7 +73,7 @@ export const isGlobalSeasonComplete = ({
   comps: Record<string, any>;
   allLeaguesFinished: boolean;
   careerWorldCupEliminated?: boolean;
-  gameMode?: 'technical' | 'worldcup';
+  gameMode?: 'technical' | 'worldcup' | 'custom';
 }): boolean => {
   if (gameMode === 'worldcup' && careerWorldCupEliminated) return true;
   const wk = Number(currentWeek) || 1;
@@ -196,7 +196,7 @@ export const canAutoOpenCareerEndSeasonModals = ({
   contractSigned: boolean;
   careerReviewOpen?: boolean;
   careerWorldCupEliminated?: boolean;
-  gameMode?: 'technical' | 'worldcup';
+  gameMode?: 'technical' | 'worldcup' | 'custom';
 }): boolean => {
   if (!careerActive || !careerDivisionFinished) return false;
   if (reviewDone || contractSigned || careerReviewOpen) return false;

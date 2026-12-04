@@ -11,7 +11,7 @@ export const DEFAULT_SEASON_STATE = {
   currentWeek: 1, 
   globalMatchday: 1, 
   phase: 'leagues' as SeasonPhase,
-  gameMode: 'technical' as 'technical' | 'worldcup'
+  gameMode: 'technical' as 'technical' | 'worldcup' | 'custom'
 };
 
 // Comparador canónico de clasificación: Pts -> DG -> GF -> Nombre

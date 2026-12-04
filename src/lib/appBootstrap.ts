@@ -42,7 +42,12 @@ export function readInitialSeasonMeta(): { season: number; gameMode: GameMode } 
         if (parsed && typeof parsed === 'object') {
           return {
             season: Number(parsed.season) || 1,
-            gameMode: parsed.gameMode === 'worldcup' ? 'worldcup' : 'technical'
+            gameMode:
+              parsed.gameMode === 'worldcup'
+                ? 'worldcup'
+                : parsed.gameMode === 'custom'
+                  ? 'custom'
+                  : 'technical'
           };
         }
       }
@@ -195,6 +200,14 @@ export function restoreCompsSnapshot(
     merged['C2'] = {
       ...merged['C2'],
       inactiveForSeason: false
+    };
+  }
+
+  if (parsed['CUSTOM'] && typeof parsed['CUSTOM'] === 'object') {
+    merged['CUSTOM'] = {
+      ...parsed['CUSTOM'],
+      id: 'CUSTOM',
+      isCustomTournament: true
     };
   }
 

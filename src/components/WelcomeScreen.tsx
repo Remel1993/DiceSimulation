@@ -10,8 +10,10 @@ import { PWAInstallButton } from '@/components/PWAControls';
 import { useMusicPlayer } from '@/components/MusicPlayer';
 import { WelcomeSettingsModal } from '@/components/WelcomeSettingsModal';
 import { WelcomeRulesModal } from '@/components/WelcomeRulesModal';
+import { CustomTournamentModal } from '@/components/CustomTournamentModal';
 import { useBackHandler } from '@/lib/backNavigation';
 import { getMoraleArrow } from '@/lib/careerMorale';
+import type { CustomTournamentConfig } from '@/lib/customTournament';
 import {
   type CustomTeamOverridesMap,
   type GameMode,
@@ -23,7 +25,7 @@ import type { ClubBankState } from '@/lib/clubBank';
 interface WelcomeScreenProps {
   slotSummaries: SaveSlotSummary[];
   activeSlotId: SlotId | null;
-  onStartNewGame: (mode: GameMode, replaceSlotId?: SlotId) => void;
+  onStartNewGame: (mode: GameMode, replaceSlotId?: SlotId, customConfig?: CustomTournamentConfig) => void;
   onLoadSlot: (slotId: SlotId) => void;
   onDeleteSlot: (slotId: SlotId) => void;
   teamOverrides: CustomTeamOverridesMap;
@@ -292,7 +294,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showNewGameModeModal, setShowNewGameModeModal] = useState(false);
-  const [pendingNewGameMode, setPendingNewGameMode] = useState<GameMode | null>(null);
+  const [showCustomTournamentModal, setShowCustomTournamentModal] = useState(false);
+  const [pendingNewGame, setPendingNewGame] = useState<{ mode: GameMode; customConfig?: CustomTournamentConfig } | null>(null);
   const [showOverwriteModal, setShowOverwriteModal] = useState(false);
   const [confirmDeleteSlotId, setConfirmDeleteSlotId] = useState<SlotId | null>(null);
   const musicCtx = useMusicPlayer();
@@ -304,7 +307,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   useBackHandler(showNewGameModeModal, () => setShowNewGameModeModal(false));
   useBackHandler(showOverwriteModal, () => {
     setShowOverwriteModal(false);
-    setPendingNewGameMode(null);
+    setPendingNewGame(null);
   });
 
   const occupiedCount = slotSummaries.filter((s) => !s.isEmpty).length;
@@ -316,18 +319,32 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
   const handleSelectNewGameMode = (mode: GameMode) => {
     setShowNewGameModeModal(false);
+    if (mode === 'custom') {
+      setShowCustomTournamentModal(true);
+      return;
+    }
     if (allSlotsFull) {
-      setPendingNewGameMode(mode);
+      setPendingNewGame({ mode });
       setShowOverwriteModal(true);
       return;
     }
     onStartNewGame(mode);
   };
 
+  const handleConfirmCustomTournament = (config: CustomTournamentConfig) => {
+    setShowCustomTournamentModal(false);
+    if (allSlotsFull) {
+      setPendingNewGame({ mode: 'custom', customConfig: config });
+      setShowOverwriteModal(true);
+      return;
+    }
+    onStartNewGame('custom', undefined, config);
+  };
+
   // Support Enter / Space shortcut on the welcome screen when no modal is open
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (showLoadModal || showSettingsModal || showRulesModal || showNewGameModeModal || showOverwriteModal || musicCtx?.isModalOpen) return;
+      if (showLoadModal || showSettingsModal || showRulesModal || showNewGameModeModal || showCustomTournamentModal || showOverwriteModal || musicCtx?.isModalOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
         return;
@@ -703,6 +720,19 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                                         : 'Fase de Grupos'}
                                   </span>
                                 </>
+                              ) : slot.gameMode === 'custom' ? (
+                                <>
+                                  <span className='inline-flex items-center gap-1 text-amber-300'>
+                                    <Trophy size={10} />
+                                    {slot.customCompName || 'Torneo Personalizado'}
+                                  </span>
+                                  {slot.customPhase && (
+                                    <>
+                                      <span aria-hidden='true' className='text-slate-500'>·</span>
+                                      <span className='text-emerald-300'>{slot.customPhase}</span>
+                                    </>
+                                  )}
+                                </>
                               ) : (
                                 <>
                                   <span className='inline-flex items-center gap-1 text-amber-300'>
@@ -858,7 +888,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               </div>
 
               <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar'>
-                <div className='px-4 sm:px-5 pt-3 pb-2.5 shortland:px-5 shortland:pt-3 shortland:pb-2 grid grid-cols-1 shortland:grid-cols-2 gap-2.5 shortland:gap-4'>
+                <div className='px-4 sm:px-5 pt-3 pb-2.5 shortland:px-5 shortland:pt-3 shortland:pb-2 grid grid-cols-1 shortland:grid-cols-2 gap-2.5 shortland:gap-3'>
                   <button
                     type='button'
                     data-testid='mode-select-technical'
@@ -906,6 +936,30 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       <ChevronRight size={14} className='text-emerald-200 shrink-0 group-hover:translate-x-0.5 transition-transform' />
                     </div>
                   </button>
+
+                  <button
+                    type='button'
+                    data-testid='mode-select-custom'
+                    data-sfx='action'
+                    onClick={() => handleSelectNewGameMode('custom')}
+                    className='group relative w-full shortland:col-span-2 min-h-[46px] py-2 -skew-x-[12deg] rounded-[4px] bg-gradient-to-b from-[#2c6835]/92 via-[#1d5126]/94 to-[#123719]/95 hover:from-[#367d41]/95 hover:via-[#25632f]/95 hover:to-[#174520]/95 border-2 border-amber-400/70 hover:border-amber-300 shadow-[0_7px_16px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(254,243,199,0.22),inset_0_-3px_0_rgba(3,14,6,0.65)] active:translate-y-[1px] active:scale-[0.985] transition-all cursor-pointer text-left px-3.5 shortland:px-3 flex items-center'
+                  >
+                    <div className='skew-x-[12deg] flex items-center w-full min-w-0'>
+                      <div className='w-5 flex items-center justify-center shrink-0'>
+                        <Trophy size={17} className='text-amber-300 group-hover:scale-110 transition-transform' />
+                      </div>
+                      <div className='h-6 w-[1.5px] bg-amber-200/30 mx-2 shortland:mx-1.5 shrink-0' aria-hidden='true' />
+                      <div className='min-w-0 flex-1 pr-1'>
+                        <h3 className='text-xs sm:text-[13px] shortland:text-[11.5px] font-black italic uppercase tracking-wider shortland:tracking-wide text-white drop-shadow leading-tight break-words'>
+                          Torneo Personalizado
+                        </h3>
+                        <p className='text-[8.5px] font-semibold text-amber-100/85 leading-snug mt-0.5'>
+                          Liga 10/20, Eliminatoria o Grupos (8) con clubes.
+                        </p>
+                      </div>
+                      <ChevronRight size={14} className='text-amber-300 shrink-0 group-hover:translate-x-0.5 transition-transform' />
+                    </div>
+                  </button>
                 </div>
 
                 <div className='px-4 sm:px-5 pb-3 shortland:pb-2.5 flex justify-center'>
@@ -937,7 +991,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             className='fixed inset-0 z-[135] flex items-center justify-center p-3 sm:p-4 bg-black/60'
             onClick={() => {
               setShowOverwriteModal(false);
-              setPendingNewGameMode(null);
+              setPendingNewGame(null);
             }}
           >
             <motion.div
@@ -961,7 +1015,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       Ranuras Llenas (3/3)
                     </h2>
                     <p className='text-[8.5px] font-bold text-amber-200/90 leading-tight break-words'>
-                      Elige ranura a reemplazar ({pendingNewGameMode === 'worldcup' ? 'Mundial' : 'Sim. Técnica'})
+                      Elige ranura a reemplazar ({pendingNewGame?.mode === 'worldcup' ? 'Mundial' : pendingNewGame?.mode === 'custom' ? 'Torneo Pers.' : 'Sim. Técnica'})
                     </p>
                   </div>
                 </div>
@@ -970,7 +1024,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   data-sfx='back'
                   onClick={() => {
                     setShowOverwriteModal(false);
-                    setPendingNewGameMode(null);
+                    setPendingNewGame(null);
                   }}
                   aria-label='Cancelar nueva partida'
                   className='p-1 rounded-md bg-gradient-to-b from-[#23612e] to-[#123719] hover:from-[#2b7538] hover:to-[#174520] border border-[#439652]/80 text-white shadow-[inset_0_1px_0_rgba(220,252,231,0.2),inset_0_-1px_0_rgba(3,14,6,0.55)] cursor-pointer shrink-0'
@@ -987,10 +1041,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                       type='button'
                       data-sfx='action'
                       onClick={() => {
-                        const modeToStart = pendingNewGameMode || 'technical';
+                        const modeToStart = pendingNewGame?.mode || 'technical';
+                        const customCfg = pendingNewGame?.customConfig;
                         setShowOverwriteModal(false);
-                        setPendingNewGameMode(null);
-                        onStartNewGame(modeToStart, slot.slotId);
+                        setPendingNewGame(null);
+                        onStartNewGame(modeToStart, slot.slotId, customCfg);
                       }}
                       className='w-full min-h-[42px] py-1.5 px-3.5 -skew-x-[12deg] rounded-[4px] bg-gradient-to-b from-[#23612e]/92 via-[#1a4c23]/94 to-[#123719]/95 hover:from-red-950/75 hover:to-red-900/60 border-2 border-[#439652]/80 hover:border-red-400/75 shadow-[0_6px_14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(220,252,231,0.2),inset_0_-2px_0_rgba(3,14,6,0.6)] active:translate-y-[1px] active:scale-[0.985] transition-all cursor-pointer text-left flex items-center'
                     >
@@ -1002,7 +1057,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                           <p className='text-[9px] font-bold text-emerald-100/85 tabular-nums leading-tight break-words'>
                             {slot.gameMode === 'worldcup'
                               ? `Copa del Mundo · ${slot.wcPhase === 'Terminado' ? 'Finalizado' : (slot.wcPhase || 'Grupos')}`
-                              : `Temp. ${slot.season} · Sem. ${slot.currentWeek}/42${slot.careerActive && slot.careerTeamName ? ` · ${slot.careerTeamName}` : ''}`}
+                              : slot.gameMode === 'custom'
+                                ? `${slot.customCompName || 'Torneo Personalizado'}${slot.customPhase ? ` · ${slot.customPhase}` : ''}`
+                                : `Temp. ${slot.season} · Sem. ${slot.currentWeek}/42${slot.careerActive && slot.careerTeamName ? ` · ${slot.careerTeamName}` : ''}`}
                           </p>
                         </div>
                         <span className='text-[9px] font-black italic uppercase text-amber-200 shrink-0'>
@@ -1019,7 +1076,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     data-sfx='back'
                     onClick={() => {
                       setShowOverwriteModal(false);
-                      setPendingNewGameMode(null);
+                      setPendingNewGame(null);
                     }}
                     className='w-full shortland:max-w-[200px] h-8 sm:h-9 shortland:h-8 -skew-x-[12deg] rounded-[4px] bg-gradient-to-b from-[#23612e]/92 via-[#1a4c23]/94 to-[#123719]/95 hover:from-[#2b7538]/95 hover:via-[#215c2b]/95 hover:to-[#174520]/95 border-2 border-[#439652]/80 hover:border-[#69c278] text-white shadow-[0_6px_14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(220,252,231,0.22),inset_0_-2px_0_rgba(3,14,6,0.6)] active:translate-y-[1px] active:scale-[0.985] transition-all cursor-pointer flex items-center justify-center'
                   >
@@ -1056,6 +1113,19 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <WelcomeRulesModal
             isOpen={showRulesModal}
             onClose={() => setShowRulesModal(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Modal de Configuración de Torneo Personalizado */}
+      <AnimatePresence>
+        {showCustomTournamentModal && (
+          <CustomTournamentModal
+            isOpen={showCustomTournamentModal}
+            onClose={() => setShowCustomTournamentModal(false)}
+            onConfirm={handleConfirmCustomTournament}
+            teamOverrides={teamOverrides}
+            clubBank={clubBank}
           />
         )}
       </AnimatePresence>

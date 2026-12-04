@@ -4,7 +4,7 @@ import { PALMARES_STORAGE_KEY } from './palmares';
 import { clampMorale } from './careerMorale';
 
 export type SlotId = 1 | 2 | 3;
-export type GameMode = 'technical' | 'worldcup';
+export type GameMode = 'technical' | 'worldcup' | 'custom';
 export const SAVE_SLOT_IDS: SlotId[] = [1, 2, 3];
 export const SAVE_SLOTS_KEY = `${APP_ID}_save_slots`;
 export const ACTIVE_SLOT_KEY = `${APP_ID}_active_slot`;
@@ -35,6 +35,9 @@ export interface SaveSlotSummary {
   gameMode: GameMode;
   wcPhase?: string | null;
   wcMatchday?: number;
+  customCompName?: string | null;
+  customFormat?: string | null;
+  customPhase?: string | null;
   season: number;
   currentWeek: number;
   globalMatchday: number;
@@ -102,7 +105,7 @@ export function hasMeaningfulLegacyProgress(params: {
   if (Array.isArray(palmares) && palmares.length > 0) return true;
 
   if (comps && typeof comps === 'object') {
-    for (const id of [...LEAGUE_IDS, 'C1', 'C2', 'C3']) {
+    for (const id of [...LEAGUE_IDS, 'C1', 'C2', 'C3', 'CUSTOM']) {
       const c = comps[id];
       if (!c) continue;
       if ((c.matchday || 0) > 0 || (c.matchday2 || 0) > 0 || (c.matchday3 || 0) > 0) return true;
@@ -138,7 +141,9 @@ export function loadSaveSlotsRegistry(storage: StorageLike | null = getDefaultSt
           const resolvedMode: GameMode =
             slot.gameMode === 'worldcup' || slot.seasonState?.gameMode === 'worldcup'
               ? 'worldcup'
-              : 'technical';
+              : slot.gameMode === 'custom' || slot.seasonState?.gameMode === 'custom' || Boolean(slot.comps?.CUSTOM)
+                ? 'custom'
+                : 'technical';
           normalized.slots[id] = {
             ...slot,
             slotId: id,
@@ -334,6 +339,9 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
         gameMode: 'technical',
         wcPhase: null,
         wcMatchday: 0,
+        customCompName: null,
+        customFormat: null,
+        customPhase: null,
         season: 1,
         currentWeek: 1,
         globalMatchday: 1,
@@ -353,8 +361,17 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
     const resolvedMode: GameMode =
       slot.gameMode === 'worldcup' || slot.seasonState?.gameMode === 'worldcup'
         ? 'worldcup'
-        : 'technical';
+        : slot.gameMode === 'custom' || slot.seasonState?.gameMode === 'custom' || Boolean(slot.comps?.CUSTOM)
+          ? 'custom'
+          : 'technical';
     const wcComp = slot.comps?.C2;
+    const customComp = slot.comps?.CUSTOM;
+    const customPhase =
+      customComp?.type === 'league'
+        ? (customComp?.showWinner
+            ? 'Finalizada'
+            : `J.${customComp?.matchday || 0}/${Math.max(1, ((customComp?.teams?.length || 10) - 1) * 2)}`)
+        : (customComp?.phase || null);
     const teamInfo = resolveCareerTeamSummary(slot);
     return {
       slotId,
@@ -363,6 +380,9 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
       gameMode: resolvedMode,
       wcPhase: wcComp?.phase || null,
       wcMatchday: Number(wcComp?.matchday || 0),
+      customCompName: customComp?.name || null,
+      customFormat: customComp?.customFormat || null,
+      customPhase,
       season: slot.seasonState?.season || 1,
       currentWeek: Math.min(42, Math.max(1, slot.seasonState?.currentWeek || 1)),
       globalMatchday: slot.seasonState?.globalMatchday || 1,

@@ -56,9 +56,10 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
   useBackHandler(!!validationWarningModal, () => setValidationWarningModal(null));
 
   // Estados para competiciones de copa (Champions, Europa League y Copa del Mundo)
-  const isWC = compId === 'C2' || draft.id === 'C2' || !!draft.isWorldCup || (draft.name || '').includes('Mundial') || (draft.name || '').includes('Copa del Mundo');
-  const isCL = (compId === 'C1' || draft.id === 'C1' || (draft.name || '').includes('Champions')) && compId !== 'C3' && draft.id !== 'C3' && !(draft.name || '').includes('Europa');
-  const isUEL = compId === 'C3' || draft.id === 'C3' || (draft.name || '').includes('Europa');
+  const isCustomTournament = compId === 'CUSTOM' || draft.id === 'CUSTOM' || Boolean(draft.isCustomTournament);
+  const isWC = !isCustomTournament && (compId === 'C2' || draft.id === 'C2' || !!draft.isWorldCup || (draft.name || '').includes('Mundial') || (draft.name || '').includes('Copa del Mundo'));
+  const isCL = !isCustomTournament && (compId === 'C1' || draft.id === 'C1' || (draft.name || '').includes('Champions')) && compId !== 'C3' && draft.id !== 'C3' && !(draft.name || '').includes('Europa');
+  const isUEL = !isCustomTournament && (compId === 'C3' || draft.id === 'C3' || (draft.name || '').includes('Europa'));
   const cupEditLocked = Boolean(careerActive && (isCL || isUEL || isWC));
   const [newCountryName, setNewCountryName] = useState('');
   const [newCountryAtt, setNewCountryAtt] = useState(3);

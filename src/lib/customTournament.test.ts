@@ -1,0 +1,324 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  buildCustomClubCatalog,
+  buildCustomCompetitionState,
+  getCustomTargetTeamCount,
+  isNationalTeamCandidate,
+  normalizeCustomClubKey,
+  resetCustomCompetitionPreservingTeams,
+  resolveCustomTournamentParticipants
+} from './customTournament';
+import { generateLeagueSchedule } from './leagueEngine';
+import { getCompetitionWeekStatus } from './seasonCalendar';
+import { simulateEntireCupToFinish, resolveCupFinalWinnerTeam } from './cupProgression';
+import { generateKnockoutBrackets } from './knockoutEngine';
+import { buildSlotSummaries, createEmptyRegistry, saveSlotInRegistry } from './saveSlots';
+import { restoreCompsSnapshot } from './appBootstrap';
+import { resolveAppBackAction } from './backNavigation';
+import { createDefaultClubBank } from './clubBank';
+import { DEFAULT_SEASON_STATE } from './leagueEngine';
+
+test('customTournament excludes all national teams while retaining clubs with country words', () => {
+  assert.equal(isNationalTeamCandidate({ name: 'Argentina', isFlag: true }), true);
+  assert.equal(isNationalTeamCandidate({ name: 'Brasil', targetLeague: 'WC' }), true);
+  assert.equal(isNationalTeamCandidate({ name: 'Selección de Alemania' }), true);
+  assert.equal(isNationalTeamCandidate({ name: 'Estados Unidos' }), true);
+
+  assert.equal(isNationalTeamCandidate({ name: 'Austria Viena', league: 'MI' }), false);
+  assert.equal(isNationalTeamCandidate({ name: 'Sporting CP', league: 'MB' }), false);
+  assert.equal(isNationalTeamCandidate({ name: 'Real Madrid', league: 'ES' }), false);
+
+  const baseBank = createDefaultClubBank();
+  const catalog = buildCustomClubCatalog({
+    clubBank: {
+      ...baseBank,
+      clubs: [
+        ...baseBank.clubs,
+        {
+          id: 'bank-wc-1',
+          name: 'Francia',
+          code: 'FRA',
+          att: 5,
+          opp: 5,
+          def: 4,
+          color1: '#1d4ed8',
+          color2: '#ffffff',
+          targetLeague: 'WC',
+          isFlag: true,
+          enabled: true
+        } as any,
+        {
+          id: 'bank-wc-2',
+          name: 'Argentina',
+          code: 'ARG',
+          att: 5,
+          opp: 5,
+          def: 4,
+          color1: '#60a5fa',
+          color2: '#ffffff',
+          targetLeague: 'ANY',
+          enabled: true
+        },
+        {
+          id: 'bank-disabled-club',
+          name: 'FC Deshabilitado Test',
+          code: 'FCD',
+          att: 3,
+          opp: 3,
+          def: 2,
+          color1: '#111111',
+          color2: '#eeeeee',
+          targetLeague: 'ANY',
+          enabled: false
+        },
+        {
+          id: 'bank-active-club',
+          name: 'Atlético Banco Test',
+          code: 'ABT',
+          att: 4,
+          opp: 4,
+          def: 3,
+          color1: '#065f46',
+          color2: '#ffffff',
+          targetLeague: 'ANY',
+          enabled: true
+        }
+      ]
+    }
+  });
+
+  const keys = new Set(catalog.map((c) => c.key));
+  assert.equal(keys.has(normalizeCustomClubKey('Austria Viena')), true);
+  assert.equal(keys.has(normalizeCustomClubKey('Sporting CP')), true);
+  assert.equal(keys.has(normalizeCustomClubKey('Atlético Banco Test')), true);
+  assert.equal(keys.has(normalizeCustomClubKey('FC Deshabilitado Test')), false);
+  assert.equal(keys.has(normalizeCustomClubKey('Francia')), false);
+  assert.equal(keys.has(normalizeCustomClubKey('Argentina')), false);
+  assert.equal(catalog.some((c) => isNationalTeamCandidate(c)), false);
+});
+
+test('selection modes manual, autofill, and mixed produce unique clubs matching target count', () => {
+  const catalog = buildCustomClubCatalog({ clubBank: createDefaultClubBank() });
+  const manualPicks = catalog.slice(0, 4).map((c) => c.key);
+
+  const manual = resolveCustomTournamentParticipants({
+    catalog,
+    targetCount: 10,
+    selectionMode: 'manual',
+    manualKeys: [...manualPicks, manualPicks[0]]
+  });
+  assert.equal(manual.length, 4);
+
+  const autofill20 = resolveCustomTournamentParticipants({
+    catalog,
+    targetCount: 20,
+    selectionMode: 'autofill',
+    allowedSources: ['L1', 'BANK'],
+    randomize: true
+  });
+  assert.equal(autofill20.length, 20);
+  assert.equal(new Set(autofill20.map((c) => c.key)).size, 20);
+  assert.equal(autofill20.every((c) => c.sourceId === 'L1' || c.sourceId === 'BANK'), true);
+
+  const mixed10 = resolveCustomTournamentParticipants({
+    catalog,
+    targetCount: 10,
+    selectionMode: 'mixed',
+    manualKeys: manualPicks,
+    allowedSources: ['L2'],
+    randomize: false
+  });
+  assert.equal(mixed10.length, 10);
+  assert.equal(new Set(mixed10.map((c) => c.key)).size, 10);
+  for (const key of manualPicks) {
+    assert.equal(mixed10.some((c) => c.key === key), true);
+  }
+});
+
+test('custom league10 and league20 initialize proper double round-robin schedules and direct week status', () => {
+  const catalog = buildCustomClubCatalog({ clubBank: createDefaultClubBank() });
+
+  for (const format of ['league10', 'league20'] as const) {
+    const count = getCustomTargetTeamCount(format);
+    const clubs = resolveCustomTournamentParticipants({
+      catalog,
+      targetCount: count,
+      selectionMode: 'autofill',
+      randomize: false
+    });
+    const comp = buildCustomCompetitionState({
+      name: `Test ${format}`,
+      format,
+      selectionMode: 'autofill',
+      selectedClubs: clubs,
+      userTeamKey: clubs[0].key
+    });
+
+    assert.equal(comp.id, 'CUSTOM');
+    assert.equal(comp.type, 'league');
+    assert.equal(comp.isCustomTournament, true);
+    assert.equal(comp.teams.length, count);
+    assert.equal(comp.userTeamId, 1);
+
+    const schedule = generateLeagueSchedule(comp.teams);
+    assert.equal(schedule.length, (count - 1) * 2);
+
+    const status = getCompetitionWeekStatus(comp, 1, 1, { CUSTOM: comp }, { ignoreCalendarSchedule: true });
+    assert.equal(status.canPlayOrSimulate, true);
+  }
+});
+
+test('groups8 builds 2 groups of 4, crosses A1 vs B2 and B1 vs A2 into Semis, and finishes in 5 stages', () => {
+  const catalog = buildCustomClubCatalog({ clubBank: createDefaultClubBank() });
+  const clubs = resolveCustomTournamentParticipants({
+    catalog,
+    targetCount: 8,
+    selectionMode: 'autofill',
+    randomize: false
+  });
+  const comp = buildCustomCompetitionState(
+    {
+      name: 'Torneo Champions Mundial',
+      format: 'groups8',
+      selectionMode: 'autofill',
+      selectedClubs: clubs,
+      userTeamKey: clubs[0].key
+    },
+    { randomize: false }
+  );
+
+  assert.equal(comp.phase, 'groups');
+  assert.equal(comp.groups.length, 2);
+  assert.equal(comp.groupMatchdays, 3);
+  assert.deepEqual(comp.groups[0].teamIds, [1, 2, 3, 4]);
+  assert.deepEqual(comp.groups[1].teamIds, [5, 6, 7, 8]);
+
+  const seededTeams = comp.teams.map((t: any, idx: number) => ({
+    ...t,
+    pts: idx < 4 ? 10 - idx : 10 - (idx - 4)
+  }));
+  const bracket = generateKnockoutBrackets({ ...comp, teams: seededTeams });
+  assert.equal(bracket.Octavos, null);
+  assert.equal(bracket.Cuartos, null);
+  assert.equal(bracket.Semis.length, 2);
+  assert.deepEqual(
+    bracket.Semis.map((m: any) => [m.hId, m.aId]),
+    [
+      [1, 6],
+      [5, 2]
+    ]
+  );
+
+  const finished = simulateEntireCupToFinish(comp, 'CUSTOM');
+  assert.equal(finished.phase, 'Terminado');
+  assert.equal(finished.showWinner, true);
+  assert.equal(finished.matchday, 5);
+  assert.ok(resolveCupFinalWinnerTeam(finished));
+});
+
+test('knockout formats of 4, 8, and 16 clubs simulate cleanly to a champion and preserve teams on reset', () => {
+  const catalog = buildCustomClubCatalog({ clubBank: createDefaultClubBank() });
+
+  for (const size of [4, 8, 16] as const) {
+    const clubs = resolveCustomTournamentParticipants({
+      catalog,
+      targetCount: size,
+      selectionMode: 'autofill',
+      randomize: false
+    });
+    const comp = buildCustomCompetitionState(
+      {
+        name: `Copa ${size}`,
+        format: 'knockout',
+        knockoutSize: size,
+        selectionMode: 'autofill',
+        selectedClubs: clubs
+      },
+      { randomize: false }
+    );
+
+    const expectedInitialPhase = size === 16 ? 'Octavos' : size === 8 ? 'Cuartos' : 'Semis';
+    assert.equal(comp.phase, expectedInitialPhase);
+
+    const finished = simulateEntireCupToFinish(comp, 'CUSTOM');
+    assert.equal(finished.phase, 'Terminado');
+    assert.equal(finished.showWinner, true);
+    const champion = resolveCupFinalWinnerTeam(finished);
+    assert.ok(champion);
+
+    const reset = resetCustomCompetitionPreservingTeams(
+      { ...finished, championsHistory: [{ season: 1, champion: champion.name }] },
+      2,
+      { randomize: false }
+    );
+    assert.equal(reset.season, 2);
+    assert.equal(reset.matchday, 0);
+    assert.equal(reset.phase, expectedInitialPhase);
+    assert.equal(reset.showWinner, false);
+    assert.equal(reset.teams.length, size);
+    assert.equal(reset.teams.every((t: any) => t.p === 0 && t.pts === 0), true);
+    assert.equal(reset.championsHistory.length, 1);
+  }
+});
+
+test('saveSlots, appBootstrap restore, and backNavigation support custom gameMode', () => {
+  const catalog = buildCustomClubCatalog({ clubBank: createDefaultClubBank() });
+  const clubs = resolveCustomTournamentParticipants({
+    catalog,
+    targetCount: 8,
+    selectionMode: 'autofill',
+    randomize: false
+  });
+  const customComp = buildCustomCompetitionState({
+    name: 'Supercopa Elite',
+    format: 'groups8',
+    selectionMode: 'autofill',
+    selectedClubs: clubs
+  });
+
+  let reg = createEmptyRegistry();
+  reg = saveSlotInRegistry(reg, {
+    slotId: 1,
+    name: 'Supercopa Elite',
+    updatedAt: 1700000100000,
+    gameMode: 'custom',
+    comps: { CUSTOM: customComp },
+    seasonState: { ...DEFAULT_SEASON_STATE, gameMode: 'custom' },
+    archive: [],
+    career: { active: false },
+    pastCareers: [],
+    palmares: []
+  });
+
+  const summary = buildSlotSummaries(reg)[0];
+  assert.equal(summary.isEmpty, false);
+  assert.equal(summary.gameMode, 'custom');
+  assert.equal(summary.customCompName, 'Supercopa Elite');
+  assert.equal(summary.customFormat, 'groups8');
+
+  const restored = restoreCompsSnapshot({ CUSTOM: customComp }, {}, null, 1, 'custom');
+  assert.equal(restored.CUSTOM?.id, 'CUSTOM');
+  assert.equal(restored.CUSTOM?.isCustomTournament, true);
+  assert.equal(restored.CUSTOM?.teams?.length, 8);
+
+  const backAction = resolveAppBackAction({
+    view: 'competition',
+    compView: 'main',
+    careerTab: 'main',
+    gameMode: 'custom',
+    isChampionModalOpen: false,
+    showChampionsHistory: false,
+    showNewsModal: false,
+    resetConfirmModal: false,
+    hasEliminatedModal: false,
+    isSeasonCalendarOpen: false,
+    hasSimulationInjuryAlert: false,
+    hasCareerReview: false,
+    hasSelectedArchiveEntry: false,
+    showExitConfirmModal: false,
+    activeStackCount: 0
+  });
+  assert.equal(backAction, 'goWelcome');
+});

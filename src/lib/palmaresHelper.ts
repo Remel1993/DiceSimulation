@@ -576,8 +576,8 @@ export const extractRecoverableTitlesFromState = (
     });
   });
 
-  // Copas y torneos (Champions League C1, Europa League C3 y Copa del Mundo C2)
-  ['C1', 'C2', 'C3'].forEach(id => {
+  // Copas y torneos (Champions League C1, Europa League C3, Copa del Mundo C2 y Torneo Personalizado CUSTOM)
+  ['C1', 'C2', 'C3', 'CUSTOM'].forEach(id => {
     const cup = safeComps[id];
     if (!cup) return;
     (cup.championsHistory || []).forEach((record: any) => {
@@ -585,7 +585,7 @@ export const extractRecoverableTitlesFromState = (
       recoverableTitles.push({
         compId: id,
         compName: cup.name,
-        type: 'cup',
+        type: cup.type === 'league' ? 'league' : 'cup',
         div: 1,
         winner: record.champion,
         runnerUp: record.runnerUp || null,

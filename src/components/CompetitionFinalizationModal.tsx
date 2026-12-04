@@ -139,8 +139,9 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
     ? (effectiveDiv === 3 ? champion3 : effectiveDiv === 2 ? champion2 : champion1)
     : winner;
 
-  const isWorldCup = activeCompId === 'C2' || Boolean(activeComp?.isWorldCup);
-  const isCL = activeCompId === 'C1';
+  const isCustomTournament = Boolean(activeComp?.isCustomTournament || activeCompId === 'CUSTOM');
+  const isWorldCup = !isCustomTournament && (activeCompId === 'C2' || Boolean(activeComp?.isWorldCup));
+  const isCL = !isCustomTournament && activeCompId === 'C1';
   const hasGroups = !isLeague && Array.isArray(activeComp?.groups) && activeComp.groups.length > 0;
   const cupPodium = !isLeague ? computeCupPodium(activeComp, activeCompId) : null;
   const cupStandingsRows = !isLeague && !hasGroups ? computeCupTournamentStandings(activeComp, activeCompId) : [];
@@ -153,13 +154,13 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
         : (career?.active && career?.compId === activeCompId && career?.div === 1 ? career.teamId : activeComp?.userTeamId))
     : (currentUserTeamId ?? activeComp?.userTeamId);
 
-  const legendItems = isLeague ? getLeagueZoneLegend(displayTeams.length || 20, effectiveDiv) : [];
+  const legendItems = isLeague && !isCustomTournament ? getLeagueZoneLegend(displayTeams.length || 20, effectiveDiv) : [];
 
   const tabs = [
     { key: 'stats', label: 'Clasificación' },
     { key: 'results', label: 'Resultados' },
     ...(!isLeague ? [{ key: 'bracket', label: 'Llaves' }] : []),
-    ...(isLeague ? [{ key: 'promotions', label: 'Asc/Desc' }] : []),
+    ...(isLeague && !isCustomTournament ? [{ key: 'promotions', label: 'Asc/Desc' }] : []),
   ];
 
   return (
@@ -201,7 +202,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
               </div>
               <p className='text-[8.5px] font-bold uppercase tracking-widest text-emerald-300/90 leading-tight break-words shortland:hidden'>
                 {isLeague
-                  ? `Cuadro Final · ${effectiveDiv}ª División`
+                  ? (isCustomTournament ? 'Cuadro Final · Liga Personalizada' : `Cuadro Final · ${effectiveDiv}ª División`)
                   : isWorldCup
                     ? 'Torneo Mundial Finalizado'
                     : 'Torneo Finalizado'}
@@ -210,7 +211,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
           </div>
 
           <div className='flex items-center gap-1.5 shrink-0'>
-            {isLeague && (
+            {isLeague && !isCustomTournament && (
               <div className='flex bg-[#041109] p-0.5 rounded-sm border border-emerald-400/25'>
                 <button
                   type='button'
@@ -346,7 +347,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 <>
                   <div className='flex items-center justify-between gap-2'>
                     <h3 className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-emerald-300'>
-                      Clasificación Final · {effectiveDiv}ª División
+                      Clasificación Final{isCustomTournament ? '' : ` · ${effectiveDiv}ª División`}
                     </h3>
                     <span className='text-[9.5px] font-bold text-slate-400 tabular-nums'>
                       {displayTeams.length} clubes
@@ -374,7 +375,12 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                         {displayTeams.map((t: any, i: number) => {
                           const rank = i + 1;
                           const isUser = divUserId != null && t.id === divUserId;
-                          const zoneMeta = getLeagueZoneMeta(rank, displayTeams.length, effectiveDiv);
+                          const zoneMeta = isCustomTournament
+                            ? {
+                                markerClass: rank === 1 ? 'bg-amber-400' : 'bg-transparent',
+                                rankClass: rank === 1 ? 'text-amber-300' : 'text-slate-300'
+                              }
+                            : getLeagueZoneMeta(rank, displayTeams.length, effectiveDiv);
                           const stats = computeClubTableStats(t);
                           const form = getLast5(t.id, displayHistory);
 
@@ -559,7 +565,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                   {group.name}
                                 </h4>
                                 <span className='text-[8px] font-bold uppercase tracking-wider text-emerald-300/80'>
-                                  1º–2º Octavos{isCL ? ' · 3º UEL' : ''}
+                                  1º–2º {(activeComp.groups || []).length === 2 ? 'Semifinales' : (activeComp.groups || []).length === 4 ? 'Cuartos' : 'Octavos'}{isCL ? ' · 3º UEL' : ''}
                                 </span>
                               </div>
 
@@ -665,7 +671,9 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                           <div className='flex items-center gap-1.5'>
                             <span className={`w-2 h-2 rounded-xs shrink-0 ${isCL ? 'bg-sky-400' : 'bg-emerald-400'}`} />
                             <span className='font-bold text-white'>1º–2º</span>
-                            <span className='text-slate-400'>Octavos de Final</span>
+                            <span className='text-slate-400'>
+                              {(activeComp.groups || []).length === 2 ? 'Semifinales' : (activeComp.groups || []).length === 4 ? 'Cuartos de Final' : 'Octavos de Final'}
+                            </span>
                           </div>
                           {isCL && (
                             <div className='flex items-center gap-1.5'>
@@ -1141,7 +1149,29 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
 
         {/* FOOTER COMPACTO */}
         <div className='shrink-0 px-2.5 sm:px-3.5 py-2 shortland:py-1.5 border-t border-emerald-400/20 bg-[#041109]'>
-          {isLeague && readyForPromotion && championModalTab !== 'promotions' ? (
+          {isCustomTournament ? (
+            <div className='flex items-center gap-2'>
+              <button
+                type='button'
+                onClick={() => closeChampionModal()}
+                className='flex-1 bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+              >
+                Cerrar
+              </button>
+              <button
+                type='button'
+                onClick={() => {
+                  setChampionModalTab('stats');
+                  setChampionModalDiv(1);
+                  handleTotalReset(activeCompId);
+                  updateActiveComp({ showWinner: false });
+                }}
+                className='flex-[2] cn-primary-cta py-2 rounded-sm text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+              >
+                <RotateCcw size={13} /> Nueva Edición
+              </button>
+            </div>
+          ) : isLeague && readyForPromotion && championModalTab !== 'promotions' ? (
             <div className='flex items-center gap-2'>
               <button
                 type='button'
