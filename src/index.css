@@ -6,21 +6,21 @@
 @theme {
   --font-sans: "Sofia Sans Semi Condensed", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Sofia Sans Condensed", "Sofia Sans Semi Condensed", ui-sans-serif, system-ui, sans-serif;
-  --text-xs: 0.675rem;
+  --text-xs: 0.725rem;
   --text-xs--line-height: 1.35;
-  --text-sm: 0.775rem;
+  --text-sm: 0.8125rem;
   --text-sm--line-height: 1.35;
-  --text-base: 0.875rem;
+  --text-base: 0.9rem;
   --text-base--line-height: 1.45;
-  --text-lg: 0.975rem;
+  --text-lg: 1rem;
   --text-lg--line-height: 1.35;
-  --text-xl: 1.1rem;
+  --text-xl: 1.125rem;
   --text-xl--line-height: 1.25;
-  --text-2xl: 1.3rem;
+  --text-2xl: 1.325rem;
   --text-2xl--line-height: 1.2;
-  --text-3xl: 1.6rem;
+  --text-3xl: 1.625rem;
   --text-3xl--line-height: 1.15;
-  --text-4xl: 1.9rem;
+  --text-4xl: 1.925rem;
   --text-4xl--line-height: 1.1;
   --text-5xl: 2.45rem;
   --text-5xl--line-height: 1.05;
@@ -33,19 +33,19 @@
   --color-slate-800: #0e311d;
   --color-slate-700: #16462a;
   --color-slate-600: #25613e;
-  --color-slate-400: #a7beb0;
-  --color-slate-300: #d5e5dc;
-  --color-slate-200: #e8f2ec;
-  --color-slate-100: #f5faf7;
+  --color-slate-400: #b5cbc0;
+  --color-slate-300: #d9e8e0;
+  --color-slate-200: #ecf5f0;
+  --color-slate-100: #f6fbf8;
 }
 
 :root {
   color-scheme: dark;
   --cn-bg: #041109;
-  --cn-surface: rgba(6, 28, 15, 0.48);
-  --cn-surface-elevated: rgba(10, 40, 22, 0.62);
-  --cn-border: rgba(74, 222, 128, 0.34);
-  --cn-silver: #e8f2ec;
+  --cn-surface: rgba(5, 24, 13, 0.72);
+  --cn-surface-elevated: rgba(8, 34, 19, 0.82);
+  --cn-border: rgba(74, 222, 128, 0.36);
+  --cn-silver: #ecf5f0;
   --cn-accent: #fbbf24;
   --cn-accent-strong: #d97706;
   --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
@@ -72,7 +72,7 @@ body,
 html,
 body {
   background-color: var(--cn-bg);
-  color: #f5faf7;
+  color: #f6fbf8;
   font-family: var(--font-sans);
   overscroll-behavior: none;
   touch-action: pan-x pan-y;
@@ -111,66 +111,28 @@ a,
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]),
 a.cursor-pointer {
-  transition-property: transform, border-color, background-color, color, opacity;
+  transition-property: transform, border-color, background-color, color, opacity, filter;
   transition-duration: 85ms;
   transition-timing-function: var(--ease-snappy);
 }
 
+/* Color-neutral tactile feedback for general buttons so red/amber/cyan controls keep their semantic color */
 button:not(:disabled):active,
 [role="button"]:not([aria-disabled="true"]):active,
-a.cursor-pointer:active,
+a.cursor-pointer:active {
+  filter: brightness(1.1);
+}
+
 button[data-running="true"],
 [role="button"][data-running="true"] {
   background-image: linear-gradient(180deg, rgba(16, 118, 60, 0.94) 0%, rgba(10, 78, 40, 0.96) 100%);
   border-color: rgba(74, 222, 128, 0.88);
   color: #ffffff;
-  filter: brightness(1.18) saturate(1.1);
+  filter: brightness(1.14) saturate(1.08);
   box-shadow:
     0 0 16px rgba(74, 222, 128, 0.44),
     inset 0 1px 0 rgba(220, 252, 231, 0.45),
     inset 0 0 12px rgba(255, 255, 255, 0.14);
-}
-
-button:is(.text-\[13px\]),
-button .text-\[13px\],
-[role="button"]:is(.text-\[13px\]),
-[role="button"] .text-\[13px\] {
-  font-size: 11.25px;
-}
-
-button:is(.text-\[12px\]),
-button .text-\[12px\],
-[role="button"]:is(.text-\[12px\]),
-[role="button"] .text-\[12px\] {
-  font-size: 10.5px;
-}
-
-button:is(.text-\[11px\]),
-button .text-\[11px\],
-[role="button"]:is(.text-\[11px\]),
-[role="button"] .text-\[11px\] {
-  font-size: 9.75px;
-}
-
-button:is(.text-\[10\.5px\]),
-button .text-\[10\.5px\],
-[role="button"]:is(.text-\[10\.5px\]),
-[role="button"] .text-\[10\.5px\] {
-  font-size: 9.25px;
-}
-
-button:is(.text-\[10px\]),
-button .text-\[10px\],
-[role="button"]:is(.text-\[10px\]),
-[role="button"] .text-\[10px\] {
-  font-size: 9px;
-}
-
-button:is(.text-\[9\.5px\]),
-button .text-\[9\.5px\],
-[role="button"]:is(.text-\[9\.5px\]),
-[role="button"] .text-\[9\.5px\] {
-  font-size: 8.5px;
 }
 
 input,
@@ -209,35 +171,35 @@ select,
   letter-spacing: 0.03em;
 }
 
-/* Crisp, GPU-free translucent simulation HUD panels so stadium/pitch backgrounds remain vividly visible */
+/* Crisp, GPU-free translucent simulation HUD panels balanced for strong contrast while preserving stadium depth */
 .cn-stadium-panel {
-  background: linear-gradient(165deg, rgba(6, 30, 16, 0.48) 0%, rgba(3, 15, 8, 0.58) 100%);
-  border: 1px solid rgba(74, 222, 128, 0.34);
-  box-shadow: 0 8px 20px -10px rgba(2, 10, 5, 0.65), inset 0 1px 0 rgba(187, 247, 208, 0.16);
+  background: linear-gradient(165deg, rgba(5, 28, 15, 0.72) 0%, rgba(3, 15, 8, 0.80) 100%);
+  border: 1px solid rgba(74, 222, 128, 0.36);
+  box-shadow: 0 8px 20px -10px rgba(2, 10, 5, 0.7), inset 0 1px 0 rgba(187, 247, 208, 0.16);
 }
 
 .cn-primary-cta {
-  background: linear-gradient(180deg, rgba(12, 42, 24, 0.88) 0%, rgba(5, 22, 12, 0.94) 100%);
-  color: #f5faf7;
-  border: 1px solid rgba(74, 222, 128, 0.36);
-  box-shadow: 0 4px 10px -6px rgba(2, 10, 5, 0.65), inset 0 1px 0 rgba(187, 247, 208, 0.14);
+  background: linear-gradient(180deg, rgba(14, 52, 29, 0.92) 0%, rgba(6, 26, 14, 0.96) 100%);
+  color: #f6fbf8;
+  border: 1px solid rgba(74, 222, 128, 0.44);
+  box-shadow: 0 4px 10px -6px rgba(2, 10, 5, 0.7), inset 0 1px 0 rgba(187, 247, 208, 0.16);
 }
 
 .cn-primary-cta :is(svg, [class*="text-[#041109]"], [class*="text-[#09110a]"], [class*="text-slate-950"]) {
-  color: #e8f2ec;
+  color: #ecf5f0;
 }
 
 .cn-primary-cta:hover {
   filter: brightness(1.08);
-  border-color: rgba(134, 239, 172, 0.55);
+  border-color: rgba(134, 239, 172, 0.62);
 }
 
 .cn-primary-cta:not(:disabled):active,
 .cn-primary-cta[data-running="true"] {
-  background: linear-gradient(180deg, rgba(16, 118, 60, 0.94) 0%, rgba(10, 78, 40, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(16, 118, 60, 0.95) 0%, rgba(10, 78, 40, 0.98) 100%);
   color: #ffffff;
   border-color: rgba(74, 222, 128, 0.88);
-  filter: brightness(1.18) saturate(1.1);
+  filter: brightness(1.16) saturate(1.08);
   box-shadow:
     0 0 16px rgba(74, 222, 128, 0.44),
     inset 0 1px 0 rgba(220, 252, 231, 0.45),
@@ -245,14 +207,14 @@ select,
 }
 
 .fm-panel {
-  background: linear-gradient(170deg, rgba(6, 30, 16, 0.46) 0%, rgba(3, 14, 7, 0.58) 100%);
-  border: 1px solid rgba(74, 222, 128, 0.34);
-  box-shadow: 0 8px 20px -10px rgba(2, 10, 5, 0.65), inset 0 1px 0 rgba(187, 247, 208, 0.15);
+  background: linear-gradient(170deg, rgba(5, 28, 15, 0.70) 0%, rgba(3, 14, 7, 0.80) 100%);
+  border: 1px solid rgba(74, 222, 128, 0.36);
+  box-shadow: 0 8px 20px -10px rgba(2, 10, 5, 0.7), inset 0 1px 0 rgba(187, 247, 208, 0.15);
 }
 
 .fm-subpanel {
-  background: rgba(4, 18, 10, 0.34);
-  border: 1px solid rgba(134, 239, 172, 0.2);
+  background: rgba(4, 18, 10, 0.60);
+  border: 1px solid rgba(134, 239, 172, 0.24);
   box-shadow: inset 0 1px 0 rgba(220, 252, 231, 0.08);
 }
 
@@ -296,7 +258,7 @@ select,
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(74, 222, 128, 0.38);
+  background: rgba(74, 222, 128, 0.42);
   border-radius: 9999px;
 }
 
@@ -304,29 +266,29 @@ select,
   background: rgba(251, 191, 36, 0.65);
 }
 
-/* Career Mode Translucent Green Glass UI (zero GPU blur for instant responsiveness & clear stadium visibility) */
+/* Career Mode Translucent Green Glass UI (zero GPU blur for instant responsiveness, readable contrast, and clear stadium visibility) */
 .career-glass-ui .cn-stadium-panel {
-  background: linear-gradient(165deg, rgba(8, 42, 22, 0.38) 0%, rgba(4, 20, 10, 0.48) 100%);
+  background: linear-gradient(165deg, rgba(6, 34, 18, 0.66) 0%, rgba(3, 18, 9, 0.76) 100%);
   border: 1px solid rgba(74, 222, 128, 0.38);
-  box-shadow: 0 8px 20px -10px rgba(2, 14, 7, 0.55), inset 0 1px 0 rgba(187, 247, 208, 0.18);
+  box-shadow: 0 8px 20px -10px rgba(2, 14, 7, 0.62), inset 0 1px 0 rgba(187, 247, 208, 0.18);
 }
 
 .career-glass-ui .fm-panel {
-  background: linear-gradient(170deg, rgba(7, 38, 20, 0.38) 0%, rgba(4, 18, 9, 0.48) 100%);
+  background: linear-gradient(170deg, rgba(6, 33, 17, 0.66) 0%, rgba(3, 17, 9, 0.76) 100%);
   border: 1px solid rgba(74, 222, 128, 0.38);
-  box-shadow: 0 8px 20px -10px rgba(2, 14, 7, 0.55), inset 0 1px 0 rgba(187, 247, 208, 0.16);
+  box-shadow: 0 8px 20px -10px rgba(2, 14, 7, 0.62), inset 0 1px 0 rgba(187, 247, 208, 0.16);
 }
 
 .career-glass-ui .fm-subpanel {
-  background: rgba(5, 28, 14, 0.28);
-  border: 1px solid rgba(134, 239, 172, 0.24);
+  background: rgba(4, 22, 11, 0.56);
+  border: 1px solid rgba(134, 239, 172, 0.25);
   box-shadow: inset 0 1px 0 rgba(187, 247, 208, 0.1);
 }
 
-/* Sub-window / modal backdrops stay lightly tinted so the stadium & panels show through cleanly */
+/* Sub-window / modal backdrops darken slightly more so modals pop cleanly from background panels */
 .career-glass-ui .fixed.inset-0,
 body[data-career-active="true"] .career-music-modal {
-  background-color: rgba(2, 14, 7, 0.42);
+  background-color: rgba(2, 12, 6, 0.60);
 }
 
 /* Sub-window / modal dialog shells with their own dedicated stadium background (skip when ModalBackgroundLayer is mounted to avoid double paint) */
@@ -337,34 +299,34 @@ body[data-career-active="true"] .career-music-modal {
 body[data-career-active="true"] .career-music-modal [role="dialog"]:not(:has(> [data-modal-bg="true"])) {
   background-color: #04140a;
   background-image:
-    linear-gradient(165deg, rgba(4, 20, 10, 0.46) 0%, rgba(2, 12, 6, 0.58) 55%, rgba(3, 18, 9, 0.52) 100%),
+    linear-gradient(165deg, rgba(4, 20, 10, 0.68) 0%, rgba(2, 12, 6, 0.78) 55%, rgba(3, 18, 9, 0.74) 100%),
     url('/assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  box-shadow: 0 20px 44px -12px rgba(2, 12, 6, 0.72), inset 0 1px 0 rgba(187, 247, 208, 0.2);
+  box-shadow: 0 20px 44px -12px rgba(2, 12, 6, 0.78), inset 0 1px 0 rgba(187, 247, 208, 0.22);
 }
 
 .career-glass-ui [class*="bg-[#0b2817]"] {
-  background-color: rgba(8, 44, 22, 0.56);
+  background-color: rgba(8, 44, 22, 0.74);
 }
 
 .career-glass-ui :is(.bg-\[\#041109\], .bg-\[\#05140b\], .bg-\[\#06180d\], .bg-\[\#081d11\], .bg-\[\#082012\], .bg-slate-900, .bg-slate-950),
 body[data-career-active="true"] .career-music-modal :is(.bg-\[\#041109\], .bg-\[\#06180d\], .bg-slate-900, .bg-slate-950) {
-  background-color: rgba(5, 30, 15, 0.42);
+  background-color: rgba(5, 26, 13, 0.66);
 }
 
 .career-glass-ui .bg-\[\#092214\] {
-  background-color: rgba(6, 36, 18, 0.78);
+  background-color: rgba(6, 34, 17, 0.84);
 }
 
 .career-glass-ui .bg-\[\#144428\] {
-  background-color: rgba(20, 83, 45, 0.52);
+  background-color: rgba(20, 83, 45, 0.68);
 }
 
 .career-glass-ui :is(.bg-slate-800, [class*="bg-slate-800/"]),
 body[data-career-active="true"] .career-music-modal :is(.bg-slate-800, [class*="bg-slate-800/"]) {
-  background-color: rgba(12, 48, 28, 0.48);
+  background-color: rgba(12, 46, 26, 0.68);
 }
 
 .career-glass-ui [class*="bg-[#041109]/"],
@@ -378,28 +340,28 @@ body[data-career-active="true"] .career-music-modal :is(.bg-slate-800, [class*="
 .career-glass-ui [class*="bg-black/"]:not(.fixed.inset-0),
 body[data-career-active="true"] .career-music-modal [class*="bg-black/"]:not(.fixed.inset-0),
 body[data-career-active="true"] .career-music-modal [class*="bg-slate-9"] {
-  background-color: rgba(5, 30, 15, 0.36);
+  background-color: rgba(4, 22, 11, 0.62);
 }
 
 .career-glass-ui [class*="bg-[#092214]/"],
 .career-glass-ui .sticky {
-  background-color: rgba(5, 34, 17, 0.82);
+  background-color: rgba(5, 32, 16, 0.88);
 }
 
 .career-glass-ui [class*="bg-[#2e7d32]/"] {
-  background-color: rgba(22, 101, 52, 0.36);
+  background-color: rgba(22, 101, 52, 0.50);
 }
 
 .career-glass-ui [class*="from-[#041109]"],
 .career-glass-ui [class*="from-[#06180d]"],
 .career-glass-ui [class*="from-[#092418]"],
 body[data-career-active="true"] .career-music-modal [class*="from-[#092418]"] {
-  background: linear-gradient(135deg, rgba(10, 50, 26, 0.46) 0%, rgba(4, 22, 11, 0.54) 62%, rgba(120, 53, 15, 0.22) 100%);
+  background: linear-gradient(135deg, rgba(8, 42, 22, 0.68) 0%, rgba(4, 20, 10, 0.76) 62%, rgba(120, 53, 15, 0.26) 100%);
 }
 
 .career-glass-ui input,
 .career-glass-ui select {
-  background-color: rgba(5, 30, 15, 0.58);
+  background-color: rgba(5, 28, 14, 0.78);
 }
 
 /* Global Modal Dedicated Stadium Background (skip when ModalBackgroundLayer is mounted to avoid double paint) */
@@ -407,12 +369,12 @@ body[data-career-active="true"] .career-music-modal [class*="from-[#092418]"] {
 .fixed.inset-0 .sim-modal-shell:not(:has(> [data-modal-bg="true"])) {
   background-color: #04140a;
   background-image:
-    linear-gradient(165deg, rgba(4, 20, 10, 0.48) 0%, rgba(2, 12, 6, 0.62) 55%, rgba(3, 18, 9, 0.54) 100%),
+    linear-gradient(165deg, rgba(4, 20, 10, 0.68) 0%, rgba(2, 12, 6, 0.80) 55%, rgba(3, 18, 9, 0.74) 100%),
     url('/assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  box-shadow: 0 20px 44px -12px rgba(2, 10, 5, 0.78), inset 0 1px 0 rgba(187, 247, 208, 0.18);
+  box-shadow: 0 20px 44px -12px rgba(2, 10, 5, 0.82), inset 0 1px 0 rgba(187, 247, 208, 0.2);
 }
 
 @media (prefers-reduced-motion: reduce) {

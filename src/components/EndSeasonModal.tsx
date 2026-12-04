@@ -149,7 +149,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
               )}
             </div>
             <div className="min-w-0">
-              <p className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${isWorldCup ? 'text-cyan-300' : 'text-amber-400'}`}>
+              <p className={`text-[9.5px] font-black uppercase tracking-widest leading-tight break-words ${isWorldCup ? 'text-cyan-300' : 'text-amber-400'}`}>
                 Temporada {season}{compName ? ` · ${compName}` : ''}{!isGlobalSeasonOver && !isWorldCup ? ' · Cierre Parcial' : ''}
               </p>
               <h2 className="text-xs sm:text-sm font-black uppercase italic text-white tracking-tight leading-tight break-words mt-0.5">
@@ -217,7 +217,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                       {Shield && <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size="sm" isFlag={team?.isFlag} />}
                       <div className="min-w-0">
                         <p className="text-[11px] font-black uppercase italic text-white leading-tight break-words">{team?.name}</p>
-                        <p className="text-[8.5px] font-bold text-slate-400">
+                        <p className='text-[9.5px] font-bold text-slate-400'>
                           {isWorldCup
                             ? `Copa del Mundo · ${wcPhaseLabel || 'Fase Final'}`
                             : `${resolvedDiv}ª División · Posición Final`}
@@ -228,7 +228,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                       <span className={`text-base font-black italic tabular-nums ${isChampion ? 'text-yellow-400' : 'text-emerald-400'}`}>
                         {isWorldCup ? (isChampion ? '1º' : (wcPhaseLabel || 'Fin')) : (position ? `${position}º` : '—')}
                       </span>
-                      <p className="text-[8px] font-bold text-slate-400">
+                      <p className="text-[9px] font-bold text-slate-400">
                         {isWorldCup ? '32 selecciones' : `de ${totalTeams}`}
                       </p>
                     </div>
@@ -237,24 +237,24 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                   {teamStats && teamStats.played > 0 && (
                     <div className="grid grid-cols-4 gap-1 bg-[#081d11] rounded-xs p-1.5 border border-white/10 text-center tabular-nums">
                       <div>
-                        <p className="text-[7.5px] font-bold uppercase text-slate-400">{isWorldCup ? 'PJ' : 'PTS'}</p>
+                        <p className="text-[9px] font-bold uppercase text-slate-400">{isWorldCup ? 'PJ' : 'PTS'}</p>
                         <p className="text-[11px] font-black text-amber-300">{isWorldCup ? teamStats.played : teamStats.pts}</p>
                       </div>
                       <div>
-                        <p className="text-[7.5px] font-bold uppercase text-slate-400">Balance</p>
-                        <p className="text-[10px] font-black text-white">
+                        <p className="text-[9px] font-bold uppercase text-slate-400">Balance</p>
+                        <p className="text-[10.5px] font-black text-white">
                           {teamStats.won}-{teamStats.drawn}-{teamStats.lost}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[7.5px] font-bold uppercase text-slate-400">Goles</p>
-                        <p className="text-[10px] font-black text-slate-200">
+                        <p className="text-[9px] font-bold uppercase text-slate-400">Goles</p>
+                        <p className="text-[10.5px] font-black text-slate-200">
                           {teamStats.gf}:{teamStats.ga}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[7.5px] font-bold uppercase text-slate-400">DG</p>
-                        <p className={`text-[10px] font-black ${
+                        <p className="text-[9px] font-bold uppercase text-slate-400">DG</p>
+                        <p className={`text-[10.5px] font-black ${
                           teamStats.gd > 0 ? 'text-emerald-300' : teamStats.gd < 0 ? 'text-rose-300' : 'text-slate-300'
                         }`}>
                           {teamStats.gdText}
@@ -264,8 +264,8 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                   )}
 
                   <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-white/10">
-                    <span className="text-[9px] font-bold uppercase text-slate-300">Objetivos</span>
-                    <span className={`px-2 py-0.5 rounded-xs text-[8.5px] font-black uppercase italic flex items-center gap-1 ${
+                    <span className="text-[9.5px] font-bold uppercase text-slate-300">Objetivos</span>
+                    <span className={`px-2 py-0.5 rounded-xs text-[9.5px] font-black uppercase italic flex items-center gap-1 ${
                       allMet
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                         : partialMet
@@ -279,7 +279,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
 
                   {isChampion && (
                     <div className="bg-yellow-500/15 border border-yellow-500/35 rounded-xs px-2 py-1 text-center">
-                      <p className="text-[9.5px] font-black uppercase italic text-yellow-300 inline-flex items-center justify-center gap-1">
+                      <p className="text-[10px] font-black uppercase italic text-yellow-300 inline-flex items-center justify-center gap-1">
                         <FmTrophyLaurelIcon size={12} className="text-yellow-300" />
                         <span>{isWorldCup ? '¡CAMPEÓN DEL MUNDO!' : '¡CAMPEÓN DE LIGA!'}</span>
                       </p>
@@ -288,7 +288,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
 
                   {isPromoted && !isChampion && (
                     <div className="bg-emerald-500/15 border border-emerald-500/35 rounded-xs px-2 py-1 text-center">
-                      <p className="text-[9.5px] font-black uppercase italic text-emerald-300 inline-flex items-center justify-center gap-1">
+                      <p className="text-[10px] font-black uppercase italic text-emerald-300 inline-flex items-center justify-center gap-1">
                         <FmPromotionArrowIcon size={12} className="text-emerald-300" />
                         <span>{resolvedDiv === 3 ? '¡ASCENSO DIRECTO A 2ª DIVISIÓN!' : '¡ASCENSO DIRECTO A 1ª DIVISIÓN!'}</span>
                       </p>
@@ -297,7 +297,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                 </div>
 
                 <div className="bg-[#081d11] border border-amber-400/30 rounded-sm p-2.5 text-left">
-                  <p className="text-[8.5px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1 mb-0.5">
+                  <p className="text-[9.5px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1 mb-0.5">
                     <FmBriefcaseIcon size={12} className="text-amber-300" /> {isGlobalSeasonOver ? 'Aviso de Contrataciones' : 'Calendario Global en Curso'}
                   </p>
                   <p className="text-[10px] font-bold text-slate-100 leading-snug">
@@ -460,7 +460,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                                 {row?.name}
                               </span>
                               {rank === 1 && <Trophy size={9} className="text-amber-400 shrink-0" />}
-                              {isUser && <span className="text-[7px] font-black uppercase text-sky-300 shrink-0">TÚ</span>}
+                              {isUser && <span className="text-[8.5px] font-black uppercase text-sky-300 shrink-0">TÚ</span>}
                             </div>
                           </td>
                           <td className="px-1.5 py-1.5 text-center text-[10px] font-bold text-slate-200 tabular-nums">{stats.played}</td>

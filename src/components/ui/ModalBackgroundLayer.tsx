@@ -40,52 +40,52 @@ const MODAL_BG_MAP: Record<
   ultimatum: {
     portrait: ultimatumPortraitBg,
     landscape: ultimatumLandscapeBg,
-    scrimClass: 'bg-gradient-to-b from-[#04140a]/62 via-[#031008]/72 to-[#04140a]/82',
+    scrimClass: 'bg-gradient-to-b from-[#04140a]/72 via-[#031008]/80 to-[#04140a]/88',
   },
   jobSaved: {
     portrait: jobSavedPortraitBg,
     landscape: jobSavedLandscapeBg,
-    scrimClass: 'bg-gradient-to-b from-[#04140a]/62 via-[#031008]/72 to-[#04140a]/82',
+    scrimClass: 'bg-gradient-to-b from-[#04140a]/72 via-[#031008]/80 to-[#04140a]/88',
   },
   dismissal: {
     portrait: dismissalLandscapeBg,
     landscape: dismissalLandscapeBg,
-    scrimClass: 'bg-gradient-to-b from-[#04140a]/60 via-[#031008]/70 to-[#04140a]/80',
+    scrimClass: 'bg-gradient-to-b from-[#04140a]/70 via-[#031008]/78 to-[#04140a]/86',
   },
   injury: {
     portrait: injuryPortraitBg,
     landscape: injuryLandscapeBg,
-    scrimClass: 'bg-gradient-to-b from-[#04140a]/64 via-[#031008]/74 to-[#04140a]/84',
+    scrimClass: 'bg-gradient-to-b from-[#04140a]/72 via-[#031008]/82 to-[#04140a]/88',
   },
   market: {
     portrait: marketPortraitBg,
     landscape: marketLandscapeBg,
-    scrimClass: 'bg-gradient-to-b from-[#04140a]/62 via-[#031008]/72 to-[#04140a]/82',
+    scrimClass: 'bg-gradient-to-b from-[#04140a]/72 via-[#031008]/80 to-[#04140a]/88',
   },
   press: {
     portrait: pressPortraitBg,
     landscape: pressLandscapeBg,
-    scrimClass: 'bg-gradient-to-b from-[#04140a]/68 via-[#031008]/76 to-[#04140a]/85',
+    scrimClass: 'bg-gradient-to-b from-[#04140a]/74 via-[#031008]/82 to-[#04140a]/90',
   },
   squad: {
     portrait: squadPortraitBg,
     landscape: squadLandscapeBg,
-    scrimClass: 'bg-gradient-to-b from-[#04140a]/64 via-[#031008]/74 to-[#04140a]/84',
+    scrimClass: 'bg-gradient-to-b from-[#04140a]/72 via-[#031008]/80 to-[#04140a]/88',
   },
   training: {
     portrait: trainingPortraitBg,
     landscape: trainingLandscapeBg,
-    scrimClass: 'bg-gradient-to-b from-[#04140a]/64 via-[#031008]/74 to-[#04140a]/84',
+    scrimClass: 'bg-gradient-to-b from-[#04140a]/72 via-[#031008]/80 to-[#04140a]/88',
   },
   careerTab: {
     portrait: careerTabPortraitBg,
     landscape: careerTabLandscapeBg,
-    scrimClass: 'bg-gradient-to-b from-[#04140a]/64 via-[#031008]/74 to-[#04140a]/84',
+    scrimClass: 'bg-gradient-to-b from-[#04140a]/72 via-[#031008]/80 to-[#04140a]/88',
   },
   careerMarket: {
     portrait: careerMarketPortraitBg,
     landscape: careerMarketLandscapeBg,
-    scrimClass: 'bg-gradient-to-b from-[#04140a]/66 via-[#031008]/74 to-[#04140a]/84',
+    scrimClass: 'bg-gradient-to-b from-[#04140a]/74 via-[#031008]/82 to-[#04140a]/88',
   },
 };
 

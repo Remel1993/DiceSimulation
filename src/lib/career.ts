@@ -1054,6 +1054,7 @@ export const calculateBoardConfidence = ({
   boardStrictness = 'exigente',
   ultimatumCooldownUntilMatchday = 0,
   morale = 60,
+  boardMoraleMomentum = 0,
   totalRounds = 38
 }: {
   objectives?: any[];
@@ -1070,6 +1071,7 @@ export const calculateBoardConfidence = ({
   boardStrictness?: BoardStrictness | string;
   ultimatumCooldownUntilMatchday?: number;
   morale?: number;
+  boardMoraleMomentum?: number;
   totalRounds?: number;
 }) => {
   const profile = getBoardStrictnessProfile(boardStrictness);
@@ -1200,10 +1202,14 @@ export const calculateBoardConfidence = ({
     baseScore += 6;
   }
 
-  // Pulso del vestuario (moral alta respalda el proyecto; crisis presiona a la junta)
+  // Pulso del vestuario (euforia sostenida >=90% da +4; moral alta +2; crisis presiona a la junta)
   if (typeof morale === 'number') {
-    if (morale >= 65) baseScore += 2;
-    else if (morale < 20) baseScore -= scalePenalty(3);
+    if (morale >= 90) baseScore += 4;
+    else if (morale >= 65) baseScore += 2;
+    else if (morale < 20) baseScore -= scalePenalty(4);
+  }
+  if (typeof boardMoraleMomentum === 'number' && boardMoraleMomentum !== 0) {
+    baseScore += Math.max(-4, Math.min(4, Math.round(boardMoraleMomentum)));
   }
 
   const minScore = isSettlingIn ? 55 : 5;
@@ -1423,6 +1429,15 @@ export const resolveCareerBoardState = ({
         rawConf -= scalePen(10);
       }
 
+      if (typeof career?.morale === 'number') {
+        if (career.morale >= 90) rawConf += 4;
+        else if (career.morale >= 65) rawConf += 2;
+        else if (career.morale < 20) rawConf -= scalePen(4);
+      }
+      if (typeof career?.boardMoraleMomentum === 'number' && career.boardMoraleMomentum !== 0) {
+        rawConf += Math.max(-4, Math.min(4, Math.round(career.boardMoraleMomentum)));
+      }
+
       const minWcConf = wcMatchesPlayed === 0 && !isWcEliminated ? 55 : 5;
       confScore = Math.max(minWcConf, Math.min(99, Math.round(rawConf)));
     }
@@ -1506,6 +1521,7 @@ export const resolveCareerBoardState = ({
         boardStrictness: resolvedStrictness,
         ultimatumCooldownUntilMatchday: resolvedCooldown,
         morale: career?.morale ?? 60,
+        boardMoraleMomentum: career?.boardMoraleMomentum ?? 0,
         totalRounds: resolvedRounds
       });
 
@@ -3460,11 +3476,24 @@ export const DEFAULT_CAREER = {
   activeUltimatum: null as ActiveBoardUltimatum | null,
   ultimatumCooldownUntilMatchday: 0,
   pendingUltimatumModal: null as UltimatumModalData | null,
-  // Moral del Vestuario (0-100, neutro en 60)
+  // Moral del Vestuario (0-100, neutro en 60) y Fatiga Física (0-100, fresco en 0)
   morale: 60,
   moraleTalkCooldown: 0,
   ultimoAlientoCooldown: 0,
-  lastMoraleEvent: null as { delta: number; reason: string } | null,
+  lastMoraleEvent: null as { delta: number; reason: string; source?: string } | null,
+  pendingMoraleTalk: null as {
+    tone: 'motivate' | 'demand' | 'calm';
+    label: string;
+    winBonus: number;
+    lossPenalty?: number;
+    drawPenalty?: number;
+    lossDamageMultiplier?: number;
+    boardWinBonus?: number;
+  } | null,
+  boardMoraleMomentum: 0,
+  fatigue: 0,
+  fatigueRotationActive: false,
+  lastFatigueEvent: null as { delta: number; reason: string; scoreAfter?: number } | null,
   // Registro de estadísticas originales para restaurar el club si el DT cambia de equipo
   originalTeamStats: null,
   // Estadísticas agregadas de por vida e Historial de Leyenda

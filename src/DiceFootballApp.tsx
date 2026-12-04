@@ -131,8 +131,20 @@ import {
   applyLockerRoomTalk,
   resetMoraleForNewSeason,
   simMatchGoalsWithMorale,
-  getUltimoAlientoCooldown
+  getUltimoAlientoCooldown,
+  extractRecentStreakFromSeasonLog,
+  getMoraleStatus,
+  type LockerRoomTalkTone
 } from '@/lib/careerMorale';
+import {
+  FATIGUE_DEFAULT,
+  resolveCareerFatigueMatchModifiers,
+  computePostMatchFatigueUpdate,
+  computeTrainingFatigueDelta,
+  applyRestRecovery,
+  recoverFatigueForIdleWeeks,
+  resetFatigueForNewSeason
+} from '@/lib/careerFatigue';
 import { recordH2HMatch } from '@/lib/h2h';
 import {
   loadClubBank,
@@ -1257,6 +1269,12 @@ function DiceFootballApp() {
           moraleTalkCooldown: 0,
           ultimoAlientoCooldown: 0,
           lastMoraleEvent: null,
+          pendingMoraleTalk: null,
+          boardMoraleMomentum: 0,
+          fatigue: resetFatigueForNewSeason(),
+          fatigueRotationActive: false,
+          lastFatigueEvent: null,
+          lastMatchWeek: null,
           seasonPeEarned: 0,
           seasonLog: []
         };
@@ -1357,6 +1375,12 @@ function DiceFootballApp() {
         moraleTalkCooldown: 0,
         ultimoAlientoCooldown: 0,
         lastMoraleEvent: null,
+        pendingMoraleTalk: null,
+        boardMoraleMomentum: 0,
+        fatigue: resetFatigueForNewSeason(),
+        fatigueRotationActive: false,
+        lastFatigueEvent: null,
+        lastMatchWeek: null,
         seasonPeEarned: 0,
         seasonLog: []
       };
@@ -2689,6 +2713,12 @@ function DiceFootballApp() {
       ultimoAlientoCooldown: 0,
       seasonPeEarned: 0,
       lastMoraleEvent: null,
+      pendingMoraleTalk: null,
+      boardMoraleMomentum: 0,
+      fatigue: FATIGUE_DEFAULT,
+      fatigueRotationActive: false,
+      lastFatigueEvent: null,
+      lastMatchWeek: null,
       originalTeamStats: {
         teamId: team.id,
         compId: targetCompId,
@@ -2788,6 +2818,12 @@ function DiceFootballApp() {
       ultimoAlientoCooldown: 0,
       seasonPeEarned: 0,
       lastMoraleEvent: null,
+      pendingMoraleTalk: null,
+      boardMoraleMomentum: 0,
+      fatigue: FATIGUE_DEFAULT,
+      fatigueRotationActive: false,
+      lastFatigueEvent: null,
+      lastMatchWeek: null,
       originalTeamStats: {
         teamId: foundedClub.id,
         compId: targetCompId,
@@ -2802,12 +2838,13 @@ function DiceFootballApp() {
 
   const setCareerTactic = (dist) => setCareer(c => ({ ...c, tactic: dist }));
 
-  const handleLockerRoomTalk = () => {
+  const handleLockerRoomTalk = (tone: LockerRoomTalkTone = 'motivate') => {
     if (!career?.active || isDetachedFromCurrentClub(career)) return;
     setCareer(c => {
       const res = applyLockerRoomTalk({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         cooldown: c.moraleTalkCooldown ?? 0,
+        tone,
         currentPE: c.pe ?? 0
       });
       if (!res.applied) return c;
@@ -2816,6 +2853,7 @@ function DiceFootballApp() {
         pe: res.nextPE,
         morale: res.nextMorale,
         moraleTalkCooldown: res.nextCooldown,
+        pendingMoraleTalk: res.pendingTalk,
         lastMoraleEvent: {
           delta: res.delta,
           reason: res.reason,
@@ -2823,6 +2861,127 @@ function DiceFootballApp() {
         }
       };
     });
+  };
+
+  const handleToggleFatigueRotation = () => {
+    if (!career?.active || isDetachedFromCurrentClub(career)) return;
+    setCareer(c => ({
+      ...c,
+      fatigueRotationActive: !c.fatigueRotationActive
+    }));
+  };
+
+  const handleRestSquad = () => {
+    if (!careerTeam || !career?.active || isDetachedFromCurrentClub(career)) return;
+    if (hasTrainedForMatchKey(career, currentMatchKey, careerMd)) return;
+    const currentWk = seasonState.currentWeek || 1;
+    setCareer(c => {
+      if (hasTrainedForMatchKey(c, currentMatchKey, careerMd)) return c;
+      const restRes = applyRestRecovery(c.fatigue);
+      const restFeedback = {
+        simulated: false,
+        rested: true,
+        die: null,
+        peGained: 0,
+        peCost: 0,
+        fatigueDelta: restRes.delta,
+        fatigueAfter: restRes.nextFatigue,
+        message: restRes.reason
+      };
+      return {
+        ...c,
+        fatigue: restRes.nextFatigue,
+        lastFatigueEvent: {
+          delta: restRes.delta,
+          reason: restRes.reason,
+          scoreAfter: restRes.nextFatigue
+        },
+        ...markTrainedForMatchKey(c, currentMatchKey, careerMd),
+        trainedWeek: currentWk,
+        lastTrainingResult: restFeedback
+      };
+    });
+  };
+
+  const resolveCareerPreMatchContext = ({
+    careerObj,
+    effectiveTactic,
+    baseStats,
+    myName,
+    rivalName,
+    rivalStrength,
+    ultimoAlientoCooldownOverride,
+    allowRotation = true
+  }: {
+    careerObj: any;
+    effectiveTactic: { att: number; opp: number; def: number };
+    baseStats: { att: number; opp: number; def: number };
+    myName?: string | null;
+    rivalName?: string | null;
+    rivalStrength: number;
+    ultimoAlientoCooldownOverride?: number;
+    allowRotation?: boolean;
+  }) => {
+    const isDerby = Boolean(myName && rivalName && findDerby(myName, rivalName));
+    const ownStrength = (baseStats.att || 1) + (baseStats.opp || 1) + (baseStats.def || 1);
+    const isDirectRival = Math.abs((rivalStrength || 0) - ownStrength) <= 1;
+
+    const fatigueMods = resolveCareerFatigueMatchModifiers({
+      fatigue: careerObj?.fatigue,
+      rotationActive: allowRotation ? careerObj?.fatigueRotationActive : false,
+      effectiveDist: effectiveTactic
+    });
+    const moraleMods = resolveCareerMoraleMatchModifiers({
+      morale: careerObj?.morale,
+      tier: careerObj?.tier,
+      baseDist: baseStats,
+      ultimoAlientoCooldown: ultimoAlientoCooldownOverride ?? (careerObj?.ultimoAlientoCooldown || 0),
+      fatigueBlockedUltimoAliento: fatigueMods.blocksUltimoAliento,
+      isDerby,
+      isDirectRival
+    });
+
+    const resolvedStats = { ...effectiveTactic };
+    if (moraleMods.crisisDefPenalty > 0) {
+      resolvedStats.def = Math.max(1, (resolvedStats.def || 1) - moraleMods.crisisDefPenalty);
+    }
+    if (moraleMods.crisisDirectMatchOppPenalty > 0) {
+      resolvedStats.opp = Math.max(1, (resolvedStats.opp || 1) - moraleMods.crisisDirectMatchOppPenalty);
+    }
+    if (fatigueMods.fatiguePenaltyAmount > 0 && fatigueMods.fatiguePenaltyAttr) {
+      resolvedStats[fatigueMods.fatiguePenaltyAttr] = Math.max(
+        1,
+        (resolvedStats[fatigueMods.fatiguePenaltyAttr] || 1) - fatigueMods.fatiguePenaltyAmount
+      );
+    }
+    if (fatigueMods.rotationApplied && fatigueMods.rotationPenaltyAttr) {
+      resolvedStats[fatigueMods.rotationPenaltyAttr] = Math.max(
+        1,
+        (resolvedStats[fatigueMods.rotationPenaltyAttr] || 1) - fatigueMods.rotationPenaltyAmount
+      );
+    }
+
+    const preMatchLogs: string[] = [
+      ...(moraleMods.rerollAvailable ? ['🔥 Vestuario eufórico: Último Aliento disponible (1 reintento)'] : []),
+      ...(moraleMods.blockedByFatigue ? ['🪫 Fatiga elevada (≥66%): Último Aliento bloqueado para este partido'] : []),
+      ...(moraleMods.crisisDefPenalty > 0 ? ['⚠️ Vestuario en crisis (Castigo B): -1 Defensa temporal en este partido'] : []),
+      ...(moraleMods.crisisDirectMatchOppPenalty > 0 ? ['⚠️ Presión de crisis en duelo directo/clásico: -1 Ocasión temporal'] : []),
+      ...(fatigueMods.fatiguePenaltyAmount > 0
+        ? [`🪫 Fatiga crítica (${fatigueMods.status.score}%): -1 ${fatigueMods.fatiguePenaltyAttr === 'opp' ? 'Ocasiones' : 'Defensa'} en este partido`]
+        : []),
+      ...(fatigueMods.rotationApplied
+        ? [`🔄 Rotación táctica activa: -1 ${fatigueMods.rotationPenaltyAttr === 'opp' ? 'Ocasiones' : 'Ataque'} para recuperar piernas`]
+        : [])
+    ];
+
+    return {
+      resolvedStats,
+      moraleMods,
+      fatigueMods,
+      isDerby,
+      isDirectRival,
+      preMatchLogs
+    };
   };
 
   const renameCareerManager = (name) => {
@@ -2890,6 +3049,10 @@ function DiceFootballApp() {
     const isLeagueKey = !isClKey && !isUelKey && !isWcKey && !isNcKey;
     const injuryScope = isClKey ? 'C1' : isUelKey ? 'C3' : isWcKey ? 'C2' : isNcKey ? 'NC' : 'league';
 
+    const drillFatigue = computeTrainingFatigueDelta({
+      die: result.die,
+      injuryOccurred: !!result.injuryOccurred
+    });
     const drillFeedback = {
       simulated: false,
       die: result.die,
@@ -2898,6 +3061,7 @@ function DiceFootballApp() {
       physioPaid: !!result.physioPaid,
       injuryOccurred: !!result.injuryOccurred,
       immunityPrevented: !!result.immunityPrevented,
+      fatigueDelta: drillFatigue.delta,
       statLost: result.statLost && result.affectedAttr ? (result.affectedAttr === 'att' ? 'Ataque' : result.affectedAttr === 'opp' ? 'Ocasiones' : 'Defensa') : undefined,
       message: result.message
     };
@@ -2906,9 +3070,12 @@ function DiceFootballApp() {
     if (result.physioPaid) {
       setCareer(c => {
         const base = c.baseDist || { att: careerTeam.att, opp: careerTeam.opp, def: careerTeam.def };
+        const nextFatigue = Math.min(100, Math.max(0, Math.round((c.fatigue || 0) + drillFatigue.delta)));
         return {
           ...c,
           pe: Math.max(0, (c.pe || 0) - (result.peCost || 0)),
+          fatigue: nextFatigue,
+          lastFatigueEvent: { delta: drillFatigue.delta, reason: drillFatigue.reason, scoreAfter: nextFatigue },
           ...markTrainedForMatchKey(c, currentMatchKey, careerMd),
           trainedWeek: currentWk,
           activeInjury: clearActiveInjuryForScope(c.activeInjury, injuryScope),
@@ -2916,7 +3083,7 @@ function DiceFootballApp() {
           immunityActivatedMatchday: careerMd,
           baseDist: base,
           tactic: base,
-          lastTrainingResult: drillFeedback
+          lastTrainingResult: { ...drillFeedback, fatigueAfter: nextFatigue }
         };
       });
       return;
@@ -2929,8 +3096,11 @@ function DiceFootballApp() {
 
       setCareer(c => {
         const base = c.baseDist || { att: careerTeam.att, opp: careerTeam.opp, def: careerTeam.def };
+        const nextFatigue = Math.min(100, Math.max(0, Math.round((c.fatigue || 0) + drillFatigue.delta)));
         return {
           ...c,
+          fatigue: nextFatigue,
+          lastFatigueEvent: { delta: drillFatigue.delta, reason: drillFatigue.reason, scoreAfter: nextFatigue },
           ...markTrainedForMatchKey(c, currentMatchKey, careerMd),
           trainedWeek: currentWk,
           activeInjury: {
@@ -2945,7 +3115,7 @@ function DiceFootballApp() {
           medicalImmunityWeeks: 3,
           immunityActivatedMatchday: careerMd,
           tactic: c.tactic || base,
-          lastTrainingResult: drillFeedback
+          lastTrainingResult: { ...drillFeedback, fatigueAfter: nextFatigue }
         };
       });
       return;
@@ -2953,24 +3123,34 @@ function DiceFootballApp() {
 
     // Caso 3: Ganancia de PE (Dado 1: +2 PE, Dado 2: +1 PE)
     if (result.peGained > 0) {
-      setCareer(c => ({
-        ...c,
-        pe: (c.pe || 0) + result.peGained,
-        seasonPeEarned: (c.seasonPeEarned || 0) + result.peGained,
-        ...markTrainedForMatchKey(c, currentMatchKey, careerMd),
-        trainedWeek: currentWk,
-        lastTrainingResult: drillFeedback
-      }));
+      setCareer(c => {
+        const nextFatigue = Math.min(100, Math.max(0, Math.round((c.fatigue || 0) + drillFatigue.delta)));
+        return {
+          ...c,
+          pe: (c.pe || 0) + result.peGained,
+          seasonPeEarned: (c.seasonPeEarned || 0) + result.peGained,
+          fatigue: nextFatigue,
+          lastFatigueEvent: { delta: drillFatigue.delta, reason: drillFatigue.reason, scoreAfter: nextFatigue },
+          ...markTrainedForMatchKey(c, currentMatchKey, careerMd),
+          trainedWeek: currentWk,
+          lastTrainingResult: { ...drillFeedback, fatigueAfter: nextFatigue }
+        };
+      });
       return;
     }
 
     // Caso 4: Otros casos (ej: inmunidad médica activa previa que evitó la lesión, o resultado neutro)
-    setCareer(c => ({
-      ...c,
-      ...markTrainedForMatchKey(c, currentMatchKey, careerMd),
-      trainedWeek: currentWk,
-      lastTrainingResult: drillFeedback
-    }));
+    setCareer(c => {
+      const nextFatigue = Math.min(100, Math.max(0, Math.round((c.fatigue || 0) + drillFatigue.delta)));
+      return {
+        ...c,
+        fatigue: nextFatigue,
+        lastFatigueEvent: { delta: drillFatigue.delta, reason: drillFatigue.reason, scoreAfter: nextFatigue },
+        ...markTrainedForMatchKey(c, currentMatchKey, careerMd),
+        trainedWeek: currentWk,
+        lastTrainingResult: { ...drillFeedback, fatigueAfter: nextFatigue }
+      };
+    });
   };
 
   // Empieza el partido del técnico con su distribución táctica elegida
@@ -3047,21 +3227,18 @@ function DiceFootballApp() {
         [injury.attr]: Math.max(1, (dist[injury.attr] || base[injury.attr] || 1) - 1)
       };
     }
-    const moraleMods = resolveCareerMoraleMatchModifiers({
-      morale: career.morale,
-      tier: career.tier,
-      baseDist: base,
-      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
+    const leagueRivalStrength = (careerRival?.att || 0) + (careerRival?.opp || 0) + (careerRival?.def || 0);
+    const { resolvedStats, moraleMods, fatigueMods, preMatchLogs } = resolveCareerPreMatchContext({
+      careerObj: career,
+      effectiveTactic: dist,
+      baseStats: base,
+      myName: careerTeam.name,
+      rivalName: careerRival.name,
+      rivalStrength: leagueRivalStrength
     });
-    if (moraleMods.crisisDefPenalty > 0) {
-      dist = {
-        ...dist,
-        def: Math.max(1, (dist.def || 1) - moraleMods.crisisDefPenalty)
-      };
-    }
 
-    const home = careerIsHome ? { ...careerTeam, att: dist.att, opp: dist.opp, def: dist.def } : careerRival;
-    const away = careerIsHome ? careerRival : { ...careerTeam, att: dist.att, opp: dist.opp, def: dist.def };
+    const home = careerIsHome ? { ...careerTeam, att: resolvedStats.att, opp: resolvedStats.opp, def: resolvedStats.def } : careerRival;
+    const away = careerIsHome ? careerRival : { ...careerTeam, att: resolvedStats.att, opp: resolvedStats.opp, def: resolvedStats.def };
     setMatchState(null);
     setMatchState({
       home, away, scoreH: 0, scoreA: 0, oppH: home.opp, oppA: away.opp, turn: 'H', phase: 'att',
@@ -3069,17 +3246,19 @@ function DiceFootballApp() {
       matchDiv: (career.div || 1) as 1 | 2 | 3,
       logs: [
         '⚽ ¡Comienza el encuentro!',
-        `Salida táctica: ${dist.att}-${dist.opp}-${dist.def}`,
-        ...(moraleMods.rerollAvailable ? ['🔥 Vestuario eufórico: Último Aliento disponible (1 reintento)'] : []),
-        ...(moraleMods.crisisDefPenalty > 0 ? ['⚠️ Vestuario en crisis (Castigo B): -1 Defensa temporal en este partido'] : []),
+        `Salida táctica: ${resolvedStats.att}-${resolvedStats.opp}-${resolvedStats.def}`,
+        ...preMatchLogs,
         ...(injury ? [`⚠️ Baja temporal médica en ${injury.label}: -1 pt sólo para este partido (Alta tras finalizar el encuentro)`] : [])
       ],
       lastDie: 1, finished: false, isKnockout: false, penalties: null, aggregate: null,
       careerMatch: true, careerMatchday: careerMd + 1,
       userSide: careerIsHome ? 'H' : 'A',
       careerMoraleRerollAvailable: moraleMods.rerollAvailable,
+      careerMoraleRerollBlockedByFatigue: moraleMods.blockedByFatigue,
       careerMoraleRerollUsed: false,
       careerMoraleCrisisDefPenalty: moraleMods.crisisDefPenalty,
+      careerFatigueScore: fatigueMods.status.score,
+      careerFatigueRotation: fatigueMods.rotationApplied,
       pendingMoraleReroll: null
     });
     setView('careerMatch');
@@ -3346,6 +3525,8 @@ function DiceFootballApp() {
     const homeTeamName = careerIsHome ? careerTeam.name : (careerRival?.name || 'Rival');
     const awayTeamName = careerIsHome ? (careerRival?.name || 'Rival') : careerTeam.name;
 
+    const leagueStreaks = extractRecentStreakFromSeasonLog(career.seasonLog || []);
+    const isLeagueDerby = Boolean(careerTeam?.name && careerRival?.name && findDerby(careerTeam.name, careerRival.name));
     const moraleUpdate = computePostMatchMoraleUpdate({
       currentMorale: career.morale ?? MORALE_DEFAULT,
       tier: career.tier || 1,
@@ -3356,7 +3537,12 @@ function DiceFootballApp() {
       myStrength: ownStrength,
       rivalStrength,
       competitionType: 'league',
-      ultimoAlientoUsed: Boolean(moraleSimInfo?.moraleRerollUsed)
+      ultimoAlientoUsed: Boolean(moraleSimInfo?.moraleRerollUsed),
+      moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+      isDerby: isLeagueDerby,
+      streakWinsBefore: leagueStreaks.streakWinsBefore,
+      streakLossesBefore: leagueStreaks.streakLossesBefore,
+      pendingTalk: career.pendingMoraleTalk || null
     });
 
     const simFeedback = {
@@ -3514,6 +3700,7 @@ function DiceFootballApp() {
 
       const isFiredNow = Boolean(midSeasonDismissal?.shouldFire);
       const leagueRerollUsed = Boolean(moraleSimInfo?.moraleRerollUsed);
+      const cStreaks = extractRecentStreakFromSeasonLog(c.seasonLog || []);
       const freshMorale = computePostMatchMoraleUpdate({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         tier: c.tier || 1,
@@ -3524,8 +3711,28 @@ function DiceFootballApp() {
         myStrength: ownStrength,
         rivalStrength,
         competitionType: 'league',
-        ultimoAlientoUsed: leagueRerollUsed
+        ultimoAlientoUsed: leagueRerollUsed,
+        moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+        isDerby: isLeagueDerby,
+        streakWinsBefore: cStreaks.streakWinsBefore,
+        streakLossesBefore: cStreaks.streakLossesBefore,
+        pendingTalk: c.pendingMoraleTalk || null
       });
+      const preMatchFatigueBase = (!hasTrainedForMatchKey(c, leagueMatchKey, careerMd) && trainingFeedback?.simulated && typeof trainingFeedback?.fatigueDelta === 'number')
+        ? Math.min(100, Math.max(0, (c.fatigue || 0) + trainingFeedback.fatigueDelta))
+        : (c.fatigue || 0);
+      const preMoraleStatus = getMoraleStatus(c.morale);
+      const fatigueUpdate = computePostMatchFatigueUpdate({
+        currentFatigue: preMatchFatigueBase,
+        competitionType: 'league',
+        isCongestedWeek: c.lastMatchWeek === currentWk,
+        rotationApplied: Boolean(c.fatigueRotationActive),
+        moraleRecoveryBonus: preMoraleStatus.euphoricSustainedBonus ? 3 : 0,
+        crisisFatigueWear: preMoraleStatus.isCrisis ? 4 : 0
+      });
+      const nextMomentum = freshMorale.talkBoardWinBonus > 0
+        ? Math.min(4, (c.boardMoraleMomentum || 0) + freshMorale.talkBoardWinBonus)
+        : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
       return {
         ...c,
@@ -3551,6 +3758,18 @@ function DiceFootballApp() {
           : leagueRerollUsed
           ? getUltimoAlientoCooldown(c.tier || 1, ownStrength)
           : Math.max(0, (c.ultimoAlientoCooldown || 0) - 1),
+        pendingMoraleTalk: null,
+        boardMoraleMomentum: isFiredNow ? 0 : nextMomentum,
+        fatigue: isFiredNow ? FATIGUE_DEFAULT : fatigueUpdate.nextFatigue,
+        fatigueRotationActive: false,
+        lastMatchWeek: isFiredNow ? null : currentWk,
+        lastFatigueEvent: isFiredNow
+          ? null
+          : {
+              delta: fatigueUpdate.delta,
+              reason: fatigueUpdate.reason,
+              scoreAfter: fatigueUpdate.nextFatigue
+            },
         lastMoraleEvent: isFiredNow
           ? null
           : {
@@ -3562,7 +3781,11 @@ function DiceFootballApp() {
           ...simFeedback,
           moraleDelta: freshMorale.delta,
           moraleAfter: freshMorale.nextMorale,
-          moraleReason: freshMorale.reason
+          moraleReason: freshMorale.reason,
+          fatigueDelta: fatigueUpdate.delta,
+          fatigueAfter: fatigueUpdate.nextFatigue,
+          fatigueReason: fatigueUpdate.reason,
+          rotationUsed: Boolean(c.fatigueRotationActive)
         },
         stats: newStats,
         h2h: careerRival?.name
@@ -3656,15 +3879,16 @@ function DiceFootballApp() {
     if (injuryAttr) {
       finalStats[injuryAttr] = Math.max(1, (finalStats[injuryAttr] || baseTeamStats[injuryAttr] || 1) - 1);
     }
-    const moraleMods = resolveCareerMoraleMatchModifiers({
-      morale: career.morale,
-      tier: career.tier,
-      baseDist: baseTeamStats,
-      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
+    const simRivalStr = (careerRival?.att || 0) + (careerRival?.opp || 0) + (careerRival?.def || 0);
+    const { resolvedStats, moraleMods } = resolveCareerPreMatchContext({
+      careerObj: career,
+      effectiveTactic: finalStats,
+      baseStats: baseTeamStats,
+      myName: careerTeam.name,
+      rivalName: careerRival.name,
+      rivalStrength: simRivalStr
     });
-    if (moraleMods.crisisDefPenalty > 0) {
-      finalStats.def = Math.max(1, (finalStats.def || 1) - moraleMods.crisisDefPenalty);
-    }
+    finalStats = resolvedStats;
 
     const mine = { ...careerTeam, att: finalStats.att, opp: finalStats.opp, def: finalStats.def };
     const home = careerIsHome ? mine : careerRival;
@@ -3695,6 +3919,11 @@ function DiceFootballApp() {
     let trainingFeedback: any = null;
     let extraPeGained = 0;
 
+    const drillFatigue = computeTrainingFatigueDelta({
+      die: 6,
+      injuryOccurred: option === 'accept_injury'
+    });
+
     if (option === 'accept_injury') {
       trainingFeedback = {
         simulated: true,
@@ -3704,6 +3933,7 @@ function DiceFootballApp() {
         physioPaid: false,
         injuryOccurred: true,
         immunityPrevented: false,
+        fatigueDelta: drillFatigue.delta,
         statLost: attrLabel,
         newImmunityWeeks: 3,
         message: `Baja médica aceptada: -1 ${attrLabel} en este partido simulado. Alta médica automática tras el encuentro (+3 sem. Inmunidad Médica).`
@@ -3731,6 +3961,7 @@ function DiceFootballApp() {
         physioPaid: true,
         injuryOccurred: true,
         immunityPrevented: false,
+        fatigueDelta: drillFatigue.delta,
         newImmunityWeeks: 3,
         message: `Fisioterapia de Élite aplicada (-${physioCost} PE). ¡Lesión cancelada, juegas al 100%! (+3 sem. Inmunidad Médica).`
       };
@@ -3890,6 +4121,10 @@ function DiceFootballApp() {
       }
     }
 
+    if (trainingFeedback?.simulated && trainingFeedback?.die) {
+      const df = computeTrainingFatigueDelta({ die: trainingFeedback.die, injuryOccurred: injuryOccurredInSim });
+      trainingFeedback = { ...trainingFeedback, fatigueDelta: df.delta };
+    }
     executeCareerSimulatedMatch(injuryAttr, trainingFeedback, extraPeGained, newImmunityWeeks, injuryOccurredInSim, advanceSeasonWeek);
   };
 
@@ -4033,7 +4268,17 @@ function DiceFootballApp() {
       rivalStrength: number;
       competitionType: 'league' | 'champions' | 'europa' | 'nationalcup' | 'worldcup';
       ultimoAlientoUsed?: boolean;
+      moraleRerollSavedGoal?: boolean;
+      isDerby?: boolean;
+      isKnockout?: boolean;
+      wonOnPenalties?: boolean;
     }> = [];
+    const weekFatigueMatchInputs: Array<{
+      competitionType: 'league' | 'champions' | 'europa' | 'nationalcup' | 'worldcup';
+      isKnockout?: boolean;
+      wentToPenalties?: boolean;
+    }> = [];
+    let weekUsedRotation = false;
     let weekMoraleRerollUsed = false;
     let weekMoraleRerollSavedGoal = false;
 
@@ -4057,16 +4302,23 @@ function DiceFootballApp() {
         const attr = leagueInjury.attr as 'att' | 'opp' | 'def';
         if (attr) tactic[attr] = Math.max(1, (tactic[attr] || baseStats[attr] || 1) - (leagueInjury.penalty || 1));
       }
-      const leagueMoraleMods = resolveCareerMoraleMatchModifiers({
-        morale: career.morale,
-        tier: career.tier,
-        baseDist: baseStats,
-        ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
+      const leagueRivalStr = (careerRival?.att || 0) + (careerRival?.opp || 0) + (careerRival?.def || 0);
+      const {
+        resolvedStats: resolvedLeagueStats,
+        moraleMods: leagueMoraleMods,
+        fatigueMods: leagueFatigueMods,
+        isDerby: isLeagueDerby
+      } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: tactic,
+        baseStats,
+        myName: careerTeam.name,
+        rivalName: careerRival.name,
+        rivalStrength: leagueRivalStr,
+        allowRotation: matchesCount === 0
       });
-      if (leagueMoraleMods.crisisDefPenalty > 0) {
-        tactic.def = Math.max(1, (tactic.def || 1) - leagueMoraleMods.crisisDefPenalty);
-      }
-      const mine = { ...careerTeam, att: tactic.att, opp: tactic.opp, def: tactic.def };
+      if (leagueFatigueMods.rotationApplied) weekUsedRotation = true;
+      const mine = { ...careerTeam, att: resolvedLeagueStats.att, opp: resolvedLeagueStats.opp, def: resolvedLeagueStats.def };
       const home = careerIsHome ? mine : careerRival;
       const away = careerIsHome ? careerRival : mine;
       const { sh, sa, moraleRerollUsed, moraleRerollSavedGoal } = simMatchGoalsWithMorale({
@@ -4094,7 +4346,14 @@ function DiceFootballApp() {
         myStrength: ownStr,
         rivalStrength: rivalStr,
         competitionType: 'league',
-        ultimoAlientoUsed: Boolean(moraleRerollUsed)
+        ultimoAlientoUsed: Boolean(moraleRerollUsed),
+        moraleRerollSavedGoal: Boolean(moraleRerollSavedGoal),
+        isDerby: isLeagueDerby
+      });
+      weekFatigueMatchInputs.push({
+        competitionType: 'league',
+        isKnockout: false,
+        wentToPenalties: false
       });
       const gap = rivalStr - ownStr;
       const lowTier = (career.tier || 1) <= 2 && ownStr <= 12;
@@ -4205,17 +4464,25 @@ function DiceFootballApp() {
       if (clInjury?.attr) {
         clTactic[clInjury.attr] = Math.max(1, (clTactic[clInjury.attr] || baseClStats[clInjury.attr] || 1) - (clInjury.penalty || 1));
       }
-      const clMoraleMods = resolveCareerMoraleMatchModifiers({
-        morale: career.morale,
-        tier: career.tier,
-        baseDist: baseClStats,
-        ultimoAlientoCooldown: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0)
-      });
-      if (clMoraleMods.crisisDefPenalty > 0) {
-        clTactic.def = Math.max(1, (clTactic.def || 1) - clMoraleMods.crisisDefPenalty);
-      }
-      const myClResolved = { ...careerClTeam, att: clTactic.att, opp: clTactic.opp, def: clTactic.def };
       const clRival = careerClInfo.rivalTeam;
+      const clRivalStrPre = (clRival?.att || 0) + (clRival?.opp || 0) + (clRival?.def || 0);
+      const {
+        resolvedStats: resolvedClStats,
+        moraleMods: clMoraleMods,
+        fatigueMods: clFatigueMods,
+        isDerby: isClDerby
+      } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: clTactic,
+        baseStats: baseClStats,
+        myName: careerTeam.name,
+        rivalName: clRival?.name,
+        rivalStrength: clRivalStrPre,
+        ultimoAlientoCooldownOverride: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0),
+        allowRotation: matchesCount === 0
+      });
+      if (clFatigueMods.rotationApplied) weekUsedRotation = true;
+      const myClResolved = { ...careerClTeam, att: resolvedClStats.att, opp: resolvedClStats.opp, def: resolvedClStats.def };
       const isClHome = Boolean(careerClInfo.isHome ?? true);
       const clHTeam = isClHome ? myClResolved : clRival;
       const clATeam = isClHome ? clRival : myClResolved;
@@ -4272,7 +4539,16 @@ function DiceFootballApp() {
         myStrength: clOwnStrength,
         rivalStrength: clRivalStrength,
         competitionType: 'champions',
-        ultimoAlientoUsed: Boolean(clRerollUsed)
+        ultimoAlientoUsed: Boolean(clRerollUsed),
+        moraleRerollSavedGoal: Boolean(clRerollSaved),
+        isDerby: isClDerby,
+        isKnockout: clPhaseNow !== 'groups',
+        wonOnPenalties: Boolean(clOutcome.shootoutWon)
+      });
+      weekFatigueMatchInputs.push({
+        competitionType: 'champions',
+        isKnockout: clPhaseNow !== 'groups',
+        wentToPenalties: clPenH !== null && clPenA !== null
       });
       const clPe = clOutcome.matchPeGained;
       const clRep = clOutcome.repGained;
@@ -4345,17 +4621,25 @@ function DiceFootballApp() {
       if (uelInjury?.attr) {
         uelTactic[uelInjury.attr] = Math.max(1, (uelTactic[uelInjury.attr] || baseUelStats[uelInjury.attr] || 1) - (uelInjury.penalty || 1));
       }
-      const uelMoraleMods = resolveCareerMoraleMatchModifiers({
-        morale: career.morale,
-        tier: career.tier,
-        baseDist: baseUelStats,
-        ultimoAlientoCooldown: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0)
-      });
-      if (uelMoraleMods.crisisDefPenalty > 0) {
-        uelTactic.def = Math.max(1, (uelTactic.def || 1) - uelMoraleMods.crisisDefPenalty);
-      }
-      const myUelResolved = { ...careerUelTeam, att: uelTactic.att, opp: uelTactic.opp, def: uelTactic.def };
       const uelRival = careerUelInfo.rivalTeam;
+      const uelRivalStrPre = (uelRival?.att || 0) + (uelRival?.opp || 0) + (uelRival?.def || 0);
+      const {
+        resolvedStats: resolvedUelStats,
+        moraleMods: uelMoraleMods,
+        fatigueMods: uelFatigueMods,
+        isDerby: isUelDerby
+      } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: uelTactic,
+        baseStats: baseUelStats,
+        myName: careerTeam.name,
+        rivalName: uelRival?.name,
+        rivalStrength: uelRivalStrPre,
+        ultimoAlientoCooldownOverride: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0),
+        allowRotation: matchesCount === 0
+      });
+      if (uelFatigueMods.rotationApplied) weekUsedRotation = true;
+      const myUelResolved = { ...careerUelTeam, att: resolvedUelStats.att, opp: resolvedUelStats.opp, def: resolvedUelStats.def };
       const isUelHome = Boolean(careerUelInfo.isHome ?? true);
       const uelHTeam = isUelHome ? myUelResolved : uelRival;
       const uelATeam = isUelHome ? uelRival : myUelResolved;
@@ -4410,7 +4694,16 @@ function DiceFootballApp() {
         myStrength: uelOwnStrength,
         rivalStrength: uelRivalStrength,
         competitionType: 'europa',
-        ultimoAlientoUsed: Boolean(uelRerollUsed)
+        ultimoAlientoUsed: Boolean(uelRerollUsed),
+        moraleRerollSavedGoal: Boolean(uelRerollSaved),
+        isDerby: isUelDerby,
+        isKnockout: true,
+        wonOnPenalties: Boolean(uelOutcome.shootoutWon)
+      });
+      weekFatigueMatchInputs.push({
+        competitionType: 'europa',
+        isKnockout: true,
+        wentToPenalties: uelPenH !== null && uelPenA !== null
       });
       const uelPe = uelOutcome.matchPeGained;
       const uelRep = uelOutcome.repGained;
@@ -4484,17 +4777,25 @@ function DiceFootballApp() {
       if (wcInjury?.attr) {
         wcTactic[wcInjury.attr] = Math.max(1, (wcTactic[wcInjury.attr] || baseWcStats[wcInjury.attr] || 1) - (wcInjury.penalty || 1));
       }
-      const wcMoraleMods = resolveCareerMoraleMatchModifiers({
-        morale: career.morale,
-        tier: career.tier,
-        baseDist: baseWcStats,
-        ultimoAlientoCooldown: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0)
-      });
-      if (wcMoraleMods.crisisDefPenalty > 0) {
-        wcTactic.def = Math.max(1, (wcTactic.def || 1) - wcMoraleMods.crisisDefPenalty);
-      }
-      const myWcResolved = { ...careerWcTeam, att: wcTactic.att, opp: wcTactic.opp, def: wcTactic.def };
       const wcRival = careerWcInfo.rivalTeam;
+      const wcRivalStrPre = (wcRival?.att || 0) + (wcRival?.opp || 0) + (wcRival?.def || 0);
+      const {
+        resolvedStats: resolvedWcStats,
+        moraleMods: wcMoraleMods,
+        fatigueMods: wcFatigueMods,
+        isDerby: isWcDerby
+      } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: wcTactic,
+        baseStats: baseWcStats,
+        myName: careerTeam.name,
+        rivalName: wcRival?.name,
+        rivalStrength: wcRivalStrPre,
+        ultimoAlientoCooldownOverride: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0),
+        allowRotation: matchesCount === 0
+      });
+      if (wcFatigueMods.rotationApplied) weekUsedRotation = true;
+      const myWcResolved = { ...careerWcTeam, att: resolvedWcStats.att, opp: resolvedWcStats.opp, def: resolvedWcStats.def };
       const isWcHome = Boolean(careerWcInfo.isHome ?? true);
       const wcHTeam = isWcHome ? myWcResolved : wcRival;
       const wcATeam = isWcHome ? wcRival : myWcResolved;
@@ -4543,7 +4844,16 @@ function DiceFootballApp() {
         myStrength: wcOwnStrength,
         rivalStrength: wcRivalStrength,
         competitionType: 'worldcup',
-        ultimoAlientoUsed: Boolean(wcRerollUsed)
+        ultimoAlientoUsed: Boolean(wcRerollUsed),
+        moraleRerollSavedGoal: Boolean(wcRerollSaved),
+        isDerby: isWcDerby,
+        isKnockout: wcPhaseNow !== 'groups',
+        wonOnPenalties: Boolean(wcOutcome.shootoutWon)
+      });
+      weekFatigueMatchInputs.push({
+        competitionType: 'worldcup',
+        isKnockout: wcPhaseNow !== 'groups',
+        wentToPenalties: wcPenH !== null && wcPenA !== null
       });
       const wcPe = wcOutcome.matchPeGained;
       const wcRep = wcOutcome.repGained;
@@ -4619,16 +4929,24 @@ function DiceFootballApp() {
       if (ncInjury?.attr) {
         ncTactic[ncInjury.attr] = Math.max(1, (ncTactic[ncInjury.attr] || baseNcStats[ncInjury.attr] || 1) - (ncInjury.penalty || 1));
       }
-      const ncMoraleMods = resolveCareerMoraleMatchModifiers({
-        morale: career.morale,
-        tier: career.tier,
-        baseDist: baseNcStats,
-        ultimoAlientoCooldown: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0)
+      const ncRivalStrPre = (ncRival?.att || 0) + (ncRival?.opp || 0) + (ncRival?.def || 0);
+      const {
+        resolvedStats: resolvedNcStats,
+        moraleMods: ncMoraleMods,
+        fatigueMods: ncFatigueMods,
+        isDerby: isNcDerby
+      } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: ncTactic,
+        baseStats: baseNcStats,
+        myName: careerTeam.name,
+        rivalName: ncRival?.name,
+        rivalStrength: ncRivalStrPre,
+        ultimoAlientoCooldownOverride: weekMoraleRerollUsed ? 1 : (career.ultimoAlientoCooldown || 0),
+        allowRotation: matchesCount === 0
       });
-      if (ncMoraleMods.crisisDefPenalty > 0) {
-        ncTactic.def = Math.max(1, (ncTactic.def || 1) - ncMoraleMods.crisisDefPenalty);
-      }
-      const myNcResolved = { ...careerNcTeam, att: ncTactic.att, opp: ncTactic.opp, def: ncTactic.def };
+      if (ncFatigueMods.rotationApplied) weekUsedRotation = true;
+      const myNcResolved = { ...careerNcTeam, att: resolvedNcStats.att, opp: resolvedNcStats.opp, def: resolvedNcStats.def };
       const isNcHome = Boolean(careerNcInfo.isHome ?? true);
       const ncHTeam = isNcHome ? myNcResolved : ncRival;
       const ncATeam = isNcHome ? ncRival : myNcResolved;
@@ -4677,7 +4995,16 @@ function DiceFootballApp() {
         myStrength: ncOwnStrength,
         rivalStrength: ncRivalStrength,
         competitionType: 'nationalcup',
-        ultimoAlientoUsed: Boolean(ncRerollUsed)
+        ultimoAlientoUsed: Boolean(ncRerollUsed),
+        moraleRerollSavedGoal: Boolean(ncRerollSaved),
+        isDerby: isNcDerby,
+        isKnockout: true,
+        wonOnPenalties: Boolean(ncOutcome.shootoutWon)
+      });
+      weekFatigueMatchInputs.push({
+        competitionType: 'nationalcup',
+        isKnockout: true,
+        wentToPenalties: ncPenH !== null && ncPenA !== null
       });
       const ncPe = ncOutcome.matchPeGained;
       const ncRep = ncOutcome.repGained;
@@ -5002,23 +5329,71 @@ function DiceFootballApp() {
       const postWeekClInfo = resolveCupSummaryForTeam(nextCompsSnapshot['C1'], careerTeam?.name, 'C1') || careerClInfo;
       const postWeekUelInfo = resolveCupSummaryForTeam(nextCompsSnapshot['C3'], careerTeam?.name, 'C3') || careerUelInfo;
 
-      const computeWeekMorale = (startingMorale: unknown, tierValue: number) => {
+      const computeWeekMorale = (
+        startingMorale: unknown,
+        tierValue: number,
+        seasonLogBefore: any[],
+        pendingTalkValue: any
+      ) => {
         let runningMorale = typeof startingMorale === 'number' ? startingMorale : MORALE_DEFAULT;
         let totalDelta = 0;
         let lastReason = '';
-        for (const item of weekMoraleMatchInputs) {
+        let totalTalkBoardWinBonus = 0;
+        const baseStreaks = extractRecentStreakFromSeasonLog(seasonLogBefore || []);
+        let runningWinStreak = baseStreaks.streakWinsBefore;
+        let runningLossStreak = baseStreaks.streakLossesBefore;
+        weekMoraleMatchInputs.forEach((item, idx) => {
           const upd = computePostMatchMoraleUpdate({
             currentMorale: runningMorale,
             tier: tierValue,
-            ...item
+            ...item,
+            streakWinsBefore: runningWinStreak,
+            streakLossesBefore: runningLossStreak,
+            pendingTalk: idx === 0 ? pendingTalkValue : null
           });
           totalDelta += upd.delta;
+          totalTalkBoardWinBonus += upd.talkBoardWinBonus;
           runningMorale = upd.nextMorale;
           lastReason = upd.reason;
-        }
-        return { nextMorale: runningMorale, delta: totalDelta, reason: lastReason };
+          if (item.result === 'W') {
+            runningWinStreak += 1;
+            runningLossStreak = 0;
+          } else if (item.result === 'L') {
+            runningLossStreak += 1;
+            runningWinStreak = 0;
+          } else {
+            runningWinStreak = 0;
+            runningLossStreak = 0;
+          }
+        });
+        return { nextMorale: runningMorale, delta: totalDelta, reason: lastReason, talkBoardWinBonus: totalTalkBoardWinBonus };
       };
-      const weekMoralePreview = computeWeekMorale(career.morale ?? MORALE_DEFAULT, career.tier || 1);
+      const computeWeekFatigue = (startingFatigue: unknown, startingMorale: unknown, prevLastMatchWeek: number | null | undefined) => {
+        let runningFatigue = typeof startingFatigue === 'number' ? startingFatigue : FATIGUE_DEFAULT;
+        let totalDelta = 0;
+        let lastReason = '';
+        const preMoraleStatus = getMoraleStatus(startingMorale);
+        const inputs = weekFatigueMatchInputs.length > 0
+          ? weekFatigueMatchInputs
+          : [{ competitionType: 'league' as const, isKnockout: false, wentToPenalties: false }];
+        inputs.forEach((item, idx) => {
+          const upd = computePostMatchFatigueUpdate({
+            currentFatigue: runningFatigue,
+            competitionType: item.competitionType,
+            isKnockout: item.isKnockout,
+            wentToPenalties: item.wentToPenalties,
+            isCongestedWeek: idx === 0 ? prevLastMatchWeek === currentWk : true,
+            rotationApplied: idx === 0 && weekUsedRotation,
+            moraleRecoveryBonus: preMoraleStatus.euphoricSustainedBonus ? 3 : 0,
+            crisisFatigueWear: preMoraleStatus.isCrisis ? 4 : 0
+          });
+          totalDelta += upd.delta;
+          runningFatigue = upd.nextFatigue;
+          lastReason = upd.reason;
+        });
+        return { nextFatigue: runningFatigue, delta: totalDelta, reason: lastReason };
+      };
+      const weekMoralePreview = computeWeekMorale(career.morale ?? MORALE_DEFAULT, career.tier || 1, career.seasonLog || [], career.pendingMoraleTalk || null);
 
       const midSeasonDismissal = (userPendingLeague && managerUpdatedTeams && leagueMatchFeedback && !isDetachedFromCurrentClub(career))
         ? evaluateMidSeasonDismissal({
@@ -5079,7 +5454,8 @@ function DiceFootballApp() {
           wcComp: nextCompsSnapshot['C2'] || comps['C2']
         });
 
-        const freshWeekMorale = computeWeekMorale(c.morale ?? MORALE_DEFAULT, c.tier || 1);
+        const freshWeekMorale = computeWeekMorale(c.morale ?? MORALE_DEFAULT, c.tier || 1, c.seasonLog || [], c.pendingMoraleTalk || null);
+        const freshWeekFatigue = computeWeekFatigue(c.fatigue ?? FATIGUE_DEFAULT, c.morale ?? MORALE_DEFAULT, c.lastMatchWeek);
         const simMatchesCount = [leagueMatchFeedback, clMatchFeedback, uelMatchFeedback, ncMatchFeedback, wcMatchFeedback].filter(Boolean).length;
         const isSimultaneous = simMatchesCount >= 2;
         const simFeedback = {
@@ -5107,6 +5483,10 @@ function DiceFootballApp() {
           moraleReason: freshWeekMorale.reason,
           moraleRerollUsed: weekMoraleRerollUsed,
           moraleRerollSavedGoal: weekMoraleRerollSavedGoal,
+          fatigueDelta: freshWeekFatigue.delta,
+          fatigueAfter: freshWeekFatigue.nextFatigue,
+          fatigueReason: freshWeekFatigue.reason,
+          rotationUsed: weekUsedRotation,
           rivalName: leagueMatchFeedback ? leagueMatchFeedback.rivalName : (clMatchFeedback ? clMatchFeedback.rivalName : (uelMatchFeedback ? uelMatchFeedback.rivalName : (ncMatchFeedback ? ncMatchFeedback.rivalName : wcMatchFeedback?.rivalName))),
           myGf: leagueMatchFeedback ? leagueMatchFeedback.myGf : (clMatchFeedback ? clMatchFeedback.myGf : (uelMatchFeedback ? uelMatchFeedback.myGf : (ncMatchFeedback ? ncMatchFeedback.myGf : wcMatchFeedback?.myGf))),
           myGa: leagueMatchFeedback ? leagueMatchFeedback.myGa : (clMatchFeedback ? clMatchFeedback.myGa : (uelMatchFeedback ? uelMatchFeedback.myGa : (ncMatchFeedback ? ncMatchFeedback.myGa : wcMatchFeedback?.myGa))),
@@ -5127,6 +5507,9 @@ function DiceFootballApp() {
         };
 
         const isFiredNow = Boolean(midSeasonDismissal?.shouldFire);
+        const nextWeekMomentum = freshWeekMorale.talkBoardWinBonus > 0
+          ? Math.min(4, (c.boardMoraleMomentum || 0) + freshWeekMorale.talkBoardWinBonus)
+          : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
         return {
           ...c,
@@ -5188,6 +5571,18 @@ function DiceFootballApp() {
                   + Math.max(c.baseDist?.def || 1, careerTeam?.def || 1)
               )
             : Math.max(0, (c.ultimoAlientoCooldown || 0) - matchesCount),
+          pendingMoraleTalk: null,
+          boardMoraleMomentum: isFiredNow ? 0 : nextWeekMomentum,
+          fatigue: isFiredNow ? FATIGUE_DEFAULT : freshWeekFatigue.nextFatigue,
+          fatigueRotationActive: false,
+          lastMatchWeek: isFiredNow ? null : currentWk,
+          lastFatigueEvent: isFiredNow
+            ? null
+            : {
+                delta: freshWeekFatigue.delta,
+                reason: freshWeekFatigue.reason,
+                scoreAfter: freshWeekFatigue.nextFatigue
+              },
           lastMoraleEvent: isFiredNow
             ? null
             : {
@@ -5311,9 +5706,19 @@ function DiceFootballApp() {
         if (!completed.includes(currentWk)) {
           completed.push(currentWk);
         }
+        const idleRecovery = recoverFatigueForIdleWeeks(c.fatigue, 1);
         return {
           ...c,
           medicalImmunityWeeks: Math.max(0, (c.medicalImmunityWeeks || 0) - 1),
+          fatigue: idleRecovery.nextFatigue,
+          fatigueRotationActive: false,
+          ...(idleRecovery.delta !== 0 ? {
+            lastFatigueEvent: {
+              delta: idleRecovery.delta,
+              reason: idleRecovery.reason,
+              scoreAfter: idleRecovery.nextFatigue
+            }
+          } : {}),
           completedOfficeWeeks: completed,
           ...(resolvedAppState ? {
             activeApplication: resolvedAppState.activeApplication,
@@ -5433,9 +5838,19 @@ function DiceFootballApp() {
                 pendingAppResolutionModal: resolved.appResolutionModal || nextState.pendingAppResolutionModal
               };
             }
+            const idleRecovery = recoverFatigueForIdleWeeks(nextState.fatigue, skippedWeeks);
             return {
               ...nextState,
               medicalImmunityWeeks: Math.max(0, (nextState.medicalImmunityWeeks || 0) - skippedWeeks),
+              fatigue: idleRecovery.nextFatigue,
+              fatigueRotationActive: false,
+              ...(idleRecovery.delta !== 0 ? {
+                lastFatigueEvent: {
+                  delta: idleRecovery.delta,
+                  reason: idleRecovery.reason,
+                  scoreAfter: idleRecovery.nextFatigue
+                }
+              } : {}),
               completedOfficeWeeks: completed
             };
           });
@@ -6259,19 +6674,10 @@ function DiceFootballApp() {
       def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
     };
     const tactic = career.tactic ? { ...career.tactic } : { ...baseTeamStats };
-    let myFinalStats = { ...tactic };
+    const myFinalStats = { ...tactic };
     if (isInjuryValidForScope(career.activeInjury, { scope: 'C1', matchKey: clMatchKey })) {
       const attr = career.activeInjury.attr as 'att' | 'opp' | 'def';
       if (attr) myFinalStats[attr] = Math.max(1, (myFinalStats[attr] || 1) - 1);
-    }
-    const clMoraleMods = resolveCareerMoraleMatchModifiers({
-      morale: career.morale,
-      tier: career.tier,
-      baseDist: baseTeamStats,
-      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
-    });
-    if (clMoraleMods.crisisDefPenalty > 0) {
-      myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - clMoraleMods.crisisDefPenalty);
     }
 
     if (phase === 'groups') {
@@ -6286,10 +6692,20 @@ function DiceFootballApp() {
       const rawHome = clComp.teams.find((t: any) => t.id === match.homeId);
       const rawAway = clComp.teams.find((t: any) => t.id === match.awayId);
       const isHome = match.homeId === careerClTeam.id;
+      const clRival = isHome ? rawAway : rawHome;
+      const clRivalStr = (clRival?.att || 0) + (clRival?.opp || 0) + (clRival?.def || 0);
+      const { resolvedStats, moraleMods: clMoraleMods, fatigueMods: clFatigueMods, preMatchLogs } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: myFinalStats,
+        baseStats: baseTeamStats,
+        myName: careerTeam.name,
+        rivalName: clRival?.name,
+        rivalStrength: clRivalStr
+      });
 
       const myTeamResolved = {
         ...(isHome ? rawHome : rawAway),
-        ...myFinalStats,
+        ...resolvedStats,
         color1: careerTeam.color1,
         color2: careerTeam.color2,
         isFlag: careerTeam.isFlag
@@ -6311,8 +6727,7 @@ function DiceFootballApp() {
         lastDie: null,
         logs: [
           `⭐ UEFA Champions League: ${home.name} vs ${away.name}. ${userGroup.name} · Jornada ${(matchday % 6) + 1} de 6.`,
-          ...(clMoraleMods.rerollAvailable ? ['🔥 Vestuario eufórico: Último Aliento disponible (1 reintento)'] : []),
-          ...(clMoraleMods.crisisDefPenalty > 0 ? ['⚠️ Vestuario en crisis (Castigo B): -1 Defensa temporal en este partido'] : [])
+          ...preMatchLogs
         ],
         penalties: null,
         finished: false,
@@ -6323,8 +6738,11 @@ function DiceFootballApp() {
         championsPhase: 'groups',
         userSide: isHome ? 'H' : 'A',
         careerMoraleRerollAvailable: clMoraleMods.rerollAvailable,
+        careerMoraleRerollBlockedByFatigue: clMoraleMods.blockedByFatigue,
         careerMoraleRerollUsed: false,
         careerMoraleCrisisDefPenalty: clMoraleMods.crisisDefPenalty,
+        careerFatigueScore: clFatigueMods.status.score,
+        careerFatigueRotation: clFatigueMods.rotationApplied,
         pendingMoraleReroll: null
       });
       setView('careerMatch');
@@ -6342,10 +6760,20 @@ function DiceFootballApp() {
       const rawHome = clComp.teams.find((t: any) => t.id === homeId);
       const rawAway = clComp.teams.find((t: any) => t.id === awayId);
       const isHome = homeId === careerClTeam.id;
+      const clRival = isHome ? rawAway : rawHome;
+      const clRivalStr = (clRival?.att || 0) + (clRival?.opp || 0) + (clRival?.def || 0);
+      const { resolvedStats, moraleMods: clMoraleMods, fatigueMods: clFatigueMods, preMatchLogs } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: myFinalStats,
+        baseStats: baseTeamStats,
+        myName: careerTeam.name,
+        rivalName: clRival?.name,
+        rivalStrength: clRivalStr
+      });
 
       const myTeamResolved = {
         ...(isHome ? rawHome : rawAway),
-        ...myFinalStats,
+        ...resolvedStats,
         color1: careerTeam.color1,
         color2: careerTeam.color2,
         isFlag: careerTeam.isFlag
@@ -6372,8 +6800,7 @@ function DiceFootballApp() {
         lastDie: null,
         logs: [
           `⭐ UEFA Champions League · ${clPhaseLabel(phase)}${isVuelta ? ' (Vuelta)' : phase === 'Final' ? ' (Gran Final)' : ' (Ida)'}: ${home.name} vs ${away.name}.`,
-          ...(clMoraleMods.rerollAvailable ? ['🔥 Vestuario eufórico: Último Aliento disponible (1 reintento)'] : []),
-          ...(clMoraleMods.crisisDefPenalty > 0 ? ['⚠️ Vestuario en crisis (Castigo B): -1 Defensa temporal en este partido'] : [])
+          ...preMatchLogs
         ],
         penalties: null,
         finished: false,
@@ -6386,8 +6813,11 @@ function DiceFootballApp() {
         championsPhase: phase,
         userSide: isHome ? 'H' : 'A',
         careerMoraleRerollAvailable: clMoraleMods.rerollAvailable,
+        careerMoraleRerollBlockedByFatigue: clMoraleMods.blockedByFatigue,
         careerMoraleRerollUsed: false,
         careerMoraleCrisisDefPenalty: clMoraleMods.crisisDefPenalty,
+        careerFatigueScore: clFatigueMods.status.score,
+        careerFatigueRotation: clFatigueMods.rotationApplied,
         pendingMoraleReroll: null
       });
       setView('careerMatch');
@@ -6454,6 +6884,7 @@ function DiceFootballApp() {
     });
     const { myGf, myGa, rewardResult: result, matchPeGained, repGained, isChampion: isChampionsWinner, shootoutWon, shootoutLost, myPen, rivalPen } = clOutcome;
     const totalPeGained = Math.max(0, matchPeGained + extraTrainingPe);
+    const activeWeek = seasonState.currentWeek || 1;
 
     setCareer(c => {
       const cleanBase = {
@@ -6482,6 +6913,8 @@ function DiceFootballApp() {
       const myStrength = cleanBase.att + cleanBase.opp + cleanBase.def;
       const rivalStrength = (rivalTeamObj?.att || 0) + (rivalTeamObj?.opp || 0) + (rivalTeamObj?.def || 0);
       const clRerollUsedFlag = Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed);
+      const cStreaks = extractRecentStreakFromSeasonLog(c.seasonLog || []);
+      const isClDerby = Boolean(careerTeam?.name && rivalName && findDerby(careerTeam.name, rivalName));
       const moraleUpdate = computePostMatchMoraleUpdate({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         tier: c.tier || 1,
@@ -6492,8 +6925,32 @@ function DiceFootballApp() {
         myStrength,
         rivalStrength,
         competitionType: 'champions',
-        ultimoAlientoUsed: clRerollUsedFlag
+        ultimoAlientoUsed: clRerollUsedFlag,
+        moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+        isDerby: isClDerby,
+        isKnockout: currentPhase !== 'groups',
+        wonOnPenalties: Boolean(shootoutWon),
+        streakWinsBefore: cStreaks.streakWinsBefore,
+        streakLossesBefore: cStreaks.streakLossesBefore,
+        pendingTalk: c.pendingMoraleTalk || null
       });
+      const preMatchFatigueBase = (!hasTrainedForMatchKey(c, clMatchKey || currentMatchKey, careerMd) && trainingFeedback?.simulated && typeof trainingFeedback?.fatigueDelta === 'number')
+        ? Math.min(100, Math.max(0, (c.fatigue || 0) + trainingFeedback.fatigueDelta))
+        : (c.fatigue || 0);
+      const preMoraleStatus = getMoraleStatus(c.morale);
+      const fatigueUpdate = computePostMatchFatigueUpdate({
+        currentFatigue: preMatchFatigueBase,
+        competitionType: 'champions',
+        isKnockout: currentPhase !== 'groups',
+        wentToPenalties: Boolean(penalties && penalties.scoreH != null),
+        isCongestedWeek: c.lastMatchWeek === activeWeek,
+        rotationApplied: Boolean(c.fatigueRotationActive),
+        moraleRecoveryBonus: preMoraleStatus.euphoricSustainedBonus ? 3 : 0,
+        crisisFatigueWear: preMoraleStatus.isCrisis ? 4 : 0
+      });
+      const nextMomentum = moraleUpdate.talkBoardWinBonus > 0
+        ? Math.min(4, (c.boardMoraleMomentum || 0) + moraleUpdate.talkBoardWinBonus)
+        : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
       return {
         ...c,
@@ -6511,6 +6968,16 @@ function DiceFootballApp() {
         ultimoAlientoCooldown: clRerollUsedFlag
           ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
           : Math.max(0, (c.ultimoAlientoCooldown || 0) - 1),
+        pendingMoraleTalk: null,
+        boardMoraleMomentum: nextMomentum,
+        fatigue: fatigueUpdate.nextFatigue,
+        fatigueRotationActive: false,
+        lastMatchWeek: activeWeek,
+        lastFatigueEvent: {
+          delta: fatigueUpdate.delta,
+          reason: fatigueUpdate.reason,
+          scoreAfter: fatigueUpdate.nextFatigue
+        },
         lastMoraleEvent: {
           delta: moraleUpdate.delta,
           reason: moraleUpdate.reason,
@@ -6556,6 +7023,10 @@ function DiceFootballApp() {
           moraleReason: moraleUpdate.reason,
           moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
           moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+          fatigueDelta: fatigueUpdate.delta,
+          fatigueAfter: fatigueUpdate.nextFatigue,
+          fatigueReason: fatigueUpdate.reason,
+          rotationUsed: Boolean(c.fatigueRotationActive),
           headline: `⭐ UEFA Champions League · ${clPhaseLabel(currentPhase)}`,
           clMatch: {
             rivalName: rivalName || 'Rival Europeo',
@@ -6834,22 +7305,14 @@ function DiceFootballApp() {
       def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
     };
     const tactic = career.tactic ? { ...career.tactic } : { ...baseTeamStats };
-    let myFinalStats = { ...tactic };
+    const myFinalStats = { ...tactic };
     if (injuryAttr) {
       myFinalStats[injuryAttr] = Math.max(1, (myFinalStats[injuryAttr] || baseTeamStats[injuryAttr] || 1) - 1);
-    }
-    const clMoraleMods = resolveCareerMoraleMatchModifiers({
-      morale: career.morale,
-      tier: career.tier,
-      baseDist: baseTeamStats,
-      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
-    });
-    if (clMoraleMods.crisisDefPenalty > 0) {
-      myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - clMoraleMods.crisisDefPenalty);
     }
 
     let home: any = null, away: any = null;
     let isCareerHome = true;
+    let simMoraleRerollAvailable = false;
 
     if (phase === 'groups') {
       const userGroup = clComp.groups?.find((g: any) => g.teamIds?.includes(careerClTeam.id)) || clComp.groups?.[0];
@@ -6864,10 +7327,20 @@ function DiceFootballApp() {
       const rawAway = clComp.teams.find((t: any) => t.id === match.awayId);
       const isHome = match.homeId === careerClTeam.id;
       isCareerHome = isHome;
+      const clRival = isHome ? rawAway : rawHome;
+      const { resolvedStats, moraleMods } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: myFinalStats,
+        baseStats: baseTeamStats,
+        myName: careerTeam.name,
+        rivalName: clRival?.name,
+        rivalStrength: (clRival?.att || 0) + (clRival?.opp || 0) + (clRival?.def || 0)
+      });
+      simMoraleRerollAvailable = moraleMods.rerollAvailable;
 
       const myTeamResolved = {
         ...(isHome ? rawHome : rawAway),
-        ...myFinalStats,
+        ...resolvedStats,
         color1: careerTeam.color1,
         color2: careerTeam.color2,
         isFlag: careerTeam.isFlag
@@ -6890,10 +7363,20 @@ function DiceFootballApp() {
       const rawAway = clComp.teams.find((t: any) => t.id === awayId);
       const isHome = homeId === careerClTeam.id;
       isCareerHome = isHome;
+      const clRival = isHome ? rawAway : rawHome;
+      const { resolvedStats, moraleMods } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: myFinalStats,
+        baseStats: baseTeamStats,
+        myName: careerTeam.name,
+        rivalName: clRival?.name,
+        rivalStrength: (clRival?.att || 0) + (clRival?.opp || 0) + (clRival?.def || 0)
+      });
+      simMoraleRerollAvailable = moraleMods.rerollAvailable;
 
       const myTeamResolved = {
         ...(isHome ? rawHome : rawAway),
-        ...myFinalStats,
+        ...resolvedStats,
         color1: careerTeam.color1,
         color2: careerTeam.color2,
         isFlag: careerTeam.isFlag
@@ -6913,7 +7396,7 @@ function DiceFootballApp() {
       attA: away.att,
       defH: home.def,
       userSide: isCareerHome ? 'H' : 'A',
-      rerollAvailable: clMoraleMods.rerollAvailable
+      rerollAvailable: simMoraleRerollAvailable
     });
 
     let penalties: any = null;
@@ -7069,6 +7552,10 @@ function DiceFootballApp() {
       }
     }
 
+    if (trainingFeedback?.simulated && trainingFeedback?.die) {
+      const df = computeTrainingFatigueDelta({ die: trainingFeedback.die, injuryOccurred: injuryOccurredInSim });
+      trainingFeedback = { ...trainingFeedback, fatigueDelta: df.delta };
+    }
     return executeCareerChampionsSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim, clComp);
   };
 
@@ -7117,15 +7604,6 @@ function DiceFootballApp() {
       const attr = career.activeInjury.attr as 'att' | 'opp' | 'def';
       if (attr) myFinalStats[attr] = Math.max(1, (myFinalStats[attr] || 1) - 1);
     }
-    const wcMoraleMods = resolveCareerMoraleMatchModifiers({
-      morale: career.morale,
-      tier: career.tier,
-      baseDist: baseTeamStats,
-      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
-    });
-    if (wcMoraleMods.crisisDefPenalty > 0) {
-      myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - wcMoraleMods.crisisDefPenalty);
-    }
 
     if (phase === 'groups') {
       const userGroup = c2Comp.groups?.find((g: any) => g.teamIds?.includes(myWcTeam.id)) || c2Comp.groups?.[0];
@@ -7139,9 +7617,18 @@ function DiceFootballApp() {
       const rawHome = c2Comp.teams.find((t: any) => t.id === match.homeId);
       const rawAway = c2Comp.teams.find((t: any) => t.id === match.awayId);
       const isHome = match.homeId === myWcTeam.id;
+      const wcRival = isHome ? rawAway : rawHome;
+      const { resolvedStats, moraleMods: wcMoraleMods, fatigueMods: wcFatigueMods, preMatchLogs } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: myFinalStats,
+        baseStats: baseTeamStats,
+        myName: careerTeam.name,
+        rivalName: wcRival?.name,
+        rivalStrength: (wcRival?.att || 0) + (wcRival?.opp || 0) + (wcRival?.def || 0)
+      });
       const myTeamResolved = {
         ...(isHome ? rawHome : rawAway),
-        ...myFinalStats,
+        ...resolvedStats,
         color1: careerTeam.color1,
         color2: careerTeam.color2,
         isFlag: true
@@ -7162,8 +7649,7 @@ function DiceFootballApp() {
         lastDie: null,
         logs: [
           `🌍 Copa del Mundo: ${home.name} vs ${away.name}. ${userGroup.name} · Jornada ${(matchday % 3) + 1} de 3.`,
-          ...(wcMoraleMods.rerollAvailable ? ['🔥 Vestuario eufórico: Último Aliento disponible (1 reintento)'] : []),
-          ...(wcMoraleMods.crisisDefPenalty > 0 ? ['⚠️ Vestuario en crisis (Castigo B): -1 Defensa temporal en este partido'] : [])
+          ...preMatchLogs
         ],
         penalties: null,
         finished: false,
@@ -7174,8 +7660,11 @@ function DiceFootballApp() {
         wcPhase: 'groups',
         userSide: isHome ? 'H' : 'A',
         careerMoraleRerollAvailable: wcMoraleMods.rerollAvailable,
+        careerMoraleRerollBlockedByFatigue: wcMoraleMods.blockedByFatigue,
         careerMoraleRerollUsed: false,
         careerMoraleCrisisDefPenalty: wcMoraleMods.crisisDefPenalty,
+        careerFatigueScore: wcFatigueMods.status.score,
+        careerFatigueRotation: wcFatigueMods.rotationApplied,
         pendingMoraleReroll: null
       });
       setView('careerMatch');
@@ -7189,9 +7678,18 @@ function DiceFootballApp() {
       const rawHome = c2Comp.teams.find((t: any) => t.id === match.hId);
       const rawAway = c2Comp.teams.find((t: any) => t.id === match.aId);
       const isHome = match.hId === myWcTeam.id;
+      const wcRival = isHome ? rawAway : rawHome;
+      const { resolvedStats, moraleMods: wcMoraleMods, fatigueMods: wcFatigueMods, preMatchLogs } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: myFinalStats,
+        baseStats: baseTeamStats,
+        myName: careerTeam.name,
+        rivalName: wcRival?.name,
+        rivalStrength: (wcRival?.att || 0) + (wcRival?.opp || 0) + (wcRival?.def || 0)
+      });
       const myTeamResolved = {
         ...(isHome ? rawHome : rawAway),
-        ...myFinalStats,
+        ...resolvedStats,
         color1: careerTeam.color1,
         color2: careerTeam.color2,
         isFlag: true
@@ -7212,8 +7710,7 @@ function DiceFootballApp() {
         lastDie: null,
         logs: [
           `🌍 Copa del Mundo · ${wcPhaseLabel(phase)}: ${home.name} vs ${away.name}. Eliminación directa.`,
-          ...(wcMoraleMods.rerollAvailable ? ['🔥 Vestuario eufórico: Último Aliento disponible (1 reintento)'] : []),
-          ...(wcMoraleMods.crisisDefPenalty > 0 ? ['⚠️ Vestuario en crisis (Castigo B): -1 Defensa temporal en este partido'] : [])
+          ...preMatchLogs
         ],
         penalties: null,
         finished: false,
@@ -7226,8 +7723,11 @@ function DiceFootballApp() {
         wcPhase: phase,
         userSide: isHome ? 'H' : 'A',
         careerMoraleRerollAvailable: wcMoraleMods.rerollAvailable,
+        careerMoraleRerollBlockedByFatigue: wcMoraleMods.blockedByFatigue,
         careerMoraleRerollUsed: false,
         careerMoraleCrisisDefPenalty: wcMoraleMods.crisisDefPenalty,
+        careerFatigueScore: wcFatigueMods.status.score,
+        careerFatigueRotation: wcFatigueMods.rotationApplied,
         pendingMoraleReroll: null
       });
       setView('careerMatch');
@@ -7347,6 +7847,8 @@ function DiceFootballApp() {
       const myStrength = cleanBase.att + cleanBase.opp + cleanBase.def;
       const rivalStrength = (rivalTeamObj?.att || 0) + (rivalTeamObj?.opp || 0) + (rivalTeamObj?.def || 0);
       const wcRerollUsedFlag = Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed);
+      const cStreaks = extractRecentStreakFromSeasonLog(c.seasonLog || []);
+      const isWcDerby = Boolean(careerTeam?.name && rivalName && findDerby(careerTeam.name, rivalName));
       const moraleUpdate = computePostMatchMoraleUpdate({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         tier: c.tier || 1,
@@ -7357,8 +7859,32 @@ function DiceFootballApp() {
         myStrength,
         rivalStrength,
         competitionType: 'worldcup',
-        ultimoAlientoUsed: wcRerollUsedFlag
+        ultimoAlientoUsed: wcRerollUsedFlag,
+        moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+        isDerby: isWcDerby,
+        isKnockout: currentPhase !== 'groups',
+        wonOnPenalties: Boolean(shootoutWon),
+        streakWinsBefore: cStreaks.streakWinsBefore,
+        streakLossesBefore: cStreaks.streakLossesBefore,
+        pendingTalk: c.pendingMoraleTalk || null
       });
+      const preMatchFatigueBase = (!hasTrainedForMatchKey(c, wcMatchKey || currentMatchKey, careerMd) && trainingFeedback?.simulated && typeof trainingFeedback?.fatigueDelta === 'number')
+        ? Math.min(100, Math.max(0, (c.fatigue || 0) + trainingFeedback.fatigueDelta))
+        : (c.fatigue || 0);
+      const preMoraleStatus = getMoraleStatus(c.morale);
+      const fatigueUpdate = computePostMatchFatigueUpdate({
+        currentFatigue: preMatchFatigueBase,
+        competitionType: 'worldcup',
+        isKnockout: currentPhase !== 'groups',
+        wentToPenalties: Boolean(penalties && penalties.scoreH != null),
+        isCongestedWeek: c.lastMatchWeek === currentWk,
+        rotationApplied: Boolean(c.fatigueRotationActive),
+        moraleRecoveryBonus: preMoraleStatus.euphoricSustainedBonus ? 3 : 0,
+        crisisFatigueWear: preMoraleStatus.isCrisis ? 4 : 0
+      });
+      const nextMomentum = moraleUpdate.talkBoardWinBonus > 0
+        ? Math.min(4, (c.boardMoraleMomentum || 0) + moraleUpdate.talkBoardWinBonus)
+        : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
       return {
         ...c,
@@ -7375,6 +7901,16 @@ function DiceFootballApp() {
         ultimoAlientoCooldown: wcRerollUsedFlag
           ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
           : Math.max(0, (c.ultimoAlientoCooldown || 0) - 1),
+        pendingMoraleTalk: null,
+        boardMoraleMomentum: nextMomentum,
+        fatigue: fatigueUpdate.nextFatigue,
+        fatigueRotationActive: false,
+        lastMatchWeek: currentWk,
+        lastFatigueEvent: {
+          delta: fatigueUpdate.delta,
+          reason: fatigueUpdate.reason,
+          scoreAfter: fatigueUpdate.nextFatigue
+        },
         lastMoraleEvent: {
           delta: moraleUpdate.delta,
           reason: moraleUpdate.reason,
@@ -7426,6 +7962,10 @@ function DiceFootballApp() {
           moraleReason: moraleUpdate.reason,
           moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
           moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+          fatigueDelta: fatigueUpdate.delta,
+          fatigueAfter: fatigueUpdate.nextFatigue,
+          fatigueReason: fatigueUpdate.reason,
+          rotationUsed: Boolean(c.fatigueRotationActive),
           headline: `🌍 Copa del Mundo · ${wcPhaseLabel(currentPhase)}`,
           summary: isWcWinner
             ? `🏆 ¡CAMPEÓN DEL MUNDO! Derrotas a ${rivalName} en la Gran Final${shootoutWon ? ` en penaltis (${myPen}-${rivalPen})` : ''}.`
@@ -7579,19 +8119,11 @@ function DiceFootballApp() {
     if (injuryAttr) {
       myFinalStats[injuryAttr] = Math.max(1, (myFinalStats[injuryAttr] || baseTeamStats[injuryAttr] || 1) - 1);
     }
-    const wcMoraleMods = resolveCareerMoraleMatchModifiers({
-      morale: career.morale,
-      tier: career.tier,
-      baseDist: baseTeamStats,
-      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
-    });
-    if (wcMoraleMods.crisisDefPenalty > 0) {
-      myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - wcMoraleMods.crisisDefPenalty);
-    }
 
     let home: any = null;
     let away: any = null;
     let isCareerHome = true;
+    let simWcRerollAvailable = false;
 
     if (phase === 'groups') {
       const userGroup = c2Comp.groups?.find((g: any) => g.teamIds?.includes(myWcTeam.id)) || c2Comp.groups?.[0];
@@ -7606,9 +8138,19 @@ function DiceFootballApp() {
       const rawAway = c2Comp.teams.find((t: any) => t.id === match.awayId);
       const isHome = match.homeId === myWcTeam.id;
       isCareerHome = isHome;
+      const wcRival = isHome ? rawAway : rawHome;
+      const { resolvedStats, moraleMods } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: myFinalStats,
+        baseStats: baseTeamStats,
+        myName: careerTeam.name,
+        rivalName: wcRival?.name,
+        rivalStrength: (wcRival?.att || 0) + (wcRival?.opp || 0) + (wcRival?.def || 0)
+      });
+      simWcRerollAvailable = moraleMods.rerollAvailable;
       const myTeamResolved = {
         ...(isHome ? rawHome : rawAway),
-        ...myFinalStats,
+        ...resolvedStats,
         color1: careerTeam.color1,
         color2: careerTeam.color2,
         isFlag: true
@@ -7626,9 +8168,19 @@ function DiceFootballApp() {
       const rawAway = c2Comp.teams.find((t: any) => t.id === match.aId);
       const isHome = match.hId === myWcTeam.id;
       isCareerHome = isHome;
+      const wcRival = isHome ? rawAway : rawHome;
+      const { resolvedStats, moraleMods } = resolveCareerPreMatchContext({
+        careerObj: career,
+        effectiveTactic: myFinalStats,
+        baseStats: baseTeamStats,
+        myName: careerTeam.name,
+        rivalName: wcRival?.name,
+        rivalStrength: (wcRival?.att || 0) + (wcRival?.opp || 0) + (wcRival?.def || 0)
+      });
+      simWcRerollAvailable = moraleMods.rerollAvailable;
       const myTeamResolved = {
         ...(isHome ? rawHome : rawAway),
-        ...myFinalStats,
+        ...resolvedStats,
         color1: careerTeam.color1,
         color2: careerTeam.color2,
         isFlag: true
@@ -7647,7 +8199,7 @@ function DiceFootballApp() {
       attA: away.att,
       defH: home.def,
       userSide: isCareerHome ? 'H' : 'A',
-      rerollAvailable: wcMoraleMods.rerollAvailable
+      rerollAvailable: simWcRerollAvailable
     });
     let penalties: any = null;
     if (phase !== 'groups' && simH === simA) {
@@ -7754,6 +8306,10 @@ function DiceFootballApp() {
       }
     }
 
+    if (trainingFeedback?.simulated && trainingFeedback?.die) {
+      const df = computeTrainingFatigueDelta({ die: trainingFeedback.die, injuryOccurred: injuryOccurredInSim });
+      trainingFeedback = { ...trainingFeedback, fatigueDelta: df.delta };
+    }
     return executeCareerWcSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim, c2Comp);
   };
 
@@ -7788,19 +8344,10 @@ function DiceFootballApp() {
       def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
     };
     const tactic = career.tactic ? { ...career.tactic } : { ...baseTeamStats };
-    let myFinalStats = { ...tactic };
+    const myFinalStats = { ...tactic };
     if (isInjuryValidForScope(career.activeInjury, { scope: 'C3', matchKey: uelMatchKey })) {
       const attr = career.activeInjury.attr as 'att' | 'opp' | 'def';
       if (attr) myFinalStats[attr] = Math.max(1, (myFinalStats[attr] || 1) - 1);
-    }
-    const uelMoraleMods = resolveCareerMoraleMatchModifiers({
-      morale: career.morale,
-      tier: career.tier,
-      baseDist: baseTeamStats,
-      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
-    });
-    if (uelMoraleMods.crisisDefPenalty > 0) {
-      myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - uelMoraleMods.crisisDefPenalty);
     }
 
     const bracketMatches = Array.isArray(uelComp.bracket?.[phase])
@@ -7828,10 +8375,19 @@ function DiceFootballApp() {
 
     const rawHome = (uelComp.teams || []).find((t: any) => t && t.id === homeId) || (isHome ? careerUelTeam : fallbackRival);
     const rawAway = (uelComp.teams || []).find((t: any) => t && t.id === awayId) || (!isHome ? careerUelTeam : fallbackRival);
+    const uelRival = isHome ? rawAway : rawHome;
+    const { resolvedStats, moraleMods: uelMoraleMods, fatigueMods: uelFatigueMods, preMatchLogs } = resolveCareerPreMatchContext({
+      careerObj: career,
+      effectiveTactic: myFinalStats,
+      baseStats: baseTeamStats,
+      myName: careerTeam.name,
+      rivalName: uelRival?.name,
+      rivalStrength: (uelRival?.att || 0) + (uelRival?.opp || 0) + (uelRival?.def || 0)
+    });
 
     const myTeamResolved = {
       ...(isHome ? rawHome : rawAway),
-      ...myFinalStats,
+      ...resolvedStats,
       name: careerTeam.name,
       color1: careerTeam.color1,
       color2: careerTeam.color2,
@@ -7859,8 +8415,7 @@ function DiceFootballApp() {
       lastDie: null,
       logs: [
         `🟠 UEFA Europa League · ${phase}${isVuelta ? ' (Vuelta)' : phase === 'Final' ? ' (Gran Final)' : ' (Ida)'}: ${home.name} vs ${away.name}.`,
-        ...(uelMoraleMods.rerollAvailable ? ['🔥 Vestuario eufórico: Último Aliento disponible (1 reintento)'] : []),
-        ...(uelMoraleMods.crisisDefPenalty > 0 ? ['⚠️ Vestuario en crisis (Castigo B): -1 Defensa temporal en este partido'] : [])
+        ...preMatchLogs
       ],
       penalties: null,
       finished: false,
@@ -7873,8 +8428,11 @@ function DiceFootballApp() {
       uelPhase: phase,
       userSide: isHome ? 'H' : 'A',
       careerMoraleRerollAvailable: uelMoraleMods.rerollAvailable,
+      careerMoraleRerollBlockedByFatigue: uelMoraleMods.blockedByFatigue,
       careerMoraleRerollUsed: false,
       careerMoraleCrisisDefPenalty: uelMoraleMods.crisisDefPenalty,
+      careerFatigueScore: uelFatigueMods.status.score,
+      careerFatigueRotation: uelFatigueMods.rotationApplied,
       pendingMoraleReroll: null
     });
     setView('careerMatch');
@@ -7940,6 +8498,7 @@ function DiceFootballApp() {
     });
     const { myGf, myGa, rewardResult: result, matchPeGained, repGained, isChampion: isUelWinner, shootoutWon, shootoutLost, myPen, rivalPen } = uelOutcome;
     const totalPeGained = Math.max(0, matchPeGained + extraTrainingPe);
+    const activeWeek = seasonState.currentWeek || 1;
 
     setCareer(c => {
       const cleanBase = {
@@ -7968,6 +8527,8 @@ function DiceFootballApp() {
       const myStrength = cleanBase.att + cleanBase.opp + cleanBase.def;
       const rivalStrength = (rivalTeamObj?.att || 0) + (rivalTeamObj?.opp || 0) + (rivalTeamObj?.def || 0);
       const uelRerollUsedFlag = Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed);
+      const cStreaks = extractRecentStreakFromSeasonLog(c.seasonLog || []);
+      const isUelDerby = Boolean(careerTeam?.name && rivalName && findDerby(careerTeam.name, rivalName));
       const moraleUpdate = computePostMatchMoraleUpdate({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         tier: c.tier || 1,
@@ -7978,8 +8539,32 @@ function DiceFootballApp() {
         myStrength,
         rivalStrength,
         competitionType: 'europa',
-        ultimoAlientoUsed: uelRerollUsedFlag
+        ultimoAlientoUsed: uelRerollUsedFlag,
+        moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+        isDerby: isUelDerby,
+        isKnockout: true,
+        wonOnPenalties: Boolean(shootoutWon),
+        streakWinsBefore: cStreaks.streakWinsBefore,
+        streakLossesBefore: cStreaks.streakLossesBefore,
+        pendingTalk: c.pendingMoraleTalk || null
       });
+      const preMatchFatigueBase = (!hasTrainedForMatchKey(c, uelMatchKey || currentMatchKey, careerMd) && trainingFeedback?.simulated && typeof trainingFeedback?.fatigueDelta === 'number')
+        ? Math.min(100, Math.max(0, (c.fatigue || 0) + trainingFeedback.fatigueDelta))
+        : (c.fatigue || 0);
+      const preMoraleStatus = getMoraleStatus(c.morale);
+      const fatigueUpdate = computePostMatchFatigueUpdate({
+        currentFatigue: preMatchFatigueBase,
+        competitionType: 'europa',
+        isKnockout: true,
+        wentToPenalties: Boolean(penalties && penalties.scoreH != null),
+        isCongestedWeek: c.lastMatchWeek === activeWeek,
+        rotationApplied: Boolean(c.fatigueRotationActive),
+        moraleRecoveryBonus: preMoraleStatus.euphoricSustainedBonus ? 3 : 0,
+        crisisFatigueWear: preMoraleStatus.isCrisis ? 4 : 0
+      });
+      const nextMomentum = moraleUpdate.talkBoardWinBonus > 0
+        ? Math.min(4, (c.boardMoraleMomentum || 0) + moraleUpdate.talkBoardWinBonus)
+        : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
       return {
         ...c,
@@ -7997,6 +8582,16 @@ function DiceFootballApp() {
         ultimoAlientoCooldown: uelRerollUsedFlag
           ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
           : Math.max(0, (c.ultimoAlientoCooldown || 0) - 1),
+        pendingMoraleTalk: null,
+        boardMoraleMomentum: nextMomentum,
+        fatigue: fatigueUpdate.nextFatigue,
+        fatigueRotationActive: false,
+        lastMatchWeek: activeWeek,
+        lastFatigueEvent: {
+          delta: fatigueUpdate.delta,
+          reason: fatigueUpdate.reason,
+          scoreAfter: fatigueUpdate.nextFatigue
+        },
         lastMoraleEvent: {
           delta: moraleUpdate.delta,
           reason: moraleUpdate.reason,
@@ -8042,6 +8637,10 @@ function DiceFootballApp() {
           moraleReason: moraleUpdate.reason,
           moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
           moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+          fatigueDelta: fatigueUpdate.delta,
+          fatigueAfter: fatigueUpdate.nextFatigue,
+          fatigueReason: fatigueUpdate.reason,
+          rotationUsed: Boolean(c.fatigueRotationActive),
           headline: `🟠 UEFA Europa League · ${uelPhaseLabel(currentPhase)}`,
           uelMatch: {
             rivalName: rivalName || 'Rival Europeo',
@@ -8322,18 +8921,9 @@ function DiceFootballApp() {
       def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
     };
     const tactic = career.tactic ? { ...career.tactic } : { ...baseTeamStats };
-    let myFinalStats = { ...tactic };
+    const myFinalStats = { ...tactic };
     if (injuryAttr) {
       myFinalStats[injuryAttr] = Math.max(1, (myFinalStats[injuryAttr] || baseTeamStats[injuryAttr] || 1) - 1);
-    }
-    const uelMoraleMods = resolveCareerMoraleMatchModifiers({
-      morale: career.morale,
-      tier: career.tier,
-      baseDist: baseTeamStats,
-      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
-    });
-    if (uelMoraleMods.crisisDefPenalty > 0) {
-      myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - uelMoraleMods.crisisDefPenalty);
     }
 
     const bracketMatches = Array.isArray(uelComp.bracket?.[phase])
@@ -8361,10 +8951,19 @@ function DiceFootballApp() {
 
     const rawHome = (uelComp.teams || []).find((t: any) => t && t.id === homeId) || (isHome ? careerUelTeam : fallbackRival);
     const rawAway = (uelComp.teams || []).find((t: any) => t && t.id === awayId) || (!isHome ? careerUelTeam : fallbackRival);
+    const uelRival = isHome ? rawAway : rawHome;
+    const { resolvedStats, moraleMods: uelMoraleMods } = resolveCareerPreMatchContext({
+      careerObj: career,
+      effectiveTactic: myFinalStats,
+      baseStats: baseTeamStats,
+      myName: careerTeam.name,
+      rivalName: uelRival?.name,
+      rivalStrength: (uelRival?.att || 0) + (uelRival?.opp || 0) + (uelRival?.def || 0)
+    });
 
     const myTeamResolved = {
       ...(isHome ? rawHome : rawAway),
-      ...myFinalStats,
+      ...resolvedStats,
       name: careerTeam.name,
       color1: careerTeam.color1,
       color2: careerTeam.color2,
@@ -8504,6 +9103,10 @@ function DiceFootballApp() {
       }
     }
 
+    if (trainingFeedback?.simulated && trainingFeedback?.die) {
+      const df = computeTrainingFatigueDelta({ die: trainingFeedback.die, injuryOccurred: injuryOccurredInSim });
+      trainingFeedback = { ...trainingFeedback, fatigueDelta: df.delta };
+    }
     return executeCareerUelSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim, uelComp);
   };
 
@@ -8545,29 +9148,29 @@ function DiceFootballApp() {
       def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
     };
     const tactic = career.tactic ? { ...career.tactic } : { ...baseTeamStats };
-    let myFinalStats = { ...tactic };
+    const myFinalStats = { ...tactic };
     if (isInjuryValidForScope(career.activeInjury, { scope: 'NC', matchKey: ncMatchKey })) {
       const attr = career.activeInjury.attr as 'att' | 'opp' | 'def';
       if (attr) myFinalStats[attr] = Math.max(1, (myFinalStats[attr] || 1) - 1);
-    }
-    const ncMoraleMods = resolveCareerMoraleMatchModifiers({
-      morale: career.morale,
-      tier: career.tier,
-      baseDist: baseTeamStats,
-      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
-    });
-    if (ncMoraleMods.crisisDefPenalty > 0) {
-      myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - ncMoraleMods.crisisDefPenalty);
     }
 
     const match = ncRes.roundMatch;
     const isHome = Boolean(ncRes.isHome);
     const rawHome = ncCompNow.teams.find((t: any) => t.id === match.hId) || (isHome ? ncRes.teamMember : ncRes.rivalTeam);
     const rawAway = ncCompNow.teams.find((t: any) => t.id === match.aId) || (!isHome ? ncRes.teamMember : ncRes.rivalTeam);
+    const ncRival = isHome ? rawAway : rawHome;
+    const { resolvedStats, moraleMods: ncMoraleMods, fatigueMods: ncFatigueMods, preMatchLogs } = resolveCareerPreMatchContext({
+      careerObj: career,
+      effectiveTactic: myFinalStats,
+      baseStats: baseTeamStats,
+      myName: careerTeam.name,
+      rivalName: ncRival?.name,
+      rivalStrength: (ncRival?.att || 0) + (ncRival?.opp || 0) + (ncRival?.def || 0)
+    });
 
     const myTeamResolved = {
       ...(isHome ? rawHome : rawAway),
-      ...myFinalStats,
+      ...resolvedStats,
       name: careerTeam.name,
       color1: careerTeam.color1,
       color2: careerTeam.color2,
@@ -8590,8 +9193,7 @@ function DiceFootballApp() {
       lastDie: null,
       logs: [
         `🏆 ${ncCompNow.name || 'Copa Nacional'} · ${ncPhaseLabel(phase)}: ${home.name} vs ${away.name}.`,
-        ...(ncMoraleMods.rerollAvailable ? ['🔥 Vestuario eufórico: Último Aliento disponible (1 reintento)'] : []),
-        ...(ncMoraleMods.crisisDefPenalty > 0 ? ['⚠️ Vestuario en crisis (Castigo B): -1 Defensa temporal en este partido'] : [])
+        ...preMatchLogs
       ],
       penalties: null,
       finished: false,
@@ -8606,8 +9208,11 @@ function DiceFootballApp() {
       ncPhase: phase,
       userSide: isHome ? 'H' : 'A',
       careerMoraleRerollAvailable: ncMoraleMods.rerollAvailable,
+      careerMoraleRerollBlockedByFatigue: ncMoraleMods.blockedByFatigue,
       careerMoraleRerollUsed: false,
       careerMoraleCrisisDefPenalty: ncMoraleMods.crisisDefPenalty,
+      careerFatigueScore: ncFatigueMods.status.score,
+      careerFatigueRotation: ncFatigueMods.rotationApplied,
       pendingMoraleReroll: null
     });
     setView('careerMatch');
@@ -8674,6 +9279,7 @@ function DiceFootballApp() {
     });
     const { myGf, myGa, rewardResult: result, matchPeGained, repGained, isChampion: isNcWinner, shootoutWon, shootoutLost, myPen, rivalPen } = ncOutcome;
     const totalPeGained = Math.max(0, matchPeGained + extraTrainingPe);
+    const activeWeek = seasonState.currentWeek || 1;
 
     setCareer(c => {
       const cleanBase = {
@@ -8702,6 +9308,8 @@ function DiceFootballApp() {
       const myStrength = cleanBase.att + cleanBase.opp + cleanBase.def;
       const rivalStrength = (rivalTeamObj?.att || 0) + (rivalTeamObj?.opp || 0) + (rivalTeamObj?.def || 0);
       const ncRerollUsedFlag = Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed);
+      const cStreaks = extractRecentStreakFromSeasonLog(c.seasonLog || []);
+      const isNcDerby = Boolean(careerTeam?.name && rivalName && findDerby(careerTeam.name, rivalName));
       const moraleUpdate = computePostMatchMoraleUpdate({
         currentMorale: c.morale ?? MORALE_DEFAULT,
         tier: c.tier || 1,
@@ -8712,8 +9320,32 @@ function DiceFootballApp() {
         myStrength,
         rivalStrength,
         competitionType: 'nationalcup',
-        ultimoAlientoUsed: ncRerollUsedFlag
+        ultimoAlientoUsed: ncRerollUsedFlag,
+        moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+        isDerby: isNcDerby,
+        isKnockout: true,
+        wonOnPenalties: Boolean(shootoutWon),
+        streakWinsBefore: cStreaks.streakWinsBefore,
+        streakLossesBefore: cStreaks.streakLossesBefore,
+        pendingTalk: c.pendingMoraleTalk || null
       });
+      const preMatchFatigueBase = (!hasTrainedForMatchKey(c, ncMatchKey || currentMatchKey, careerMd) && trainingFeedback?.simulated && typeof trainingFeedback?.fatigueDelta === 'number')
+        ? Math.min(100, Math.max(0, (c.fatigue || 0) + trainingFeedback.fatigueDelta))
+        : (c.fatigue || 0);
+      const preMoraleStatus = getMoraleStatus(c.morale);
+      const fatigueUpdate = computePostMatchFatigueUpdate({
+        currentFatigue: preMatchFatigueBase,
+        competitionType: 'nationalcup',
+        isKnockout: true,
+        wentToPenalties: Boolean(penalties && penalties.scoreH != null),
+        isCongestedWeek: c.lastMatchWeek === activeWeek,
+        rotationApplied: Boolean(c.fatigueRotationActive),
+        moraleRecoveryBonus: preMoraleStatus.euphoricSustainedBonus ? 3 : 0,
+        crisisFatigueWear: preMoraleStatus.isCrisis ? 4 : 0
+      });
+      const nextMomentum = moraleUpdate.talkBoardWinBonus > 0
+        ? Math.min(4, (c.boardMoraleMomentum || 0) + moraleUpdate.talkBoardWinBonus)
+        : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
       const cupTitle = ncCompNow.name || 'Copa Nacional';
       const cupShort = ncCompNow.shortName || 'Copa';
@@ -8733,6 +9365,16 @@ function DiceFootballApp() {
         ultimoAlientoCooldown: ncRerollUsedFlag
           ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
           : Math.max(0, (c.ultimoAlientoCooldown || 0) - 1),
+        pendingMoraleTalk: null,
+        boardMoraleMomentum: nextMomentum,
+        fatigue: fatigueUpdate.nextFatigue,
+        fatigueRotationActive: false,
+        lastMatchWeek: activeWeek,
+        lastFatigueEvent: {
+          delta: fatigueUpdate.delta,
+          reason: fatigueUpdate.reason,
+          scoreAfter: fatigueUpdate.nextFatigue
+        },
         lastMoraleEvent: {
           delta: moraleUpdate.delta,
           reason: moraleUpdate.reason,
@@ -8780,6 +9422,10 @@ function DiceFootballApp() {
           moraleReason: moraleUpdate.reason,
           moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
           moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
+          fatigueDelta: fatigueUpdate.delta,
+          fatigueAfter: fatigueUpdate.nextFatigue,
+          fatigueReason: fatigueUpdate.reason,
+          rotationUsed: Boolean(c.fatigueRotationActive),
           headline: `🏆 ${cupTitle} · ${ncPhaseLabel(currentPhase)}`,
           ncMatch: {
             rivalName: rivalName || 'Rival de Copa',
@@ -9095,28 +9741,28 @@ function DiceFootballApp() {
       def: Math.max(career.baseDist?.def || 1, careerTeam.def || 1)
     };
     const tactic = career.tactic ? { ...career.tactic } : { ...baseTeamStats };
-    let myFinalStats = { ...tactic };
+    const myFinalStats = { ...tactic };
     if (injuryAttr) {
       myFinalStats[injuryAttr] = Math.max(1, (myFinalStats[injuryAttr] || baseTeamStats[injuryAttr] || 1) - 1);
-    }
-    const ncMoraleMods = resolveCareerMoraleMatchModifiers({
-      morale: career.morale,
-      tier: career.tier,
-      baseDist: baseTeamStats,
-      ultimoAlientoCooldown: career.ultimoAlientoCooldown || 0
-    });
-    if (ncMoraleMods.crisisDefPenalty > 0) {
-      myFinalStats.def = Math.max(1, (myFinalStats.def || 1) - ncMoraleMods.crisisDefPenalty);
     }
 
     const match = ncRes.roundMatch;
     const isHome = Boolean(ncRes.isHome);
     const rawHome = ncCompNow.teams.find((t: any) => t.id === match.hId) || (isHome ? ncRes.teamMember : ncRes.rivalTeam);
     const rawAway = ncCompNow.teams.find((t: any) => t.id === match.aId) || (!isHome ? ncRes.teamMember : ncRes.rivalTeam);
+    const ncRival = isHome ? rawAway : rawHome;
+    const { resolvedStats, moraleMods: ncMoraleMods } = resolveCareerPreMatchContext({
+      careerObj: career,
+      effectiveTactic: myFinalStats,
+      baseStats: baseTeamStats,
+      myName: careerTeam.name,
+      rivalName: ncRival?.name,
+      rivalStrength: (ncRival?.att || 0) + (ncRival?.opp || 0) + (ncRival?.def || 0)
+    });
 
     const myTeamResolved = {
       ...(isHome ? rawHome : rawAway),
-      ...myFinalStats,
+      ...resolvedStats,
       name: careerTeam.name,
       color1: careerTeam.color1,
       color2: careerTeam.color2,
@@ -9246,6 +9892,10 @@ function DiceFootballApp() {
       }
     }
 
+    if (trainingFeedback?.simulated && trainingFeedback?.die) {
+      const df = computeTrainingFatigueDelta({ die: trainingFeedback.die, injuryOccurred: injuryOccurredInSim });
+      trainingFeedback = { ...trainingFeedback, fatigueDelta: df.delta };
+    }
     return executeCareerNcSimulatedMatch(injuryAttr, trainingFeedback, extraTrainingPe, newImmunityWeeks, injuryOccurredInSim, ncCompNow);
   };
 
@@ -9710,6 +10360,12 @@ function DiceFootballApp() {
       ultimoAlientoCooldown: 0,
       seasonPeEarned: 0,
       lastMoraleEvent: null,
+      pendingMoraleTalk: null,
+      boardMoraleMomentum: 0,
+      fatigue: FATIGUE_DEFAULT,
+      fatigueRotationActive: false,
+      lastFatigueEvent: null,
+      lastMatchWeek: null,
       originalTeamStats: team ? {
         teamId: team.id,
         compId: offer.compId,
@@ -9765,6 +10421,12 @@ function DiceFootballApp() {
       ultimoAlientoCooldown: 0,
       seasonPeEarned: 0,
       lastMoraleEvent: null,
+      pendingMoraleTalk: null,
+      boardMoraleMomentum: 0,
+      fatigue: resetFatigueForNewSeason(),
+      fatigueRotationActive: false,
+      lastFatigueEvent: null,
+      lastMatchWeek: null,
       seasonLog: []
     }));
     setPendingNewSeasonAfterReview(false);
@@ -10017,8 +10679,19 @@ function DiceFootballApp() {
         wcComp: compsRef.current['C2'] || comps['C2']
       });
 
+      const officeRecovery = recoverFatigueForIdleWeeks(c.fatigue, 1);
+
       return {
         ...c,
+        fatigue: officeRecovery.nextFatigue,
+        fatigueRotationActive: false,
+        ...(officeRecovery.delta !== 0 ? {
+          lastFatigueEvent: {
+            delta: officeRecovery.delta,
+            reason: officeRecovery.reason,
+            scoreAfter: officeRecovery.nextFatigue
+          }
+        } : {}),
         completedOfficeWeeks: completed,
         activeApplication: resolvedAppState.activeApplication,
         offers: resolvedAppState.offers,
@@ -12356,6 +13029,8 @@ function DiceFootballApp() {
                     return { ...c, boardStrictness: strictness };
                   })}
                   onMoraleTalk={handleLockerRoomTalk}
+                  onToggleRotation={handleToggleFatigueRotation}
+                  onRestSquad={handleRestSquad}
                   pastCareers={pastCareers}
                   onDeletePastCareer={handleDeletePastCareer}
                   allComps={comps}

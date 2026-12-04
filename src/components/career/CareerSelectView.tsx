@@ -326,16 +326,16 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
         </div>
       )}
 
-      <div className='flex-1 min-h-0 flex flex-col land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-2 overflow-hidden'>
+      <div className='flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 land:overflow-hidden land:pr-0 land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)]'>
         {/* COLUMNA IZQUIERDA: DATOS DEL TÉCNICO + RESUMEN + CTA */}
-        <div className={`land:col-span-5 shrink-0 ${mode === 'create' ? 'max-h-[42dvh]' : 'max-h-[52dvh]'} land:max-h-none land:h-full min-h-0 flex flex-col gap-1.5 overflow-hidden`}>
-          <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar space-y-1.5 pr-0.5 pb-0.5'>
+        <div className='land:col-span-5 shrink-0 land:h-full land:min-h-0 flex flex-col gap-1.5 land:overflow-hidden'>
+          <div className='land:flex-1 land:min-h-0 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-1.5 land:pr-0.5 pb-0.5'>
             <Panel className='p-2 shortland:p-1.5'>
               <div className='flex items-center justify-between gap-2 mb-1 shortland:mb-0.5'>
-                <label htmlFor='career-manager-input' className='text-[8.5px] font-black uppercase tracking-widest text-slate-300'>
+                <label htmlFor='career-manager-input' className='text-[9.5px] font-black uppercase tracking-widest text-slate-300'>
                   Nombre del técnico
                 </label>
-                <span className='text-[8px] font-black uppercase text-sky-400'>3ª Div · Tier 1</span>
+                <span className='text-[9px] font-black uppercase text-sky-400'>3ª Div · Tier 1</span>
               </div>
               <input
                 id='career-manager-input'
@@ -355,10 +355,10 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
               />
               <div className='mt-2 pt-1.5 border-t border-emerald-400/15 space-y-1'>
                 <div className='flex items-center justify-between gap-2'>
-                  <span className='text-[8px] font-black uppercase tracking-widest text-slate-300'>
+                  <span className='text-[9.5px] font-black uppercase tracking-widest text-slate-300'>
                     Exigencia de Directiva
                   </span>
-                  <span className='text-[7.5px] font-bold text-amber-300/90 leading-tight break-words text-right'>
+                  <span className='text-[9px] font-bold text-amber-300/95 leading-tight break-words text-right'>
                     {BOARD_STRICTNESS_OPTIONS.find(o => o.id === boardStrictness)?.shortDesc}
                   </span>
                 </div>
@@ -370,7 +370,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                         key={opt.id}
                         type='button'
                         onClick={() => setBoardStrictness(opt.id)}
-                        className={`py-1 px-1.5 rounded-sm text-[8.5px] font-black uppercase tracking-wider border transition-all cursor-pointer ${
+                        className={`py-1 px-1.5 rounded-sm text-[9.5px] font-black uppercase tracking-wider border transition-all cursor-pointer ${
                           active
                             ? opt.id === 'implacable'
                               ? 'bg-[#2b0c14] text-rose-200 border-rose-400/55 shadow-sm'
@@ -393,10 +393,10 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                 {activePreview ? (
                   <div className={`bg-[#05140b]/95 rounded-md p-2.5 shortland:p-2 border ${isRolling ? 'border-cyan-400/60' : 'border-amber-400/45'} shadow-xl space-y-2`}>
                     <div className='flex items-center justify-between gap-2'>
-                      <span className='text-[8px] font-black uppercase tracking-widest text-amber-300'>
+                      <span className='text-[9.5px] font-black uppercase tracking-widest text-amber-300'>
                         {isRolling ? 'Sorteando destino...' : 'Club Asignado por Suerte'}
                       </span>
-                      <span className='text-[8px] font-bold uppercase text-emerald-300 tabular-nums'>
+                      <span className='text-[9.5px] font-bold uppercase text-emerald-300 tabular-nums'>
                         Prob. {(activePreview.probability * 100).toFixed(1)}%
                       </span>
                     </div>
@@ -410,11 +410,11 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                           <div className='w-4 h-4 rounded-sm bg-white p-0.5 flex items-center justify-center shrink-0'>
                             <CompetitionLogo compId={activePreview.compId} size={12} showBackground={false} />
                           </div>
-                          <span className='text-[9px] font-bold uppercase text-cyan-300 leading-tight break-words'>
+                          <span className='text-[10px] font-bold uppercase text-cyan-300 leading-tight break-words'>
                             {activePreview.leagueName} · 3ª División
                           </span>
                         </div>
-                        <div className='flex items-center gap-2 mt-1 text-[8.5px] font-black uppercase text-slate-200 tabular-nums'>
+                        <div className='flex items-center gap-2 mt-1 text-[9.5px] font-black uppercase text-slate-200 tabular-nums'>
                           <span>ATT {activePreview.team.att ?? 1} / OPP {activePreview.team.opp ?? 1} / DEF {activePreview.team.def ?? 1}</span>
                           <span className='text-amber-300'>· Fuerza {activePreview.strength}</span>
                         </div>
@@ -423,13 +423,13 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                   </div>
                 ) : (
                   <Panel className='p-2.5 shortland:p-2 border border-amber-400/25'>
-                    <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-300'>
+                    <p className='text-[9.5px] font-black uppercase tracking-widest text-amber-300'>
                       Destino Ponderado
                     </p>
                     <h3 className='text-xs sm:text-sm font-black italic uppercase text-white mt-0.5'>
                       La suerte decide tu primer banquillo
                     </h3>
-                    <p className='text-[9.5px] font-bold text-slate-300 mt-1 leading-snug'>
+                    <p className='text-[10.5px] font-bold text-slate-300 mt-1 leading-snug'>
                       Bombo con los 5 peores de 3ª División en las 8 ligas ({starterPool.length} clubes). Menor fuerza = más probabilidad.
                     </p>
                   </Panel>
@@ -438,10 +438,10 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                 {!isRolling && drawnCandidate && selectedObjectives.length > 0 && (
                   <div className='bg-[#05140b]/95 rounded-md p-2 shortland:p-1.5 border border-amber-500/35 shadow-xl space-y-1.5 shortland:space-y-1'>
                     <div className='flex items-center justify-between gap-2'>
-                      <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 leading-tight break-words'>
+                      <p className='text-[9.5px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 leading-tight break-words'>
                         <Target size={11} className='shrink-0' /> Objetivos · {drawnCandidate.team.name}
                       </p>
-                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
+                      <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
                         {CONTRACT_SEASONS} Temp.
                       </span>
                     </div>
@@ -449,16 +449,16 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                       {selectedObjectives.map((obj: any, i: number) => (
                         <div key={i} className='bg-[#092214]/80 rounded-sm p-1.5 shortland:px-1.5 shortland:py-1 border border-white/10 flex items-center justify-between gap-2'>
                           <div className='min-w-0'>
-                            <div className='flex items-center gap-1.5 text-[7px] font-black uppercase text-slate-300'>
+                            <div className='flex items-center gap-1.5 text-[8.5px] font-black uppercase text-slate-300'>
                               <span className='text-amber-300'>{obj.category}</span>
                               <span>·</span>
                               <span className={obj.priority === 'Crítica' ? 'text-red-300' : 'text-sky-300'}>
                                 {obj.priority}
                               </span>
                             </div>
-                            <p className='text-[9px] shortland:text-[8.5px] font-black text-white mt-0.5 leading-tight'>{obj.label}</p>
+                            <p className='text-[10px] font-black text-white mt-0.5 leading-tight'>{obj.label}</p>
                           </div>
-                          <span className='text-[8.5px] font-black text-amber-400 shrink-0 bg-amber-500/10 px-1.5 py-0.5 rounded-sm border border-amber-500/20 tabular-nums'>
+                          <span className='text-[9.5px] font-black text-amber-400 shrink-0 bg-amber-500/10 px-1.5 py-0.5 rounded-sm border border-amber-500/20 tabular-nums'>
                             {obj.targetValue}
                           </span>
                         </div>
@@ -472,10 +472,10 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                 {/* Tarjeta de vista previa del club fundado */}
                 <div className='bg-[#05140b]/95 rounded-md p-2.5 shortland:p-2 border border-emerald-400/45 shadow-xl space-y-2'>
                   <div className='flex items-center justify-between gap-2'>
-                    <span className='text-[8px] font-black uppercase tracking-widest text-emerald-300 flex items-center gap-1'>
+                    <span className='text-[9.5px] font-black uppercase tracking-widest text-emerald-300 flex items-center gap-1'>
                       <Sparkles size={11} /> Vista Previa del Club
                     </span>
-                    <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-200 border border-emerald-400/30'>
+                    <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-emerald-500/15 text-emerald-200 border border-emerald-400/30'>
                       {previewCustomTeam.code}
                     </span>
                   </div>
@@ -497,19 +497,19 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                           <div className='w-4 h-4 rounded-sm bg-white p-0.5 flex items-center justify-center shrink-0'>
                             <CompetitionLogo compId={selectedLeagueEntry.id} size={12} showBackground={false} />
                           </div>
-                          <span className='text-[9px] font-bold uppercase text-cyan-300 leading-tight break-words'>
+                          <span className='text-[10px] font-bold uppercase text-cyan-300 leading-tight break-words'>
                             {selectedLeagueEntry.name} · {selectedLeagueEntry.div || 3}ª División
                           </span>
                         </div>
                       )}
-                      <div className='flex items-center gap-2 mt-1 text-[8.5px] font-black uppercase text-slate-200 tabular-nums'>
+                      <div className='flex items-center gap-2 mt-1 text-[9.5px] font-black uppercase text-slate-200 tabular-nums'>
                         <span>ATT {sanitizedCustomStats.att} / OPP {sanitizedCustomStats.opp} / DEF {sanitizedCustomStats.def}</span>
                         <span className='text-amber-300'>· Fuerza {usedStatPoints}</span>
                       </div>
                     </div>
                   </div>
                   {selectedLeagueEntry?.replacement && (
-                    <p className='text-[8px] font-bold text-slate-300 leading-snug'>
+                    <p className='text-[9.5px] font-bold text-slate-300 leading-snug'>
                       Ocupará la plaza de <span className='text-amber-200 font-black'>{selectedLeagueEntry.replacement.name}</span> en {selectedLeagueEntry.div || 3}ª División para mantener el calendario oficial.
                     </p>
                   )}
@@ -519,10 +519,10 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                 {customObjectives.length > 0 && (
                   <div className='bg-[#05140b]/95 rounded-md p-2 shortland:p-1.5 border border-amber-500/35 shadow-xl space-y-1.5 shortland:space-y-1'>
                     <div className='flex items-center justify-between gap-2'>
-                      <p className='text-[8.5px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 leading-tight break-words'>
+                      <p className='text-[9.5px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5 leading-tight break-words'>
                         <Target size={11} className='shrink-0' /> Objetivos Iniciales
                       </p>
-                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
+                      <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0'>
                         {CONTRACT_SEASONS} Temp.
                       </span>
                     </div>
@@ -530,16 +530,16 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                       {customObjectives.map((obj: any, i: number) => (
                         <div key={i} className='bg-[#092214]/80 rounded-sm p-1.5 shortland:px-1.5 shortland:py-1 border border-white/10 flex items-center justify-between gap-2'>
                           <div className='min-w-0'>
-                            <div className='flex items-center gap-1.5 text-[7px] font-black uppercase text-slate-300'>
+                            <div className='flex items-center gap-1.5 text-[8.5px] font-black uppercase text-slate-300'>
                               <span className='text-amber-300'>{obj.category}</span>
                               <span>·</span>
                               <span className={obj.priority === 'Crítica' ? 'text-red-300' : 'text-sky-300'}>
                                 {obj.priority}
                               </span>
                             </div>
-                            <p className='text-[9px] shortland:text-[8.5px] font-black text-white mt-0.5 leading-tight'>{obj.label}</p>
+                            <p className='text-[10px] font-black text-white mt-0.5 leading-tight'>{obj.label}</p>
                           </div>
-                          <span className='text-[8.5px] font-black text-amber-400 shrink-0 bg-amber-500/10 px-1.5 py-0.5 rounded-sm border border-amber-500/20 tabular-nums'>
+                          <span className='text-[9.5px] font-black text-amber-400 shrink-0 bg-amber-500/10 px-1.5 py-0.5 rounded-sm border border-amber-500/20 tabular-nums'>
                             {obj.targetValue}
                           </span>
                         </div>
@@ -601,12 +601,12 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
 
         {/* COLUMNA DERECHA */}
         {mode === 'draw' ? (
-          <Panel className='land:col-span-7 flex-1 min-h-0 land:h-full flex flex-col p-2.5 shortland:p-2 overflow-hidden'>
+          <Panel className='land:col-span-7 shrink-0 land:shrink land:flex-1 land:min-h-0 land:h-full flex flex-col p-2.5 shortland:p-2 land:overflow-hidden'>
             <div className='flex items-center justify-between gap-2 mb-1.5 px-0.5 shrink-0'>
-              <p className='text-[9px] font-black uppercase tracking-widest text-sky-300 leading-tight break-words'>
+              <p className='text-[10px] font-black uppercase tracking-widest text-sky-300 leading-tight break-words'>
                 Bombo de Destino ({visiblePool.length}/{starterPool.length} clubes)
               </p>
-              <span className='text-[8px] font-bold uppercase text-amber-300/90 shrink-0'>
+              <span className='text-[9px] font-bold uppercase text-amber-300/95 shrink-0'>
                 Menor fuerza = mayor suerte
               </span>
             </div>
@@ -615,7 +615,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
               <button
                 type='button'
                 onClick={() => setLeagueFilter('ALL')}
-                className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
+                className={`px-2 py-1 rounded-sm text-[9.5px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
                   leagueFilter === 'ALL'
                     ? 'bg-[#241c09] text-amber-200 border-amber-400/50'
                     : 'bg-[#041109]/80 text-slate-300 border-emerald-400/20 hover:text-white'
@@ -628,7 +628,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                   key={tab.id}
                   type='button'
                   onClick={() => setLeagueFilter(tab.id)}
-                  className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer border flex items-center gap-1 ${
+                  className={`px-2 py-1 rounded-sm text-[9.5px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 transition-all cursor-pointer border flex items-center gap-1 ${
                     leagueFilter === tab.id
                       ? 'bg-[#241c09] text-amber-200 border-amber-400/50'
                       : 'bg-[#041109]/80 text-slate-300 border-emerald-400/20 hover:text-white'
@@ -642,7 +642,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
               ))}
             </div>
 
-            <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 md:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-1'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 shortland:grid-cols-2 md:grid-cols-2 gap-1.5 land:flex-1 land:min-h-0 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar land:pr-1'>
               {visiblePool.map(entry => {
                 const t = entry.team;
                 const isHighlighted = activePreview?.compId === entry.compId && activePreview?.team?.id === t.id;
@@ -658,14 +658,14 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                     <Shield color1={t.color1} color2={t.color2} initial={t.name} size='sm' isFlag={t.isFlag} />
                     <div className='flex-grow min-w-0'>
                       <div className='flex items-center justify-between gap-1'>
-                        <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>{t.name}</p>
-                        <span className={`text-[8px] font-black tabular-nums shrink-0 ${
+                        <p className='text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>{t.name}</p>
+                        <span className={`text-[9px] font-black tabular-nums shrink-0 ${
                           entry.strength <= 5 ? 'text-emerald-300' : 'text-amber-300'
                         }`}>
                           {(entry.probability * 100).toFixed(1)}%
                         </span>
                       </div>
-                      <div className='flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mt-0.5 text-[8px] font-bold text-slate-300 uppercase tabular-nums'>
+                      <div className='flex items-center flex-wrap gap-x-1.5 gap-y-0.5 mt-0.5 text-[9px] font-bold text-slate-300 uppercase tabular-nums'>
                         <span className='text-cyan-300 leading-tight break-words'>{entry.leagueName.replace('Liga ', '')}</span>
                         <span>·</span>
                         <span>{(t.att ?? 1)}/{(t.opp ?? 1)}/{(t.def ?? 1)}</span>
@@ -679,22 +679,22 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
             </div>
           </Panel>
         ) : (
-          <Panel className='land:col-span-7 flex-1 min-h-0 land:h-full flex flex-col p-2.5 shortland:p-2 overflow-hidden'>
+          <Panel className='land:col-span-7 shrink-0 land:shrink land:flex-1 land:min-h-0 land:h-full flex flex-col p-2.5 shortland:p-2 land:overflow-hidden'>
             <div className='flex items-center justify-between gap-2 mb-1.5 px-0.5 shrink-0'>
-              <p className='text-[9px] font-black uppercase tracking-widest text-emerald-300 leading-tight'>
+              <p className='text-[10px] font-black uppercase tracking-widest text-emerald-300 leading-tight'>
                 Editor de Nuevo Club · {selectedLeagueEntry?.div || 3}ª División
               </p>
-              <span className='text-[8px] font-bold uppercase text-amber-300 shrink-0'>
+              <span className='text-[9px] font-bold uppercase text-amber-300 shrink-0'>
                 Presupuesto Inicial Equilibrado
               </span>
             </div>
 
-            <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar space-y-2.5 pr-1 pb-1'>
+            <div className='land:flex-1 land:min-h-0 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-2.5 land:pr-1 pb-1'>
               {/* Identidad: Nombre y Siglas */}
               <div className='bg-[#041109]/80 border border-emerald-400/20 rounded-md p-2 space-y-2'>
                 <div className='grid grid-cols-1 sm:grid-cols-12 gap-2'>
                   <div className='sm:col-span-8'>
-                    <label htmlFor='custom-club-name' className='block text-[8px] font-black uppercase tracking-widest text-slate-300 mb-1'>
+                    <label htmlFor='custom-club-name' className='block text-[9px] font-black uppercase tracking-widest text-slate-300 mb-1'>
                       Nombre del club (máx. 22)
                     </label>
                     <input
@@ -716,7 +716,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                     />
                   </div>
                   <div className='sm:col-span-4'>
-                    <label htmlFor='custom-club-code' className='block text-[8px] font-black uppercase tracking-widest text-slate-300 mb-1'>
+                    <label htmlFor='custom-club-code' className='block text-[9px] font-black uppercase tracking-widest text-slate-300 mb-1'>
                       Siglas (3 letras)
                     </label>
                     <input
@@ -745,11 +745,11 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                 {/* Selección de Liga de inicio */}
                 <div>
                   <div className='flex items-center justify-between gap-2 mb-1'>
-                    <span className='text-[8px] font-black uppercase tracking-widest text-slate-300'>
+                    <span className='text-[9px] font-black uppercase tracking-widest text-slate-300'>
                       Liga de Debut ({selectedLeagueEntry?.div || 3}ª División)
                     </span>
                     {selectedLeagueEntry?.replacement && (
-                      <span className='text-[7.5px] font-bold text-amber-300/90'>
+                      <span className='text-[9px] font-bold text-amber-300/95'>
                         Reemplaza a {selectedLeagueEntry.replacement.name}
                       </span>
                     )}
@@ -762,7 +762,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                           key={entry.id}
                           type='button'
                           onClick={() => setCustomCompId(entry.id)}
-                          className={`px-2 py-1.5 rounded-sm border text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                          className={`px-2 py-1.5 rounded-sm border text-[9.5px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                             active
                               ? 'bg-[#0d331d] text-emerald-200 border-emerald-400/60 shadow-sm'
                               : 'bg-[#071c10]/70 text-slate-300 border-white/10 hover:text-white'
@@ -782,10 +782,10 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
               {/* Atributos iniciales equilibrados */}
               <div className='bg-[#041109]/80 border border-emerald-400/20 rounded-md p-2 space-y-1.5'>
                 <div className='flex items-center justify-between gap-2'>
-                  <span className='text-[8.5px] font-black uppercase tracking-widest text-slate-200'>
+                  <span className='text-[9.5px] font-black uppercase tracking-widest text-slate-200'>
                     Atributos Iniciales (Tope {selectedLeagueEntry?.div || 3}ª Div: 1–3)
                   </span>
-                  <span className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-sm border tabular-nums ${
+                  <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm border tabular-nums ${
                     remainingStatPoints === 0
                       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
                       : 'bg-amber-500/15 text-amber-200 border-amber-400/35'
@@ -800,7 +800,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                     { key: 'def', label: 'DEF · Defensa', val: sanitizedCustomStats.def }
                   ] as const).map(stat => (
                     <div key={stat.key} className='bg-[#071c10] border border-white/10 rounded-sm p-1.5 flex flex-col items-center gap-1'>
-                      <span className='text-[7.5px] font-black uppercase text-slate-300 text-center'>{stat.label}</span>
+                      <span className='text-[9px] font-black uppercase text-slate-300 text-center'>{stat.label}</span>
                       <div className='flex items-center gap-2'>
                         <button
                           type='button'
@@ -830,14 +830,14 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
               {/* Escudo del Club: Diseñador SVG o Subir Imagen */}
               <div className='bg-[#041109]/80 border border-emerald-400/20 rounded-md p-2 space-y-2'>
                 <div className='flex items-center justify-between gap-2 flex-wrap'>
-                  <span className='text-[8.5px] font-black uppercase tracking-widest text-slate-200'>
+                  <span className='text-[9.5px] font-black uppercase tracking-widest text-slate-200'>
                     Escudo Oficial del Club
                   </span>
                   <div className='flex items-center gap-1'>
                     <button
                       type='button'
                       onClick={() => setCrestEditorTab('design')}
-                      className={`px-2 py-1 rounded-sm text-[8px] font-black uppercase tracking-wider border flex items-center gap-1 cursor-pointer ${
+                      className={`px-2 py-1 rounded-sm text-[9px] font-black uppercase tracking-wider border flex items-center gap-1 cursor-pointer ${
                         crestEditorTab === 'design'
                           ? 'bg-[#241c09] text-amber-200 border-amber-400/50'
                           : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
@@ -848,7 +848,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                     <button
                       type='button'
                       onClick={() => setCrestEditorTab('upload')}
-                      className={`px-2 py-1 rounded-sm text-[8px] font-black uppercase tracking-wider border flex items-center gap-1 cursor-pointer ${
+                      className={`px-2 py-1 rounded-sm text-[9px] font-black uppercase tracking-wider border flex items-center gap-1 cursor-pointer ${
                         crestEditorTab === 'upload'
                           ? 'bg-[#0d331d] text-emerald-200 border-emerald-400/50'
                           : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
@@ -863,13 +863,13 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                   <div className='space-y-2'>
                     {customLogoUrl && (
                       <div className='flex items-center justify-between gap-2 bg-amber-500/10 border border-amber-400/35 rounded-sm px-2 py-1.5'>
-                        <span className='text-[8px] font-bold text-amber-200'>
+                        <span className='text-[9px] font-bold text-amber-200'>
                           Actualmente usas una imagen subida. Al elegir cualquier ajuste SVG o pulsar el botón se usará el escudo diseñado.
                         </span>
                         <button
                           type='button'
                           onClick={() => setCustomLogoUrl(null)}
-                          className='px-2 py-1 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 text-[8px] font-black uppercase text-amber-100 border border-amber-400/40 shrink-0 cursor-pointer'
+                          className='px-2 py-1 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 text-[9px] font-black uppercase text-amber-100 border border-amber-400/40 shrink-0 cursor-pointer'
                         >
                           Usar SVG
                         </button>
@@ -879,7 +879,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                     {/* Forma / Patrón / Símbolo */}
                     <div className='grid grid-cols-1 sm:grid-cols-3 gap-2'>
                       <div>
-                        <span className='block text-[7.5px] font-black uppercase text-slate-400 mb-1'>Forma</span>
+                        <span className='block text-[9px] font-black uppercase text-slate-400 mb-1'>Forma</span>
                         <div className='flex flex-wrap gap-1'>
                           {SHAPE_OPTIONS.map(opt => (
                             <button
@@ -889,7 +889,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                                 setCustomLogoUrl(null);
                                 setCustomCrestStyle(s => ({ ...s, shape: opt.id }));
                               }}
-                              className={`px-2 py-1 rounded-sm text-[8px] font-black uppercase border cursor-pointer ${
+                              className={`px-2 py-1 rounded-sm text-[9px] font-black uppercase border cursor-pointer ${
                                 !customLogoUrl && customCrestStyle.shape === opt.id
                                   ? 'bg-emerald-700/60 text-white border-emerald-400/60'
                                   : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
@@ -902,7 +902,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                       </div>
 
                       <div>
-                        <span className='block text-[7.5px] font-black uppercase text-slate-400 mb-1'>Diseño</span>
+                        <span className='block text-[9px] font-black uppercase text-slate-400 mb-1'>Diseño</span>
                         <div className='flex flex-wrap gap-1'>
                           {PATTERN_OPTIONS.map(opt => (
                             <button
@@ -912,7 +912,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                                 setCustomLogoUrl(null);
                                 setCustomCrestStyle(s => ({ ...s, pattern: opt.id }));
                               }}
-                              className={`px-1.5 py-1 rounded-sm text-[8px] font-black uppercase border cursor-pointer ${
+                              className={`px-1.5 py-1 rounded-sm text-[9px] font-black uppercase border cursor-pointer ${
                                 !customLogoUrl && customCrestStyle.pattern === opt.id
                                   ? 'bg-emerald-700/60 text-white border-emerald-400/60'
                                   : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
@@ -925,7 +925,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                       </div>
 
                       <div>
-                        <span className='block text-[7.5px] font-black uppercase text-slate-400 mb-1'>Símbolo</span>
+                        <span className='block text-[9px] font-black uppercase text-slate-400 mb-1'>Símbolo</span>
                         <div className='flex flex-wrap gap-1'>
                           {SYMBOL_OPTIONS.map(opt => (
                             <button
@@ -935,7 +935,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                                 setCustomLogoUrl(null);
                                 setCustomCrestStyle(s => ({ ...s, symbol: opt.id }));
                               }}
-                              className={`px-1.5 py-1 rounded-sm text-[8px] font-black uppercase border cursor-pointer ${
+                              className={`px-1.5 py-1 rounded-sm text-[9px] font-black uppercase border cursor-pointer ${
                                 !customLogoUrl && customCrestStyle.symbol === opt.id
                                   ? 'bg-emerald-700/60 text-white border-emerald-400/60'
                                   : 'bg-[#071c10] text-slate-300 border-white/10 hover:text-white'
@@ -951,7 +951,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                     {/* Colores y combinaciones rápidas */}
                     <div className='flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10'>
                       <div className='flex items-center gap-2'>
-                        <div className='flex items-center gap-1.5 text-[8px] font-black uppercase text-slate-300'>
+                        <div className='flex items-center gap-1.5 text-[9px] font-black uppercase text-slate-300'>
                           <span>Principal</span>
                           <GameColorSwatch
                             value={customColor1}
@@ -963,7 +963,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                             roleInPair='primary'
                           />
                         </div>
-                        <div className='flex items-center gap-1.5 text-[8px] font-black uppercase text-slate-300'>
+                        <div className='flex items-center gap-1.5 text-[9px] font-black uppercase text-slate-300'>
                           <span>Secundario</span>
                           <GameColorSwatch
                             value={customColor2}
@@ -1016,7 +1016,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                         />
                       </div>
                       <div className='flex-1 min-w-0 space-y-1.5'>
-                        <p className='text-[8.5px] font-bold text-slate-300 leading-snug'>
+                        <p className='text-[9.5px] font-bold text-slate-300 leading-snug'>
                           Sube un PNG, JPG, WebP o SVG desde tu dispositivo. Se optimiza automáticamente (96×96) para guardarse dentro de tu partida offline.
                         </p>
                         <div className='flex flex-wrap items-center gap-1.5'>
@@ -1024,7 +1024,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                             type='button'
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploadBusy}
-                            className='px-2.5 py-1.5 rounded-sm bg-emerald-600/85 hover:bg-emerald-500 text-white text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer disabled:opacity-50'
+                            className='px-2.5 py-1.5 rounded-sm bg-emerald-600/85 hover:bg-emerald-500 text-white text-[9.5px] font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer disabled:opacity-50'
                           >
                             <Upload size={12} />
                             {uploadBusy ? 'Procesando...' : customLogoUrl ? 'Cambiar imagen' : 'Elegir archivo'}
@@ -1033,7 +1033,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                             <button
                               type='button'
                               onClick={() => { setCustomLogoUrl(null); setUploadError(null); }}
-                              className='px-2.5 py-1.5 rounded-sm bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-400/35 text-[8.5px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer'
+                              className='px-2.5 py-1.5 rounded-sm bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-400/35 text-[9.5px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer'
                             >
                               <Trash2 size={11} /> Quitar imagen
                             </button>
@@ -1042,7 +1042,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                       </div>
                     </div>
                     {uploadError && (
-                      <p className='text-[8.5px] font-bold text-rose-300 bg-rose-950/60 border border-rose-400/35 rounded-sm px-2.5 py-1.5'>
+                      <p className='text-[9.5px] font-bold text-rose-300 bg-rose-950/60 border border-rose-400/35 rounded-sm px-2.5 py-1.5'>
                         {uploadError}
                       </p>
                     )}

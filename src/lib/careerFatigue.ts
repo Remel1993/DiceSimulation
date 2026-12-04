@@ -1,0 +1,230 @@
+export const FATIGUE_DEFAULT = 0;
+export const FATIGUE_LOADED_THRESHOLD = 66;
+export const FATIGUE_CRITICAL_THRESHOLD = 85;
+export const FATIGUE_REST_RECOVERY = 25;
+export const FATIGUE_IDLE_WEEK_RECOVERY = 25;
+export const FATIGUE_ROTATION_RELIEF = 22;
+export const FATIGUE_CONGESTION_SURCHARGE = 8;
+
+export type FatigueTier = 'fresh' | 'normal' | 'loaded' | 'critical';
+
+export interface FatigueStatus {
+  score: number;
+  tier: FatigueTier;
+  label: string;
+  shortLabel: string;
+  description: string;
+  blocksUltimoAliento: boolean;
+  hasCriticalPenalty: boolean;
+}
+
+export interface FatigueMatchModifiers {
+  status: FatigueStatus;
+  blocksUltimoAliento: boolean;
+  fatiguePenaltyAttr: 'def' | 'opp' | null;
+  fatiguePenaltyAmount: number;
+  rotationActive: boolean;
+  rotationApplied: boolean;
+  rotationPenaltyAttr: 'att' | 'opp' | null;
+  rotationPenaltyAmount: number;
+}
+
+export interface PostMatchFatigueInput {
+  currentFatigue?: number | null;
+  competitionType?: 'league' | 'champions' | 'europa' | 'nationalcup' | 'worldcup';
+  isKnockout?: boolean;
+  wentToPenalties?: boolean;
+  isCongestedWeek?: boolean;
+  rotationApplied?: boolean;
+  moraleRecoveryBonus?: number;
+  crisisFatigueWear?: number;
+}
+
+export interface PostMatchFatigueResult {
+  nextFatigue: number;
+  delta: number;
+  reason: string;
+  status: FatigueStatus;
+}
+
+export function clampFatigue(value: unknown): number {
+  const num = typeof value === 'number' && Number.isFinite(value) ? value : FATIGUE_DEFAULT;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+export function getFatigueStatus(rawFatigue: unknown): FatigueStatus {
+  const score = clampFatigue(rawFatigue);
+  if (score >= FATIGUE_CRITICAL_THRESHOLD) {
+    return {
+      score,
+      tier: 'critical',
+      label: 'Fatiga Crítica',
+      shortLabel: 'Crítica',
+      description: 'Sobrecarga severa: bloquea Último Aliento y resta -1 DEF (-1 OPP si DEF=1) hasta descansar o rotar.',
+      blocksUltimoAliento: true,
+      hasCriticalPenalty: true
+    };
+  }
+  if (score >= FATIGUE_LOADED_THRESHOLD) {
+    return {
+      score,
+      tier: 'loaded',
+      label: 'Cargado',
+      shortLabel: 'Cargado',
+      description: 'Piernas pesadas: bloquea Último Aliento. Conviene rotar o elegir Descanso antes del próximo duelo.',
+      blocksUltimoAliento: true,
+      hasCriticalPenalty: false
+    };
+  }
+  if (score >= 36) {
+    return {
+      score,
+      tier: 'normal',
+      label: 'En ritmo',
+      shortLabel: 'En ritmo',
+      description: 'Carga competitiva normal sin penalizaciones en el campo.',
+      blocksUltimoAliento: false,
+      hasCriticalPenalty: false
+    };
+  }
+  return {
+    score,
+    tier: 'fresh',
+    label: 'Fresco',
+    shortLabel: 'Fresco',
+    description: 'Plantilla descansada y al máximo nivel físico.',
+    blocksUltimoAliento: false,
+    hasCriticalPenalty: false
+  };
+}
+
+export function resolveCareerFatigueMatchModifiers(params: {
+  fatigue?: number | null;
+  rotationActive?: boolean | null;
+  effectiveDist?: { att?: number; opp?: number; def?: number } | null;
+}): FatigueMatchModifiers {
+  const status = getFatigueStatus(params.fatigue);
+  const dist = params.effectiveDist || { att: 3, opp: 3, def: 3 };
+  const att = Math.max(1, dist.att || 1);
+  const opp = Math.max(1, dist.opp || 1);
+  const def = Math.max(1, dist.def || 1);
+
+  let fatiguePenaltyAttr: 'def' | 'opp' | null = null;
+  if (status.hasCriticalPenalty) {
+    if (def > 1) fatiguePenaltyAttr = 'def';
+    else if (opp > 1) fatiguePenaltyAttr = 'opp';
+  }
+
+  const rotationActive = Boolean(params.rotationActive);
+  let rotationPenaltyAttr: 'att' | 'opp' | null = null;
+  if (rotationActive) {
+    if (att > 1) rotationPenaltyAttr = 'att';
+    else if (opp > 1) rotationPenaltyAttr = 'opp';
+  }
+
+  return {
+    status,
+    blocksUltimoAliento: status.blocksUltimoAliento,
+    fatiguePenaltyAttr,
+    fatiguePenaltyAmount: fatiguePenaltyAttr ? 1 : 0,
+    rotationActive,
+    rotationApplied: Boolean(rotationActive && rotationPenaltyAttr),
+    rotationPenaltyAttr,
+    rotationPenaltyAmount: rotationActive && rotationPenaltyAttr ? 1 : 0
+  };
+}
+
+export function computePostMatchFatigueUpdate(input: PostMatchFatigueInput): PostMatchFatigueResult {
+  const current = clampFatigue(input.currentFatigue);
+  const isCup = input.competitionType && input.competitionType !== 'league';
+  const baseLoad = input.isKnockout ? 13 : isCup ? 12 : 10;
+  const penLoad = input.wentToPenalties ? 3 : 0;
+  const congestionLoad = input.isCongestedWeek ? FATIGUE_CONGESTION_SURCHARGE : 0;
+  const crisisWear = Math.max(0, Math.round(input.crisisFatigueWear || 0));
+  const moraleRelief = Math.max(0, Math.round(input.moraleRecoveryBonus || 0));
+  const rotationRelief = input.rotationApplied ? FATIGUE_ROTATION_RELIEF : 0;
+
+  const rawDelta = baseLoad + penLoad + congestionLoad + crisisWear - moraleRelief - rotationRelief;
+  const nextFatigue = clampFatigue(current + rawDelta);
+  const delta = nextFatigue - current;
+
+  const tags: string[] = [];
+  if (input.rotationApplied) tags.push('Rotación activa');
+  if (input.isCongestedWeek) tags.push('Semana doble');
+  if (input.wentToPenalties) tags.push('Prórroga/Penaltis');
+  if (moraleRelief > 0) tags.push('Euforia máxima');
+  if (crisisWear > 0) tags.push('Desgaste de crisis');
+
+  const reason = input.rotationApplied
+    ? `Rotación ejecutada (${tags.join(' · ')})`
+    : tags.length > 0
+      ? `Carga de partido (${tags.join(' · ')})`
+      : 'Carga competitiva estándar del partido';
+
+  return {
+    nextFatigue,
+    delta,
+    reason,
+    status: getFatigueStatus(nextFatigue)
+  };
+}
+
+export function computeTrainingFatigueDelta(params: {
+  die: number;
+  injuryOccurred?: boolean;
+}): { delta: number; reason: string } {
+  const die = Math.max(1, Math.min(6, Math.round(params.die || 3)));
+  if (die <= 2) {
+    return { delta: 7, reason: 'Entrenamiento intenso (+7% fatiga)' };
+  }
+  if (die >= 6) {
+    return {
+      delta: 8,
+      reason: params.injuryOccurred
+        ? 'Sobrecarga y golpe en entreno (+8% fatiga)'
+        : 'Sesión exigente al límite (+8% fatiga)'
+    };
+  }
+  return { delta: 4, reason: 'Sesión táctica rutinaria (+4% fatiga)' };
+}
+
+export function applyRestRecovery(rawFatigue: unknown, amount: number = FATIGUE_REST_RECOVERY): PostMatchFatigueResult {
+  const current = clampFatigue(rawFatigue);
+  const recovery = Math.max(1, Math.round(amount));
+  const nextFatigue = clampFatigue(current - recovery);
+  return {
+    nextFatigue,
+    delta: nextFatigue - current,
+    reason: `Descanso y recuperación muscular (${nextFatigue - current}% fatiga)`,
+    status: getFatigueStatus(nextFatigue)
+  };
+}
+
+export function recoverFatigueForIdleWeeks(
+  rawFatigue: unknown,
+  weeks: number = 1
+): PostMatchFatigueResult {
+  const current = clampFatigue(rawFatigue);
+  const count = Math.max(0, Math.round(weeks));
+  if (count <= 0) {
+    return {
+      nextFatigue: current,
+      delta: 0,
+      reason: 'Sin cambio de fatiga',
+      status: getFatigueStatus(current)
+    };
+  }
+  const nextFatigue = clampFatigue(current - count * FATIGUE_IDLE_WEEK_RECOVERY);
+  return {
+    nextFatigue,
+    delta: nextFatigue - current,
+    reason: count > 1
+      ? `Recuperación en ${count} semanas sin partido`
+      : 'Semana limpia de descanso',
+    status: getFatigueStatus(nextFatigue)
+  };
+}
+
+export function resetFatigueForNewSeason(): number {
+  return FATIGUE_DEFAULT;
+}

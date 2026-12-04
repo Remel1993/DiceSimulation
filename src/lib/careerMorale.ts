@@ -1,22 +1,102 @@
 import { roll1D6 } from './career';
 
 export const MORALE_DEFAULT = 60;
-export const MORALE_TALK_COOLDOWN_MATCHES = 5;
+export const MORALE_TALK_COOLDOWN_MATCHES = 4;
 export const MORALE_TALK_BOOST = 14;
-export const MORALE_TALK_PE_COST = 1;
+export const MORALE_TALK_PE_COST = 0;
 export const ULTIMO_ALIENTO_COOLDOWN_SMALL = 3;
 export const ULTIMO_ALIENTO_COOLDOWN_STRONG = 4;
+
+export type LockerRoomTalkTone = 'motivate' | 'demand' | 'calm';
+
+export interface PendingMoraleTalk {
+  tone: LockerRoomTalkTone;
+  label: string;
+  winBonus: number;
+  lossPenalty?: number;
+  drawPenalty?: number;
+  lossDamageMultiplier?: number;
+  boardWinBonus?: number;
+}
+
+export interface LockerRoomTalkOption {
+  tone: LockerRoomTalkTone;
+  title: string;
+  shortTag: string;
+  effectHint: string;
+}
+
+export const LOCKER_ROOM_TALK_OPTIONS: LockerRoomTalkOption[] = [
+  {
+    tone: 'motivate',
+    title: 'Motivar al grupo',
+    shortTag: 'Equilibrada',
+    effectHint: 'Sube la moral hoy y da +5% extra si ganas el próximo partido (-2% si pierdes).'
+  },
+  {
+    tone: 'demand',
+    title: 'Exigir victoria',
+    shortTag: 'Alto riesgo',
+    effectHint: 'Impulso breve hoy; si ganas +9% extra y +2 confianza, pero perder resta -7%.'
+  },
+  {
+    tone: 'calm',
+    title: 'Quitar presión',
+    shortTag: 'Protectora',
+    effectHint: 'Calma el vestuario y reduce a la mitad la caída de moral si pierdes el siguiente duelo.'
+  }
+];
 
 export function getUltimoAlientoCooldown(tier?: number, myStrength?: number): number {
   const effectiveStrong = (tier || 1) >= 3 || (myStrength || 0) >= 12;
   return effectiveStrong ? ULTIMO_ALIENTO_COOLDOWN_STRONG : ULTIMO_ALIENTO_COOLDOWN_SMALL;
 }
 
-export function getLockerRoomTalkBoost(rawMorale: unknown): number {
+export function getLockerRoomTalkBoost(
+  rawMorale: unknown,
+  tone: LockerRoomTalkTone = 'motivate'
+): number {
   const score = clampMorale(rawMorale);
+  if (tone === 'demand') {
+    if (score < 40) return 6;
+    if (score < 65) return 4;
+    return 2;
+  }
+  if (tone === 'calm') {
+    if (score < 40) return 9;
+    if (score < 65) return 6;
+    return 4;
+  }
   if (score < 40) return MORALE_TALK_BOOST; // +14 en crisis/tensa
   if (score < 65) return 10;               // +10 en estable
-  return 6;                                // +6 en moral alta (evita saltar 68 -> 82 por 1 PE)
+  return 6;                                // +6 en moral alta
+}
+
+export function extractRecentStreakFromSeasonLog(seasonLog: any[] = []): {
+  streakWinsBefore: number;
+  streakLossesBefore: number;
+} {
+  if (!Array.isArray(seasonLog) || seasonLog.length === 0) {
+    return { streakWinsBefore: 0, streakLossesBefore: 0 };
+  }
+  const results = seasonLog
+    .map((entry) => entry?.result)
+    .filter((r): r is 'W' | 'D' | 'L' => r === 'W' || r === 'D' || r === 'L');
+  if (results.length === 0) {
+    return { streakWinsBefore: 0, streakLossesBefore: 0 };
+  }
+  let streakWinsBefore = 0;
+  let streakLossesBefore = 0;
+  if (results[0] === 'W') {
+    while (streakWinsBefore < results.length && results[streakWinsBefore] === 'W') {
+      streakWinsBefore++;
+    }
+  } else if (results[0] === 'L') {
+    while (streakLossesBefore < results.length && results[streakLossesBefore] === 'L') {
+      streakLossesBefore++;
+    }
+  }
+  return { streakWinsBefore, streakLossesBefore };
 }
 
 export type MoraleTier = 'euphoric' | 'high' | 'stable' | 'tense' | 'crisis';
@@ -29,14 +109,20 @@ export interface MoraleStatus {
   description: string;
   hasUltimoAliento: boolean;
   isCrisis: boolean;
+  euphoricSustainedBonus: boolean;
 }
 
 export interface MoraleMatchModifiers {
   status: MoraleStatus;
   rerollAvailable: boolean;
+  blockedByFatigue: boolean;
   ultimoAlientoCooldown: number;
   crisisDefPenalty: number;
+  crisisDirectMatchOppPenalty: number;
+  crisisFatigueWear: number;
   protectedFromStatPenalty: boolean;
+  euphoricSustainedBonus: boolean;
+  fatigueRecoveryBonus: number;
   boardWinBonus: number;
   boardLossPenalty: number;
 }
@@ -52,6 +138,13 @@ export interface MoralePostMatchInput {
   rivalStrength: number;
   competitionType?: 'league' | 'champions' | 'europa' | 'nationalcup' | 'worldcup';
   ultimoAlientoUsed?: boolean;
+  moraleRerollSavedGoal?: boolean;
+  wonOnPenalties?: boolean;
+  isKnockout?: boolean;
+  isDerby?: boolean;
+  streakWinsBefore?: number;
+  streakLossesBefore?: number;
+  pendingTalk?: PendingMoraleTalk | null;
 }
 
 export interface MoralePostMatchResult {
@@ -59,6 +152,7 @@ export interface MoralePostMatchResult {
   delta: number;
   reason: string;
   status: MoraleStatus;
+  talkBoardWinBonus: number;
 }
 
 export function clampMorale(value: unknown): number {
@@ -72,11 +166,14 @@ export function getMoraleStatus(rawMorale: unknown): MoraleStatus {
     return {
       score,
       tier: 'euphoric',
-      label: 'Eufórica',
-      shortLabel: 'Eufórica',
-      description: 'Último Aliento activo: 1 reintento de dado fallado en el partido.',
+      label: score >= 90 ? 'Euforia Máxima' : 'Eufórica',
+      shortLabel: score >= 90 ? 'Euforia+' : 'Eufórica',
+      description: score >= 90
+        ? 'Último Aliento activo, +4 respaldo directivo y -3% desgaste físico por partido.'
+        : 'Último Aliento activo: 1 reintento de dado fallado en el partido.',
       hasUltimoAliento: true,
-      isCrisis: false
+      isCrisis: false,
+      euphoricSustainedBonus: score >= 90
     };
   }
   if (score >= 65) {
@@ -87,7 +184,8 @@ export function getMoraleStatus(rawMorale: unknown): MoraleStatus {
       shortLabel: 'Alta',
       description: 'Vestuario unido: impulsa el respaldo de la directiva al ganar.',
       hasUltimoAliento: false,
-      isCrisis: false
+      isCrisis: false,
+      euphoricSustainedBonus: false
     };
   }
   if (score >= 40) {
@@ -98,7 +196,8 @@ export function getMoraleStatus(rawMorale: unknown): MoraleStatus {
       shortLabel: 'Estable',
       description: 'Equilibrio normal sin bonos ni penalizaciones en el campo.',
       hasUltimoAliento: false,
-      isCrisis: false
+      isCrisis: false,
+      euphoricSustainedBonus: false
     };
   }
   if (score >= 20) {
@@ -109,7 +208,8 @@ export function getMoraleStatus(rawMorale: unknown): MoraleStatus {
       shortLabel: 'Tensa',
       description: 'Alerta en el vestuario: sin ventajas activas y presión en prensa.',
       hasUltimoAliento: false,
-      isCrisis: false
+      isCrisis: false,
+      euphoricSustainedBonus: false
     };
   }
   return {
@@ -117,9 +217,10 @@ export function getMoraleStatus(rawMorale: unknown): MoraleStatus {
     tier: 'crisis',
     label: 'En Crisis',
     shortLabel: 'Crisis',
-    description: 'Castigo B activo: -1 DEF en clubes grandes y presión directiva en clubes modestos.',
+    description: 'Crisis interna: -1 DEF en grandes, -1 OPP en derbis/duelos directos en modestos, +4% fatiga y presión directiva.',
     hasUltimoAliento: false,
-    isCrisis: true
+    isCrisis: true,
+    euphoricSustainedBonus: false
   };
 }
 
@@ -208,8 +309,6 @@ export function isEligibleForCrisisDefPenalty(params: {
   const tier = params.tier || 1;
   const dist = params.baseDist;
   const total = (dist?.att || 0) + (dist?.opp || 0) + (dist?.def || 0);
-  // Castigo B: clubes grandes / Primera (tier >= 3 o plantilla fuerte >= 11) sufren -1 DEF temporal en crisis;
-  // clubes chicos / Segunda con plantilla baja conservan sus atributos intactos.
   return tier >= 3 || total >= 11;
 }
 
@@ -218,6 +317,9 @@ export function resolveCareerMoraleMatchModifiers(params: {
   tier?: number;
   baseDist?: { att?: number; opp?: number; def?: number } | null;
   ultimoAlientoCooldown?: number | null;
+  fatigueBlockedUltimoAliento?: boolean;
+  isDerby?: boolean;
+  isDirectRival?: boolean;
 }): MoraleMatchModifiers {
   const status = getMoraleStatus(params.morale);
   const eligiblePenalty = isEligibleForCrisisDefPenalty({
@@ -225,16 +327,27 @@ export function resolveCareerMoraleMatchModifiers(params: {
     baseDist: params.baseDist
   });
   const crisisDefPenalty = status.isCrisis && eligiblePenalty ? 1 : 0;
+  const protectedFromStatPenalty = status.isCrisis && !eligiblePenalty;
+  const crisisDirectMatchOppPenalty =
+    protectedFromStatPenalty && (params.isDerby || params.isDirectRival) ? 1 : 0;
+  const crisisFatigueWear = status.isCrisis ? 4 : 0;
   const ultimoAlientoCooldown = Math.max(0, Math.round(params.ultimoAlientoCooldown || 0));
+  const rawReady = status.hasUltimoAliento && ultimoAlientoCooldown === 0;
+  const blockedByFatigue = Boolean(rawReady && params.fatigueBlockedUltimoAliento);
 
   return {
     status,
-    rerollAvailable: status.hasUltimoAliento && ultimoAlientoCooldown === 0,
+    rerollAvailable: rawReady && !blockedByFatigue,
+    blockedByFatigue,
     ultimoAlientoCooldown,
     crisisDefPenalty,
-    protectedFromStatPenalty: status.isCrisis && !eligiblePenalty,
-    boardWinBonus: status.score >= 65 ? 2 : 0,
-    boardLossPenalty: status.isCrisis ? 3 : 0
+    crisisDirectMatchOppPenalty,
+    crisisFatigueWear,
+    protectedFromStatPenalty,
+    euphoricSustainedBonus: status.euphoricSustainedBonus,
+    fatigueRecoveryBonus: status.euphoricSustainedBonus ? 3 : 0,
+    boardWinBonus: status.euphoricSustainedBonus ? 4 : status.score >= 65 ? 2 : 0,
+    boardLossPenalty: status.isCrisis ? (eligiblePenalty ? 4 : 5) : 0
   };
 }
 
@@ -251,7 +364,7 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
   const rivalGap = (input.rivalStrength || 0) - myStrength;
   const isStrongerRival = rivalGap >= 1;
   const isWeakerRival = rivalGap <= -2;
-  const isCup = input.competitionType && input.competitionType !== 'league';
+  const isCup = Boolean(input.competitionType && input.competitionType !== 'league');
 
   let delta = 0;
   let reason = '';
@@ -270,7 +383,6 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
         ? 'Triunfo de carácter fuera de casa'
         : 'Victoria que fortalece al grupo';
     } else {
-      // Clubes fuertes/élite: ganar ante rivales menores da poca euforia; sostener 80+ exige grandes noches
       if (isWeakerRival) {
         delta = gd >= 3 ? 3 : 2;
         if (isCup && gd >= 2) delta += 1;
@@ -298,7 +410,6 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
           : 'Victoria sólida del plantel';
       }
 
-      // Amortiguación en la cima: evitar quedarse fijado en 95-100% con triunfos rutinarios
       if (current >= 80 && !isStrongerRival && !isCup && delta > 2) {
         delta = Math.max(1, Math.round(delta * 0.5));
       }
@@ -330,7 +441,6 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
       }
     }
   } else {
-    // Derrota
     if (isSmallClub) {
       if (gd === -1 && isStrongerRival && !input.isHome) {
         delta = -2;
@@ -362,11 +472,91 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
     }
   }
 
-  // Desgaste tras gastar el Último Aliento en el partido: libera tensión y baja el pico de euforia
+  // Contexto de calendario y partido: derbi, eliminatoria, rachas y rescate épico
+  const notes: string[] = [];
+  if (input.isDerby) {
+    if (input.result === 'W') {
+      delta += 3;
+      notes.push('+3% Clásico ganado');
+    } else if (input.result === 'L') {
+      delta -= 3;
+      notes.push('-3% Golpe en el clásico');
+    }
+  }
+
+  if (input.isKnockout) {
+    if (input.result === 'W') {
+      delta += 2;
+      notes.push('+2% Noche de eliminatoria');
+    } else if (input.result === 'L') {
+      delta -= 2;
+      notes.push('-2% Presión eliminatoria');
+    }
+  }
+
+  const streakWinsBefore = Math.max(0, Math.round(input.streakWinsBefore || 0));
+  const streakLossesBefore = Math.max(0, Math.round(input.streakLossesBefore || 0));
+
+  if (input.result === 'W') {
+    if (streakLossesBefore >= 3) {
+      delta += 4;
+      notes.push('+4% Corta mala racha');
+    } else if (streakWinsBefore >= 4) {
+      delta += 3;
+      notes.push('+3% Inercia ganadora');
+    } else if (streakWinsBefore >= 2) {
+      delta += 2;
+      notes.push('+2% Racha positiva');
+    }
+  } else if (input.result === 'L') {
+    if (streakLossesBefore >= 4) {
+      delta -= 3;
+      notes.push('-3% Espiral negativa');
+    } else if (streakLossesBefore >= 2) {
+      delta -= 2;
+      notes.push('-2% Mala racha');
+    }
+  }
+
+  if ((input.wonOnPenalties || (input.moraleRerollSavedGoal && input.result === 'W'))) {
+    delta += 3;
+    notes.push('+3% Épica en el desenlace');
+  }
+
+  let talkBoardWinBonus = 0;
+  if (input.pendingTalk) {
+    if (input.result === 'W') {
+      if (input.pendingTalk.winBonus) {
+        delta += input.pendingTalk.winBonus;
+        notes.push(`+${input.pendingTalk.winBonus}% ${input.pendingTalk.label}`);
+      }
+      talkBoardWinBonus = input.pendingTalk.boardWinBonus || 0;
+    } else if (input.result === 'D') {
+      if (input.pendingTalk.drawPenalty) {
+        delta += input.pendingTalk.drawPenalty;
+        notes.push(`${input.pendingTalk.drawPenalty}% ${input.pendingTalk.label}`);
+      }
+    } else if (input.result === 'L') {
+      if (input.pendingTalk.lossDamageMultiplier && delta < 0) {
+        const cushioned = Math.ceil(delta * input.pendingTalk.lossDamageMultiplier);
+        notes.push(`Amortiguado por ${input.pendingTalk.label}`);
+        delta = cushioned;
+      } else if (input.pendingTalk.lossPenalty) {
+        delta += input.pendingTalk.lossPenalty;
+        notes.push(`${input.pendingTalk.lossPenalty}% ${input.pendingTalk.label}`);
+      }
+    }
+  }
+
+  // Desgaste tras gastar el Último Aliento en el partido
   if (input.ultimoAlientoUsed) {
     const wear = isSmallClub ? 6 : 8;
     delta -= wear;
-    reason = `${reason} (Último Aliento gastado: -${wear}% desgaste)`;
+    notes.push(`Último Aliento gastado: -${wear}% desgaste`);
+  }
+
+  if (notes.length > 0) {
+    reason = `${reason} (${notes.join(' · ')})`;
   }
 
   const nextMorale = clampMorale(current + delta);
@@ -374,24 +564,30 @@ export function computePostMatchMoraleUpdate(input: MoralePostMatchInput): Moral
     nextMorale,
     delta: nextMorale - current,
     reason,
-    status: getMoraleStatus(nextMorale)
+    status: getMoraleStatus(nextMorale),
+    talkBoardWinBonus
   };
 }
 
 export function applyLockerRoomTalk(params: {
   currentMorale?: number | null;
   cooldown?: number | null;
+  tone?: LockerRoomTalkTone;
   currentPE?: number | null;
 }): {
   applied: boolean;
+  tone: LockerRoomTalkTone;
   nextMorale: number;
   delta: number;
   nextCooldown: number;
   peCost: number;
   nextPE: number;
+  pendingTalk: PendingMoraleTalk | null;
   reason: string;
   status: MoraleStatus;
 } {
+  const tone: LockerRoomTalkTone =
+    params.tone === 'demand' || params.tone === 'calm' ? params.tone : 'motivate';
   const current = clampMorale(params.currentMorale);
   const cooldown = Math.max(0, Math.round(params.cooldown || 0));
   const currentPE =
@@ -402,61 +598,82 @@ export function applyLockerRoomTalk(params: {
   if (cooldown > 0) {
     return {
       applied: false,
+      tone,
       nextMorale: current,
       delta: 0,
       nextCooldown: cooldown,
       peCost: 0,
       nextPE: currentPE,
+      pendingTalk: null,
       reason: `Charla en enfriamiento (${cooldown} partidos restantes).`,
       status: getMoraleStatus(current)
     };
   }
 
-  if (current >= 100) {
+  if (current >= 100 && tone === 'motivate') {
     return {
       applied: false,
+      tone,
       nextMorale: current,
       delta: 0,
       nextCooldown: 0,
       peCost: 0,
       nextPE: currentPE,
+      pendingTalk: null,
       reason: 'La moral ya está al máximo (100%).',
       status: getMoraleStatus(current)
     };
   }
 
-  if (currentPE < MORALE_TALK_PE_COST) {
-    return {
-      applied: false,
-      nextMorale: current,
-      delta: 0,
-      nextCooldown: 0,
-      peCost: 0,
-      nextPE: currentPE,
-      reason: `Necesitas al menos ${MORALE_TALK_PE_COST} P/E para dar una charla de vestuario.`,
-      status: getMoraleStatus(current)
-    };
-  }
-
-  const talkBoost = getLockerRoomTalkBoost(current);
+  const talkBoost = getLockerRoomTalkBoost(current, tone);
   const nextMorale = clampMorale(current + talkBoost);
   const delta = nextMorale - current;
-  const nextPE = Math.max(0, currentPE - MORALE_TALK_PE_COST);
   const status = getMoraleStatus(nextMorale);
-  const reason =
-    status.hasUltimoAliento
+
+  let pendingTalk: PendingMoraleTalk;
+  let reason: string;
+
+  if (tone === 'demand') {
+    pendingTalk = {
+      tone: 'demand',
+      label: 'Charla de exigencia',
+      winBonus: 9,
+      drawPenalty: -3,
+      lossPenalty: -7,
+      boardWinBonus: 2
+    };
+    reason = 'Charla de exigencia máxima: ganar el próximo partido dispara el vestuario (+9%); perder pasará factura (-7%).';
+  } else if (tone === 'calm') {
+    pendingTalk = {
+      tone: 'calm',
+      label: 'Charla protectora',
+      winBonus: 2,
+      lossDamageMultiplier: 0.5
+    };
+    reason = 'Charla para quitar presión: el plantel juega más suelto y amortigua a la mitad un tropiezo.';
+  } else {
+    pendingTalk = {
+      tone: 'motivate',
+      label: 'Charla motivacional',
+      winBonus: 5,
+      lossPenalty: -2
+    };
+    reason = status.hasUltimoAliento
       ? 'Charla motivacional: el vestuario entra en Euforia (Último Aliento listo).'
       : current < 20
       ? 'Charla de emergencia: el grupo reacciona y sale de la crisis.'
-      : 'Charla de vestuario: sube la unión y el compromiso del plantel.';
+      : 'Charla motivacional: sube la unión y premia la victoria (+5% extra).';
+  }
 
   return {
     applied: true,
+    tone,
     nextMorale,
     delta,
     nextCooldown: MORALE_TALK_COOLDOWN_MATCHES,
-    peCost: MORALE_TALK_PE_COST,
-    nextPE,
+    peCost: 0,
+    nextPE: currentPE,
+    pendingTalk,
     reason,
     status
   };

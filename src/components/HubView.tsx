@@ -154,14 +154,14 @@ export const HubView = ({
   });
   const pending = pendingLeagueIds || [];
   const leagues = [
-    { id: 'L1', name: 'LaLiga', flag: '🇪🇸', country: 'España' },
-    { id: 'L2', name: 'Serie A', flag: '🇮🇹', country: 'Italia' },
-    { id: 'L3', name: 'Premier League', flag: '🇬🇧', country: 'Inglaterra' },
-    { id: 'L4', name: 'Bundesliga', flag: '🇩🇪', country: 'Alemania' },
-    { id: 'L5', name: 'Eredivisie', flag: '🇳🇱', country: 'Países Bajos' },
-    { id: 'L6', name: 'Ligue 1', flag: '🇫🇷', country: 'Francia' },
-    { id: 'L7', name: 'Miscelánea', flag: '🇵🇹', country: 'Portugal / Otros' },
-    { id: 'L8', name: 'Miscelánea B', flag: '🌍', country: 'Resto de Europa' }
+    { id: 'L1', code: 'ESP', name: 'LaLiga', flag: '🇪🇸', country: 'España' },
+    { id: 'L2', code: 'ITA', name: 'Serie A', flag: '🇮🇹', country: 'Italia' },
+    { id: 'L3', code: 'ING', name: 'Premier League', flag: '🇬🇧', country: 'Inglaterra' },
+    { id: 'L4', code: 'ALE', name: 'Bundesliga', flag: '🇩🇪', country: 'Alemania' },
+    { id: 'L5', code: 'NED', name: 'Eredivisie', flag: '🇳🇱', country: 'Países Bajos' },
+    { id: 'L6', code: 'FRA', name: 'Ligue 1', flag: '🇫🇷', country: 'Francia' },
+    { id: 'L7', code: 'L7', name: 'Miscelánea', flag: '🇵🇹', country: 'Portugal / Otros' },
+    { id: 'L8', code: 'L8', name: 'Miscelánea B', flag: '🌍', country: 'Resto de Europa' }
   ];
 
   const initializedLeagues = leagues.filter(({ id }) => (comps[id]?.teams?.length || 0) > 0);
@@ -227,7 +227,7 @@ export const HubView = ({
   const getFixtureBadge = (fix: any) => {
     if (!fix.esPartido) {
       return (
-        <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-300 border border-amber-500/30 whitespace-nowrap'>
+        <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-500/35 whitespace-nowrap'>
           Hito
         </span>
       );
@@ -235,27 +235,27 @@ export const HubView = ({
     if (fix.competicion === 'LIGA') {
       if (allLeaguesFinished || (fix.leagueMatchday && globalMatchday > fix.leagueMatchday)) {
         return (
-          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
-            <Check size={8} className='text-emerald-400' /> Jugado
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+            <Check size={9} className='text-emerald-400' /> Jugado
           </span>
         );
       }
       if (fix.leagueMatchday === globalMatchday) {
         if (pendingLeagueIds && pendingLeagueIds.length > 0 && pendingLeagueIds.length < leagues.length) {
           return (
-          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-400/45 whitespace-nowrap tabular-nums'>
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-400/45 whitespace-nowrap tabular-nums'>
             En Juego ({leagues.length - pendingLeagueIds.length}/{leagues.length})
           </span>
           );
         }
         return (
-          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 whitespace-nowrap'>
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 border border-emerald-500/35 whitespace-nowrap'>
             Esta Semana
           </span>
         );
       }
       return (
-        <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/20 whitespace-nowrap'>
+        <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-blue-500/25 text-blue-200 border border-blue-400/25 whitespace-nowrap'>
           Próximo
         </span>
       );
@@ -264,8 +264,8 @@ export const HubView = ({
       const c1 = comps?.['C1'];
       if (isCupTournamentFinished(c1)) {
         return (
-          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
-            <Check size={8} className='text-blue-400' /> Jugado
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+            <Check size={9} className='text-blue-400' /> Jugado
           </span>
         );
       }
@@ -273,13 +273,13 @@ export const HubView = ({
       const c1Md = c1?.matchday || 0;
       if (expMd !== null && c1Md >= expMd) {
         return (
-          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
-            <Check size={8} className='text-blue-400' /> Jugado
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+            <Check size={9} className='text-blue-400' /> Jugado
           </span>
         );
       }
       return (
-        <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-blue-500/30 text-blue-300 border border-blue-400/30 whitespace-nowrap'>
+        <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-blue-500/30 text-blue-200 border border-blue-400/35 whitespace-nowrap'>
           Esta Semana
         </span>
       );
@@ -288,8 +288,8 @@ export const HubView = ({
       const c3 = comps?.['C3'];
       if (isCupTournamentFinished(c3)) {
         return (
-          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
-            <Check size={8} className='text-amber-400' /> Jugado
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+            <Check size={9} className='text-amber-400' /> Jugado
           </span>
         );
       }
@@ -297,13 +297,13 @@ export const HubView = ({
       const c3Md = c3?.matchday || 0;
       if (expMd !== null && c3Md >= expMd) {
         return (
-          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
-            <Check size={8} className='text-amber-400' /> Jugado
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+            <Check size={9} className='text-amber-400' /> Jugado
           </span>
         );
       }
       return (
-        <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-300 border border-amber-400/30 whitespace-nowrap'>
+        <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-400/35 whitespace-nowrap'>
           Esta Semana
         </span>
       );
@@ -312,8 +312,8 @@ export const HubView = ({
       const expMd = getExpectedCupMatchdayForWeek('NC1', currentWeek);
       if (ncOverview.finishedCount === ncOverview.items.length) {
         return (
-          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
-            <Check size={8} className='text-teal-400' /> Jugado
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+            <Check size={9} className='text-teal-400' /> Jugado
           </span>
         );
       }
@@ -323,21 +323,21 @@ export const HubView = ({
         ).length;
         if (doneCount === ncOverview.items.length) {
           return (
-            <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
-              <Check size={8} className='text-teal-400' /> Jugado
+            <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+              <Check size={9} className='text-teal-400' /> Jugado
             </span>
           );
         }
         if (doneCount > 0) {
           return (
-            <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-teal-500/25 text-teal-200 border border-teal-400/45 whitespace-nowrap tabular-nums'>
+            <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-teal-500/25 text-teal-100 border border-teal-400/45 whitespace-nowrap tabular-nums'>
               En Juego ({doneCount}/{ncOverview.items.length})
             </span>
           );
         }
       }
       return (
-        <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-400/35 whitespace-nowrap'>
+        <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-400/35 whitespace-nowrap'>
           Esta Semana
         </span>
       );
@@ -346,8 +346,8 @@ export const HubView = ({
       const c2 = comps?.['C2'];
       if (isCupTournamentFinished(c2)) {
         return (
-          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
-            <Check size={8} className='text-sky-400' /> Jugado
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+            <Check size={9} className='text-sky-400' /> Jugado
           </span>
         );
       }
@@ -355,19 +355,19 @@ export const HubView = ({
       const c2Md = c2?.matchday || 0;
       if (expMd !== null && c2Md >= expMd) {
         return (
-          <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 border border-white/10 whitespace-nowrap flex items-center gap-1'>
-            <Check size={8} className='text-sky-400' /> Jugado
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+            <Check size={9} className='text-sky-400' /> Jugado
           </span>
         );
       }
       return (
-        <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-300 border border-sky-400/30 whitespace-nowrap'>
+        <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 border border-sky-400/35 whitespace-nowrap'>
           Esta Semana
         </span>
       );
     }
     return (
-      <span className='text-[6.5px] sm:text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 whitespace-nowrap'>
+      <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 border border-emerald-500/35 whitespace-nowrap'>
         Partido
       </span>
     );
@@ -393,8 +393,8 @@ export const HubView = ({
               title={hasMultiStepWeek ? `Siguiente en S.${currentWeek}: ${weeklyQueue.pendingLabels.join(' → ')}` : undefined}
               className={
                 isAside
-                  ? 'cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
-                  : 'cn-primary-cta w-full py-2 px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                  ? 'cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[10.5px] shortland:text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
+                  : 'cn-primary-cta w-full py-2 px-3 rounded-md text-[11px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer'
               }
             >
               <Dices size={isAside ? 13 : 14} className='text-emerald-300 stroke-[2.5] shrink-0' />
@@ -403,7 +403,7 @@ export const HubView = ({
               </span>
             </button>
             {hasMultiStepWeek && (
-              <p className='text-[7.5px] font-bold uppercase tracking-wider text-emerald-200/85 px-0.5 text-center land:text-left leading-tight tabular-nums'>
+              <p className='text-[9.5px] font-bold uppercase tracking-wider text-emerald-200/90 px-0.5 text-center land:text-left leading-tight tabular-nums'>
                 Paso a paso ({weeklyQueue.totalPendingCount} pend.): {weeklyQueue.pendingLabels.join(' · ')}
               </p>
             )}
@@ -414,11 +414,11 @@ export const HubView = ({
                 className={
                   isCareerSeasonDoneForClub
                     ? isAside
-                      ? 'w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-orange-950/65 hover:bg-orange-900/75 text-orange-100 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-orange-400/40 cursor-pointer'
-                      : 'w-full py-1.5 px-2.5 bg-orange-950/65 hover:bg-orange-900/75 text-orange-100 hover:text-white rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-orange-400/35 cursor-pointer'
+                      ? 'w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-orange-950/75 hover:bg-orange-900/80 text-orange-100 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-orange-400/40 cursor-pointer'
+                      : 'w-full py-1.5 px-2.5 bg-orange-950/75 hover:bg-orange-900/80 text-orange-100 hover:text-white rounded-md text-[10.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-orange-400/35 cursor-pointer'
                     : isAside
-                      ? 'w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-cyan-950/65 hover:bg-cyan-900/75 text-cyan-100 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-cyan-400/35 cursor-pointer'
-                      : 'w-full py-1.5 px-2.5 bg-cyan-950/65 hover:bg-cyan-900/75 text-cyan-100 hover:text-white rounded-md text-[9.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-cyan-400/35 cursor-pointer'
+                      ? 'w-full py-1.5 shortland:py-1 px-2 shortland:px-1.5 bg-cyan-950/75 hover:bg-cyan-900/80 text-cyan-100 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 border border-cyan-400/35 cursor-pointer'
+                      : 'w-full py-1.5 px-2.5 bg-cyan-950/75 hover:bg-cyan-900/80 text-cyan-100 hover:text-white rounded-md text-[10.5px] font-bold uppercase tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 border border-cyan-400/35 cursor-pointer'
                 }
               >
                 <FastForward size={12} className={`${isCareerSeasonDoneForClub ? 'text-orange-300' : 'text-cyan-300'} shrink-0`} />
@@ -437,8 +437,8 @@ export const HubView = ({
             onClick={() => onNewSeason()}
             className={
               isAside
-                ? 'shrink-0 w-full py-2 shortland:py-1 px-2 shortland:px-1.5 cn-primary-cta rounded-md text-[9.5px] shortland:text-[9px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center gap-1.5 cursor-pointer'
-                : 'land:hidden shrink-0 w-full py-2 px-3 cn-primary-cta rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center justify-center gap-1.5 cursor-pointer'
+                ? 'shrink-0 w-full py-2 shortland:py-1 px-2 shortland:px-1.5 cn-primary-cta rounded-md text-[10.5px] shortland:text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center gap-1.5 cursor-pointer'
+                : 'land:hidden shrink-0 w-full py-2 px-3 cn-primary-cta rounded-md text-[11px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-colors flex items-center justify-center gap-1.5 cursor-pointer'
             }
           >
             <RotateCcw size={isAside ? 13 : 14} className={isAside ? 'shrink-0' : 'text-emerald-300 stroke-[2.5] shrink-0'} />
@@ -477,10 +477,10 @@ export const HubView = ({
                 <>
                   <div className='flex items-center justify-between gap-1'>
                     <span
-                      className={`text-[7.5px] font-black uppercase px-1 py-0.5 rounded-sm leading-tight border ${
+                      className={`text-[9px] font-black uppercase px-1 py-0.5 rounded-sm leading-tight border ${
                         milestoneToast.isMarket
-                          ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
-                          : 'bg-amber-500/20 text-amber-300 border-amber-500/35'
+                          ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+                          : 'bg-amber-500/20 text-amber-200 border-amber-500/35'
                       }`}
                     >
                       {milestoneToast.isMarket ? `Mercado · S.${milestoneToast.week}` : `Hito · S.${milestoneToast.week}`}
@@ -490,20 +490,20 @@ export const HubView = ({
                         type='button'
                         aria-label='Cerrar aviso semanal'
                         onClick={onDismissMilestoneToast}
-                        className='p-0.5 rounded-sm bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors shrink-0 cursor-pointer'
+                        className='p-0.5 rounded-sm bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white transition-colors shrink-0 cursor-pointer'
                       >
                         <X size={11} />
                       </button>
                     )}
                   </div>
-                  <p className='text-[9px] shortland:text-[8.5px] font-black uppercase italic text-white leading-tight break-words'>
+                  <p className='text-[10px] shortland:text-[9.5px] font-black uppercase italic text-white leading-tight break-words'>
                     {milestoneToast.title}
                   </p>
                   {milestoneToast.isMarket && career?.active && (onOpenCareerMarket || onOpenCareer) && (
                     <button
                       type='button'
                       onClick={onOpenCareerMarket || onOpenCareer}
-                      className='w-full py-1 rounded-sm bg-[#07242c]/95 hover:bg-[#0b3540] text-cyan-200 border border-cyan-400/45 text-[8.5px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
+                      className='w-full py-1 rounded-sm bg-[#07242c]/95 hover:bg-[#0b3540] text-cyan-200 border border-cyan-400/45 text-[10px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
                     >
                       Mercado
                     </button>
@@ -513,15 +513,15 @@ export const HubView = ({
                 <>
                   <div className='flex items-center gap-2 min-w-0'>
                     <span
-                      className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-sm shrink-0 border ${
+                      className={`text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded-sm shrink-0 border ${
                         milestoneToast.isMarket
-                          ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
-                          : 'bg-amber-500/20 text-amber-300 border-amber-500/35'
+                          ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40'
+                          : 'bg-amber-500/20 text-amber-200 border-amber-500/35'
                       }`}
                     >
                       {milestoneToast.isMarket ? `Mercado · S.${milestoneToast.week}` : `Hito S.${milestoneToast.week}`}
                     </span>
-                    <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>
+                    <p className='text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>
                       {milestoneToast.title}
                     </p>
                   </div>
@@ -530,7 +530,7 @@ export const HubView = ({
                       <button
                         type='button'
                         onClick={onOpenCareerMarket || onOpenCareer}
-                        className='px-2 py-0.5 rounded-sm bg-[#07242c]/95 hover:bg-[#0b3540] text-cyan-200 border border-cyan-400/45 text-[8.5px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
+                        className='px-2 py-0.5 rounded-sm bg-[#07242c]/95 hover:bg-[#0b3540] text-cyan-200 border border-cyan-400/45 text-[10px] font-black uppercase italic tracking-wider transition-colors cursor-pointer'
                       >
                         Mercado
                       </button>
@@ -579,18 +579,18 @@ export const HubView = ({
           />
           <div className='min-w-0'>
             <div className='flex items-center gap-1.5 flex-wrap'>
-              <h1 className='text-[11px] sm:text-sm font-black uppercase italic tracking-tight leading-none whitespace-nowrap'>
+              <h1 className='text-xs sm:text-sm font-black uppercase italic tracking-tight leading-none whitespace-nowrap'>
                 <span className='text-white'>DICE </span>
                 <span className='text-emerald-400'>SIMULATION</span>
               </h1>
-              <span className='text-[8px] sm:text-[8.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-400/40 tabular-nums'>
+              <span className='text-[9.5px] sm:text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-400/40 tabular-nums'>
                 T.{seasonState?.season || 1}
               </span>
-              <span className='text-[8.5px] sm:text-[9px] font-bold uppercase tracking-wider text-emerald-200/85 tabular-nums'>
+              <span className='text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-emerald-200/90 tabular-nums'>
                 S.{Math.min(42, currentWeek)}/42
               </span>
               {marketWindow.isOpen && (
-                <span className='hidden sm:inline-block text-[8px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'>
+                <span className='inline-block text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'>
                   Mercado
                 </span>
               )}
@@ -650,8 +650,8 @@ export const HubView = ({
                 <FmManagerIcon size={15} className='text-cyan-300' />
               </div>
               <div className='min-w-0'>
-                <h3 className='text-[10px] shortland:text-[8.5px] font-black uppercase italic text-white leading-tight break-words'>Carrera DT</h3>
-                <p className='shortland:hidden text-[8px] text-cyan-200/90 font-bold uppercase leading-tight break-words'>
+                <h3 className='text-[11px] shortland:text-[10px] font-black uppercase italic text-white leading-tight break-words'>Carrera DT</h3>
+                <p className='shortland:hidden text-[9.5px] text-cyan-200/90 font-bold uppercase leading-tight break-words'>
                   {career?.active ? `${career.manager} · ${career.reputation}p` : '3ª División'}
                 </p>
               </div>
@@ -667,27 +667,30 @@ export const HubView = ({
               onClick={onOpenSeasonCalendar}
               title='Calendario Oficial (42 Semanas)'
               aria-label='Calendario'
-              className='py-2 shortland:py-1.5 rounded-md bg-blue-950/55 hover:bg-blue-900/70 border border-blue-400/30 hover:border-blue-300/55 text-blue-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
+              className='py-1.5 shortland:py-1 px-0.5 rounded-md bg-blue-950/65 hover:bg-blue-900/75 border border-blue-400/35 hover:border-blue-300/60 text-blue-200 hover:text-white flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all cursor-pointer'
             >
-              <Calendar size={15} />
+              <Calendar size={14} />
+              <span className='text-[9px] font-black uppercase tracking-tight leading-none'>Calend.</span>
             </button>
             <button
               type='button'
               onClick={() => setView('archive')}
               title='Historial y Palmarés'
               aria-label='Historial'
-              className='py-2 shortland:py-1.5 rounded-md bg-amber-950/50 hover:bg-amber-900/65 border border-amber-400/30 hover:border-amber-300/55 text-amber-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
+              className='py-1.5 shortland:py-1 px-0.5 rounded-md bg-amber-950/60 hover:bg-amber-900/70 border border-amber-400/35 hover:border-amber-300/60 text-amber-200 hover:text-white flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all cursor-pointer'
             >
-              <History size={15} />
+              <History size={14} />
+              <span className='text-[9px] font-black uppercase tracking-tight leading-none'>Archivo</span>
             </button>
             <button
               type='button'
               onClick={() => setView('rules')}
               title='Reglas del Juego'
               aria-label='Reglas'
-              className='py-2 shortland:py-1.5 rounded-md bg-indigo-950/50 hover:bg-indigo-900/65 border border-indigo-400/30 hover:border-indigo-300/55 text-indigo-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
+              className='py-1.5 shortland:py-1 px-0.5 rounded-md bg-indigo-950/60 hover:bg-indigo-900/70 border border-indigo-400/35 hover:border-indigo-300/60 text-indigo-200 hover:text-white flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all cursor-pointer'
             >
-              <Info size={15} />
+              <Info size={14} />
+              <span className='text-[9px] font-black uppercase tracking-tight leading-none'>Reglas</span>
             </button>
           </div>
         </aside>
@@ -705,8 +708,8 @@ export const HubView = ({
                   <FmManagerIcon size={16} className='text-cyan-300' />
                 </div>
                 <div className='min-w-0'>
-                  <h3 className='text-[11px] font-black uppercase italic text-white tracking-wide leading-tight break-words'>Carrera DT</h3>
-                  <p className='text-[9px] text-cyan-100/85 font-bold uppercase tracking-wider leading-tight break-words'>
+                  <h3 className='text-xs font-black uppercase italic text-white tracking-wide leading-tight break-words'>Carrera DT</h3>
+                  <p className='text-[10.5px] text-cyan-100/90 font-bold uppercase tracking-wider leading-tight break-words'>
                     {career?.active
                       ? `${career.manager} · ${career.reputation} pts`
                       : '3ª Div · Nuevo DT'}
@@ -721,7 +724,7 @@ export const HubView = ({
             <section className='flex-1 min-h-0 fm-panel rounded-lg p-2 flex flex-col gap-1.5 overflow-hidden'>
               <div className='shrink-0 flex items-center justify-between gap-2 min-w-0'>
                 <div className='min-w-0 flex-1'>
-                  <p className='text-[8.5px] font-black uppercase tracking-widest text-emerald-300'>
+                  <p className='text-[10px] font-black uppercase tracking-widest text-emerald-300'>
                     Semana {Math.min(42, currentWeek)} · {weekData?.mes || 'Agosto'}
                   </p>
                   <h2 className='text-xs sm:text-sm font-black uppercase italic text-white tracking-tight leading-tight break-words'>
@@ -741,9 +744,9 @@ export const HubView = ({
 
               {/* AGENDA ACTUAL + PRÓXIMAS FECHAS (SIN ESPACIO MUERTO) */}
               <div className='flex-1 min-h-0 fm-subpanel rounded-md p-1.5 flex flex-col gap-1.5 overflow-hidden'>
-                <div className='shrink-0 flex items-center justify-between gap-2 text-[8.5px] font-black uppercase tracking-wider text-slate-400 px-0.5'>
+                <div className='shrink-0 flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-wider text-slate-300 px-0.5'>
                   <span className='leading-tight'>Agenda · S.{Math.min(42, currentWeek)}</span>
-                  <span className='text-[8px] font-bold text-emerald-300/85 tabular-nums shrink-0'>
+                  <span className='text-[10px] font-bold text-emerald-300 tabular-nums shrink-0'>
                     {42 - Math.min(42, currentWeek)} sem. rest.
                   </span>
                 </div>
@@ -753,19 +756,19 @@ export const HubView = ({
                       key={fix.id || idx}
                       className={`px-2 py-1 rounded-sm border flex flex-col gap-0.5 ${
                         fix.competicion === 'CHAMPIONS'
-                          ? 'bg-blue-950/50 border-blue-400/35 text-blue-100'
+                          ? 'bg-blue-950/60 border-blue-400/35 text-blue-100'
                           : fix.competicion === 'EUROPA_LEAGUE'
-                          ? 'bg-amber-950/50 border-amber-400/35 text-amber-100'
+                          ? 'bg-amber-950/60 border-amber-400/35 text-amber-100'
                           : fix.competicion === 'COPA_NACIONAL'
-                          ? 'bg-rose-950/50 border-rose-400/35 text-rose-100'
+                          ? 'bg-rose-950/60 border-rose-400/35 text-rose-100'
                           : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES')
-                          ? 'bg-cyan-950/50 border-cyan-400/35 text-cyan-100'
-                          : 'bg-emerald-950/55 border-emerald-400/30 text-emerald-100'
+                          ? 'bg-cyan-950/60 border-cyan-400/35 text-cyan-100'
+                          : 'bg-emerald-950/65 border-emerald-400/30 text-emerald-100'
                       }`}
                     >
                       <div className='flex items-center justify-between gap-1.5 min-w-0'>
                         <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                          <span className='font-black uppercase tracking-wider text-[8px] px-1 py-0.2 rounded-sm bg-black/50 border border-white/10 shrink-0'>
+                          <span className='font-black uppercase tracking-wider text-[9.5px] px-1 py-0.2 rounded-sm bg-black/55 border border-white/15 shrink-0'>
                             {fix.competicion === 'CHAMPIONS'
                               ? 'UCL'
                               : fix.competicion === 'EUROPA_LEAGUE'
@@ -776,7 +779,7 @@ export const HubView = ({
                               ? 'FIFA'
                               : 'Liga'}
                           </span>
-                          <span className='font-black uppercase tracking-tight text-[9.5px] text-white leading-tight break-words'>
+                          <span className='font-black uppercase tracking-tight text-[10.5px] text-white leading-tight break-words'>
                             {fix.ronda || fix.title}
                           </span>
                         </div>
@@ -789,19 +792,19 @@ export const HubView = ({
 
                   {upcomingSchedule.length > 0 && (
                     <div className='pt-1.5 mt-1 border-t border-white/10 space-y-1'>
-                      <p className='text-[8px] font-black uppercase tracking-widest text-slate-400 px-0.5'>
+                      <p className='text-[9.5px] font-black uppercase tracking-widest text-slate-300 px-0.5'>
                         Próximas Fechas
                       </p>
                       {upcomingSchedule.map((item) => (
                         <div
                           key={item.semana}
-                          className='px-2 py-1 rounded-sm bg-[#04140a]/42 border border-emerald-400/15 flex items-center justify-between gap-1.5 text-[8.5px]'
+                          className='px-2 py-1 rounded-sm bg-[#04140a]/60 border border-emerald-400/18 flex items-center justify-between gap-1.5 text-[10px]'
                         >
                           <div className='flex items-center gap-1.5 min-w-0'>
                             <span className='font-black text-amber-300 tabular-nums shrink-0'>S.{item.semana}</span>
                             <span className='font-bold text-slate-200 uppercase leading-tight break-words'>{item.label}</span>
                           </div>
-                          <span className='text-[7.5px] font-bold uppercase text-slate-400 shrink-0'>{item.mes}</span>
+                          <span className='text-[9px] font-bold uppercase text-slate-300 shrink-0'>{item.mes}</span>
                         </div>
                       ))}
                     </div>
@@ -809,24 +812,28 @@ export const HubView = ({
                 </div>
               </div>
 
-              {/* BARRA DE PROGRESO DE LAS 8 LIGAS */}
-              <div className='shrink-0 flex items-center gap-1 pt-0.5'>
-                {leagues.map(({ id, name }) => {
+              {/* BARRA INTERACTIVA DE PROGRESO DE LAS 8 LIGAS CON ETIQUETAS */}
+              <div className='shrink-0 grid grid-cols-8 gap-1 pt-0.5'>
+                {leagues.map(({ id, code, name }) => {
                   const isPending = pending.includes(id);
                   const comp = comps[id];
                   const finished = comp ? leagueSeasonOver(comp) : false;
                   return (
-                    <div
+                    <button
                       key={id}
+                      type='button'
+                      onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
                       title={`${name}: ${finished ? 'Finalizada' : isPending ? 'Pendiente' : 'Al día'}`}
-                      className={`flex-1 h-1.5 rounded-sm transition-all ${
+                      className={`py-0.5 rounded-sm border text-[8.5px] font-black uppercase tracking-tight text-center transition-all cursor-pointer active:scale-95 ${
                         finished
-                          ? 'bg-blue-400'
+                          ? 'bg-blue-500/25 border-blue-400/55 text-blue-200'
                           : isPending
-                          ? 'bg-amber-500/85'
-                          : 'bg-emerald-400'
+                          ? 'bg-amber-500/25 border-amber-400/55 text-amber-200'
+                          : 'bg-emerald-500/25 border-emerald-400/55 text-emerald-200'
                       }`}
-                    />
+                    >
+                      {code}
+                    </button>
                   );
                 })}
               </div>
@@ -840,24 +847,24 @@ export const HubView = ({
                 onClick={() => { 
                   setActiveCompId('C1'); setCompView('main'); setView('competition'); 
                 }}
-                className='p-1.5 rounded-md border transition-colors duration-150 flex items-center gap-1.5 text-left group bg-gradient-to-r from-blue-950/55 to-[#06180d]/52 border-blue-400/40 hover:border-blue-300/80 active:scale-[0.98] cursor-pointer min-w-0'
+                className='p-1.5 rounded-md border transition-colors duration-150 flex items-center gap-1.5 text-left group bg-gradient-to-r from-blue-950/70 to-[#06180d]/75 border-blue-400/40 hover:border-blue-300/80 active:scale-[0.98] cursor-pointer min-w-0'
                 title='Champions League'
               >
                 <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
                   <CompetitionLogo compId="C1" size={18} showBackground={false} />
                 </div>
                 <div className='min-w-0 flex-1'>
-                  <h4 className='text-[9.5px] sm:text-[10px] font-black uppercase italic text-white leading-tight break-words'>
+                  <h4 className='text-[10.5px] sm:text-[11px] font-black uppercase italic text-white leading-tight break-words'>
                     Champions
                   </h4>
-                  <span className={`text-[8px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 ${
+                  <span className={`text-[9px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 ${
                     clBadge.isFinished
-                      ? 'bg-slate-700/60 text-slate-200 border-white/15'
+                      ? 'bg-slate-700/75 text-slate-200 border-white/15'
                       : career?.active && careerPlaysCl
                         ? 'bg-blue-500/30 text-blue-200 border-blue-300/50'
                         : isChampionsDate
-                          ? 'bg-blue-500/25 text-blue-300 border-blue-400/30'
-                          : 'bg-blue-950/60 text-blue-300/85 border-blue-500/30'
+                          ? 'bg-blue-500/25 text-blue-200 border-blue-400/35'
+                          : 'bg-blue-950/70 text-blue-200/90 border-blue-500/35'
                   }`}>
                     {clBadge.label}
                   </span>
@@ -868,24 +875,24 @@ export const HubView = ({
                 onClick={() => { 
                   setActiveCompId('C3'); setCompView('main'); setView('competition'); 
                 }}
-                className='p-1.5 rounded-md border transition-colors duration-150 flex items-center gap-1.5 text-left group bg-gradient-to-r from-orange-950/52 to-[#06180d]/52 border-amber-400/40 hover:border-amber-300/80 active:scale-[0.98] cursor-pointer min-w-0'
+                className='p-1.5 rounded-md border transition-colors duration-150 flex items-center gap-1.5 text-left group bg-gradient-to-r from-orange-950/70 to-[#06180d]/75 border-amber-400/40 hover:border-amber-300/80 active:scale-[0.98] cursor-pointer min-w-0'
                 title='Europa League'
               >
                 <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
                   <CompetitionLogo compId="C3" size={18} showBackground={false} />
                 </div>
                 <div className='min-w-0 flex-1'>
-                  <h4 className='text-[9.5px] sm:text-[10px] font-black uppercase italic text-white leading-tight break-words'>
+                  <h4 className='text-[10.5px] sm:text-[11px] font-black uppercase italic text-white leading-tight break-words'>
                     Europa
                   </h4>
-                  <span className={`text-[8px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 ${
+                  <span className={`text-[9px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 ${
                     uelBadge.isFinished
-                      ? 'bg-slate-700/60 text-slate-200 border-white/15'
+                      ? 'bg-slate-700/75 text-slate-200 border-white/15'
                       : career?.active && careerPlaysUel
                         ? 'bg-amber-500/30 text-amber-200 border-amber-300/50'
                         : isEuropaDate
-                          ? 'bg-amber-500/25 text-amber-300 border-amber-400/30'
-                          : 'bg-amber-950/60 text-amber-300/85 border-amber-500/30'
+                          ? 'bg-amber-500/25 text-amber-200 border-amber-400/35'
+                          : 'bg-amber-950/70 text-amber-200/90 border-amber-500/35'
                   }`}>
                     {uelBadge.label}
                   </span>
@@ -894,22 +901,22 @@ export const HubView = ({
 
               <button
                 onClick={() => { setActiveCompId('C2'); setCompView('main'); setView('competition'); }}
-                className='p-1.5 bg-gradient-to-r from-cyan-950/52 to-[#06180d]/52 rounded-md border border-cyan-400/40 hover:border-cyan-300/80 active:scale-[0.98] transition-colors duration-150 flex items-center gap-1.5 text-left group cursor-pointer min-w-0'
+                className='p-1.5 bg-gradient-to-r from-cyan-950/70 to-[#06180d]/75 rounded-md border border-cyan-400/40 hover:border-cyan-300/80 active:scale-[0.98] transition-colors duration-150 flex items-center gap-1.5 text-left group cursor-pointer min-w-0'
                 title={isWcSeason ? 'Copa Mundial' : `Copa Mundial cada 4 temp. (Próxima: Temporada ${nextWcEditionSeason})`}
               >
                 <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
                   <CompetitionLogo compId="C2" size={18} showBackground={false} />
                 </div>
                 <div className='min-w-0 flex-1'>
-                  <h4 className='text-[9.5px] sm:text-[10px] font-black uppercase italic text-white leading-tight break-words'>
+                  <h4 className='text-[10.5px] sm:text-[11px] font-black uppercase italic text-white leading-tight break-words'>
                     Mundial
                   </h4>
-                  <span className={`text-[8px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 ${
+                  <span className={`text-[9px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 ${
                     wcBadge.isFinished
-                      ? 'bg-slate-700/60 text-slate-200 border-white/15'
+                      ? 'bg-slate-700/75 text-slate-200 border-white/15'
                       : !isWcSeason
-                        ? 'bg-slate-800/80 text-cyan-200/90 border-cyan-400/30'
-                        : 'bg-cyan-500/25 text-cyan-300 border-cyan-400/30'
+                        ? 'bg-slate-800/85 text-cyan-200 border-cyan-400/35'
+                        : 'bg-cyan-500/25 text-cyan-200 border-cyan-400/35'
                   }`}>
                     {wcBadge.label}
                   </span>
@@ -920,24 +927,24 @@ export const HubView = ({
                 type='button'
                 data-testid='hub-copas-button'
                 onClick={() => onOpenNationalCups?.()}
-                className='p-1.5 bg-gradient-to-r from-teal-950/58 to-[#06180d]/52 rounded-md border border-teal-400/45 hover:border-teal-300/85 active:scale-[0.98] transition-colors duration-150 flex items-center gap-1.5 text-left group cursor-pointer min-w-0'
+                className='p-1.5 bg-gradient-to-r from-teal-950/75 to-[#06180d]/75 rounded-md border border-teal-400/45 hover:border-teal-300/85 active:scale-[0.98] transition-colors duration-150 flex items-center gap-1.5 text-left group cursor-pointer min-w-0'
                 title='Ver progreso de las 8 Copas Nacionales'
               >
                 <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-teal-500/20 border border-teal-400/45 flex items-center justify-center shadow-sm shrink-0 text-teal-200'>
                   <Trophy size={15} />
                 </div>
                 <div className='min-w-0 flex-1'>
-                  <h4 className='text-[9.5px] sm:text-[10px] font-black uppercase italic text-white leading-tight break-words'>
+                  <h4 className='text-[10.5px] sm:text-[11px] font-black uppercase italic text-white leading-tight break-words'>
                     Copas
                   </h4>
-                  <span className={`text-[8px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 tabular-nums ${
+                  <span className={`text-[9px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 tabular-nums ${
                     ncOverview.finishedCount === ncOverview.items.length
-                      ? 'bg-slate-700/60 text-slate-200 border-white/15'
+                      ? 'bg-slate-700/75 text-slate-200 border-white/15'
                       : career?.active && careerPlaysNc
                         ? 'bg-teal-500/30 text-teal-100 border-teal-300/55'
                         : ncOverview.pendingThisWeekCount > 0
                           ? 'bg-rose-500/25 text-rose-200 border-rose-400/40'
-                          : 'bg-teal-950/65 text-teal-200/90 border-teal-400/35'
+                          : 'bg-teal-950/75 text-teal-200 border-teal-400/35'
                   }`}>
                     {ncOverview.badgeLabel}
                   </span>
@@ -953,10 +960,10 @@ export const HubView = ({
                     <button
                       type='button'
                       onClick={() => setPanoramaTab('leaders')}
-                      className={`px-2 py-0.5 rounded-sm text-[8.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`px-2 py-0.5 rounded-sm text-[10px] font-black uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap ${
                         panoramaTab === 'leaders'
                           ? 'bg-[#0c321c] text-emerald-200 border-emerald-400/50'
-                          : 'bg-black/25 text-slate-400 border-white/10 hover:text-slate-200'
+                          : 'bg-black/35 text-slate-300 border-white/10 hover:text-white'
                       }`}
                     >
                       {topLeagueSnapshots.some(s => s.played) ? 'Líderes' : 'Favoritos'}
@@ -964,15 +971,15 @@ export const HubView = ({
                     <button
                       type='button'
                       onClick={() => setPanoramaTab('events')}
-                      className={`px-2 py-0.5 rounded-sm text-[8.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1 ${
+                      className={`px-2 py-0.5 rounded-sm text-[10px] font-black uppercase tracking-wider border transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1 ${
                         panoramaTab === 'events'
                           ? 'bg-[#241c09] text-amber-200 border-amber-400/55'
-                          : 'bg-black/25 text-slate-400 border-white/10 hover:text-amber-200'
+                          : 'bg-black/35 text-slate-300 border-white/10 hover:text-amber-200'
                       }`}
                     >
                       <span>Claves</span>
                       {weeklyKeyEvents.length > 0 && (
-                        <span className={`px-1 py-0.2 rounded-xs text-[7.5px] tabular-nums leading-none ${
+                        <span className={`px-1 py-0.2 rounded-xs text-[9px] tabular-nums leading-none ${
                           panoramaTab === 'events'
                             ? 'bg-amber-400 text-slate-950'
                             : 'bg-amber-500/20 text-amber-300'
@@ -983,9 +990,9 @@ export const HubView = ({
                     </button>
                   </div>
                   <div className='flex items-center gap-1.5 shrink-0' data-testid='hub-leagues-matchday'>
-                    <span className={`text-[9px] sm:text-[9.5px] font-black uppercase italic tracking-wider tabular-nums ${
+                    <span className={`text-[10px] sm:text-[10.5px] font-black uppercase italic tracking-wider tabular-nums ${
                       initializedLeagues.length === 0
-                        ? 'text-slate-400'
+                        ? 'text-slate-300'
                         : allLeaguesFinished
                           ? 'text-amber-300'
                           : pending.length > 0 && pending.length < leagues.length
@@ -995,7 +1002,7 @@ export const HubView = ({
                       {leaguesMatchdayLabel}
                     </span>
                     {!allLeaguesFinished && pending.length > 0 && pending.length < leagues.length && (
-                      <span className='text-[8px] font-bold text-amber-300/90 tabular-nums'>
+                      <span className='text-[9.5px] font-bold text-amber-300 tabular-nums'>
                         ({leagues.length - pending.length}/{leagues.length})
                       </span>
                     )}
@@ -1009,23 +1016,23 @@ export const HubView = ({
                         key={id}
                         type='button'
                         onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
-                        className='px-1.5 py-1 land:px-3 land:py-2 rounded-md bg-[#04160c]/44 hover:bg-[#0d321c]/62 border border-emerald-400/20 hover:border-amber-400/55 flex flex-col justify-center gap-0.5 land:gap-1.5 text-left transition-colors duration-150 cursor-pointer min-w-0'
+                        className='px-1.5 py-1 land:px-3 land:py-2 rounded-md bg-[#04160c]/65 hover:bg-[#0d321c]/80 border border-emerald-400/25 hover:border-amber-400/55 flex flex-col justify-center gap-0.5 land:gap-1.5 text-left transition-colors duration-150 cursor-pointer min-w-0'
                       >
                         <div className='hidden land:flex items-center justify-between gap-1.5 w-full'>
-                          <span className='text-[8px] font-black uppercase tracking-wider text-cyan-300/90 leading-tight break-words'>
+                          <span className='text-[9.5px] font-black uppercase tracking-wider text-cyan-300 leading-tight break-words'>
                             {tag} · {leagueName}
                           </span>
-                          <span className='text-[7.5px] font-bold uppercase text-emerald-300/80 shrink-0'>
+                          <span className='text-[9px] font-bold uppercase text-emerald-300 shrink-0'>
                             {played ? 'Líder' : 'Favorito'}
                           </span>
                         </div>
                         <div className='flex items-center justify-between gap-1.5 w-full min-w-0'>
                           <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                            <span className='land:hidden text-[7px] font-black uppercase text-cyan-300/90 w-5 shrink-0'>{tag}</span>
+                            <span className='land:hidden text-[9px] font-black uppercase text-cyan-300 w-6 shrink-0'>{tag}</span>
                             <Shield color1={leader.color1} color2={leader.color2} initial={leader.name} size='xs' isFlag={leader.isFlag} />
-                            <span className='text-[9px] land:text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>{leader.name}</span>
+                            <span className='text-[10px] land:text-[11px] font-black uppercase italic text-white leading-tight break-words'>{leader.name}</span>
                           </div>
-                          <span className='text-[8.5px] land:text-[10px] font-black text-amber-300 tabular-nums shrink-0'>
+                          <span className='text-[9.5px] land:text-[10.5px] font-black text-amber-300 tabular-nums shrink-0'>
                             {played ? `${leader.pts}p` : `${leader.att}/${leader.opp}/${leader.def}`}
                           </span>
                         </div>
@@ -1045,10 +1052,10 @@ export const HubView = ({
                           key={chip.id}
                           type='button'
                           onClick={() => setEventsFilter(chip.id)}
-                          className={`px-2 py-0.5 rounded-xs text-[7.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer shrink-0 ${
+                          className={`px-2 py-0.5 rounded-xs text-[9.5px] font-black uppercase tracking-wider border transition-colors cursor-pointer shrink-0 ${
                             eventsFilter === chip.id
                               ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50'
-                              : 'bg-black/30 text-slate-400 border-white/10 hover:text-slate-200'
+                              : 'bg-black/40 text-slate-300 border-white/10 hover:text-white'
                           }`}
                         >
                           {chip.label}
@@ -1058,14 +1065,14 @@ export const HubView = ({
 
                     <div className='land:flex-1 min-h-0 max-h-[155px] land:max-h-none overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar space-y-1 pr-0.5'>
                       {weeklyKeyEvents.length === 0 ? (
-                        <div className='px-2.5 py-4 rounded-md bg-[#04160c]/45 border border-white/10 text-center'>
-                          <p className='text-[9px] font-bold uppercase text-slate-300 leading-snug'>
+                        <div className='px-2.5 py-4 rounded-md bg-[#04160c]/60 border border-white/10 text-center'>
+                          <p className='text-[10.5px] font-bold uppercase text-slate-300 leading-snug'>
                             Simula la primera jornada para ver sorpresas, cambios de líder y clasificados matemáticos.
                           </p>
                         </div>
                       ) : filteredWeeklyKeyEvents.length === 0 ? (
-                        <div className='px-2.5 py-4 rounded-md bg-[#04160c]/45 border border-white/10 text-center'>
-                          <p className='text-[9px] font-bold uppercase text-slate-400 leading-snug'>
+                        <div className='px-2.5 py-4 rounded-md bg-[#04160c]/60 border border-white/10 text-center'>
+                          <p className='text-[10.5px] font-bold uppercase text-slate-300 leading-snug'>
                             Sin eventos en esta categoría en la última jornada.
                           </p>
                         </div>
@@ -1089,7 +1096,7 @@ export const HubView = ({
                               key={ev.id}
                               type='button'
                               onClick={() => { setActiveCompId(ev.compId); setCompView('main'); setView('competition'); }}
-                              className='w-full px-2 py-1.5 rounded-md bg-[#04160c]/52 hover:bg-[#0d321c]/70 border border-emerald-400/20 hover:border-amber-400/50 text-left transition-colors cursor-pointer flex items-center justify-between gap-2'
+                              className='w-full px-2 py-1.5 rounded-md bg-[#04160c]/68 hover:bg-[#0d321c]/82 border border-emerald-400/25 hover:border-amber-400/50 text-left transition-colors cursor-pointer flex items-center justify-between gap-2'
                             >
                               <div className='flex items-center gap-1.5 min-w-0 flex-1'>
                                 <Shield
@@ -1100,29 +1107,29 @@ export const HubView = ({
                                   isFlag={ev.team?.isFlag}
                                 />
                                 <div className='min-w-0 flex-1'>
-                                  <div className='flex items-center gap-1 flex-wrap'>
-                                    <span className='text-[7px] font-black uppercase text-cyan-300/90'>
+                                  <div className='flex items-center gap-1.5 flex-wrap'>
+                                    <span className='text-[9px] font-black uppercase text-cyan-300'>
                                       {ev.tag} · {ev.leagueName}
                                     </span>
                                     {isOwnCareerLeague && (
-                                      <span className='text-[6.5px] font-black uppercase px-1 rounded-xs bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'>
+                                      <span className='text-[8.5px] font-black uppercase px-1 rounded-xs bg-emerald-500/20 text-emerald-200 border border-emerald-400/35'>
                                         Tu Liga
                                       </span>
                                     )}
                                   </div>
-                                  <p className='text-[9px] land:text-[9.5px] font-black uppercase italic text-white leading-tight break-words'>
+                                  <p className='text-[10.5px] land:text-[11px] font-black uppercase italic text-white leading-tight break-words'>
                                     {ev.headline}
                                   </p>
-                                  <p className='text-[7.5px] font-semibold text-slate-300/90 leading-tight break-words'>
+                                  <p className='text-[9.5px] font-semibold text-slate-300 leading-tight break-words'>
                                     {ev.detail}
                                   </p>
                                 </div>
                               </div>
                               <div className='flex flex-col items-end gap-0.5 shrink-0'>
-                                <span className={`text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs border whitespace-nowrap ${badgeStyle}`}>
+                                <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs border whitespace-nowrap ${badgeStyle}`}>
                                   {ev.badge}
                                 </span>
-                                <span className='text-[7px] font-bold text-slate-400 tabular-nums'>
+                                <span className='text-[9px] font-bold text-slate-300 tabular-nums'>
                                   J.{ev.matchday}
                                 </span>
                               </div>

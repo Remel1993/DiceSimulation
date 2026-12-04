@@ -35,14 +35,14 @@ export const getLast5 = (teamId: any, history: any[]) => {
 };
 
 export const FormBadges = ({ form }: { form: string[] }) => {
-  if (!form.length) return <span className='text-[9px] font-bold text-slate-600'>—</span>;
+  if (!form.length) return <span className='text-[10px] font-bold text-slate-400'>—</span>;
   return (
     <div className='flex items-center justify-center gap-1'>
       {form.map((r, i) => (
         <span
           key={i}
           title={r === 'W' ? 'Victoria' : r === 'D' ? 'Empate' : 'Derrota'}
-          className={`w-4 h-4 rounded-sm flex items-center justify-center text-[7px] font-black text-white ${r === 'W' ? 'bg-emerald-500' : r === 'D' ? 'bg-slate-500' : 'bg-red-500'}`}
+          className={`w-[18px] h-[18px] rounded-sm flex items-center justify-center text-[9.5px] font-black text-white ${r === 'W' ? 'bg-emerald-600' : r === 'D' ? 'bg-slate-600' : 'bg-rose-600'}`}
         >{r === 'W' ? 'V' : r === 'D' ? 'E' : 'D'}</span>
       ))}
     </div>
@@ -375,7 +375,7 @@ export const MenuButton = ({ icon, label, onClick, disabled = false, isDanger = 
     `}
   >
     <div className={isWide ? 'mb-0' : 'mb-1'}>{icon}</div>
-    <span className='text-[8px] font-black uppercase italic tracking-wider'>{label}</span>
+    <span className='text-[10px] font-black uppercase italic tracking-wider'>{label}</span>
   </button>
 );
 
@@ -410,7 +410,7 @@ export const PenaltyDots = ({ history }: { history: boolean[] }) => {
             style={isNewest ? { animation: 'penDotPop 0.35s cubic-bezier(0.34,1.56,0.64,1) both' } : {}}
             className={`w-3.5 h-3.5 rounded-full flex items-center justify-center ${h ? 'bg-green-500 shadow-[0_0_6px_rgba(34,197,94,0.8)]' : 'bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.8)]'}`}
           >
-            <span className="text-[7px] text-white font-black">{h ? '✓' : '✗'}</span>
+            <span className="text-[9px] text-white font-black">{h ? '✓' : '✗'}</span>
           </div>
         );
       })}
@@ -438,7 +438,7 @@ export const GameModal = ({
   bgKind?: ModalBgKind;
 }) => (
   <div
-    className='fixed inset-0 z-[70] bg-[#030c06]/52 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'
+    className='fixed inset-0 z-[70] bg-[#030c06]/65 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'
     onClick={onClose}
   >
     <div
@@ -446,10 +446,10 @@ export const GameModal = ({
       aria-modal='true'
       aria-label={title}
       onClick={(e) => e.stopPropagation()}
-      className={`relative w-full ${maxWidth} max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col bg-[#06180d]/78 sim-modal-shell border border-emerald-400/35 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden sim-view-enter`}
+      className={`relative w-full ${maxWidth} max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col bg-[#06180d]/90 sim-modal-shell border border-emerald-400/35 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden sim-view-enter`}
     >
       {bgKind && <ModalBackgroundLayer kind={bgKind} />}
-      <div className='relative z-10 shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#092815]/68 border-b border-emerald-400/20'>
+      <div className='relative z-10 shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#092815]/82 border-b border-emerald-400/20'>
         <div className='flex items-center gap-2 min-w-0'>
           <button
             type='button'
@@ -462,11 +462,11 @@ export const GameModal = ({
           </button>
           {icon && <div className='shrink-0'>{icon}</div>}
           <div className='min-w-0'>
-            <h2 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
+            <h2 className='text-sm sm:text-base font-black uppercase italic text-white leading-tight break-words'>
               {title}
             </h2>
             {subtitle && (
-              <p className='text-[9px] font-bold uppercase tracking-wider text-amber-300/90 leading-tight break-words mt-0.5'>
+              <p className='text-[10.5px] font-bold uppercase tracking-wider text-amber-300/95 leading-tight break-words mt-0.5'>
                 {subtitle}
               </p>
             )}
@@ -478,7 +478,7 @@ export const GameModal = ({
             type='button'
             onClick={onClose}
             aria-label={`Cerrar ${title}`}
-            className='p-1.5 bg-white/5 hover:bg-rose-500/20 rounded-md text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/15 hover:border-rose-400/40 cursor-pointer'
+            className='p-1.5 bg-white/10 hover:bg-rose-500/25 rounded-md text-slate-200 hover:text-rose-200 active:scale-95 transition-all border border-white/15 hover:border-rose-400/40 cursor-pointer'
           >
             <X size={15} />
           </button>

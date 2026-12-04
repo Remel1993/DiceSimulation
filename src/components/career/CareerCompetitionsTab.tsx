@@ -14,7 +14,6 @@ import {
 import { sortStandings } from '@/lib/leagueEngine';
 import { NATIONAL_CUP_LIST, getNationalCupActivePhases, getNationalCupConfig, ncPhaseLabel } from '@/lib/nationalCups';
 import { resolveKnockoutMatchWinnerId } from '@/lib/cupResolution';
-import { getTeamCode } from '@/lib/teamCodes';
 import { formatGoalDiff } from '@/lib/careerStandingsView';
 import { getCareerCalendarItemKey } from '@/lib/calendarNavigation';
 import {
@@ -203,7 +202,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
         <>
           <button
             onClick={() => setCompSubTab('wc')}
-            className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
+            className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
               compSubTab === 'wc' || compSubTab === 'table'
                 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/45 shadow-sm'
                 : 'text-slate-300 border-transparent hover:bg-white/5'
@@ -213,7 +212,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
           </button>
           <button
             onClick={() => setCompSubTab('wcBracket')}
-            className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
+            className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
               compSubTab === 'wcBracket'
                 ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
                 : 'text-cyan-200 border-transparent hover:bg-cyan-500/10'
@@ -225,7 +224,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
       ) : (
         <button
           onClick={() => setCompSubTab('table')}
-          className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
+          className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
             compSubTab === 'table'
               ? 'bg-[#08262e] text-cyan-200 border-cyan-400/45 shadow-sm'
               : 'text-slate-300 border-transparent hover:bg-white/5'
@@ -236,7 +235,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
       )}
       <button
         onClick={() => setCompSubTab('calendar')}
-        className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
+        className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
           compSubTab === 'calendar'
             ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
             : 'text-slate-300 border-transparent hover:bg-white/5'
@@ -247,7 +246,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
       {!isNationalCareer && (ncComp || ncInfo) && (
         <button
           onClick={() => setCompSubTab('nc')}
-          className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
+          className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
             compSubTab === 'nc'
               ? 'bg-[#072924] text-teal-100 border-teal-400/50 shadow-sm'
               : 'text-teal-300 border-transparent hover:bg-teal-500/10'
@@ -259,7 +258,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
       {isClQualified && (
         <button
           onClick={() => setCompSubTab('cl')}
-          className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
+          className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
             compSubTab === 'cl'
               ? 'bg-[#0a233d] text-blue-100 border-blue-400/45 shadow-sm'
               : 'text-blue-300 border-transparent hover:bg-blue-500/10'
@@ -271,7 +270,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
       {isUelQualified && (
         <button
           onClick={() => setCompSubTab('uel')}
-          className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
+          className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
             compSubTab === 'uel'
               ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
               : 'text-amber-300 border-transparent hover:bg-amber-500/10'
@@ -286,7 +285,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
       <Panel className='p-2.5 sm:p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
         <div className='flex items-center justify-between gap-2'>
           <div className='min-w-0'>
-            <p className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${isNationalCareer ? 'text-cyan-300' : 'text-amber-400'}`}>
+            <p className={`text-[9.5px] font-black uppercase tracking-widest leading-tight break-words ${isNationalCareer ? 'text-cyan-300' : 'text-amber-400'}`}>
               {isNationalCareer
                 ? `${wcComp?.name || 'Copa del Mundo'} · Fechas Oficiales FIFA`
                 : `${comp?.name} · ${career.div || 1}ª División`}
@@ -327,7 +326,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
             <button
               key={f.key}
               onClick={() => setCalendarFilter(f.key)}
-              className={`px-2 py-1 rounded-sm text-[8.5px] font-black uppercase tracking-wider shrink-0 border flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
+              className={`px-2 py-1 rounded-sm text-[9.5px] font-black uppercase tracking-wider shrink-0 border flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
                 calendarFilter === f.key
                   ? 'bg-[#241c09] text-amber-200 border-amber-400/50 shadow-sm'
                   : f.color
@@ -348,7 +347,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                 )}
                 {f.label}
               </span>
-              <span className={`px-1 rounded-xs text-[7.5px] font-black ${calendarFilter === f.key ? 'bg-black/40 text-amber-200' : 'bg-black/40 text-slate-300'}`}>
+              <span className={`px-1 rounded-xs text-[9px] font-black ${calendarFilter === f.key ? 'bg-black/40 text-amber-200' : 'bg-black/40 text-slate-200'}`}>
                 {f.count}
               </span>
             </button>
@@ -359,7 +358,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
         {(calendarAnchor.recentPlayed.length > 0 || calendarAnchor.nextPendingKey) && (
           <div className='bg-[#041109]/85 rounded-sm px-2 py-1.5 border border-emerald-400/20 flex flex-wrap items-center justify-between gap-1.5'>
             <div className='flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 flex-1'>
-              <span className='text-[8px] font-black uppercase tracking-wider text-slate-400 shrink-0 mr-0.5'>
+              <span className='text-[9px] font-black uppercase tracking-wider text-slate-300 shrink-0 mr-0.5'>
                 Últimos:
               </span>
               {calendarAnchor.recentPlayed.map((rp: any, rIdx: number) => {
@@ -374,7 +373,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                     key={rpKey}
                     type='button'
                     onClick={() => scrollCalendarToKey(rpKey)}
-                    className={`px-1.5 py-0.5 rounded-xs border text-[8px] font-black uppercase tabular-nums shrink-0 flex items-center gap-1 cursor-pointer hover:brightness-110 transition-all ${rColor}`}
+                    className={`px-1.5 py-0.5 rounded-xs border text-[9px] font-black uppercase tabular-nums shrink-0 flex items-center gap-1 cursor-pointer hover:brightness-110 transition-all ${rColor}`}
                     title={`${rp.rival?.name || 'Rival'} (${rp.scoreText || ''})`}
                   >
                     <span>{rp.isWorldCup ? (rp.shortLabel || 'WC') : rp.isNationalCup ? 'Copa' : rp.isChampions ? 'UCL' : rp.isEuropaLeague ? 'UEL' : `J${rp.matchday}`}</span>
@@ -388,9 +387,9 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                 <button
                   type='button'
                   onClick={() => scrollCalendarToKey(calendarAnchor.anchorKey)}
-                  className='px-2 py-0.5 rounded-xs bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-[8px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors'
+                  className='px-2 py-0.5 rounded-xs bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors'
                 >
-                  <Navigation size={9} />
+                  <Navigation size={10} />
                   <span>Por donde voy</span>
                 </button>
               )}
@@ -398,9 +397,9 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                 <button
                   type='button'
                   onClick={() => scrollCalendarToKey(calendarAnchor.nextPendingKey)}
-                  className='px-2 py-0.5 rounded-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[8px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors'
+                  className='px-2 py-0.5 rounded-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[9px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors'
                 >
-                  <Clock size={9} />
+                  <Clock size={10} />
                   <span>Próximo</span>
                 </button>
               )}
@@ -412,7 +411,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
         <div
           ref={calendarScrollRef}
           data-testid='career-calendar-scroll'
-          className='max-h-[56dvh] shortland:max-h-[48dvh] overflow-y-auto overscroll-y-contain custom-scrollbar pr-1 space-y-3'
+          className='max-h-[68dvh] land:max-h-[62dvh] shortland:max-h-[58dvh] overflow-y-auto overscroll-y-contain custom-scrollbar pr-1 space-y-3'
         >
           {filteredCalendarMonths.map(month => {
             const filteredItems = month.filteredItems;
@@ -421,11 +420,11 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
               <div key={month.monthName} className='space-y-2'>
                 <div className='flex items-center gap-2 px-0.5'>
                   <span className='w-1.5 h-1.5 rounded-full bg-amber-400' />
-                  <h4 className='text-[10.5px] font-black uppercase italic tracking-widest text-slate-300'>
+                  <h4 className='text-[10.5px] font-black uppercase italic tracking-widest text-slate-200'>
                     {month.monthName}
                   </h4>
                   <div className='h-px flex-grow bg-white/10' />
-                  <span className='text-[8px] font-bold uppercase text-slate-400'>
+                  <span className='text-[9px] font-bold uppercase text-slate-300'>
                     {filteredItems.length} eventos
                   </span>
                 </div>
@@ -455,10 +454,10 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                             {isMarket ? <Sparkles size={13} /> : <Plane size={13} />}
                           </div>
                           <div className='min-w-0'>
-                            <p className='text-[7.5px] font-black uppercase tracking-wider text-slate-400'>
+                            <p className='text-[9px] font-black uppercase tracking-wider text-slate-300'>
                               Semana {item.weekNum}
                             </p>
-                            <p className='text-[9.5px] font-black uppercase italic leading-tight break-words'>
+                            <p className='text-[10px] font-black uppercase italic leading-tight break-words'>
                               {item.title}
                             </p>
                           </div>
@@ -486,17 +485,17 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                           className='rounded-sm p-2 border border-teal-400/35 bg-gradient-to-br from-teal-950/35 to-[#041109] space-y-1'
                         >
                           <div className='flex items-center justify-between gap-1'>
-                            <span className='text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 text-teal-300'>
+                            <span className='text-[9px] font-black uppercase tracking-wider flex items-center gap-1 text-teal-300'>
                               <Trophy size={10} className='text-teal-300 shrink-0' />
                               Sem. {item.weekNum} · {item.shortLabel || 'Copa Nacional'}
                             </span>
-                            <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-teal-500/20 text-teal-200 border border-teal-400/35'>
+                            <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-teal-500/20 text-teal-200 border border-teal-400/35'>
                               Exento
                             </span>
                           </div>
                           <div>
-                            <p className='text-[7.5px] font-bold text-slate-400 uppercase'>Copa Nacional · Clasificación directa</p>
-                            <h5 className='text-[10px] font-black italic text-teal-100'>
+                            <p className='text-[9px] font-bold text-slate-300 uppercase'>Copa Nacional · Clasificación directa</p>
+                            <h5 className='text-[10.5px] font-black italic text-teal-100'>
                               Exento en 1ª Ronda → 1/16 de Final (Sem. 12)
                             </h5>
                           </div>
@@ -510,27 +509,27 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                           key={itemKey}
                           ref={(el) => { calendarItemRefs.current[itemKey] = el; }}
                           data-calendar-item-key={itemKey}
-                          className='rounded-sm p-2 border border-red-500/25 bg-[#041109]/80 space-y-1 opacity-80'
+                          className='rounded-sm p-2 border border-red-500/25 bg-[#041109]/80 space-y-1 opacity-85'
                         >
                           <div className='flex items-center justify-between'>
-                            <span className='text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 text-slate-400'>
-                              {isWC ? <Globe size={10} className='text-slate-500' /> : isUEL ? <Flame size={10} className='text-slate-500' /> : <Trophy size={10} className='text-slate-500' />}
+                            <span className='text-[9px] font-black uppercase tracking-wider flex items-center gap-1 text-slate-300'>
+                              {isWC ? <Globe size={10} className='text-slate-400' /> : isUEL ? <Flame size={10} className='text-slate-400' /> : <Trophy size={10} className='text-slate-400' />}
                               {isWC || isNC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUEL ? 'Europa League' : 'Champions League'))}
                             </span>
-                            <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-red-500/15 text-red-400 border border-red-500/25'>
+                            <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-red-500/15 text-red-300 border border-red-500/25'>
                               Eliminado
                             </span>
                           </div>
                           <div className='flex items-center justify-between gap-2'>
                             <div>
-                              <p className='text-[7.5px] font-bold text-slate-500 uppercase'>
+                              <p className='text-[9px] font-bold text-slate-400 uppercase'>
                                 {isWC ? 'Fase Mundialista' : isNC ? 'Copa Nacional' : 'Semana Continental'}
                               </p>
-                              <h5 className='text-[10.5px] font-bold italic text-slate-400'>
+                              <h5 className='text-[10.5px] font-bold italic text-slate-300'>
                                 {item.eliminatedPhase ? `Eliminado en ${item.eliminatedPhase}` : 'Sin participación'}
                               </h5>
                             </div>
-                            <span className='text-[7.5px] font-bold text-slate-500 uppercase bg-black/40 px-1.5 py-0.5 rounded-xs border border-white/10'>
+                            <span className='text-[9px] font-bold text-slate-400 uppercase bg-black/40 px-1.5 py-0.5 rounded-xs border border-white/10'>
                               Descanso
                             </span>
                           </div>
@@ -555,11 +554,11 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                           }`}
                         >
                           <div className='flex items-center justify-between'>
-                            <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 ${isWC ? 'text-cyan-300' : isNC ? 'text-teal-300' : isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
+                            <span className={`text-[9px] font-black uppercase tracking-wider flex items-center gap-1 ${isWC ? 'text-cyan-300' : isNC ? 'text-teal-300' : isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
                               {isWC ? <Globe size={10} className='text-cyan-400' /> : isNC ? <Trophy size={10} className='text-teal-300' /> : isUEL ? <Flame size={10} className='text-amber-400' /> : <Trophy size={10} className='text-yellow-400' />}
                               {isWC || isNC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUEL ? 'Europa League' : 'Champions League'))}
                             </span>
-                            <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${
+                            <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${
                               isWC
                                 ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25'
                                 : isNC
@@ -573,14 +572,14 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                           </div>
                           <div className='flex items-center justify-between gap-2'>
                             <div>
-                              <p className='text-[7.5px] font-bold text-slate-400 uppercase'>
+                              <p className='text-[9px] font-bold text-slate-300 uppercase'>
                                 {isWC ? 'Ronda Mundialista' : isNC ? 'Ronda Copera' : 'Ronda Continental'}
                               </p>
-                              <h5 className='text-[10.5px] font-bold italic text-slate-300'>
+                              <h5 className='text-[10.5px] font-bold italic text-slate-200'>
                                 Sujeto a Clasificación
                               </h5>
                             </div>
-                            <span className={`text-[7.5px] font-bold uppercase px-1.5 py-0.5 rounded-xs border ${
+                            <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-xs border ${
                               isWC
                                 ? 'text-cyan-300 bg-cyan-500/10 border-cyan-500/25'
                                 : isNC
@@ -650,7 +649,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                         }`}
                       >
                         <div className='flex items-center justify-between gap-1'>
-                          <span className={`text-[7.5px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 leading-tight break-words ${isWC ? 'text-cyan-300' : isNC ? 'text-teal-300' : isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-400'}`}>
+                          <span className={`text-[9px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 leading-tight break-words ${isWC ? 'text-cyan-300' : isNC ? 'text-teal-300' : isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-300'}`}>
                             {isWC ? (
                               <>
                                 <Globe size={10} className='text-cyan-400 shrink-0' />
@@ -677,16 +676,16 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                           </span>
                           <div className='flex items-center gap-1 shrink-0'>
                             {isLastPlayedItem && (
-                              <span className='text-[6.5px] font-black uppercase px-1 py-0.5 rounded-xs bg-sky-500/25 text-sky-200 border border-sky-400/45'>
+                              <span className='text-[8.5px] font-black uppercase px-1 py-0.5 rounded-xs bg-sky-500/25 text-sky-200 border border-sky-400/45'>
                                 Último
                               </span>
                             )}
                             {isNextPendingItem && (
-                              <span className='text-[6.5px] font-black uppercase px-1 py-0.5 rounded-xs bg-amber-500/25 text-amber-200 border border-amber-400/50'>
+                              <span className='text-[8.5px] font-black uppercase px-1 py-0.5 rounded-xs bg-amber-500/25 text-amber-200 border border-amber-400/50'>
                                 Actual
                               </span>
                             )}
-                            <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
+                            <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
                               isWC
                                 ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
                                 : isNC
@@ -714,10 +713,10 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                               isFlag={item.rival?.isFlag}
                             />
                             <div className='min-w-0'>
-                              <p className='text-[7.5px] font-bold text-slate-400 uppercase'>
+                              <p className='text-[9px] font-bold text-slate-300 uppercase'>
                                 {isWC ? 'Selección Rival' : isNC ? 'Rival Copa Nacional' : isUCL ? 'Rival Champions' : isUEL ? 'Rival Europa League' : 'vs Rival'}
                               </p>
-                              <h5 className='text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>
+                              <h5 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>
                                 {item.rival?.name}
                               </h5>
                             </div>
@@ -731,7 +730,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                                     {item.scoreText}
                                   </span>
                                 </div>
-                                <span className={`w-5 h-5 rounded-xs flex items-center justify-center text-[8.5px] font-black shrink-0 ${
+                                <span className={`w-5 h-5 rounded-xs flex items-center justify-center text-[9.5px] font-black shrink-0 ${
                                   isW
                                     ? 'bg-emerald-500 text-slate-950 font-black'
                                     : isD
@@ -742,7 +741,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                                 </span>
                               </div>
                             ) : (
-                              <span className={`text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
+                              <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs ${
                                 isWC
                                   ? 'bg-cyan-900/60 text-cyan-300 border border-cyan-500/30'
                                   : isNC
@@ -758,7 +757,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                         </div>
 
                         {item.played && (
-                          <div className='pt-1 border-t border-white/5 flex items-center justify-between text-[8px] font-bold'>
+                          <div className='pt-1 border-t border-white/5 flex items-center justify-between text-[9.5px] font-bold'>
                             <span className={(item.repEarned || 0) > 0 ? 'text-emerald-400 font-black' : (item.repEarned || 0) < 0 ? 'text-rose-400 font-black' : 'text-slate-400 font-bold'}>
                               {(item.repEarned || 0) > 0 ? `+${item.repEarned}` : (item.repEarned || 0)} Rep
                             </span>
@@ -786,7 +785,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                   <Trophy size={16} />
                 </div>
                 <div className='min-w-0'>
-                  <p className='text-[8px] font-black uppercase tracking-widest text-teal-300'>
+                  <p className='text-[9px] font-black uppercase tracking-widest text-teal-300'>
                     Copa Nacional · {ncComp?.country || ncInfo?.country || 'Torneo del K.O.'}
                   </p>
                   <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
@@ -795,14 +794,14 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                 </div>
               </div>
               <div className='flex items-center gap-1.5 shrink-0'>
-                <span className='px-2 py-0.5 rounded-sm bg-teal-500/15 border border-teal-400/35 text-teal-200 text-[8px] font-black uppercase'>
+                <span className='px-2 py-0.5 rounded-sm bg-teal-500/15 border border-teal-400/35 text-teal-200 text-[9px] font-black uppercase'>
                   {ncPhaseLabel(ncComp?.phase || ncInfo?.phase)}
                 </span>
                 {onOpenNc && (
                   <button
                     type='button'
                     onClick={onOpenNc}
-                    className='px-2 py-1 rounded-sm bg-slate-800/80 hover:bg-slate-700 text-teal-200 border border-teal-400/35 text-[8px] font-black uppercase tracking-wider active:scale-95 transition-all cursor-pointer'
+                    className='px-2 py-1 rounded-sm bg-slate-800/80 hover:bg-slate-700 text-teal-200 border border-teal-400/35 text-[9px] font-black uppercase tracking-wider active:scale-95 transition-all cursor-pointer'
                   >
                     Ver Hub Copa →
                   </button>
@@ -812,30 +811,30 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
 
             {ncInfo?.champion ? (
               <div className='p-2.5 rounded-md bg-gradient-to-r from-amber-500/20 via-teal-500/15 to-amber-500/20 border border-amber-400/45 text-center space-y-1'>
-                <p className='text-[10px] font-black uppercase italic text-amber-300'>
+                <p className='text-[10.5px] font-black uppercase italic text-amber-300'>
                   🏆 ¡Campeón de {ncComp?.name || 'Copa Nacional'}!
                 </p>
-                <p className='text-[8.5px] font-bold text-slate-200'>
+                <p className='text-[9.5px] font-bold text-slate-200'>
                   {team?.name} levantó el trofeo copero esta temporada.
                 </p>
               </div>
             ) : ncInfo?.hasByeThisRound ? (
               <div className='p-2.5 rounded-md bg-teal-950/55 border border-teal-400/35 flex items-center justify-between gap-2'>
                 <div className='min-w-0'>
-                  <p className='text-[9.5px] font-black uppercase italic text-teal-200'>
+                  <p className='text-[10px] font-black uppercase italic text-teal-200'>
                     Exento en {ncPhaseLabel(ncInfo.phase)}
                   </p>
-                  <p className='text-[8px] font-bold text-slate-300'>
+                  <p className='text-[9px] font-bold text-slate-300'>
                     Tu club debutará directamente en {ncPhaseLabel(ncInfo.exemptUntilPhase || 'Dieciseisavos')}.
                   </p>
                 </div>
-                <span className='px-2 py-0.5 rounded-sm bg-teal-500/20 text-teal-200 border border-teal-400/40 text-[8px] font-black uppercase shrink-0'>
+                <span className='px-2 py-0.5 rounded-sm bg-teal-500/20 text-teal-200 border border-teal-400/40 text-[9px] font-black uppercase shrink-0'>
                   {ncInfo.exemptUntilPhase === 'Octavos' ? 'Sem. 19' : ncInfo.exemptUntilPhase === 'PrimeraRonda' ? 'Sem. 6' : 'Sem. 12'}
                 </span>
               </div>
             ) : ncInfo?.alive && ncInfo?.roundMatch ? (
               <div className='bg-black/40 rounded-md p-2.5 border border-teal-500/30 space-y-2'>
-                <div className='flex items-center justify-between gap-2 text-[8px] font-black uppercase tracking-wider text-teal-300'>
+                <div className='flex items-center justify-between gap-2 text-[9px] font-black uppercase tracking-wider text-teal-300'>
                   <span>Tu Eliminatoria · {ncPhaseLabel(ncInfo.phase)}</span>
                   <span className='text-slate-300'>
                     {isNcDate ? `Fecha Activa · Sem. ${careerCurrentWeek}` : nextNcWeek ? `Próxima Cita · Sem. ${nextNcWeek}` : 'Partido Único'}
@@ -845,15 +844,15 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                   <div className='flex items-center gap-1.5 min-w-0 flex-1'>
                     <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='xs' isFlag={team?.isFlag} />
                     <div className='min-w-0'>
-                      <p className='text-[10px] font-black uppercase italic text-white truncate'>{getTeamCode(team)} · {team?.name}</p>
-                      <p className='text-[7.5px] font-bold text-teal-300 uppercase'>{ncInfo.isHome ? 'Local' : 'Visitante'}</p>
+                      <p className='text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>{team?.name}</p>
+                      <p className='text-[8.5px] font-bold text-teal-300 uppercase'>{ncInfo.isHome ? 'Local' : 'Visitante'}</p>
                     </div>
                   </div>
                   <span className='text-[10px] font-black italic text-teal-200 px-1.5 py-0.5 bg-teal-950/70 rounded-sm border border-teal-400/30 shrink-0'>VS</span>
                   <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
                     <div className='min-w-0'>
-                      <p className='text-[10px] font-black uppercase italic text-slate-100 truncate'>{ncInfo.rivalTeam?.name || 'Rival Copa'}</p>
-                      <p className='text-[7.5px] font-bold text-slate-400 uppercase'>
+                      <p className='text-[10.5px] font-black uppercase italic text-slate-100 leading-tight break-words'>{ncInfo.rivalTeam?.name || 'Rival Copa'}</p>
+                      <p className='text-[8.5px] font-bold text-slate-300 uppercase'>
                         {ncInfo.isHome ? 'Visitante' : 'Local'}{ncInfo.rivalTeam?.originDiv ? ` · ${ncInfo.rivalTeam.originDiv}ª Div` : ''}
                       </p>
                     </div>
@@ -889,7 +888,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                 <span className='text-[9px] font-bold text-slate-300'>
                   {ncInfo?.eliminated ? `Participación concluida en ${ncInfo.eliminatedPhase || 'Copa Nacional'}.` : 'Sin cruce activo en esta ronda.'}
                 </span>
-                <span className='text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-rose-500/15 text-rose-300 border border-rose-500/30 shrink-0'>
+                <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-rose-500/15 text-rose-300 border border-rose-500/30 shrink-0'>
                   {ncInfo?.runnerUp ? 'Subcampeón' : 'Eliminado'}
                 </span>
               </div>
@@ -900,11 +899,11 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
         <Panel className='p-2.5 sm:p-3 space-y-2.5'>
           <div className='flex items-center justify-between gap-2 flex-wrap'>
             <div>
-              <p className='text-[8px] font-black uppercase tracking-widest text-teal-300'>Todas las Ligas (Incl. Misceláneas)</p>
+              <p className='text-[9px] font-black uppercase tracking-widest text-teal-300'>Todas las Ligas (Incl. Misceláneas)</p>
               <h4 className='text-xs font-black uppercase italic text-white'>Cuadro de Copas Nacionales</h4>
             </div>
             {activeNcCfg && (
-              <span className='text-[8px] font-black uppercase px-2 py-0.5 rounded-sm bg-teal-500/15 text-teal-200 border border-teal-400/35'>
+              <span className='text-[9px] font-black uppercase px-2 py-0.5 rounded-sm bg-teal-500/15 text-teal-200 border border-teal-400/35'>
                 {activeNcCfg.country} · {ncTeamsList.length} clubes
               </span>
             )}
@@ -926,12 +925,12 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                   }`}
                 >
                   <div className='flex items-center justify-between gap-1'>
-                    <span className='text-[7.5px] font-black uppercase text-teal-300'>{cfg.tag}</span>
+                    <span className='text-[8.5px] font-black uppercase text-teal-300'>{cfg.tag}</span>
                     {isMyCup && (
-                      <span className='text-[6.5px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-400/35'>Tuya</span>
+                      <span className='text-[8px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-400/35'>Tuya</span>
                     )}
                   </div>
-                  <p className='text-[9px] font-black uppercase italic truncate leading-tight mt-0.5'>{cfg.shortName}</p>
+                  <p className='text-[9.5px] font-black uppercase italic truncate leading-tight mt-0.5'>{cfg.shortName}</p>
                 </button>
               );
             })}
@@ -946,7 +945,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                   key={phaseKey}
                   type='button'
                   onClick={() => setSelectedNcPhase(phaseKey)}
-                  className={`px-2 py-1 rounded-sm text-[8px] font-black uppercase tracking-wider shrink-0 border transition-all cursor-pointer ${
+                  className={`px-2 py-1 rounded-sm text-[9px] font-black uppercase tracking-wider shrink-0 border transition-all cursor-pointer ${
                     active
                       ? 'bg-[#072924] text-teal-100 border-teal-400/50'
                       : 'bg-black/35 text-slate-300 border-white/10 hover:bg-white/5'
@@ -975,7 +974,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                   : `Exentos directos a Dieciseisavos (${byeList.length})`;
             return (
               <div className='bg-teal-950/35 border border-teal-500/25 rounded-sm p-2 space-y-1'>
-                <p className='text-[7.5px] font-black uppercase tracking-wider text-teal-300'>
+                <p className='text-[9px] font-black uppercase tracking-wider text-teal-300'>
                   {byeLabel}
                 </p>
                 <div className='flex flex-wrap gap-1'>
@@ -986,7 +985,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                     return (
                       <span
                         key={bId}
-                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border text-[8px] font-black uppercase ${
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border text-[9px] font-black uppercase ${
                           isMine
                             ? 'bg-amber-500/20 text-amber-200 border-amber-400/45'
                             : 'bg-black/40 text-slate-200 border-white/10'
@@ -1020,19 +1019,19 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                         : 'bg-black/35 border-white/10'
                     }`}
                   >
-                    <div className='flex items-center justify-between gap-2 text-[9px]'>
+                    <div className='flex items-center justify-between gap-2 text-[9.5px]'>
                       <div className='flex items-center gap-1.5 min-w-0 flex-1'>
                         <Shield color1={h?.color1} color2={h?.color2} initial={h?.name || '?'} size='xs' />
                         <span className={`truncate font-black uppercase italic ${hMine ? 'text-amber-300' : wId === m.hId ? 'text-emerald-300' : 'text-slate-100'}`}>
                           {h?.name || 'Por definir'}
                         </span>
-                        {h?.originDiv && <span className='text-[7px] font-bold text-slate-400 shrink-0'>{h.originDiv}ª</span>}
+                        {h?.originDiv && <span className='text-[8.5px] font-bold text-slate-400 shrink-0'>{h.originDiv}ª</span>}
                       </div>
                       <span className='font-black italic tabular-nums text-white px-1.5 py-0.5 rounded-xs bg-black/55 border border-white/10 shrink-0'>
                         {hasScore ? `${m.sh}-${m.sa}` : 'vs'}
                       </span>
                       <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
-                        {a?.originDiv && <span className='text-[7px] font-bold text-slate-400 shrink-0'>{a.originDiv}ª</span>}
+                        {a?.originDiv && <span className='text-[8.5px] font-bold text-slate-400 shrink-0'>{a.originDiv}ª</span>}
                         <span className={`truncate font-black uppercase italic ${aMine ? 'text-amber-300' : wId === m.aId ? 'text-emerald-300' : 'text-slate-100'}`}>
                           {a?.name || 'Por definir'}
                         </span>
@@ -1040,7 +1039,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                       </div>
                     </div>
                     {hasScore && m.penH !== null && m.penH !== undefined && (
-                      <p className='text-[7.5px] font-black text-center text-teal-300 uppercase'>
+                      <p className='text-[8.5px] font-black text-center text-teal-300 uppercase'>
                         Penaltis: {m.penH} - {m.penA}
                       </p>
                     )}
@@ -1110,21 +1109,21 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
         <Panel className='p-2.5 sm:p-3 space-y-3'>
           <div className='flex items-center justify-between gap-2'>
             <div>
-              <p className='text-[8.5px] font-black uppercase tracking-widest text-cyan-400'>
+              <p className='text-[9.5px] font-black uppercase tracking-widest text-cyan-400'>
                 Copa del Mundo · {wcInfo?.phaseLabel || 'Fase de Grupos'}
               </p>
               <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5'>
                 {wcGroup?.name || 'Tu Grupo'} y Cuadro Final
               </h3>
             </div>
-            <span className='px-2 py-0.5 rounded-sm bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-[8.5px] font-black uppercase'>
+            <span className='px-2 py-0.5 rounded-sm bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-[9px] font-black uppercase'>
               32 Selecciones
             </span>
           </div>
 
           {wcGroupStandings.length > 0 && (
             <div className='bg-[#05140b] rounded-md border border-emerald-400/20 overflow-hidden'>
-              <div className='grid grid-cols-[24px_1fr_28px_28px_28px_28px_36px_34px] gap-1 px-2 py-1.5 bg-[#092214] border-b border-emerald-400/20 text-[8.5px] font-black uppercase text-slate-300'>
+              <div className='grid grid-cols-[24px_1fr_28px_28px_28px_28px_36px_34px] gap-1 px-2 py-1.5 bg-[#092214] border-b border-emerald-400/20 text-[9.5px] font-black uppercase text-slate-300'>
                 <span>#</span>
                 <span>Selección</span>
                 <span className='text-center'>PJ</span>
@@ -1144,7 +1143,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                       isMine ? 'bg-cyan-500/15' : idx % 2 ? 'bg-black/20' : ''
                     }`}
                   >
-                    <span className={`text-[9.5px] font-black tabular-nums ${rank <= 2 ? 'text-emerald-400' : 'text-slate-400'}`}>{rank}</span>
+                    <span className={`text-[10px] font-black tabular-nums ${rank <= 2 ? 'text-emerald-400' : 'text-slate-400'}`}>{rank}</span>
                     <div className='flex items-center gap-1.5 min-w-0'>
                       <Shield color1={row.color1} color2={row.color2} initial={row.name} size='xs' isFlag={row.isFlag ?? true} />
                       <span className={`text-[10px] font-black uppercase italic leading-tight break-words ${isMine ? 'text-amber-300' : 'text-white'}`}>{row.name}</span>
@@ -1176,7 +1175,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                 const gTeams = sortStandings((wcComp.teams || []).filter((t: any) => g.teamIds?.includes(t.id)));
                 return (
                   <div key={g.name} className='bg-black/35 rounded-md p-2 border border-white/10 space-y-1'>
-                    <p className='text-[8.5px] font-black uppercase tracking-wider text-cyan-300'>{g.name}</p>
+                    <p className='text-[9.5px] font-black uppercase tracking-wider text-cyan-300'>{g.name}</p>
                     {gTeams.map((gt: any, gIdx: number) => {
                       const isMine = gt.id === career.teamId || (team?.name && gt.name === team.name);
                       return (

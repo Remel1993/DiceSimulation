@@ -2,10 +2,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { roll1D6, strengthOf, trainingDrillPeForStrength } from '../lib/career';
+import { getFatigueStatus, FATIGUE_REST_RECOVERY } from '../lib/careerFatigue';
 import {
   Dumbbell, Dices, HeartPulse, AlertTriangle, ShieldCheck, Check,
   X, Zap, Sparkles, Award, ArrowRight, ShieldAlert, Activity, RotateCcw,
-  UserX, Stethoscope, Coins
+  UserX, Stethoscope, Coins, BatteryCharging
 } from 'lucide-react';
 import { playInjuryAlert } from '@/lib/audio';
 import { FmImmunityShieldIcon, FmInjuryKitIcon } from './ui/FmIcons';
@@ -28,6 +29,8 @@ export interface TrainingDrillModalProps {
     newImmunityWeeks?: number;
     message?: string;
   }) => void;
+  onRestSquad?: (() => void) | null;
+  hasTrainedThisMatchday?: boolean;
   ui: {
     DieIcon: React.ComponentType<any>;
     Shield: React.ComponentType<any>;
@@ -40,6 +43,8 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
   career,
   team,
   onApplyDrillResult,
+  onRestSquad = null,
+  hasTrainedThisMatchday = false,
   ui
 }) => {
   const { DieIcon } = ui || {};
@@ -75,6 +80,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
   const ownStrength = strengthOf(team || career?.baseDist);
   const peOn1 = trainingDrillPeForStrength(1, ownStrength);
   const peOn2 = trainingDrillPeForStrength(2, ownStrength);
+  const fatigueStatus = getFatigueStatus(career?.fatigue);
 
   // Resetear siempre el estado cuando se abre el modal en cualquier jornada
   useEffect(() => {
@@ -286,10 +292,10 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                 <h3 className="text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words">
                   Entrenamiento 1D6
                 </h3>
-                <p className="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 leading-tight break-words">
+                <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-300 leading-tight break-words">
                   {immunityWeeks > 0
-                    ? `Escudo médico activo (${immunityWeeks} sem.)`
-                    : `Banco: ${currentPE} PE · 1 sesión por jornada`}
+                    ? `Escudo médico (${immunityWeeks}s) · Fatiga: ${fatigueStatus.score}%`
+                    : `Banco: ${currentPE} PE · Fatiga: ${fatigueStatus.score}% (${fatigueStatus.shortLabel})`}
                 </p>
               </div>
             </div>
@@ -336,19 +342,19 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                   >
                     <div className="space-y-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-slate-300 border border-white/10">
+                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-slate-800 text-slate-300 border border-white/10">
                           Opción A
                         </span>
-                        <span className="text-[8.5px] font-black uppercase text-emerald-400">0 PE</span>
+                        <span className="text-[9.5px] font-black uppercase text-emerald-400">0 PE</span>
                       </div>
                       <h5 className="text-[11px] font-black uppercase italic text-white flex items-center gap-1.5">
                         <UserX size={13} className="text-red-400 shrink-0" /> Aceptar la Baja
                       </h5>
-                      <p className="text-[9px] text-slate-300 font-bold leading-snug">
+                      <p className="text-[9.5px] text-slate-300 font-bold leading-snug">
                         <strong>-1 {pendingDecision.attrLabel}</strong> en el próximo partido. Alta automática tras jugar.
                       </p>
                     </div>
-                    <div className="pt-1 border-t border-white/10 flex items-center gap-1 text-[8px] font-black uppercase text-emerald-300">
+                    <div className="pt-1 border-t border-white/10 flex items-center gap-1 text-[9px] font-black uppercase text-emerald-300">
                       <FmImmunityShieldIcon size={12} className="text-emerald-400" /> +3 sem. Inmunidad
                     </div>
                   </button>
@@ -366,21 +372,21 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                   >
                     <div className="space-y-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-cyan-500/20 text-cyan-200 border border-cyan-400/35">
+                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-cyan-500/20 text-cyan-200 border border-cyan-400/35">
                           Opción B · Élite
                         </span>
-                        <span className={`text-[8.5px] font-black uppercase ${pendingDecision.canAffordPhysio ? 'text-amber-400' : 'text-red-400'}`}>
+                        <span className={`text-[9.5px] font-black uppercase ${pendingDecision.canAffordPhysio ? 'text-amber-400' : 'text-red-400'}`}>
                           -{pendingDecision.physioCost} PE
                         </span>
                       </div>
                       <h5 className="text-[11px] font-black uppercase italic text-white flex items-center gap-1.5">
                         <Stethoscope size={13} className="text-cyan-400 shrink-0" /> Fisioterapia Élite
                       </h5>
-                      <p className="text-[9px] text-slate-300 font-bold leading-snug">
+                      <p className="text-[9.5px] text-slate-300 font-bold leading-snug">
                         Anula la lesión: juegas al <strong>100% sin déficit</strong> de atributos.
                       </p>
                     </div>
-                    <div className="pt-1 border-t border-white/10 flex items-center justify-between text-[8px] font-black uppercase">
+                    <div className="pt-1 border-t border-white/10 flex items-center justify-between text-[9px] font-black uppercase">
                       <span className="flex items-center gap-1 text-cyan-200">
                         <FmImmunityShieldIcon size={12} className="text-cyan-300" /> +3 sem. Inmunidad
                       </span>
@@ -451,23 +457,26 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                           {drillOutcome.type?.includes('injury') && <FmInjuryKitIcon size={14} className="text-red-400" />}
                           {drillOutcome.title}
                         </h4>
-                        <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-black/40 text-amber-300 border border-white/10">
+                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-black/40 text-amber-300 border border-white/10">
                           {drillOutcome.badge}
                         </span>
                       </div>
-                      <p className="text-[9.5px] font-bold text-slate-300 leading-snug">
+                      <p className="text-[10px] font-bold text-slate-200 leading-snug">
                         {drillOutcome.desc}
                       </p>
                     </div>
                   ) : (
                     <div className="bg-[#041109] border border-emerald-400/15 rounded-sm p-2.5 space-y-1.5 h-full flex flex-col justify-center">
-                      <div className="grid grid-cols-3 gap-1 text-[8px] font-black uppercase text-center">
+                      <div className="grid grid-cols-3 gap-1 text-[9px] font-black uppercase text-center">
                         <span className="bg-amber-950/60 text-amber-300 p-1.5 rounded-xs border border-amber-500/25">1: +{peOn1} PE</span>
                         <span className="bg-cyan-950/60 text-cyan-300 p-1.5 rounded-xs border border-cyan-500/25">2: +{peOn2} PE</span>
                         <span className="bg-slate-800/80 text-slate-300 p-1.5 rounded-xs border border-white/10">3-5: 0 PE</span>
                       </div>
-                      <div className="text-[8px] font-black uppercase text-center text-red-300 bg-red-950/45 p-1.5 rounded-xs border border-red-500/25">
+                      <div className="text-[9px] font-black uppercase text-center text-red-300 bg-red-950/45 p-1.5 rounded-xs border border-red-500/25">
                         Dado 6: Lesión / Decisión Médica (+3 sem. Escudo)
+                      </div>
+                      <div className="text-[8.5px] font-bold text-center text-slate-300 bg-black/35 p-1.5 rounded-xs border border-white/10">
+                        Carga física del entreno: <span className="text-amber-300 font-black">+4% a +8% fatiga</span> · Descansar hoy recupera <span className="text-emerald-300 font-black">-{FATIGUE_REST_RECOVERY}%</span>
                       </div>
                     </div>
                   )}
@@ -479,15 +488,32 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
           {/* Pie de acción fijo siempre visible sin scroll */}
           <div className="relative z-10 px-3 py-2 shortland:px-2.5 shortland:py-1.5 border-t border-emerald-400/20 bg-[#0b2817] shrink-0">
             {diceValue === null ? (
-              <button
-                type="button"
-                data-sfx="action"
-                onClick={handleRollDrill}
-                disabled={rolling}
-                className="w-full cn-primary-cta py-2.5 shortland:py-1.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Dices size={15} /> Lanzar Dado (1D6)
-              </button>
+              <div className={onRestSquad ? "grid grid-cols-1 sm:grid-cols-2 gap-1.5" : ""}>
+                <button
+                  type="button"
+                  data-sfx="action"
+                  onClick={handleRollDrill}
+                  disabled={rolling || hasTrainedThisMatchday}
+                  className="w-full cn-primary-cta py-2.5 shortland:py-1.5 rounded-sm text-[10px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                >
+                  <Dices size={15} /> Lanzar Dado (1D6)
+                </button>
+                {onRestSquad && (
+                  <button
+                    type="button"
+                    data-testid="drill-modal-rest-btn"
+                    data-sfx="action"
+                    onClick={() => {
+                      onRestSquad();
+                      onClose();
+                    }}
+                    disabled={rolling || hasTrainedThisMatchday || fatigueStatus.score <= 0}
+                    className="w-full py-2.5 shortland:py-1.5 rounded-sm bg-emerald-950/80 hover:bg-emerald-900/80 border border-emerald-400/45 text-emerald-200 text-[10px] font-black uppercase italic tracking-wider shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <BatteryCharging size={14} /> Descansar (-{FATIGUE_REST_RECOVERY}% Fatiga)
+                  </button>
+                )}
+              </div>
             ) : rolling ? (
               <button
                 type="button"
@@ -497,7 +523,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
                 <Dices size={15} className="animate-spin" /> Rodando...
               </button>
             ) : pendingDecision ? (
-              <p className="text-center text-[8.5px] font-bold uppercase tracking-wider text-slate-300 py-1">
+              <p className="text-center text-[9.5px] font-bold uppercase tracking-wider text-slate-300 py-1">
                 Toca Opción A u Opción B para continuar
               </p>
             ) : (

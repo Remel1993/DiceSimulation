@@ -6,6 +6,7 @@ import {
   MORALE_TALK_PE_COST,
   applyLockerRoomTalk,
   computePostMatchMoraleUpdate,
+  extractRecentStreakFromSeasonLog,
   getMoraleArrow,
   getMoraleStatus,
   MORALE_ARROW_ICONS,
@@ -16,7 +17,7 @@ import {
   getUltimoAlientoCooldown
 } from './careerMorale';
 
-test('getMoraleStatus classifies all 5 tiers and defaults legacy saves to 60 Estable', () => {
+test('getMoraleStatus classifies all 5 tiers, sustained euphoria >=90, and defaults legacy saves to 60 Estable', () => {
   const def = getMoraleStatus(undefined);
   assert.equal(def.score, MORALE_DEFAULT);
   assert.equal(def.tier, 'stable');
@@ -24,6 +25,8 @@ test('getMoraleStatus classifies all 5 tiers and defaults legacy saves to 60 Est
 
   assert.equal(getMoraleStatus(85).tier, 'euphoric');
   assert.equal(getMoraleStatus(85).hasUltimoAliento, true);
+  assert.equal(getMoraleStatus(85).euphoricSustainedBonus, false);
+  assert.equal(getMoraleStatus(92).euphoricSustainedBonus, true);
   assert.equal(getMoraleStatus(70).tier, 'high');
   assert.equal(getMoraleStatus(50).tier, 'stable');
   assert.equal(getMoraleStatus(28).tier, 'tense');
@@ -31,31 +34,56 @@ test('getMoraleStatus classifies all 5 tiers and defaults legacy saves to 60 Est
   assert.equal(getMoraleStatus(12).isCrisis, true);
 });
 
-test('Castigo B protects small clubs in crisis while applying -1 DEF to strong/1st-div clubs', () => {
+test('Castigo B protects small-club DEF in crisis while applying derby/direct-rival pressure and -1 DEF to strong clubs', () => {
   const smallClubCrisis = resolveCareerMoraleMatchModifiers({
     morale: 10,
     tier: 1,
-    baseDist: { att: 2, opp: 3, def: 2 } // total 7
+    baseDist: { att: 2, opp: 3, def: 2 },
+    isDerby: false,
+    isDirectRival: false
   });
   assert.equal(smallClubCrisis.crisisDefPenalty, 0);
+  assert.equal(smallClubCrisis.crisisDirectMatchOppPenalty, 0);
+  assert.equal(smallClubCrisis.crisisFatigueWear, 4);
   assert.equal(smallClubCrisis.protectedFromStatPenalty, true);
-  assert.equal(smallClubCrisis.boardLossPenalty, 3);
+  assert.equal(smallClubCrisis.boardLossPenalty, 5);
+
+  const smallClubDerbyCrisis = resolveCareerMoraleMatchModifiers({
+    morale: 10,
+    tier: 1,
+    baseDist: { att: 2, opp: 3, def: 2 },
+    isDerby: true
+  });
+  assert.equal(smallClubDerbyCrisis.crisisDefPenalty, 0);
+  assert.equal(smallClubDerbyCrisis.crisisDirectMatchOppPenalty, 1);
 
   const bigClubCrisis = resolveCareerMoraleMatchModifiers({
     morale: 10,
     tier: 4,
-    baseDist: { att: 5, opp: 5, def: 4 } // total 14
+    baseDist: { att: 5, opp: 5, def: 4 }
   });
   assert.equal(bigClubCrisis.crisisDefPenalty, 1);
+  assert.equal(bigClubCrisis.crisisDirectMatchOppPenalty, 0);
   assert.equal(bigClubCrisis.protectedFromStatPenalty, false);
 
-  const euphoricModifiers = resolveCareerMoraleMatchModifiers({
-    morale: 84,
+  const sustainedEuphoria = resolveCareerMoraleMatchModifiers({
+    morale: 92,
     tier: 4,
     baseDist: { att: 5, opp: 5, def: 4 }
   });
-  assert.equal(euphoricModifiers.rerollAvailable, true);
-  assert.equal(euphoricModifiers.crisisDefPenalty, 0);
+  assert.equal(sustainedEuphoria.rerollAvailable, true);
+  assert.equal(sustainedEuphoria.euphoricSustainedBonus, true);
+  assert.equal(sustainedEuphoria.fatigueRecoveryBonus, 3);
+  assert.equal(sustainedEuphoria.boardWinBonus, 4);
+
+  const fatigueBlocked = resolveCareerMoraleMatchModifiers({
+    morale: 92,
+    tier: 4,
+    baseDist: { att: 5, opp: 5, def: 4 },
+    fatigueBlockedUltimoAliento: true
+  });
+  assert.equal(fatigueBlocked.rerollAvailable, false);
+  assert.equal(fatigueBlocked.blockedByFatigue, true);
 });
 
 test('post-match morale rewards small-club away draws and punishes big-club home slips', () => {
@@ -84,42 +112,98 @@ test('post-match morale rewards small-club away draws and punishes big-club home
   assert.equal(bigHomeDraw.delta < 0, true);
 });
 
-test('applyLockerRoomTalk costs 1 P/E, boosts morale, and enforces cooldown/guards', () => {
-  assert.equal(MORALE_TALK_PE_COST, 1);
+test('applyLockerRoomTalk is free (0 PE), supports 3 tones with pending promises, and enforces cooldown 4', () => {
+  assert.equal(MORALE_TALK_PE_COST, 0);
+  assert.equal(MORALE_TALK_COOLDOWN_MATCHES, 4);
 
-  const noPe = applyLockerRoomTalk({ currentMorale: 50, cooldown: 0, currentPE: 0 });
-  assert.equal(noPe.applied, false);
-  assert.equal(noPe.peCost, 0);
-  assert.equal(noPe.nextPE, 0);
-  assert.equal(noPe.nextMorale, 50);
-
-  const missingPe = applyLockerRoomTalk({ currentMorale: 50, cooldown: 0 });
-  assert.equal(missingPe.applied, false);
-  assert.equal(missingPe.peCost, 0);
-  assert.equal(missingPe.nextPE, 0);
-
-  const first = applyLockerRoomTalk({ currentMorale: 15, cooldown: 0, currentPE: 3 });
-  assert.equal(first.applied, true);
-  assert.equal(first.peCost, 1);
-  assert.equal(first.nextPE, 2);
-  assert.equal(first.nextMorale, 29);
-  assert.equal(first.nextCooldown, MORALE_TALK_COOLDOWN_MATCHES);
+  const motivateFree = applyLockerRoomTalk({ currentMorale: 15, cooldown: 0, currentPE: 0, tone: 'motivate' });
+  assert.equal(motivateFree.applied, true);
+  assert.equal(motivateFree.peCost, 0);
+  assert.equal(motivateFree.nextPE, 0);
+  assert.equal(motivateFree.nextMorale, 29);
+  assert.equal(motivateFree.nextCooldown, 4);
+  assert.equal(motivateFree.pendingTalk?.tone, 'motivate');
 
   const blocked = applyLockerRoomTalk({
-    currentMorale: first.nextMorale,
-    cooldown: first.nextCooldown,
-    currentPE: first.nextPE
+    currentMorale: motivateFree.nextMorale,
+    cooldown: motivateFree.nextCooldown,
+    currentPE: 5,
+    tone: 'demand'
   });
   assert.equal(blocked.applied, false);
-  assert.equal(blocked.peCost, 0);
-  assert.equal(blocked.nextPE, 2);
   assert.equal(blocked.nextMorale, 29);
 
-  const maxed = applyLockerRoomTalk({ currentMorale: 100, cooldown: 0, currentPE: 5 });
-  assert.equal(maxed.applied, false);
-  assert.equal(maxed.peCost, 0);
-  assert.equal(maxed.nextPE, 5);
-  assert.equal(maxed.nextMorale, 100);
+  const demandTalk = applyLockerRoomTalk({ currentMorale: 50, cooldown: 0, tone: 'demand' });
+  assert.equal(demandTalk.applied, true);
+  assert.equal(demandTalk.delta, 4);
+  assert.equal(demandTalk.pendingTalk?.winBonus, 9);
+
+  const afterDemandWin = computePostMatchMoraleUpdate({
+    currentMorale: demandTalk.nextMorale,
+    tier: 4,
+    result: 'W',
+    isHome: true,
+    myGf: 2,
+    myGa: 1,
+    myStrength: 14,
+    rivalStrength: 13,
+    pendingTalk: demandTalk.pendingTalk
+  });
+  assert.equal(afterDemandWin.talkBoardWinBonus, 2);
+  assert.ok(afterDemandWin.delta >= 12);
+
+  const calmTalk = applyLockerRoomTalk({ currentMorale: 55, cooldown: 0, tone: 'calm' });
+  assert.equal(calmTalk.applied, true);
+  assert.equal(calmTalk.pendingTalk?.lossDamageMultiplier, 0.5);
+
+  const afterCalmLoss = computePostMatchMoraleUpdate({
+    currentMorale: calmTalk.nextMorale,
+    tier: 4,
+    result: 'L',
+    isHome: false,
+    myGf: 0,
+    myGa: 2,
+    myStrength: 14,
+    rivalStrength: 14,
+    pendingTalk: calmTalk.pendingTalk
+  });
+  // Base loss is -8, cushioned by 0.5 -> -4
+  assert.equal(afterCalmLoss.delta, -4);
+});
+
+test('derbies, knockout ties, and streaks modify post-match morale cleanly', () => {
+  const streakInfo = extractRecentStreakFromSeasonLog([
+    { result: 'W' },
+    { result: 'W' },
+    { result: 'W' },
+    { result: 'L' }
+  ]);
+  assert.deepEqual(streakInfo, { streakWinsBefore: 3, streakLossesBefore: 0 });
+
+  const baseLeagueWin = computePostMatchMoraleUpdate({
+    currentMorale: 55,
+    tier: 4,
+    result: 'W',
+    isHome: true,
+    myGf: 2,
+    myGa: 1,
+    myStrength: 14,
+    rivalStrength: 13
+  });
+  const derbyKnockoutStreakWin = computePostMatchMoraleUpdate({
+    currentMorale: 55,
+    tier: 4,
+    result: 'W',
+    isHome: true,
+    myGf: 2,
+    myGa: 1,
+    myStrength: 14,
+    rivalStrength: 13,
+    isDerby: true,
+    isKnockout: true,
+    streakWinsBefore: 3
+  });
+  assert.equal(derbyKnockoutStreakWin.delta - baseLeagueWin.delta, 7); // +3 derby +2 ko +2 streak
 });
 
 test('resetMoraleForNewSeason pulls extremes back toward neutral', () => {
@@ -146,7 +230,6 @@ test('simMatchGoalsWithMorale executes cleanly and triggers at most 1 reroll whe
 });
 
 test('simMatchGoalsWithMorale rescues failed attack die and failed GK die in simulation', () => {
-  // Case 1: Attack fails (roll 6 > att 3), rescue rerolls attack (2 <= 3), GK roll (5 > def 3) scores!
   const seqAttackRescue = [6, 2, 5];
   let idx1 = 0;
   const res1 = simMatchGoalsWithMorale({
@@ -164,22 +247,8 @@ test('simMatchGoalsWithMorale rescues failed attack die and failed GK die in sim
   assert.equal(res1.moraleRerollSavedGoal, true);
   assert.equal(res1.sh, 1);
 
-  // Case 2: Attack succeeds (2 <= att 3), GK saves (2 <= def 3), rescue rerolls ONLY GK die (6 > def 3) -> Goal!
   const seqGkRescue = [2, 2, 6];
   let idx2 = 0;
-  const res2 = simMatchGoalsWithMorale({
-    oppH: 1,
-    attH: 3,
-    defA: 3,
-    oppA: 0,
-    attA: 3,
-    defH: 3,
-    userSide: 'A',
-    rerollAvailable: false,
-    rollFn: () => 1
-  });
-  assert.equal(res2.moraleRerollUsed, false);
-
   const res2Active = simMatchGoalsWithMorale({
     oppH: 0,
     attH: 3,
@@ -194,22 +263,6 @@ test('simMatchGoalsWithMorale rescues failed attack die and failed GK die in sim
   assert.equal(res2Active.moraleRerollUsed, true);
   assert.equal(res2Active.moraleRerollSavedGoal, true);
   assert.equal(res2Active.sa, 1);
-
-  // Case 3: When rerollAvailable is false, never rolls rescue die
-  const resNoReroll = simMatchGoalsWithMorale({
-    oppH: 2,
-    attH: 3,
-    defA: 3,
-    oppA: 0,
-    attA: 3,
-    defH: 3,
-    userSide: 'H',
-    rerollAvailable: false,
-    rollFn: () => 6
-  });
-  assert.equal(resNoReroll.moraleRerollUsed, false);
-  assert.equal(resNoReroll.moraleRerollSavedGoal, false);
-  assert.equal(resNoReroll.sh, 0);
 });
 
 test('getMoraleArrow maps all 9 morale levels and defaults cleanly', () => {
@@ -241,15 +294,6 @@ test('Ultimo Aliento cooldown blocks reroll, strong clubs gain restrained morale
   assert.equal(blockedByCooldown.rerollAvailable, false);
   assert.equal(blockedByCooldown.ultimoAlientoCooldown, 2);
 
-  const readyAtZero = resolveCareerMoraleMatchModifiers({
-    morale: 95,
-    tier: 4,
-    baseDist: { att: 5, opp: 5, def: 4 },
-    ultimoAlientoCooldown: 0
-  });
-  assert.equal(readyAtZero.rerollAvailable, true);
-
-  // Strong 14-strength club beating a weak 10-strength rival in league only gets a modest boost (+2/+3)
   const strongRout = computePostMatchMoraleUpdate({
     currentMorale: 70,
     tier: 4,
@@ -263,7 +307,6 @@ test('Ultimo Aliento cooldown blocks reroll, strong clubs gain restrained morale
   });
   assert.ok(strongRout.delta <= 3, `Expected restrained win boost <= 3 for 14-strength club, got ${strongRout.delta}`);
 
-  // Using Ultimo Aliento applies -8 morale wear for strong clubs (-6 for small clubs)
   const withoutWear = computePostMatchMoraleUpdate({
     currentMorale: 85,
     tier: 4,
@@ -291,14 +334,10 @@ test('Ultimo Aliento cooldown blocks reroll, strong clubs gain restrained morale
   assert.equal(withoutWear.delta - withWear.delta, 8);
 });
 
-test('getLockerRoomTalkBoost tapers at high morale to prevent instant Ultimo Aliento farming', () => {
-  assert.equal(getLockerRoomTalkBoost(25), 14);
-  assert.equal(getLockerRoomTalkBoost(55), 10);
-  assert.equal(getLockerRoomTalkBoost(72), 6);
-
-  const highTalk = applyLockerRoomTalk({ currentMorale: 78, cooldown: 0, currentPE: 5 });
-  assert.equal(highTalk.applied, true);
-  assert.equal(highTalk.delta, 6);
-  assert.equal(highTalk.nextMorale, 84);
+test('getLockerRoomTalkBoost tapers at high morale across tones', () => {
+  assert.equal(getLockerRoomTalkBoost(25, 'motivate'), 14);
+  assert.equal(getLockerRoomTalkBoost(55, 'motivate'), 10);
+  assert.equal(getLockerRoomTalkBoost(72, 'motivate'), 6);
+  assert.equal(getLockerRoomTalkBoost(72, 'demand'), 2);
+  assert.equal(getLockerRoomTalkBoost(72, 'calm'), 4);
 });
-

@@ -130,11 +130,11 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
   const getSlotBadge = (slot: Slot) => {
     switch (slot) {
       case 'FINDE':
-        return <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">Finde</span>;
+        return <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">Finde</span>;
       case 'MITAD':
-        return <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-indigo-950/80 text-indigo-300 border border-indigo-500/30">Mitad de Semana</span>;
+        return <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-indigo-950/80 text-indigo-300 border border-indigo-500/30">Mitad de Semana</span>;
       case 'UNICO':
-        return <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">Partido Único</span>;
+        return <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">Partido Único</span>;
     }
   };
 
@@ -154,7 +154,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
               <Calendar size={17} />
             </div>
             <div>
-              <div className="flex items-center gap-1.5 text-[8.5px] font-black uppercase tracking-wider">
+              <div className="flex items-center gap-1.5 text-[9.5px] font-black uppercase tracking-wider">
                 <span className="text-sky-300">Temp. {seasonNumber}</span>
                 <span aria-hidden="true" className="text-slate-500">·</span>
                 <span className="text-slate-300">42 Semanas</span>
@@ -178,7 +178,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
         {/* CONTROLES / FILTROS */}
         <div className="p-2.5 sm:px-4 sm:py-2.5 bg-slate-900/60 border-b border-white/10 flex flex-col gap-1.5 shrink-0">
           {/* Filtro por competición */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none text-[8.5px] font-black uppercase">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none text-[9.5px] font-black uppercase">
             <button
               type="button"
               onClick={() => setActiveFilter('ALL')}
@@ -236,7 +236,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap text-[7.5px] font-bold uppercase text-slate-300">
+          <div className="flex items-center gap-1.5 flex-wrap text-[9px] font-bold uppercase text-slate-300">
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-sky-500/15 border border-sky-500/30 text-sky-300">
               <FmTransferArrowsIcon size={11} className="text-sky-300" /> Mercado 1: {TRANSFER_WINDOWS.SUMMER.label} (Sem. {TRANSFER_WINDOWS.SUMMER.startWeek}-{TRANSFER_WINDOWS.SUMMER.endWeek})
             </span>
@@ -253,7 +253,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
           </div>
 
           {/* Filtro por Mes */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none text-[8px] font-bold uppercase">
+          <div className="flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none text-[9px] font-bold uppercase">
             <span className="text-slate-500 font-black mr-1">Mes:</span>
             {months.map(m => (
               <button
@@ -313,7 +313,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                 {/* Header de la semana */}
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <span className={`px-2 py-0.5 rounded-xs text-[8.5px] font-black uppercase ${
+                    <span className={`px-2 py-0.5 rounded-xs text-[9.5px] font-black uppercase ${
                       isCurrent
                         ? 'bg-blue-500 text-white shadow-md'
                         : isCompleted
@@ -322,24 +322,24 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                     }`}>
                       Semana {week.weekIndex}
                     </span>
-                    <span className="text-[9.5px] font-bold text-slate-300 uppercase tracking-wide">
+                    <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wide">
                       {week.mes}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-1.5">
                     {isCompleted && (
-                      <span className="flex items-center gap-1 text-[8px] font-bold uppercase text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-xs border border-emerald-500/30">
+                      <span className="flex items-center gap-1 text-[9px] font-bold uppercase text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded-xs border border-emerald-500/30">
                         <CheckCircle size={10} /> Disputada
                       </span>
                     )}
                     {isCurrent && (
-                      <span className="flex items-center gap-1 text-[8px] font-black uppercase text-blue-300 bg-blue-950/80 px-2 py-0.5 rounded-xs border border-blue-400/40">
+                      <span className="flex items-center gap-1 text-[9px] font-black uppercase text-blue-300 bg-blue-950/80 px-2 py-0.5 rounded-xs border border-blue-400/40">
                         <Clock size={10} /> Actual
                       </span>
                     )}
                     {isFuture && (
-                      <span className="text-[8px] font-bold uppercase text-slate-500 bg-slate-900 px-2 py-0.5 rounded-xs border border-white/5">
+                      <span className="text-[9px] font-bold uppercase text-slate-400 bg-slate-900 px-2 py-0.5 rounded-xs border border-white/10">
                         Pendiente
                       </span>
                     )}
@@ -361,25 +361,25 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className={`px-1.5 py-0.5 rounded-xs text-[8px] font-black uppercase border flex items-center gap-1 ${badge.bg}`}>
+                            <span className={`px-1.5 py-0.5 rounded-xs text-[9px] font-black uppercase border flex items-center gap-1 ${badge.bg}`}>
                               {badge.icon}
                               {badge.label}
                             </span>
                             {getSlotBadge(fix.slot)}
                           </div>
                           {!fix.esPartido && (
-                            <span className="px-1.5 py-0.5 rounded-xs bg-purple-950/80 text-purple-300 border border-purple-500/30 text-[7.5px] font-black uppercase">
+                            <span className="px-1.5 py-0.5 rounded-xs bg-purple-950/80 text-purple-300 border border-purple-500/30 text-[9px] font-black uppercase">
                               Hito
                             </span>
                           )}
                         </div>
 
                         <div>
-                          <p className="text-[10.5px] font-black text-white uppercase italic tracking-tight">
+                          <p className="text-[11px] font-black text-white uppercase italic tracking-tight">
                             {fix.title || fix.ronda}
                           </p>
                           {fix.desc && (
-                            <p className="text-[8.5px] text-slate-400 font-medium leading-snug mt-0.5">
+                            <p className="text-[9.5px] text-slate-300 font-medium leading-snug mt-0.5">
                               {fix.desc}
                             </p>
                           )}
@@ -395,7 +395,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
 
         {/* FOOTER */}
         <div className="p-2.5 sm:p-3 bg-slate-900 border-t border-white/10 flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 text-[8.5px] text-slate-400 font-bold uppercase">
+          <div className="flex items-center gap-2 text-[9.5px] text-slate-300 font-bold uppercase">
             <span>
               Activa: <strong className="text-white">Semana {currentWeek}/42</strong>
             </span>
@@ -409,7 +409,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                   scrollToAnchorWeek();
                 }
               }}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-xs bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-[8.5px] font-black uppercase tracking-wide cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-xs bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-[9.5px] font-black uppercase tracking-wide cursor-pointer transition-colors"
             >
               <Navigation size={10} />
               <span>Ir a actual</span>

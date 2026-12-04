@@ -63,6 +63,10 @@ export interface SimulationFeedback {
   moraleReason?: string;
   moraleRerollUsed?: boolean;
   moraleRerollSavedGoal?: boolean;
+  fatigueDelta?: number;
+  fatigueAfter?: number;
+  fatigueReason?: string;
+  rotationUsed?: boolean;
   leagueMatch?: {
     rivalName?: string;
     homeName?: string;
@@ -508,15 +512,15 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
         </div>
       )}
 
-      {/* 2. Diagnóstico Breve del Mánager y Moral / Rescate */}
-      {(feedback.summary || feedback.moraleRerollUsed || feedback.moraleDelta !== undefined) && (
+      {/* 2. Diagnóstico Breve del Mánager, Moral y Fatiga */}
+      {(feedback.summary || feedback.moraleRerollUsed || feedback.moraleDelta !== undefined || feedback.fatigueDelta !== undefined || feedback.rotationUsed) && (
         <div className="bg-black/35 rounded-sm p-2 border border-white/10 space-y-1.5">
           {feedback.summary && (
             <p className="text-[10px] font-medium text-slate-200 leading-snug whitespace-pre-line">
               💬 {feedback.summary}
             </p>
           )}
-          {(feedback.moraleRerollUsed || feedback.moraleDelta !== undefined) && (
+          {(feedback.moraleRerollUsed || feedback.moraleDelta !== undefined || feedback.fatigueDelta !== undefined || feedback.rotationUsed) && (
             <div className="flex flex-wrap items-center gap-1.5 text-[8.5px] font-black uppercase">
               {feedback.moraleRerollSavedGoal ? (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-amber-500/25 text-amber-200 border border-amber-400/50">
@@ -538,6 +542,24 @@ export const SimulationFeedbackBanner: React.FC<SimulationFeedbackBannerProps> =
                     : 'bg-slate-800/90 text-slate-300 border-white/15'
                 }`}>
                   Moral {feedback.moraleAfter}% ({feedback.moraleDelta > 0 ? `+${feedback.moraleDelta}` : feedback.moraleDelta})
+                </span>
+              )}
+              {feedback.fatigueAfter !== undefined && feedback.fatigueDelta !== undefined && (
+                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border ${
+                  feedback.fatigueAfter >= 85
+                    ? 'bg-rose-500/20 text-rose-300 border-rose-400/40'
+                    : feedback.fatigueAfter >= 66
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+                    : feedback.fatigueDelta <= 0
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35'
+                    : 'bg-sky-500/15 text-sky-200 border-sky-400/35'
+                }`}>
+                  Fatiga {feedback.fatigueAfter}% ({feedback.fatigueDelta > 0 ? `+${feedback.fatigueDelta}` : feedback.fatigueDelta})
+                </span>
+              )}
+              {feedback.rotationUsed && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs border bg-sky-500/20 text-sky-200 border-sky-400/40">
+                  Rotación táctica
                 </span>
               )}
             </div>

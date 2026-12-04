@@ -87,7 +87,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
               <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                 Cara a Cara · H2H
               </h3>
-              <p className='text-[8.5px] font-bold uppercase tracking-wider text-amber-300 leading-tight truncate'>
+              <p className='text-[9.5px] font-bold uppercase tracking-wider text-amber-300 leading-tight truncate'>
                 {competitionLabel}{derby ? ` · ${derby.emoji} ${derby.name}` : ''}
               </p>
             </div>
@@ -133,7 +133,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
                   <p className='mt-1 text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                     {team.name}
                   </p>
-                  <p className='text-[8.5px] font-bold uppercase text-amber-300 tabular-nums mt-0.5'>
+                  <p className='text-[9.5px] font-bold uppercase text-amber-300 tabular-nums mt-0.5'>
                     {getTeamCode(team)} · {myAtt}/{myOpp}/{myDef} (F.{myStrength})
                   </p>
                 </div>
@@ -144,7 +144,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
                 <span className='text-base sm:text-lg font-black italic text-white px-2.5 py-1 rounded-md bg-[#092815]/90 border border-emerald-400/40 shadow-md'>
                   VS
                 </span>
-                <span className='text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded-sm bg-black/55 text-slate-200 border border-white/15 tabular-nums text-center whitespace-nowrap'>
+                <span className='text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-sm bg-black/55 text-slate-200 border border-white/15 tabular-nums text-center whitespace-nowrap'>
                   {played > 0 ? `${played} ${played === 1 ? 'duelo' : 'duelos'}` : '1.er duelo'}
                 </span>
               </div>
@@ -174,7 +174,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
                   <p className='mt-1 text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                     {rival.name}
                   </p>
-                  <p className='text-[8.5px] font-bold uppercase text-slate-300 tabular-nums mt-0.5'>
+                  <p className='text-[9.5px] font-bold uppercase text-slate-300 tabular-nums mt-0.5'>
                     {getTeamCode(rival)} · {rivalAtt}/{rivalOpp}/{rivalDef} (F.{rivalStrength})
                   </p>
                 </div>
@@ -188,26 +188,26 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
               <div className='bg-[#041109]/78 border border-white/10 rounded-md p-2.5 space-y-2'>
                 <div className='grid grid-cols-4 gap-1.5 text-center'>
                   <div className='bg-emerald-950/45 border border-emerald-400/30 rounded-sm py-1.5 px-1'>
-                    <p className='text-[8px] font-black uppercase text-emerald-300'>Victorias</p>
+                    <p className='text-[9px] font-black uppercase text-emerald-300'>Victorias</p>
                     <p className='text-base sm:text-lg font-black italic text-white tabular-nums leading-tight'>{wins}</p>
-                    <p className='text-[7.5px] font-bold text-emerald-300/80 tabular-nums'>{winPct}%</p>
+                    <p className='text-[9px] font-bold text-emerald-300/85 tabular-nums'>{winPct}%</p>
                   </div>
                   <div className='bg-slate-900/65 border border-white/15 rounded-sm py-1.5 px-1'>
-                    <p className='text-[8px] font-black uppercase text-slate-300'>Empates</p>
+                    <p className='text-[9px] font-black uppercase text-slate-300'>Empates</p>
                     <p className='text-base sm:text-lg font-black italic text-white tabular-nums leading-tight'>{draws}</p>
-                    <p className='text-[7.5px] font-bold text-slate-400 tabular-nums'>{drawPct}%</p>
+                    <p className='text-[9px] font-bold text-slate-400 tabular-nums'>{drawPct}%</p>
                   </div>
                   <div className='bg-rose-950/45 border border-rose-400/30 rounded-sm py-1.5 px-1'>
-                    <p className='text-[8px] font-black uppercase text-rose-300'>Derrotas</p>
+                    <p className='text-[9px] font-black uppercase text-rose-300'>Derrotas</p>
                     <p className='text-base sm:text-lg font-black italic text-white tabular-nums leading-tight'>{losses}</p>
-                    <p className='text-[7.5px] font-bold text-rose-300/80 tabular-nums'>{lossPct}%</p>
+                    <p className='text-[9px] font-bold text-rose-300/85 tabular-nums'>{lossPct}%</p>
                   </div>
                   <div className='bg-amber-950/35 border border-amber-400/25 rounded-sm py-1.5 px-1'>
-                    <p className='text-[8px] font-black uppercase text-amber-300'>Goles</p>
+                    <p className='text-[9px] font-black uppercase text-amber-300'>Goles</p>
                     <p className='text-sm sm:text-base font-black italic text-white tabular-nums leading-tight mt-0.5'>
                       {gf}-{ga}
                     </p>
-                    <p className={`text-[7.5px] font-bold tabular-nums ${goalDiff > 0 ? 'text-emerald-300' : goalDiff < 0 ? 'text-rose-300' : 'text-slate-300'}`}>
+                    <p className={`text-[9px] font-bold tabular-nums ${goalDiff > 0 ? 'text-emerald-300' : goalDiff < 0 ? 'text-rose-300' : 'text-slate-300'}`}>
                       Dif. {goalDiff > 0 ? `+${goalDiff}` : goalDiff}
                     </p>
                   </div>
@@ -224,17 +224,17 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
                 {(streakLabel || record.bestWin || record.worstLoss) && (
                   <div className='flex flex-wrap items-center gap-1.5 pt-0.5'>
                     {streakLabel && (
-                      <span className='px-2 py-0.5 rounded-sm bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[8.5px] font-black uppercase inline-flex items-center gap-1'>
+                      <span className='px-2 py-0.5 rounded-sm bg-amber-500/15 border border-amber-400/35 text-amber-200 text-[9.5px] font-black uppercase inline-flex items-center gap-1'>
                         <Flame size={10} className='text-amber-300' /> {streakLabel}
                       </span>
                     )}
                     {record.bestWin && (
-                      <span className='px-2 py-0.5 rounded-sm bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[8.5px] font-bold inline-flex items-center gap-1'>
+                      <span className='px-2 py-0.5 rounded-sm bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[9.5px] font-bold inline-flex items-center gap-1'>
                         <Trophy size={10} className='text-emerald-300' /> Mejor: <strong className='text-white tabular-nums'>{record.bestWin.score}</strong> (T{record.bestWin.season})
                       </span>
                     )}
                     {record.worstLoss && (
-                      <span className='px-2 py-0.5 rounded-sm bg-rose-500/15 border border-rose-400/35 text-rose-200 text-[8.5px] font-bold inline-flex items-center gap-1'>
+                      <span className='px-2 py-0.5 rounded-sm bg-rose-500/15 border border-rose-400/35 text-rose-200 text-[9.5px] font-bold inline-flex items-center gap-1'>
                         <ShieldIcon size={10} className='text-rose-300' /> Peor: <strong className='text-white tabular-nums'>{record.worstLoss.score}</strong> (T{record.worstLoss.season})
                       </span>
                     )}
@@ -245,7 +245,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
               {/* Últimos enfrentamientos */}
               {record.recent && record.recent.length > 0 && (
                 <div className='bg-[#041109]/78 border border-white/10 rounded-md p-2.5 space-y-1.5'>
-                  <p className='text-[8.5px] font-black uppercase tracking-widest text-cyan-300'>
+                  <p className='text-[9.5px] font-black uppercase tracking-widest text-cyan-300'>
                     Últimos enfrentamientos ({record.recent.length})
                   </p>
                   <div className='space-y-1'>
@@ -272,7 +272,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
                               <p className='font-black text-white leading-tight truncate'>
                                 T{m.season} · {m.competition}{m.phase ? ` (${m.phase})` : ''}
                               </p>
-                              <p className='text-[8px] font-bold uppercase text-slate-400 leading-tight'>
+                              <p className='text-[9px] font-bold uppercase text-slate-400 leading-tight'>
                                 {m.isHome ? 'Local' : 'Visitante'}
                               </p>
                             </div>
@@ -283,7 +283,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
                               {m.myGf} - {m.myGa}
                             </span>
                             {hasPens && (
-                              <span className='ml-1 text-[8px] font-bold text-amber-300 tabular-nums'>
+                              <span className='ml-1 text-[9px] font-bold text-amber-300 tabular-nums'>
                                 ({m.myPen}-{m.rivalPen} p.)
                               </span>
                             )}
@@ -298,12 +298,12 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
           ) : (
             /* Primer enfrentamiento: comparativa táctica útil */
             <div className='bg-[#041109]/78 border border-white/10 rounded-md p-3 space-y-2.5 text-center'>
-              <p className='text-[10px] font-black uppercase tracking-wider text-amber-300'>
+              <p className='text-[10.5px] font-black uppercase tracking-wider text-amber-300'>
                 Primer duelo oficial registrado en esta carrera
               </p>
               <div className='grid grid-cols-3 gap-1.5 text-center'>
                 <div className='bg-black/35 border border-white/10 rounded-sm p-2'>
-                  <p className='text-[8px] font-black uppercase text-slate-400'>Ataque</p>
+                  <p className='text-[9px] font-black uppercase text-slate-400'>Ataque</p>
                   <p className='text-xs font-black text-white tabular-nums mt-0.5'>
                     <span className={myAtt >= rivalAtt ? 'text-emerald-300' : 'text-slate-200'}>{myAtt}</span>
                     <span className='text-slate-500 mx-1'>vs</span>
@@ -311,7 +311,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
                   </p>
                 </div>
                 <div className='bg-black/35 border border-white/10 rounded-sm p-2'>
-                  <p className='text-[8px] font-black uppercase text-slate-400'>Oport.</p>
+                  <p className='text-[9px] font-black uppercase text-slate-400'>Oport.</p>
                   <p className='text-xs font-black text-white tabular-nums mt-0.5'>
                     <span className={myOpp >= rivalOpp ? 'text-emerald-300' : 'text-slate-200'}>{myOpp}</span>
                     <span className='text-slate-500 mx-1'>vs</span>
@@ -319,7 +319,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
                   </p>
                 </div>
                 <div className='bg-black/35 border border-white/10 rounded-sm p-2'>
-                  <p className='text-[8px] font-black uppercase text-slate-400'>Defensa</p>
+                  <p className='text-[9px] font-black uppercase text-slate-400'>Defensa</p>
                   <p className='text-xs font-black text-white tabular-nums mt-0.5'>
                     <span className={myDef >= rivalDef ? 'text-emerald-300' : 'text-slate-200'}>{myDef}</span>
                     <span className='text-slate-500 mx-1'>vs</span>
@@ -327,7 +327,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
                   </p>
                 </div>
               </div>
-              <p className='text-[9px] font-semibold text-slate-300'>
+              <p className='text-[10px] font-semibold text-slate-300'>
                 Los resultados de Liga, Copas y Mundial ante {rival.name} se irán guardando aquí automáticamente.
               </p>
             </div>
