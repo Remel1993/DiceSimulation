@@ -501,6 +501,123 @@ test('Paso 3.2b: World Cup eliminated manager omits PREVIA and shows concentrati
   assert.ok(!preText.includes('ESTRENAMOS LIGA'), 'Preseason WC scoop must not mention ESTRENAMOS LIGA');
 });
 
+test('board-driven press news varies by activeUltimatum, boardConfidence, boardMomentum, and ultimatum survival', () => {
+  const user = mkTeam(1, 'Valencia', 14, 12, 16, 3, 3, 3);
+  const rival = mkTeam(2, 'Villarreal', 22, 18, 10, 4, 4, 3);
+
+  // 1. Active ultimatum generates urgent primicia with exact points needed
+  const ultNews = buildCareerNews({
+    managerName: 'Rubén',
+    team: user,
+    comp: { id: 'L1', name: 'LaLiga', teams: [rival, user], matchday: 12, history: [] },
+    standings: [rival, user],
+    position: 2,
+    expected: 1,
+    rival,
+    career: {
+      manager: 'Rubén',
+      div: 1,
+      tier: 3,
+      reputation: 34,
+      compId: 'L1',
+      boardStrictness: 'implacable',
+      activeUltimatum: { matchesTotal: 3, targetPoints: 6, pointsEarned: 1, matchesLeft: 2 },
+      seasonLog: [{ rival: 'Villarreal', gf: 1, ga: 1, result: 'D' }]
+    },
+    boardConfidence: { score: 34, badge: 'En la cuerda floja' },
+    seasonState: { season: 1, currentWeek: 14 },
+    leaguePlayed: 12
+  });
+  const ultCard = ultNews.find(n => n.id.startsWith('scoop-active-ultimatum-'));
+  assert.ok(ultCard, 'Expected active ultimatum primicia');
+  assert.ok(ultCard.title.includes('5 pt') || ultCard.desc.includes('5 punto'), 'Should mention exact remaining points');
+  assert.ok(ultCard.desc.includes('34%'), 'Should surface exact boardConfidence score');
+
+  // 2. Negative board momentum generates boardroom tension card
+  const frictionNews = buildCareerNews({
+    managerName: 'Rubén',
+    team: user,
+    comp: { id: 'L1', name: 'LaLiga', teams: [rival, user], matchday: 12, history: [] },
+    standings: [rival, user],
+    position: 2,
+    expected: 2,
+    rival,
+    career: {
+      manager: 'Rubén',
+      div: 1,
+      tier: 3,
+      reputation: 36,
+      compId: 'L1',
+      boardStrictness: 'exigente',
+      boardMoraleMomentum: -3,
+      seasonLog: [{ rival: 'Villarreal', gf: 2, ga: 1, result: 'W' }]
+    },
+    boardConfidence: { score: 48, badge: 'En la cuerda floja' },
+    seasonState: { season: 1, currentWeek: 14 },
+    leaguePlayed: 12
+  });
+  const frictionCard = frictionNews.find(n => n.id.startsWith('career-contract-'));
+  assert.ok(frictionCard, 'Expected boardroom pulse card');
+  assert.equal(frictionCard.type, 'crisis', 'Board friction should generate crisis boardroom coverage');
+  assert.ok(frictionCard.desc.includes('48%') || frictionCard.title.includes('48%'));
+
+  // 3. High board confidence + last contract year generates renewal backing card
+  const backingNews = buildCareerNews({
+    managerName: 'Rubén',
+    team: user,
+    comp: { id: 'L1', name: 'LaLiga', teams: [user, rival], matchday: 15, history: [] },
+    standings: [user, rival],
+    position: 1,
+    expected: 2,
+    rival,
+    career: {
+      manager: 'Rubén',
+      div: 1,
+      tier: 3,
+      reputation: 64,
+      compId: 'L1',
+      contractStart: 1,
+      contractSeasons: 1,
+      boardStrictness: 'paciente',
+      boardMoraleMomentum: 3,
+      seasonLog: [{ rival: 'Villarreal', gf: 3, ga: 0, result: 'W' }]
+    },
+    boardConfidence: { score: 91, badge: 'Blindado' },
+    seasonState: { season: 1, currentWeek: 17 },
+    leaguePlayed: 15
+  });
+  const backingCard = backingNews.find(n => n.id.startsWith('career-contract-'));
+  assert.ok(backingCard, 'Expected high-confidence renewal card');
+  assert.ok(/RENOVACIÓN|RENOVAR|BLINDAJE/i.test(backingCard.title), `Expected renewal/shielding headline, got: ${backingCard.title}`);
+
+  // 4. Surviving an ultimatum generates relief/truce boardroom card
+  const survivedNews = buildCareerNews({
+    managerName: 'Rubén',
+    team: user,
+    comp: { id: 'L1', name: 'LaLiga', teams: [rival, user], matchday: 16, history: [] },
+    standings: [rival, user],
+    position: 2,
+    expected: 2,
+    rival,
+    career: {
+      manager: 'Rubén',
+      div: 1,
+      tier: 3,
+      reputation: 40,
+      compId: 'L1',
+      ultimatumCooldownUntilMatchday: 18,
+      seasonLog: [{ rival: 'Villarreal', gf: 2, ga: 0, result: 'W' }]
+    },
+    boardConfidence: { score: 66, badge: 'En observación' },
+    seasonState: { season: 1, currentWeek: 18 },
+    leaguePlayed: 16
+  });
+  const survivedCard = survivedNews.find(n => n.id.startsWith('career-contract-'));
+  assert.ok(survivedCard, 'Expected ultimatum-survived boardroom card');
+  assert.ok(/ULTIMÁTUM|CRÉDITO RECUPERADO/i.test(survivedCard.title));
+});
+
+
 
 
 

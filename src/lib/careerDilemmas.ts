@@ -1,6 +1,7 @@
 import { clampRep } from './career';
 import { FATIGUE_DEFAULT } from './careerFatigue';
-import { MORALE_DEFAULT } from './careerMorale';
+import { MORALE_DEFAULT, extractRecentStreakFromSeasonLog } from './careerMorale';
+import { evaluateCareerBoardEventStep } from './careerBoardEvents';
 
 export type DilemmaCategory = 'locker' | 'press' | 'training' | 'board' | 'tunnel';
 
@@ -21,6 +22,8 @@ export interface DilemmaOption {
   outcomeText: string;
 }
 
+export type DilemmaSituationalBlock = 'crisis' | 'final_stretch' | 'world_cup';
+
 export interface CareerDilemmaTemplate {
   id: string;
   category: DilemmaCategory;
@@ -28,8 +31,16 @@ export interface CareerDilemmaTemplate {
   title: string;
   prompt: string;
   clubsOnly?: boolean;
+  nationalOnly?: boolean;
+  crisisOnly?: boolean;
   minFatigue?: number;
   maxMorale?: number;
+  minWeek?: number;
+  maxWeek?: number;
+  minLossStreak?: number;
+  minWinStreak?: number;
+  requiresUltimatum?: boolean;
+  situationalBlock?: DilemmaSituationalBlock;
   optionA: DilemmaOption;
   optionB: DilemmaOption;
 }
@@ -63,16 +74,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Conceder día regenerativo',
-      hint: '-10% fatiga · -2% moral',
-      effects: { fatigueDelta: -10, moraleDelta: -2 },
-      outcomeText: 'El vestuario agradece el respiro físico, aunque pierdes algo de tensión competitiva.'
+      hint: '-14% fatiga · -6% moral',
+      effects: { fatigueDelta: -14, moraleDelta: -6 },
+      outcomeText: 'El vestuario agradece el respiro físico, aunque pierdes bastante tensión competitiva.'
     },
     optionB: {
       id: 'B',
       label: 'Exigir sesión completa',
-      hint: '+4% moral · +6% fatiga',
-      effects: { moraleDelta: 4, fatigueDelta: 6 },
-      outcomeText: 'El grupo responde con orgullo y mentalidad ganadora, aunque las piernas suman desgaste.'
+      hint: '+8% moral · +11% fatiga',
+      effects: { moraleDelta: 8, fatigueDelta: 11 },
+      outcomeText: 'El grupo responde con orgullo y mentalidad ganadora, aunque las piernas suman un desgaste serio.'
     }
   },
   {
@@ -84,16 +95,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Respaldarlo frente al grupo',
-      hint: '+5% moral · +1 PE',
-      effects: { moraleDelta: 5, peDelta: 1 },
-      outcomeText: 'El gesto ilusiona al vestuario y aporta energía fresca al proyecto deportivo.'
+      hint: '+8% moral · +3 PE · -1 directiva',
+      effects: { moraleDelta: 8, peDelta: 3, boardMomentumDelta: -1 },
+      outcomeText: 'El gesto ilusiona al vestuario y suma impulso al proyecto, aunque en el palco recelan del riesgo.'
     },
     optionB: {
       id: 'B',
       label: 'Blindar la jerarquía actual',
-      hint: '+1 apoyo directiva · -2% moral',
-      effects: { boardMomentumDelta: 1, moraleDelta: -2 },
-      outcomeText: 'Mantienes el orden interno sin sobresaltos, aunque parte del banco queda frío.'
+      hint: '+2 apoyo directiva · -6% moral',
+      effects: { boardMomentumDelta: 2, moraleDelta: -6 },
+      outcomeText: 'Mantienes el orden institucional sin sobresaltos, pero parte del vestuario queda tocada.'
     }
   },
   {
@@ -105,16 +116,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Encerrona táctica',
-      hint: '+2 PE · +4% fatiga',
-      effects: { peDelta: 2, fatigueDelta: 4 },
-      outcomeText: 'El equipo afina automatismos y suma aprendizaje valioso para evolucionar la plantilla.'
+      hint: '+4 PE · +9% fatiga',
+      effects: { peDelta: 4, fatigueDelta: 9 },
+      outcomeText: 'El equipo afina automatismos y suma aprendizaje fuerte para evolucionar la plantilla.'
     },
     optionB: {
       id: 'B',
       label: 'Despejar la cabeza del grupo',
-      hint: '+4% moral · -4% fatiga',
-      effects: { moraleDelta: 4, fatigueDelta: -4 },
-      outcomeText: 'La charla distendida libera presión y deja al grupo más fresco de mente y piernas.'
+      hint: '+8% moral · -8% fatiga · -1 PE',
+      effects: { moraleDelta: 8, fatigueDelta: -8, peDelta: -1 },
+      outcomeText: 'La charla distendida libera presión y deja al grupo más fresco, sacrificando trabajo táctico.'
     }
   },
   {
@@ -126,16 +137,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Responder con carácter',
-      hint: '+5% moral · +0.3 rep · -1 directiva',
-      effects: { moraleDelta: 5, repDelta: 0.3, boardMomentumDelta: -1 },
-      outcomeText: 'Defiendes a tus jugadores sin filtro: el vestuario se enciende, aunque el palco frunce el ceño.'
+      hint: '+9% moral · +1.0 rep · -2 directiva',
+      effects: { moraleDelta: 9, repDelta: 1.0, boardMomentumDelta: -2 },
+      outcomeText: 'Defiendes a tus jugadores sin filtro: el vestuario se enciende, pero la directiva se molesta en serio.'
     },
     optionB: {
       id: 'B',
       label: 'Elegancia y foco en el campo',
-      hint: '+1 apoyo directiva · +2% moral',
-      effects: { boardMomentumDelta: 1, moraleDelta: 2 },
-      outcomeText: 'Proyectas temple institucional y evitas incendios innecesarios antes del partido.'
+      hint: '+2 apoyo directiva · +0.6 rep · -4% moral',
+      effects: { boardMomentumDelta: 2, repDelta: 0.6, moraleDelta: -4 },
+      outcomeText: 'Proyectas temple institucional ante el palco, aunque el grupo esperaba una defensa más firme.'
     }
   },
   {
@@ -147,16 +158,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Cerrar filas puertas adentro',
-      hint: '+6% moral · -0.2 rep',
-      effects: { moraleDelta: 6, repDelta: -0.2 },
-      outcomeText: 'Proteges al grupo del ruido mediático y refuerzas la unión del vestuario.'
+      hint: '+9% moral · -0.8 rep',
+      effects: { moraleDelta: 9, repDelta: -0.8 },
+      outcomeText: 'Proteges al grupo del ruido mediático y blindas el vestuario, pagando desgaste ante la prensa.'
     },
     optionB: {
       id: 'B',
       label: 'Dar explicaciones públicas',
-      hint: '+0.4 rep · +3% fatiga',
-      effects: { repDelta: 0.4, fatigueDelta: 3 },
-      outcomeText: 'Ganas respeto ante los medios con un discurso firme, aunque la semana se vuelve pesada.'
+      hint: '+1.2 rep · +8% fatiga · -4% moral',
+      effects: { repDelta: 1.2, fatigueDelta: 8, moraleDelta: -4 },
+      outcomeText: 'Ganas respeto mediático con un discurso firme, aunque el vestuario queda expuesto y cansado.'
     }
   },
   {
@@ -168,16 +179,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Sacar pecho por el proyecto',
-      hint: '+0.4 rep · +3% moral · +3% fatiga',
-      effects: { repDelta: 0.4, moraleDelta: 3, fatigueDelta: 3 },
-      outcomeText: 'Tu nombre gana eco en la categoría y refuerza la convicción del plantel.'
+      hint: '+1.2 rep · +6% moral · +8% fatiga',
+      effects: { repDelta: 1.2, moraleDelta: 6, fatigueDelta: 8 },
+      outcomeText: 'Tu nombre gana peso en la categoría y refuerza la convicción del plantel a costa de ritmo.'
     },
     optionB: {
       id: 'B',
       label: 'Perfil bajo y trabajo silencioso',
-      hint: '-5% fatiga · +1 apoyo directiva',
-      effects: { fatigueDelta: -5, boardMomentumDelta: 1 },
-      outcomeText: 'Aíslas al equipo de distracciones y la directiva valora tu serenidad.'
+      hint: '-10% fatiga · +2 apoyo directiva · -0.6 rep',
+      effects: { fatigueDelta: -10, boardMomentumDelta: 2, repDelta: -0.6 },
+      outcomeText: 'Aíslas al equipo de distracciones y convences a la junta, aunque cedes foco mediático.'
     }
   },
   {
@@ -189,16 +200,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Pulir definición bajo lluvia',
-      hint: '+3 PE · +8% fatiga',
-      effects: { peDelta: 3, fatigueDelta: 8 },
-      outcomeText: 'Sesión durísima sobre césped pesado: el equipo afina pegada a costa de piernas.'
+      hint: '+5 PE · +14% fatiga',
+      effects: { peDelta: 5, fatigueDelta: 14 },
+      outcomeText: 'Sesión durísima sobre césped pesado: el equipo suma progreso clave a costa de mucha carga.'
     },
     optionB: {
       id: 'B',
       label: 'Trabajo ligero bajo techo',
-      hint: '-8% fatiga · +1 sem. prevención',
-      effects: { fatigueDelta: -8, medicalImmunityWeeks: 1 },
-      outcomeText: 'Evitas resbalones y sobrecargas musculares dejando al plantel más liviano.'
+      hint: '-12% fatiga · +1 sem. prevención · -1 PE',
+      effects: { fatigueDelta: -12, medicalImmunityWeeks: 1, peDelta: -1 },
+      outcomeText: 'Evitas resbalones y sobrecargas musculares dejando al plantel liviano, cediendo margen táctico.'
     }
   },
   {
@@ -211,16 +222,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Aplicar descarga médica',
-      hint: '-12% fatiga · +2 sem. inmunidad · -1 PE',
-      effects: { fatigueDelta: -12, medicalImmunityWeeks: 2, peDelta: -1 },
-      outcomeText: 'El plan preventivo limpia la fatiga muscular y blinda físicamente al equipo.'
+      hint: '-16% fatiga · +2 sem. inmunidad · -2 PE',
+      effects: { fatigueDelta: -16, medicalImmunityWeeks: 2, peDelta: -2 },
+      outcomeText: 'El plan preventivo limpia la fatiga muscular y blinda al equipo, frenando la evolución semanal.'
     },
     optionB: {
       id: 'B',
       label: 'Mantener ritmo competitivo',
-      hint: '+2 PE · +3% moral · +7% fatiga',
-      effects: { peDelta: 2, moraleDelta: 3, fatigueDelta: 7 },
-      outcomeText: 'No levantas el pie del acelerador: el equipo gana ritmo táctico, pero sigue al límite.'
+      hint: '+4 PE · +6% moral · +12% fatiga',
+      effects: { peDelta: 4, moraleDelta: 6, fatigueDelta: 12 },
+      outcomeText: 'No levantas el pie del acelerador: el equipo gana filo competitivo, pero queda al límite físico.'
     }
   },
   {
@@ -232,16 +243,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Repetir jugadas ensayadas',
-      hint: '+2 PE · +5% fatiga',
-      effects: { peDelta: 2, fatigueDelta: 5 },
-      outcomeText: 'La pizarra de estrategia suma recursos concretos para destrabar partidos cerrados.'
+      hint: '+4 PE · +10% fatiga',
+      effects: { peDelta: 4, fatigueDelta: 10 },
+      outcomeText: 'La pizarra de estrategia suma recursos de peso para destrabar partidos cerrados.'
     },
     optionB: {
       id: 'B',
       label: 'Cerrar con fútbol recreativo',
-      hint: '+5% moral · -3% fatiga',
-      effects: { moraleDelta: 5, fatigueDelta: -3 },
-      outcomeText: 'Risas y buen ambiente en el césped: el vestuario llega suelto y unido.'
+      hint: '+8% moral · -8% fatiga · -1 PE',
+      effects: { moraleDelta: 8, fatigueDelta: -8, peDelta: -1 },
+      outcomeText: 'Buen ambiente y piernas frescas en el césped, aunque dejas sin pulir la estrategia.'
     }
   },
   {
@@ -253,16 +264,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Abrir las gradas a la afición',
-      hint: '+1 apoyo directiva · +4% moral · +5% fatiga',
-      effects: { boardMomentumDelta: 1, moraleDelta: 4, fatigueDelta: 5 },
-      outcomeText: 'La hinchada empuja desde la grada y conecta de lleno con la directiva y el plantel.'
+      hint: '+2 apoyo directiva · +7% moral · +10% fatiga',
+      effects: { boardMomentumDelta: 2, moraleDelta: 7, fatigueDelta: 10 },
+      outcomeText: 'La hinchada empuja desde la grada y refuerza el proyecto, aunque el acto exige físicamente.'
     },
     optionB: {
       id: 'B',
       label: 'Pedir privacidad total',
-      hint: '-6% fatiga · -1 apoyo directiva',
-      effects: { fatigueDelta: -6, boardMomentumDelta: -1 },
-      outcomeText: 'Priorizas la calma deportiva del equipo aunque en el palco esperaban un guiño social.'
+      hint: '-11% fatiga · -2 apoyo directiva',
+      effects: { fatigueDelta: -11, boardMomentumDelta: -2 },
+      outcomeText: 'Proteges el descanso deportivo del equipo, pero en el palco no sienta nada bien el portazo.'
     }
   },
   {
@@ -274,16 +285,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Pedir recursos para mejorar',
-      hint: '+3 PE · -1 apoyo directiva',
-      effects: { peDelta: 3, boardMomentumDelta: -1 },
-      outcomeText: 'Arrancas margen extra para trabajar la plantilla, aunque asumes mayor exigencia desde arriba.'
+      hint: '+5 PE · -2 apoyo directiva',
+      effects: { peDelta: 5, boardMomentumDelta: -2 },
+      outcomeText: 'Arrancas recursos fuertes para potenciar la plantilla, asumiendo una exigencia máxima desde arriba.'
     },
     optionB: {
       id: 'B',
       label: 'Alinear discurso con la junta',
-      hint: '+2 apoyo directiva · +0.2 rep',
-      effects: { boardMomentumDelta: 2, repDelta: 0.2 },
-      outcomeText: 'Sales fortalecido de la reunión con pleno respaldo institucional para las próximas fechas.'
+      hint: '+2 apoyo directiva · +0.8 rep · -5% moral',
+      effects: { boardMomentumDelta: 2, repDelta: 0.8, moraleDelta: -5 },
+      outcomeText: 'Sales blindado institucionalmente de la reunión, aunque el plantel percibe concesiones arriba.'
     }
   },
   {
@@ -296,16 +307,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Cumplir con el acto del club',
-      hint: '+2 PE · +0.3 rep · +6% fatiga',
-      effects: { peDelta: 2, repDelta: 0.3, fatigueDelta: 6 },
-      outcomeText: 'El club agradece el compromiso comercial y libera fondos útiles para tu gestión.'
+      hint: '+4 PE · +1.0 rep · +12% fatiga',
+      effects: { peDelta: 4, repDelta: 1.0, fatigueDelta: 12 },
+      outcomeText: 'El club capitaliza el compromiso comercial y ganas margen deportivo, a costa de fatigar al grupo.'
     },
     optionB: {
       id: 'B',
       label: 'Excusar al plantel y descansar',
-      hint: '-7% fatiga · -1 apoyo directiva',
-      effects: { fatigueDelta: -7, boardMomentumDelta: -1 },
-      outcomeText: 'Proteges las piernas de tus titulares, aunque el área comercial toma nota.'
+      hint: '-12% fatiga · -2 apoyo directiva · -0.6 rep',
+      effects: { fatigueDelta: -12, boardMomentumDelta: -2, repDelta: -0.6 },
+      outcomeText: 'Proteges las piernas de tus titulares, aunque tanto la directiva como el entorno comercial pasan factura.'
     }
   },
   {
@@ -317,16 +328,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Arenga eléctrica al límite',
-      hint: '+6% moral · +4% fatiga',
-      effects: { moraleDelta: 6, fatigueDelta: 4 },
-      outcomeText: 'El equipo sale mordiendo desde el primer balón con la adrenalina por las nubes.'
+      hint: '+10% moral · +9% fatiga',
+      effects: { moraleDelta: 10, fatigueDelta: 9 },
+      outcomeText: 'El equipo sale mordiendo desde el primer balón con la moral disparada, aunque gasta energía extra.'
     },
     optionB: {
       id: 'B',
       label: 'Calma táctica y cabeza fría',
-      hint: '+2% moral · -4% fatiga',
-      effects: { moraleDelta: 2, fatigueDelta: -4 },
-      outcomeText: 'Contienes los nervios previos y ayudas a dosificar esfuerzos desde el arranque.'
+      hint: '-9% fatiga · +4% moral · -1 PE',
+      effects: { fatigueDelta: -9, moraleDelta: 4, peDelta: -1 },
+      outcomeText: 'Contienes los nervios previos y ahorras piernas desde el arranque, jugando más conservador.'
     }
   },
   {
@@ -338,16 +349,16 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Asumir tú toda la presión',
-      hint: '+4% moral · +0.3 rep',
-      effects: { moraleDelta: 4, repDelta: 0.3 },
-      outcomeText: 'Quitas peso de los hombros del grupo y proyectas liderazgo de banquillo.'
+      hint: '+8% moral · +1.0 rep · -1 directiva',
+      effects: { moraleDelta: 8, repDelta: 1.0, boardMomentumDelta: -1 },
+      outcomeText: 'Quitas peso al vestuario y proyectas liderazgo, aunque expones tu crédito ante el palco.'
     },
     optionB: {
       id: 'B',
       label: 'Exigir intensidad física total',
-      hint: '+2 PE · +5% fatiga',
-      effects: { peDelta: 2, fatigueDelta: 5 },
-      outcomeText: 'El equipo eleva el listón competitivo y saca rédito deportivo del pulso semanal.'
+      hint: '+4 PE · +11% fatiga',
+      effects: { peDelta: 4, fatigueDelta: 11 },
+      outcomeText: 'El equipo eleva el listón competitivo y saca rédito deportivo pagando un peaje físico alto.'
     }
   },
   {
@@ -359,16 +370,107 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
     optionA: {
       id: 'A',
       label: 'Corregir marcas al detalle',
-      hint: '+2 PE · +1 apoyo directiva · +3% fatiga',
-      effects: { peDelta: 2, boardMomentumDelta: 1, fatigueDelta: 3 },
-      outcomeText: 'Tu lectura de último minuto suma recursos tácticos y convence a la cúpula.'
+      hint: '+4 PE · +1 apoyo directiva · +8% fatiga',
+      effects: { peDelta: 4, boardMomentumDelta: 1, fatigueDelta: 8 },
+      outcomeText: 'Tu lectura de último minuto suma recursos tácticos reales aunque carga mental y físicamente al once.'
     },
     optionB: {
       id: 'B',
       label: 'Confiar en el plan trabajado',
-      hint: '+4% moral · -3% fatiga',
-      effects: { moraleDelta: 4, fatigueDelta: -3 },
-      outcomeText: 'Refuerzas la confianza en lo entrenado sin sobrecargar la cabeza del plantel.'
+      hint: '+8% moral · -8% fatiga · -1 PE',
+      effects: { moraleDelta: 8, fatigueDelta: -8, peDelta: -1 },
+      outcomeText: 'Refuerzas la confianza en el grupo y sueltas piernas, renunciando a ajustes de pizarra.'
+    }
+  },
+  {
+    id: 'training_cold_gale',
+    category: 'training',
+    tag: 'Entrenamiento · Clima',
+    title: 'Temporal de frío y viento cruzado',
+    prompt: 'Rachas heladas y viento intenso complican la semana de {teamName}. Decides si adaptar la práctica al aire libre o resguardar al grupo.',
+    optionA: {
+      id: 'A',
+      label: 'Ensayar balones divididos al viento',
+      hint: '+4 PE · +5% moral · +12% fatiga',
+      effects: { peDelta: 4, moraleDelta: 5, fatigueDelta: 12 },
+      outcomeText: 'El grupo se curte ante el temporal y suma oficio competitivo, pero termina muy exigido.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Activación corta y baño térmico',
+      hint: '-12% fatiga · +1 sem. prevención · -1 PE',
+      effects: { fatigueDelta: -12, medicalImmunityWeeks: 1, peDelta: -1 },
+      outcomeText: 'Proteges la musculatura del frío extremo y llegas entero, a cambio de menos ensayo en cancha.'
+    }
+  },
+  {
+    id: 'locker_crisis_tension',
+    category: 'locker',
+    tag: 'Situación · Crisis',
+    title: 'Tensión máxima en el vestuario',
+    prompt: 'Los últimos tropiezos pesan en {teamName} y las miradas buscan respuestas inmediatas. No hay salida cómoda: toca elegir qué costo asumir.',
+    crisisOnly: true,
+    situationalBlock: 'crisis',
+    optionA: {
+      id: 'A',
+      label: 'Asumir la culpa y blindar al plantel',
+      hint: '+10% moral · -2 directiva · -1.0 rep',
+      effects: { moraleDelta: 10, boardMomentumDelta: -2, repDelta: -1.0 },
+      outcomeText: 'Absorbes toda la crítica: el vestuario respira y se une, pero la directiva y tu cartel pagan el golpe.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Apretar al grupo y exigir reacción',
+      hint: '+2 directiva · +3 PE · -9% moral · +8% fatiga',
+      effects: { boardMomentumDelta: 2, peDelta: 3, moraleDelta: -9, fatigueDelta: 8 },
+      outcomeText: 'Marcas autoridad ante la cúpula y ajustas la pizarra, aunque el vestuario queda muy tocado.'
+    }
+  },
+  {
+    id: 'tunnel_final_stretch',
+    category: 'tunnel',
+    tag: 'Situación · Recta final',
+    title: 'Cada punto vale una temporada',
+    prompt: 'Llegas al tramo decisivo del calendario con {teamName}. El margen de error desaparece y todo el club siente el peso del cierre.',
+    clubsOnly: true,
+    minWeek: 28,
+    situationalBlock: 'final_stretch',
+    optionA: {
+      id: 'A',
+      label: 'Apostar todo al pulso competitivo',
+      hint: '+9% moral · +3 PE · +12% fatiga',
+      effects: { moraleDelta: 9, peDelta: 3, fatigueDelta: 12 },
+      outcomeText: 'Enciendes la ambición del plantel para el sprint final aunque las piernas paguen un peaje pesado.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Dosificar cargas y enfriar la cabeza',
+      hint: '-14% fatiga · +2 directiva · -6% moral',
+      effects: { fatigueDelta: -14, boardMomentumDelta: 2, moraleDelta: -6 },
+      outcomeText: 'Priorizas llegar fresco a las últimas jornadas con aval del club, cediendo chispa anímica.'
+    }
+  },
+  {
+    id: 'press_worldcup_camp',
+    category: 'press',
+    tag: 'Situación · Mundial',
+    title: 'Todo un país mira la concentración',
+    prompt: 'Los focos internacionales rodean el campamento de {teamName} en pleno torneo. Cada mensaje tuyo marca el pulso de la afición.',
+    nationalOnly: true,
+    situationalBlock: 'world_cup',
+    optionA: {
+      id: 'A',
+      label: 'Búnker cerrado y foco táctico',
+      hint: '+4 PE · -10% fatiga · -0.9 rep',
+      effects: { peDelta: 4, fatigueDelta: -10, repDelta: -0.9 },
+      outcomeText: 'Aíslas a la selección del ruido mediático para pulir detalles y recuperar energía, pagando desgaste externo.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Comparecer y encender la ilusión',
+      hint: '+10% moral · +1.5 rep · +10% fatiga',
+      effects: { moraleDelta: 10, repDelta: 1.5, fatigueDelta: 10 },
+      outcomeText: 'Tu discurso conecta con el país y dispara la moral y tu prestigio, a costa de desgaste extra.'
     }
   }
 ];
@@ -398,6 +500,141 @@ export function formatDilemmaDeltaBadges(effects: DilemmaEffects): string[] {
     badges.push(`+${effects.medicalImmunityWeeks} sem. inmunidad`);
   }
   return badges;
+}
+
+export type CurrentDecisionStatTone = 'good' | 'neutral' | 'warn' | 'bad';
+
+export interface CurrentDecisionStat {
+  key: 'morale' | 'fatigue' | 'pe' | 'rep' | 'board' | 'immunity' | 'contract';
+  label: string;
+  value: string;
+  tone: CurrentDecisionStatTone;
+}
+
+export function buildCurrentDecisionStats(params: {
+  career: any;
+  effectsList: Array<DilemmaEffects | null | undefined>;
+  boardConfidenceScore?: number | null;
+  extendsContract?: boolean;
+  currentSeason?: number;
+}): CurrentDecisionStat[] {
+  const {
+    career,
+    effectsList,
+    boardConfidenceScore = null,
+    extendsContract = false,
+    currentSeason
+  } = params;
+
+  if (!career || !Array.isArray(effectsList) || effectsList.length === 0) {
+    return [];
+  }
+
+  const hasMorale = effectsList.some(fx => Boolean(fx?.moraleDelta));
+  const hasFatigue = effectsList.some(fx => Boolean(fx?.fatigueDelta));
+  const hasPe = effectsList.some(fx => Boolean(fx?.peDelta));
+  const hasRep = effectsList.some(fx => Boolean(fx?.repDelta));
+  const hasBoard = effectsList.some(fx => Boolean(fx?.boardMomentumDelta));
+  const hasImmunity = effectsList.some(fx => Boolean(fx?.medicalImmunityWeeks));
+
+  const stats: CurrentDecisionStat[] = [];
+
+  if (hasMorale) {
+    const morale = Math.max(
+      0,
+      Math.min(100, Math.round(typeof career?.morale === 'number' ? career.morale : MORALE_DEFAULT))
+    );
+    stats.push({
+      key: 'morale',
+      label: 'Moral',
+      value: `${morale}%`,
+      tone: morale >= 75 ? 'good' : morale >= 50 ? 'neutral' : morale >= 30 ? 'warn' : 'bad'
+    });
+  }
+
+  if (hasFatigue) {
+    const fatigue = Math.max(
+      0,
+      Math.min(100, Math.round(typeof career?.fatigue === 'number' ? career.fatigue : FATIGUE_DEFAULT))
+    );
+    stats.push({
+      key: 'fatigue',
+      label: 'Fatiga',
+      value: `${fatigue}%`,
+      tone: fatigue <= 25 ? 'good' : fatigue <= 50 ? 'neutral' : fatigue <= 75 ? 'warn' : 'bad'
+    });
+  }
+
+  if (hasPe) {
+    const pe = Math.max(0, Math.round(typeof career?.pe === 'number' ? career.pe : 0));
+    stats.push({
+      key: 'pe',
+      label: 'PE',
+      value: `${pe} PE`,
+      tone: pe > 0 ? 'good' : 'neutral'
+    });
+  }
+
+  if (hasRep) {
+    const repRaw = typeof career?.reputation === 'number' ? career.reputation : 10;
+    const repNum = Number(repRaw.toFixed(1));
+    stats.push({
+      key: 'rep',
+      label: 'Rep.',
+      value: String(repNum),
+      tone: repNum >= 60 ? 'good' : repNum >= 25 ? 'neutral' : 'warn'
+    });
+  }
+
+  if (hasBoard) {
+    const momentum =
+      typeof career?.boardMoraleMomentum === 'number' ? Math.round(career.boardMoraleMomentum) : 0;
+    const momentumTag = momentum !== 0 ? ` (${momentum > 0 ? `+${momentum}` : momentum})` : '';
+    if (typeof boardConfidenceScore === 'number' && Number.isFinite(boardConfidenceScore)) {
+      const score = Math.max(0, Math.min(100, Math.round(boardConfidenceScore)));
+      stats.push({
+        key: 'board',
+        label: 'Directiva',
+        value: `${score}%${momentumTag}`,
+        tone: score >= 70 ? 'good' : score >= 50 ? 'neutral' : score >= 35 ? 'warn' : 'bad'
+      });
+    } else {
+      stats.push({
+        key: 'board',
+        label: 'Directiva',
+        value: momentum > 0 ? `+${momentum}` : String(momentum),
+        tone: momentum > 0 ? 'good' : momentum === 0 ? 'neutral' : momentum >= -2 ? 'warn' : 'bad'
+      });
+    }
+  }
+
+  if (hasImmunity) {
+    const immunity = Math.max(
+      0,
+      Math.round(typeof career?.medicalImmunityWeeks === 'number' ? career.medicalImmunityWeeks : 0)
+    );
+    stats.push({
+      key: 'immunity',
+      label: 'Inmunidad',
+      value: `${immunity} sem.`,
+      tone: immunity > 0 ? 'good' : 'neutral'
+    });
+  }
+
+  if (extendsContract) {
+    const seasonNum = typeof currentSeason === 'number' && currentSeason > 0 ? currentSeason : 1;
+    const startSeason = typeof career?.contractStart === 'number' ? career.contractStart : seasonNum;
+    const totalSeasons = typeof career?.contractSeasons === 'number' ? career.contractSeasons : 3;
+    const seasonsLeft = Math.max(0, startSeason + totalSeasons - seasonNum);
+    stats.push({
+      key: 'contract',
+      label: 'Contrato',
+      value: `${seasonsLeft} ${seasonsLeft === 1 ? 'temp.' : 'temps.'}`,
+      tone: seasonsLeft >= 2 ? 'good' : seasonsLeft === 1 ? 'warn' : 'bad'
+    });
+  }
+
+  return stats;
 }
 
 export function maybeGenerateCareerDilemma(params: {
@@ -462,18 +699,38 @@ export function maybeGenerateCareerDilemma(params: {
 
   const currentFatigue = typeof career?.fatigue === 'number' ? career.fatigue : FATIGUE_DEFAULT;
   const currentMorale = typeof career?.morale === 'number' ? career.morale : MORALE_DEFAULT;
+  const { streakWinsBefore, streakLossesBefore } = extractRecentStreakFromSeasonLog(career?.seasonLog || []);
+  const hasUltimatum = Boolean(career?.activeUltimatum);
+  const isCrisis = streakLossesBefore >= 2 || currentMorale <= 42 || hasUltimatum;
   const recentIds = new Set<string>(Array.isArray(career?.recentDilemmaIds) ? career.recentDilemmaIds : []);
 
   let pool = CAREER_DILEMMA_CATALOG.filter(item => {
     if (item.clubsOnly && isNationalCareer) return false;
+    if (item.nationalOnly && !isNationalCareer) return false;
+    if (item.crisisOnly && !isCrisis) return false;
     if (typeof item.minFatigue === 'number' && currentFatigue < item.minFatigue) return false;
     if (typeof item.maxMorale === 'number' && currentMorale > item.maxMorale) return false;
+    if (typeof item.minWeek === 'number' && currentWeek < item.minWeek) return false;
+    if (typeof item.maxWeek === 'number' && currentWeek > item.maxWeek) return false;
+    if (typeof item.minLossStreak === 'number' && streakLossesBefore < item.minLossStreak) return false;
+    if (typeof item.minWinStreak === 'number' && streakWinsBefore < item.minWinStreak) return false;
+    if (item.requiresUltimatum && !hasUltimatum) return false;
     return true;
   });
 
   const freshPool = pool.filter(item => !recentIds.has(item.id));
   if (freshPool.length > 0) pool = freshPool;
-  if (pool.length === 0) pool = CAREER_DILEMMA_CATALOG.filter(item => !(item.clubsOnly && isNationalCareer));
+
+  const freshSituationalPool = freshPool.filter(item => Boolean(item.situationalBlock));
+  if (freshSituationalPool.length > 0) {
+    pool = freshSituationalPool;
+  }
+
+  if (pool.length === 0) {
+    pool = CAREER_DILEMMA_CATALOG.filter(
+      item => !(item.clubsOnly && isNationalCareer) && !(item.nationalOnly && !isNationalCareer)
+    );
+  }
 
   const pickedIdx = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
   const picked = pool[pickedIdx] || CAREER_DILEMMA_CATALOG[0];
@@ -573,18 +830,27 @@ export function attachWeeklyDilemmaIfEligible(
   hasBlockingModal: boolean = false
 ): any {
   if (!nextCareer?.active || nextCareer?.fired) return nextCareer;
+  const resolvedTeamName = nextCareer.teamName || fallbackTeamName || 'Tu Club';
+  const isNationalCareer = nextCareer.compId === 'C2';
   const res = maybeGenerateCareerDilemma({
     career: nextCareer,
     currentWeek,
-    teamName: nextCareer.teamName || fallbackTeamName || 'Tu Club',
-    isNationalCareer: nextCareer.compId === 'C2',
-    hasBlockingModal
+    teamName: resolvedTeamName,
+    isNationalCareer,
+    hasBlockingModal: hasBlockingModal || Boolean(nextCareer?.pendingBoardEvent)
   });
-  return {
+  const withDilemma = {
     ...nextCareer,
     activeDilemma: res.dilemma ?? nextCareer.activeDilemma ?? null,
     nextDilemmaWeek: res.nextDilemmaWeek,
     lastDilemmaCheckedWeek: res.lastDilemmaCheckedWeek
   };
+  return evaluateCareerBoardEventStep({
+    career: withDilemma,
+    currentWeek,
+    teamName: resolvedTeamName,
+    isNationalCareer,
+    hasBlockingModal: hasBlockingModal || Boolean(withDilemma.activeDilemma)
+  });
 }
 

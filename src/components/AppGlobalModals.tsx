@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AlertCircle } from 'lucide-react';
 import { sortStandings } from '@/lib/leagueEngine';
+import { expectedPosition, resolveCareerBoardState, resolveCupSummaryForTeam } from '@/lib/career';
 import { isWorldCupSeason } from '@/lib/seasonCalendar';
 import { GameModal } from './ui/GameUI';
 import { RulesView } from './RulesView';
@@ -16,7 +17,9 @@ import { NationalCupsModal } from './NationalCupsModal';
 import { NationalCupId } from '@/lib/nationalCups';
 import { isDetachedFromCurrentClub } from '@/lib/seasonSync';
 import { applyCareerDilemmaChoice } from '@/lib/careerDilemmas';
+import { applyCareerBoardEventChoice, dismissCareerBoardEvent } from '@/lib/careerBoardEvents';
 import { CareerDilemmaModal, preloadDilemmaSceneImages } from './career/CareerDilemmaModal';
+import { CareerBoardEventModal } from './career/CareerBoardEventModal';
 
 export interface AppGlobalModalsProps {
   view: string;
@@ -118,6 +121,50 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
     const timerId = window.setTimeout(() => preloadDilemmaSceneImages(), 350);
     return () => window.clearTimeout(timerId);
   }, [career?.active]);
+
+  const currentBoardConfidenceScore = useMemo(() => {
+    if (!career?.active || (!career?.activeDilemma && !career?.pendingBoardEvent)) {
+      return null;
+    }
+    const isNational = career.compId === 'C2';
+    const comp = career.compId ? comps?.[career.compId] : null;
+    const rawTeams = isNational
+      ? (comp?.teams || [])
+      : ((career.div === 3 ? comp?.teams3 : career.div === 2 ? comp?.teams2 : comp?.teams) || []);
+    const standings = sortStandings(rawTeams);
+    const team = isNational ? (careerWcTeam || careerTeam) : careerTeam;
+    const posIdx = standings.findIndex((t: any) => t?.id === career.teamId);
+    const position = posIdx >= 0 ? posIdx + 1 : null;
+    const expected = expectedPosition(standings, career.teamId);
+    const log = Array.isArray(career.seasonLog) ? career.seasonLog : [];
+    const wcOnlyLog = log.filter((l: any) => l?.isWorldCup);
+    const leagueOnlyLog = log.filter(
+      (l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isNationalCup && !l.isNc && !l.isWorldCup
+    );
+    const played = isNational ? (team?.p ?? wcOnlyLog.length) : (team?.p ?? leagueOnlyLog.length);
+    const teamName = team?.name || career.teamName;
+    const clInfo = !isNational && comps?.C1 ? resolveCupSummaryForTeam(comps.C1, teamName, 'C1') : null;
+    const uelInfo = !isNational && comps?.C3 ? resolveCupSummaryForTeam(comps.C3, teamName, 'C3') : null;
+    const wcInfo = isNational && comps?.C2 ? resolveCupSummaryForTeam(comps.C2, teamName, 'C2') : null;
+    const boardState = resolveCareerBoardState({
+      career,
+      teams: standings,
+      team,
+      position,
+      expected,
+      reputation: career.reputation,
+      pe: career.pe,
+      seasonLog: log,
+      played,
+      totalRounds: Math.max(0, ((standings?.length || 20) - 1) * 2),
+      season: seasonState?.season,
+      clInfo,
+      uelInfo,
+      wcInfo,
+      respectFrozenDismissal: true
+    });
+    return boardState?.boardConfidence?.score ?? null;
+  }, [career, comps, careerTeam, careerWcTeam, seasonState?.season]);
 
   return (
     <>
@@ -238,6 +285,9 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
             <CareerDilemmaModal
               isOpen={true}
               dilemma={career.activeDilemma}
+              career={career}
+              boardConfidenceScore={currentBoardConfidenceScore}
+              currentSeason={seasonState?.season}
               onSelectChoice={(choice) =>
                 setCareer((c: any) => applyCareerDilemmaChoice(c, choice))
               }
@@ -253,6 +303,32 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
                     (seasonState?.currentWeek || 1) + 2
                   )
                 }))
+              }
+            />
+          )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {career?.active &&
+          career?.pendingBoardEvent &&
+          !career?.activeDilemma &&
+          !career?.pendingDismissalModal &&
+          !career?.pendingUltimatumModal &&
+          !career?.pendingWcPlayoff &&
+          !careerReview &&
+          !simulationInjuryAlert &&
+          (view === 'career' || view === 'hub') && (
+            <CareerBoardEventModal
+              isOpen={true}
+              event={career.pendingBoardEvent}
+              career={career}
+              boardConfidenceScore={currentBoardConfidenceScore}
+              onSelectChoice={(choice) =>
+                setCareer((c: any) => applyCareerBoardEventChoice(c, choice))
+              }
+              onDismiss={(wasSkipped) =>
+                setCareer((c: any) =>
+                  dismissCareerBoardEvent(c, seasonState?.currentWeek || 1, wasSkipped)
+                )
               }
             />
           )}

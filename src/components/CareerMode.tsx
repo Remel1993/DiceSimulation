@@ -1957,9 +1957,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
       allComps,
       wcInfo,
       wcComp,
-      isWorldCup: isNationalCareer
+      isWorldCup: isNationalCareer,
+      boardConfidence
     }),
-    [career, team, comp, standings, position, expected, rival, isHome, seasonState, clInfo, clComp, uelInfo, uelComp, divisionFinished, isPreseasonWeek, leaguePlayed, activeInjury, allComps, wcInfo, wcComp, isNationalCareer]
+    [career, team, comp, standings, position, expected, rival, isHome, seasonState, clInfo, clComp, uelInfo, uelComp, divisionFinished, isPreseasonWeek, leaguePlayed, activeInjury, allComps, wcInfo, wcComp, isNationalCareer, boardConfidence]
   );
 
   const otherLeagueEvents = useMemo(

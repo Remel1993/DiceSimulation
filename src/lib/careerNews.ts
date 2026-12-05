@@ -53,6 +53,7 @@ export interface CareerNewsInput {
   wcInfo?: any;
   wcComp?: any;
   isWorldCup?: boolean;
+  boardConfidence?: { score: number; badge?: string };
 }
 
 function pickSeeded<T>(arr: T[], seed: number): T {
@@ -149,7 +150,8 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
     activeInjury,
     wcInfo,
     wcComp,
-    isWorldCup = false
+    isWorldCup = false,
+    boardConfidence
   } = input;
 
   const compId = career?.compId || comp?.id;
@@ -198,6 +200,29 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
     : position;
 
   const seedBase = season * 97 + week * 31 + matchday * 17 + (team?.id || 1) * 7 + log.length * 13;
+  const boardStrictness = (career?.boardStrictness || 'exigente') as 'paciente' | 'exigente' | 'implacable';
+  const boardMomentum = typeof career?.boardMoraleMomentum === 'number' ? career.boardMoraleMomentum : 0;
+  const activeUltimatum = career?.activeUltimatum || null;
+  const fallbackBoardScore = (() => {
+    let est = 68 + boardMomentum * 4;
+    if (expected > 0 && position > 0) {
+      est += Math.max(-18, Math.min(18, (expected - position) * 3));
+    }
+    if (activeUltimatum) est -= 24;
+    if ((career?.badStreak || 0) >= 2) est -= 14;
+    return Math.max(5, Math.min(99, Math.round(est)));
+  })();
+  const boardConfidenceScore = typeof boardConfidence?.score === 'number' ? boardConfidence.score : fallbackBoardScore;
+  const boardBadge = boardConfidence?.badge || (
+    boardConfidenceScore >= 85 ? 'Blindado' :
+    boardConfidenceScore >= 70 ? 'Sólido' :
+    boardConfidenceScore >= 50 ? 'En observación' : 'En la cuerda floja'
+  );
+  const strictnessLabel = boardStrictness === 'implacable'
+    ? 'una directiva implacable'
+    : boardStrictness === 'paciente'
+      ? 'una junta paciente pero atenta'
+      : 'una cúpula exigente';
   const items: CareerNewsItem[] = [];
   const usedTeamIds = new Set<number>();
 
@@ -558,42 +583,164 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
       team,
       priority: 1
     }, false);
+  } else if (activeUltimatum && (activeUltimatum.matchesLeft || 0) > 0) {
+    const ptsLeft = Math.max(1, (activeUltimatum.targetPoints || 0) - (activeUltimatum.pointsEarned || 0));
+    const mLeft = activeUltimatum.matchesLeft || 1;
+    const ultVariant = pickSeeded([
+      {
+        title: isWcMode
+          ? `⏳ ¡RELOJ EN MARCHA EN LA FEDERACIÓN! ${teamName} se juega el ciclo en ${mLeft} duelo(s)`
+          : `⏳ ¡ULTIMÁTUM OFICIAL! La directiva da ${mLeft} partido(s) a ${managerName} para sumar ${ptsLeft} pt(s)`,
+        desc: isWcMode
+          ? `La federación activó examen directo (${boardConfidenceScore}% de respaldo): ${teamName} necesita ${ptsLeft} punto(s) en ${mLeft} partido(s) para sostener el proyecto de ${managerName}.`
+          : `No hay margen de maniobra en el palco (${boardConfidenceScore}% · ${boardBadge}). La junta exige ${ptsLeft} punto(s) en las próximas ${mLeft} jornada(s) o habrá relevo inmediato.`,
+        dialogues: [
+          {
+            speaker: isWcMode ? `Presidente de la Federación` : `Presidente de ${teamName}`,
+            role: 'Comunicado oficial',
+            quote: boardStrictness === 'implacable'
+              ? `«Las cuentas son claras: ${ptsLeft} punto(s) en ${mLeft} cita(s). No habrá una segunda prórroga.»`
+              : `«Queremos estabilidad, pero la tabla manda. Necesitamos ver esa reacción en los próximos ${mLeft} partido(s).»`
+          },
+          {
+            speaker: managerName,
+            role: 'Sala de prensa',
+            quote: `«Acepto el reto de frente. Este vestuario tiene orgullo de sobra para sacar esos puntos.»`
+          }
+        ]
+      },
+      {
+        title: isWcMode
+          ? `🚨 ¡EXAMEN CRÍTICO! La cúpula exige ${ptsLeft} pt(s) a ${managerName} en ${mLeft} partido(s)`
+          : `🚨 ¡CONTRA LAS CUERDAS! El palco fija ${ptsLeft} pt(s) límite para salvar a ${managerName}`,
+        desc: `Máxima tensión institucional con ${strictnessLabel}. En los despachos ya circulan informes mientras ${teamName} apura sus opciones (${activeUltimatum.pointsEarned || 0}/${activeUltimatum.targetPoints || 0} pts logrados).`,
+        dialogues: [
+          {
+            speaker: `Periodista de despachos`,
+            role: 'Última hora',
+            quote: `«El crédito está al ${boardConfidenceScore}%. Cada pelota dividida de las próximas ${mLeft} fecha(s) decide el banquillo.»`
+          },
+          {
+            speaker: `Capitán de ${teamName}`,
+            role: 'Vestuario cerrado',
+            quote: `«Esto lo sacamos entre todos en el césped. Vamos a morir por el míster en cada jugada.»`
+          }
+        ]
+      }
+    ], seedBase + 11);
+    pushItem({
+      id: `scoop-active-ultimatum-${matchday}-${mLeft}`,
+      section: 'PRIMICIA',
+      type: 'crisis',
+      tag: '🚨 PRIMICIA · ULTIMÁTUM',
+      title: ultVariant.title,
+      desc: ultVariant.desc,
+      dialogues: ultVariant.dialogues,
+      team,
+      priority: 1
+    }, false);
   } else if (underachieving || recentLosses >= 3 || (career?.badStreak || 0) >= 2) {
+    const crisisBoardVariant = pickSeeded([
+      {
+        title: isWcMode
+          ? `🔥 ¡PRESIÓN MÁXIMA EN EL BANQUILLO! ${teamName} bajo la lupa en el Mundial`
+          : `🔥 ¡CUMBRE EN EL PALCO! La directiva pierde paciencia con ${teamName}`,
+        desc: isWcMode
+          ? `La racha reciente en la ${compName} enciende las alarmas de la federación (confianza al ${boardConfidenceScore}%). ${managerName} y los referentes mantuvieron una cumbre de urgencia.`
+          : `Con el equipo ${position}º (se esperaba ${expected}º) y respaldo al ${boardConfidenceScore}%, ${strictnessLabel} pide explicaciones urgentes a puerta cerrada.`,
+        dialogues: [
+          {
+            speaker: isWcMode ? `Directivo de la Federación` : `Fuente del palco`,
+            role: 'Exclusiva',
+            quote: boardStrictness === 'implacable'
+              ? `«La paciencia se agota ya. Aquí se exigen victorias inmediatas, no excusas con la mala suerte de los dados.»`
+              : `«Respaldamos el trabajo diario, pero la clasificación aprieta y necesitamos un golpe de timón pronto.»`
+          },
+          { speaker: managerName, role: 'Cara a cara', quote: `«Si exigen carácter, tendrán trabajo y entrega total. No pienso bajar los brazos ni un milímetro.»` }
+        ]
+      },
+      {
+        title: isWcMode
+          ? `⚠️ ¡DEBATE INTERNO EN LA FEDERACIÓN! Duda sobre el rumbo de ${teamName}`
+          : `⚠️ ¡JUNTA DIVIDIDA EN ${teamName.toUpperCase()}! El nombre de ${managerName} sobre la mesa`,
+        desc: isWcMode
+          ? `Directivos de la federación analizaron el bache de ${teamName} tras los últimos resultados en la ${compName}. El crédito de ${managerName} cae al ${boardConfidenceScore}%.`
+          : `Voces críticas en la cúpula cuestionan el margen de maniobra de ${managerName} (${boardBadge}, ${boardConfidenceScore}%), aunque otro sector pide esperar al próximo partido.`,
+        dialogues: [
+          {
+            speaker: `Vocal del palco`,
+            role: 'Filtración interna',
+            quote: boardMomentum <= -1
+              ? `«Además de los resultados, ciertos desplantes recientes no gustaron nada arriba.»`
+              : `«Todavía hay confianza en que enderece el barco, pero la siguiente jornada es clave.»`
+          },
+          { speaker: `Prensa deportiva`, role: 'Tertulia nocturna', quote: `«El termómetro del despacho marca alerta naranja para ${managerName}.»` }
+        ]
+      },
+      {
+        title: isWcMode
+          ? `🎙️ ¡TOQUE DE ATENCIÓN! La federación pide reacción inmediata a ${teamName}`
+          : `🎙️ ¡AVISO DESDE PRESIDENCIA! ${teamName} necesita respuesta ya para calmar al palco`,
+        desc: isWcMode
+          ? `La cúpula federativa trasladó un mensaje directo a ${managerName}: el margen de error en la ${compName} se redujo al mínimo.`
+          : `El presidente habló con ${managerName} tras el bache deportivo (${position}º frente al ${expected}º previsto). El vestuario sabe que el palco observa cada detalle.`,
+        dialogues: [
+          { speaker: isWcMode ? `Portavoz federativo` : `Presidente de ${teamName}`, role: 'Mensaje directo', quote: `«Este escudo exige competir cada semana. Esperamos ver otra cara desde el pitazo inicial.»` },
+          { speaker: managerName, role: 'Respuesta firme', quote: `«Escuché a la cúpula con respeto. La respuesta que buscan va a llegar en el campo.»` }
+        ]
+      }
+    ], seedBase + 5);
     pushItem({
       id: `scoop-ultimatum-${matchday}`,
       section: 'PRIMICIA',
       type: 'crisis',
       tag: '🚨 PRIMICIA · TENSIÓN',
-      title: isWcMode
-        ? `🔥 ¡PRESIÓN MÁXIMA EN EL BANQUILLO! ${teamName} bajo la lupa en el Mundial`
-        : `🔥 ¡ULTIMÁTUM EN EL PALCO! El banquillo de ${managerName} arde en ${teamName}`,
-      desc: isWcMode
-        ? `La racha reciente en la ${compName} enciende las alarmas de la federación. ${managerName} y los referentes mantuvieron una cumbre de urgencia en la concentración.`
-        : `Con el equipo ${position}º (se esperaba ${expected}º), los rumores de despacho crecen. Directivos y referentes del vestuario mantuvieron una cumbre de urgencia a puerta cerrada.`,
-      dialogues: [
-        { speaker: `Fuente del palco`, role: 'Exclusiva', quote: `«La paciencia se agota. Aquí se exigen resultados ya, no excusas con la mala suerte de los dados.»` },
-        { speaker: managerName, role: 'Cara a cara', quote: `«Si exigen carácter, tendrán trabajo y entrega total. No pienso bajar los brazos ni un milímetro.»` }
-      ],
+      title: crisisBoardVariant.title,
+      desc: crisisBoardVariant.desc,
+      dialogues: crisisBoardVariant.dialogues,
       team,
       priority: 1
     }, false);
   } else if (overachieving || (!isWcMode && (recentWins >= 4 || reputation >= 50)) || (isWcMode && recentWins >= 4)) {
     const nextTier = Math.min(4, tier + 1);
+    const hotCoachVariant = pickSeeded([
+      {
+        title: isWcMode
+          ? `🌟 ¡SELECCIÓN EN LLAMAS! ${teamName} deslumbra al planeta bajo ${managerName}`
+          : `🌟 ¡COTIZACIÓN POR LAS NUBES! Gigantes Tier ${nextTier} siguen a ${managerName}`,
+        desc: isWcMode
+          ? `La racha imparable de ${teamName} en la ${compName} acapara portadas y llena de orgullo a la federación (${boardConfidenceScore}% de respaldo).`
+          : `El milagro de ${teamName} (${position}º frente al ${expected}º previsto) disparó la confianza del palco al ${boardConfidenceScore}%, mientras ojeadores de élite siguen a ${managerName}.`,
+        dialogues: [
+          { speaker: isWcMode ? `Prensa internacional` : `Director Deportivo rival`, role: 'Off the record', quote: `«Lo que está haciendo ${managerName} con ese grupo es de locos. Nadie quiere cruzarse con ellos ahora.»` },
+          { speaker: `Capitán de ${teamName}`, role: 'Vestuario', quote: `«Mientras estemos aquí nos tiramos de cabeza con el míster en cada jugada.»` }
+        ]
+      },
+      {
+        title: isWcMode
+          ? `🏛️ ¡EUFORIA EN LA FEDERACIÓN! Respaldo absoluto al ciclo de ${managerName}`
+          : `🏛️ ¡EL PALCO SE RINDE A ${managerName.toUpperCase()}! Sintonía total en ${teamName}`,
+        desc: isWcMode
+          ? `Los despachos de la federación celebran la solidez de ${teamName} y ya hablan de consolidar el proyecto a largo plazo.`
+          : `La directiva presume de la apuesta por ${managerName} (${boardBadge} · ${boardConfidenceScore}%). El ambiente en los despachos es el mejor del curso.`,
+        dialogues: [
+          {
+            speaker: isWcMode ? `Presidente de la Federación` : `Presidente de ${teamName}`,
+            role: 'Declaración oficial',
+            quote: `«Elegimos a ${managerName} para liderar un proyecto ganador y los hechos nos están dando toda la razón.»`
+          },
+          { speaker: managerName, role: 'Agradecimiento', quote: `«Cuando club y vestuario empujan hacia el mismo lado, todo se vuelve mucho más sencillo.»` }
+        ]
+      }
+    ], seedBase + 7);
     pushItem({
       id: `scoop-hot-coach-${matchday}`,
       section: 'PRIMICIA',
       type: 'promotion',
       tag: isWcMode ? '🚨 PRIMICIA · MUNDIAL' : '🚨 PRIMICIA · MERCADO',
-      title: isWcMode
-        ? `🌟 ¡SELECCIÓN EN LLAMAS! ${teamName} deslumbra al planeta bajo ${managerName}`
-        : `🌟 ¡COTIZACIÓN POR LAS NUBES! Gigantes Tier ${nextTier} siguen a ${managerName}`,
-      desc: isWcMode
-        ? `La racha imparable de ${teamName} en la ${compName} acapara todas las portadas internacionales y dispara el prestigio de ${managerName}.`
-        : `El milagro de ${teamName} (${position}º frente al ${expected}º previsto) ya cruzó fronteras. Ojeadores de clubes mayores anotaron el nombre de ${managerName} para la próxima ventana.`,
-      dialogues: [
-        { speaker: isWcMode ? `Prensa internacional` : `Director Deportivo rival`, role: 'Off the record', quote: `«Lo que está haciendo ${managerName} con ese grupo es de locos. Nadie quiere cruzarse con ellos ahora.»` },
-        { speaker: `Capitán de ${teamName}`, role: 'Vestuario', quote: `«Mientras estemos aquí nos tiramos de cabeza con el míster en cada jugada.»` }
-      ],
+      title: hotCoachVariant.title,
+      desc: hotCoachVariant.desc,
+      dialogues: hotCoachVariant.dialogues,
       team,
       priority: 1
     }, false);
@@ -1152,33 +1299,227 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
     }
   }
 
-  // Situación contractual y factor dado (solo clubes; en Mundial selecciones no hay último año de contrato)
+  // Situación institucional, pulso de la directiva y contrato (variado por confianza, perfil y momento)
   if (!isWcMode && (seasonsLeft <= 1 || hasLeagueStarted)) {
     const expPos = expected || expectedPosition(sorted, team?.id);
-    const contractLine = seasonsLeft <= 1
-      ? `Último año de contrato para ${managerName} en ${teamName}. Renovación, gloria o portazo en verano.`
-      : `Contrato vigente (${seasonsLeft} temp. restantes), pero el teléfono del representante nunca deja de sonar.`;
+    let boardCard: { tag: string; title: string; desc: string; dialogues: CareerNewsDialogue[]; priority: number; type: string };
+
+    if (career?.ultimatumCooldownUntilMatchday && matchday > 0 && matchday <= career.ultimatumCooldownUntilMatchday && !activeUltimatum) {
+      boardCard = pickSeeded([
+        {
+          tag: '🛡️ EXAMEN SUPERADO',
+          type: 'promotion',
+          priority: 2,
+          title: `🛡️ ¡EL PALCO RESPIRA! La directiva levanta el ultimátum tras la reacción de ${teamName}`,
+          desc: `${managerName} superó la prueba de fuego impuesta por la junta (${boardConfidenceScore}% · ${boardBadge}). La tregua llega a los despachos, aunque la exigencia sigue alta.`,
+          dialogues: [
+            { speaker: `Presidente de ${teamName}`, role: 'Postura oficial', quote: `«El equipo respondió cuando más quemaba la silla. Renovamos el voto de confianza para seguir creciendo.»` },
+            { speaker: managerName, role: 'Alivio controlado', quote: `«Superar ese examen nos hace más fuertes, pero no podemos volver a relajarnos.»` }
+          ]
+        },
+        {
+          tag: '🏛️ TREGUA DIRECTIVA',
+          type: 'contract',
+          priority: 2,
+          title: `🏛️ ¡CRÉDITO RECUPERADO! La junta archiva las dudas sobre ${managerName}`,
+          desc: `Tras cumplir el objetivo de emergencia, los directivos de ${teamName} cerraron el expediente de crisis y devuelven calma al entorno deportivo.`,
+          dialogues: [
+            { speaker: `Director Deportivo`, role: 'Despachos', quote: `«Demostró temple bajo presión máxima. Ahora toca consolidar esta línea en la tabla.»` }
+          ]
+        }
+      ], seedBase + 19);
+    } else if (boardMomentum <= -2 || (boardConfidenceScore < 50 && hasLeagueStarted)) {
+      boardCard = pickSeeded([
+        {
+          tag: '⚡ PULSO EN EL PALCO',
+          type: 'crisis',
+          priority: 2,
+          title: `⚡ ¡ROCE EN LOS DESPACHOS! La directiva marca de cerca a ${managerName} (${boardConfidenceScore}%)`,
+          desc: `Las últimas decisiones y el pulso deportivo (${position}º frente al ${expPos}º previsto) tensaron la relación con ${strictnessLabel}. En el palco piden sintonía y resultados.`,
+          dialogues: [
+            {
+              speaker: `Presidente de ${teamName}`,
+              role: 'En el palco',
+              quote: boardStrictness === 'implacable'
+                ? `«No toleramos desvíos ni pulsos públicos. Aquí manda el escudo y exigimos puntos ya.»`
+                : `«Hay diferencias de criterio en la gestión semanal, pero los resultados mandan sobre todo.»`
+            },
+            { speaker: `Prensa local`, role: 'Crónica institucional', quote: `«El respaldo del palco cayó al ${boardConfidenceScore}%. Conviene cuidar cada gesto hacia arriba.»` }
+          ]
+        },
+        {
+          tag: '🏛️ PALCO INQUIETO',
+          type: 'crisis',
+          priority: 2,
+          title: `🏛️ ¡SILENCIO INCÓMODO ARRIBA! La junta evalúa semana a semana el crédito de ${managerName}`,
+          desc: `Con ${seasonsLeft} temp. de vínculo y confianza en ${boardConfidenceScore}% (${boardBadge}), varios directivos siguen con lupa cada rueda de prensa y planteamiento.`,
+          dialogues: [
+            { speaker: `Vocal de la junta`, role: 'Off the record', quote: `«Queremos ver unidad con la línea del club. Un par de tropiezos más complicarían mucho el escenario.»` },
+            { speaker: managerName, role: 'Zona mixta', quote: `«Yo trabajo para defender al vestuario y ganar partidos. Lo demás se arregla sumando de a tres.»` }
+          ]
+        }
+      ], seedBase + 23);
+    } else if (seasonsLeft <= 1) {
+      boardCard = boardConfidenceScore >= 75
+        ? pickSeeded([
+            {
+              tag: '✍️ RENOVACIÓN EN MARCHA',
+              type: 'contract',
+              priority: 4,
+              title: `✍️ ¡LA DIRECTIVA MUEVE FICHA! ${teamName} prepara oferta para renovar a ${managerName}`,
+              desc: `Con el respaldo disparado al ${boardConfidenceScore}% (${boardBadge}) en su último año de contrato, el presidente quiere atar la continuidad antes del verano.`,
+              dialogues: [
+                { speaker: `Presidente de ${teamName}`, role: 'En el palco', quote: `«Estamos encantados con ${managerName}. Queremos que siga liderando este proyecto varios años más.»` },
+                { speaker: `Agente de ${managerName}`, role: 'Mercado', quote: `«El club ya nos llamó. Si el proyecto deportivo acompaña, hay sintonía para sentarnos.»` }
+              ]
+            },
+            {
+              tag: '🏛️ PLAN DE FUTURO',
+              type: 'contract',
+              priority: 4,
+              title: `🏛️ ¡BLINDAJE EN AGENDA! El palco prioriza retener a ${managerName} más allá de este curso`,
+              desc: `Último año de contrato en ${teamName}, pero con viento a favor (${position}º vs ${expPos}º previsto). La cúpula teme que otros clubes vengan a tentarlo.`,
+              dialogues: [
+                { speaker: `Director Deportivo`, role: 'Despachos', quote: `«No vamos a esperar a junio viendo su reputación (${reputation}/100). Queremos cerrar su continuidad pronto.»` }
+              ]
+            }
+          ], seedBase + 29)
+        : pickSeeded([
+            {
+              tag: '✍️ ÚLTIMO AÑO',
+              type: 'contract',
+              priority: 4,
+              title: `✍️ ¡CUENTA REGRESIVA! Última temporada de ${managerName} bajo contrato (${boardConfidenceScore}%)`,
+              desc: `Último año de contrato para ${managerName} en ${teamName}. Con ${strictnessLabel} al mando, la tabla dictará renovación o cambio de ciclo en verano.`,
+              dialogues: [
+                { speaker: `Presidente de ${teamName}`, role: 'En el palco', quote: `«Cuando termine el curso nos sentamos a hablar. Los hechos en la tabla dictarán la oferta.»` }
+              ]
+            },
+            {
+              tag: '⚖️ FUTURO ABIERTO',
+              type: 'contract',
+              priority: 4,
+              title: `⚖️ ¡SIN PRISA EN EL PALCO! La junta congela la renovación de ${managerName} hasta ver objetivos`,
+              desc: `El vínculo entra en su recta final con el equipo ${position}º (previsto ${expPos}º). La directiva prefiere esperar notas de final de temporada antes de mover ficha.`,
+              dialogues: [
+                { speaker: `Portavoz del club`, role: 'Declaración', quote: `«Nadie duda del compromiso diario, pero las renovaciones aquí se ganan cumpliendo metas.»` }
+              ]
+            }
+          ], seedBase + 31);
+    } else if (boardConfidenceScore >= 80 || boardMomentum >= 2) {
+      boardCard = pickSeeded([
+        {
+          tag: '🏛️ RESPALDO TOTAL',
+          type: 'promotion',
+          priority: 4,
+          title: `🏛️ ¡CHAPA DE BLINDADO! La directiva respalda al 100% la hoja de ruta de ${managerName}`,
+          desc: `Sintonía envidiable entre palco y banquillo (${boardConfidenceScore}% · ${boardBadge}). La cúpula valora tanto la marcha en ${compName} como la sintonía institucional.`,
+          dialogues: [
+            { speaker: `Presidente de ${teamName}`, role: 'Entrevista', quote: `«Hoy ${managerName} tiene las llaves deportivas del club. Confiamos a ciegas en su criterio.»` },
+            { speaker: `Director Deportivo`, role: 'Apunte interno', quote: `«Trabajar con esta paz institucional nos permite planificar mucho mejor cada paso.»` }
+          ]
+        },
+        {
+          tag: '🌟 PALCO ENCANTADO',
+          type: 'contract',
+          priority: 5,
+          title: `🌟 ¡LUNA DE MIEL EN ${teamName.toUpperCase()}! La junta presume del proyecto de ${managerName}`,
+          desc: `Con ${boardConfidenceScore}% de apoyo y ${seasonsLeft} temp. de contrato por delante, los despachos celebran el rumbo deportivo y el prestigio (${reputation}/100) del técnico.`,
+          dialogues: [
+            { speaker: `Vocal de la junta`, role: 'Zona VIP', quote: `«Da gusto bajar al vestuario y ver esta unión entre jugadores, técnico y directiva.»` }
+          ]
+        }
+      ], seedBase + 37);
+    } else {
+      boardCard = pickSeeded([
+        {
+          tag: '📋 PULSO DIRECTIVO',
+          type: 'contract',
+          priority: 6,
+          title: `📊 Radiografía de ${teamName}: ${hasLeagueStarted ? `${position}º (previsto ${expPos}º)` : 'Listos para la batalla'} · Junta al ${boardConfidenceScore}%`,
+          desc: `Contrato vigente (${seasonsLeft} temp. restantes) bajo ${strictnessLabel}. Reputación actual del técnico: ${reputation}/100 (${boardBadge}).`,
+          dialogues: [
+            {
+              speaker: `Presidente de ${teamName}`,
+              role: 'En el palco',
+              quote: boardStrictness === 'paciente'
+                ? `«Creemos en los procesos estables. Trabaja con calma, pero sin perder de vista la meta del curso.»`
+                : `«Confiamos en el proyecto de ${managerName}, pero aquí la exigencia no descansa ni un lunes.»`
+            }
+          ]
+        },
+        {
+          tag: '🏛️ DESPACHOS AL DÍA',
+          type: 'contract',
+          priority: 6,
+          title: `🏛️ Mesa técnica en ${teamName}: la dirección deportiva sigue la evolución del once`,
+          desc: `Balance intermedio en las oficinas del club (${boardConfidenceScore}% de crédito). Se valora el trabajo de plantilla (reputación ${reputation}/100) y se vigilan las próximas jornadas.`,
+          dialogues: [
+            {
+              speaker: `Director Deportivo`,
+              role: 'Informe semanal',
+              quote: `«Vamos paso a paso. Si mantenemos regularidad en ${compName}, el palco estará del lado del míster.»`
+            }
+          ]
+        },
+        {
+          tag: '💼 GESTIÓN Y METAS',
+          type: 'contract',
+          priority: 6,
+          title: `💼 La cúpula de ${teamName} recuerda la hoja de ruta: objetivo ${expPos}º y calma en el vestuario`,
+          desc: `Con ${seasonsLeft} temp. por delante y respaldo en ${boardConfidenceScore}%, la directiva mide de cerca tanto los resultados como la gestión semanal de ${managerName}.`,
+          dialogues: [
+            {
+              speaker: `Portavoz de la junta`,
+              role: 'Declaración',
+              quote: `«Cada decisión entre semana suma o resta. Queremos ver al equipo sólido en los momentos clave.»`
+            }
+          ]
+        }
+      ], seedBase + 41);
+    }
+
     pushItem({
       id: `career-contract-${season}-${week}`,
       section: 'MERCADO',
-      type: 'contract',
-      tag: seasonsLeft <= 1 ? '✍️ ÚLTIMO AÑO' : '📋 PULSO DIRECTIVO',
-      title: seasonsLeft <= 1
-        ? `✍️ ¡CUENTA REGRESIVA! Última temporada de ${managerName} bajo contrato`
-        : `📊 Radiografía de ${teamName}: ${hasLeagueStarted ? `${position}º (previsto ${expPos}º)` : 'Listos para la batalla'}`,
-      desc: `${contractLine} Reputación actual del técnico: ${reputation}/100.`,
-      dialogues: [
-        {
-          speaker: `Presidente de ${teamName}`,
-          role: 'En el palco',
-          quote: seasonsLeft <= 1
-            ? `«Cuando termine el curso nos sentamos a hablar. Los hechos en la tabla dictarán la oferta.»`
-            : `«Confiamos en el proyecto de ${managerName}, pero aquí la exigencia no descansa ni un lunes.»`
-        }
-      ],
+      type: boardCard.type,
+      tag: boardCard.tag,
+      title: boardCard.title,
+      desc: boardCard.desc,
+      dialogues: boardCard.dialogues,
       team,
-      priority: 7
+      priority: boardCard.priority
     }, false);
+  } else if (isWcMode && hasLeagueStarted && !activeUltimatum && !wcInfo?.eliminated) {
+    if (boardMomentum <= -2 || boardConfidenceScore < 50) {
+      pushItem({
+        id: `wc-board-tension-${week}`,
+        section: 'VESTUARIO',
+        type: 'crisis',
+        tag: '🏛️ PULSO EN LA FEDERACIÓN',
+        title: `⚡ ¡MIRADAS CRUZADAS EN LA CONCENTRACIÓN! La federación exige firmeza a ${managerName}`,
+        desc: `Con el respaldo federativo en ${boardConfidenceScore}%, los dirigentes siguen de cerca cada decisión de ${managerName} en la ${compName}.`,
+        dialogues: [
+          { speaker: `Comité Técnico`, role: 'Concentración', quote: `«En un torneo tan corto no hay margen para distracciones. Todo el foco debe estar en el próximo partido.»` }
+        ],
+        team,
+        priority: 3
+      }, false);
+    } else if (boardConfidenceScore >= 82 || boardMomentum >= 2) {
+      pushItem({
+        id: `wc-board-backing-${week}`,
+        section: 'VESTUARIO',
+        type: 'promotion',
+        tag: '🏛️ RESPALDO FEDERATIVO',
+        title: `🏛️ ¡CONFIANZA PLENA EN EL BÚNKER! La federación blinda el plan de ${managerName}`,
+        desc: `Clima ideal en la expedición de ${teamName}: los dirigentes destacan la unidad del grupo y respaldan sin fisuras al seleccionador (${boardConfidenceScore}%).`,
+        dialogues: [
+          { speaker: `Presidente de la Federación`, role: 'Desde la concentración', quote: `«El país y esta federación confían plenamente en ${managerName} para llegar lo más lejos posible.»` }
+        ],
+        team,
+        priority: 4
+      }, false);
+    }
   }
 
   // ------------------------------------------------------------------

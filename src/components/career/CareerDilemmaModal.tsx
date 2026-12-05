@@ -3,7 +3,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, ChevronRight, X } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
-import type { ActiveCareerDilemma, DilemmaCategory } from '@/lib/careerDilemmas';
+import {
+  buildCurrentDecisionStats,
+  type ActiveCareerDilemma,
+  type DilemmaCategory
+} from '@/lib/careerDilemmas';
 import lockerRoomImg from '@/assets/images/dilemma_locker_room_1796446641859.webp';
 import pressConfImg from '@/assets/images/dilemma_press_conference_1796446642083.webp';
 import trainingPitchImg from '@/assets/images/dilemma_training_pitch_1796446642076.webp';
@@ -60,6 +64,9 @@ export function preloadDilemmaSceneImages(): void {
 export interface CareerDilemmaModalProps {
   isOpen: boolean;
   dilemma: ActiveCareerDilemma | null;
+  career?: any;
+  boardConfidenceScore?: number | null;
+  currentSeason?: number;
   onSelectChoice: (choice: 'A' | 'B') => void;
   onDismissResolved: () => void;
   onSkipDilemma: () => void;
@@ -68,6 +75,9 @@ export interface CareerDilemmaModalProps {
 export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
   isOpen,
   dilemma,
+  career,
+  boardConfidenceScore = null,
+  currentSeason,
   onSelectChoice,
   onDismissResolved,
   onSkipDilemma
@@ -132,6 +142,14 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
   if (!isOpen || !dilemma) return null;
 
   const resolvedDeltas = Array.isArray(dilemma.resolvedDeltas) ? dilemma.resolvedDeltas : [];
+  const currentStats = career
+    ? buildCurrentDecisionStats({
+        career,
+        effectsList: [dilemma.optionA?.effects, dilemma.optionB?.effects],
+        boardConfidenceScore,
+        currentSeason
+      })
+    : [];
 
   return (
     <motion.div
@@ -216,6 +234,37 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
                   {dilemma.prompt}
                 </p>
 
+                {currentStats.length > 0 && (
+                  <div
+                    data-testid='dilemma-current-stats'
+                    className='rounded-md bg-black/35 border border-white/10 px-2.5 py-2 shortland:py-1.5'
+                  >
+                    <p className='text-[10px] font-bold uppercase tracking-wider text-slate-300/90 mb-1'>
+                      Valores actuales en decisión
+                    </p>
+                    <div className='flex flex-wrap items-center gap-x-3.5 gap-y-1'>
+                      {currentStats.map(stat => (
+                        <div key={stat.key} className='flex items-baseline gap-1.5 text-xs tabular-nums'>
+                          <span className='text-[11px] font-semibold text-slate-300'>{stat.label}</span>
+                          <span
+                            className={`font-black ${
+                              stat.tone === 'good'
+                                ? 'text-emerald-300'
+                                : stat.tone === 'warn'
+                                  ? 'text-amber-300'
+                                  : stat.tone === 'bad'
+                                    ? 'text-red-300'
+                                    : 'text-slate-100'
+                            }`}
+                          >
+                            {stat.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className='space-y-2'>
                   <button
                     type='button'
@@ -288,9 +337,34 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
                 </div>
 
                 {resolvedDeltas.length > 0 && (
-                  <p className='text-xs font-bold text-amber-200 tabular-nums pt-1 border-t border-white/10'>
-                    Impacto: {resolvedDeltas.join(' · ')}
-                  </p>
+                  <div className='space-y-1 pt-1 border-t border-white/10'>
+                    <p className='text-xs font-bold text-amber-200 tabular-nums'>
+                      Impacto: {resolvedDeltas.join(' · ')}
+                    </p>
+                    {currentStats.length > 0 && (
+                      <div className='flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-300 tabular-nums'>
+                        <span className='font-semibold text-slate-400'>Ahora:</span>
+                        {currentStats.map(stat => (
+                          <span key={stat.key} className='inline-flex items-baseline gap-1'>
+                            <span className='text-slate-300'>{stat.label}</span>
+                            <span
+                              className={`font-bold ${
+                                stat.tone === 'good'
+                                  ? 'text-emerald-300'
+                                  : stat.tone === 'warn'
+                                    ? 'text-amber-300'
+                                    : stat.tone === 'bad'
+                                      ? 'text-red-300'
+                                      : 'text-slate-100'
+                              }`}
+                            >
+                              {stat.value}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
 
                 <button

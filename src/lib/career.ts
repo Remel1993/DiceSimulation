@@ -3498,6 +3498,13 @@ export const DEFAULT_CAREER = {
   nextDilemmaWeek: 5,
   lastDilemmaCheckedWeek: 0,
   recentDilemmaIds: [] as string[],
+  pendingBoardEvent: null as any,
+  activeBoardChallenge: null as any,
+  nextBoardEventWeek: 10,
+  lastBoardEventCheckedWeek: 0,
+  boardEventsThisSeason: 0,
+  boardEventTypesUsed: [] as string[],
+  earlyRenewalRespondedSeason: 0,
   // Registro de estadísticas originales para restaurar el club si el DT cambia de equipo
   originalTeamStats: null,
   // Estadísticas agregadas de por vida e Historial de Leyenda

@@ -1304,6 +1304,12 @@ function DiceFootballApp() {
           activeDilemma: null,
           nextDilemmaWeek: 5,
           lastDilemmaCheckedWeek: 0,
+          pendingBoardEvent: null,
+          activeBoardChallenge: null,
+          nextBoardEventWeek: 10,
+          lastBoardEventCheckedWeek: 0,
+          boardEventsThisSeason: 0,
+          boardEventTypesUsed: [],
           seasonPeEarned: 0,
           seasonLog: []
         };
@@ -1410,6 +1416,16 @@ function DiceFootballApp() {
         fatigueRotationActive: (summaryReview ? summaryReview.fired : c.fired) ? false : Boolean(c.fatigueRotationActive),
         lastFatigueEvent: null,
         lastMatchWeek: null,
+        activeDilemma: null,
+        nextDilemmaWeek: 5,
+        lastDilemmaCheckedWeek: 0,
+        pendingBoardEvent: null,
+        activeBoardChallenge: null,
+        nextBoardEventWeek: 10,
+        lastBoardEventCheckedWeek: 0,
+        boardEventsThisSeason: 0,
+        boardEventTypesUsed: [],
+        earlyRenewalRespondedSeason: 0,
         seasonPeEarned: 0,
         seasonLog: []
       };
@@ -10503,6 +10519,13 @@ function DiceFootballApp() {
       activeDilemma: null,
       nextDilemmaWeek: 5,
       lastDilemmaCheckedWeek: 0,
+      pendingBoardEvent: null,
+      activeBoardChallenge: null,
+      nextBoardEventWeek: 10,
+      lastBoardEventCheckedWeek: 0,
+      boardEventsThisSeason: 0,
+      boardEventTypesUsed: [],
+      earlyRenewalRespondedSeason: 0,
       originalTeamStats: team ? {
         teamId: team.id,
         compId: offer.compId,
@@ -10567,6 +10590,13 @@ function DiceFootballApp() {
       activeDilemma: null,
       nextDilemmaWeek: 5,
       lastDilemmaCheckedWeek: 0,
+      pendingBoardEvent: null,
+      activeBoardChallenge: null,
+      nextBoardEventWeek: 10,
+      lastBoardEventCheckedWeek: 0,
+      boardEventsThisSeason: 0,
+      boardEventTypesUsed: [],
+      earlyRenewalRespondedSeason: 0,
       seasonLog: []
     }));
     setPendingNewSeasonAfterReview(false);
