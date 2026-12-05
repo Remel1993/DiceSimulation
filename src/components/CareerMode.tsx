@@ -2332,99 +2332,123 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
       {/* HUD SUPERIOR HORIZONTAL COMPACTO: CLUB + PROGRESO DE LEYENDA (EN SHORTLAND VIVE DENTRO DEL SCROLL PARA NO COMER ALTURA FIJA) */}
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-1.5 shrink-0 shortland:hidden'>
-        <Panel className='lg:col-span-8 p-1.5'>
-          <div className='flex flex-col sm:flex-row sm:items-center gap-1.5'>
-            <div className='flex items-center gap-2 min-w-0 flex-1'>
+        <Panel className='lg:col-span-8 p-2 sm:p-2.5'>
+          <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
+            <div className='flex items-center gap-2.5 min-w-0 flex-1'>
               <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
               <div className='min-w-0 flex-grow'>
-                <div className='flex items-center gap-1.5 flex-wrap'>
-                  <p className='text-[9.5px] font-black uppercase tracking-wider text-amber-400 leading-tight break-words'>
-                    {isNationalCareer ? `Copa del Mundo · Selección Nacional · Clase ${cls}` : `${comp?.name} · ${career.div || 1}ª Div · Clase ${cls}`}
+                <div className='flex items-baseline gap-2 flex-wrap'>
+                  <h2 className='text-sm sm:text-base font-black uppercase italic text-white tracking-tight leading-tight break-words'>{team?.name}</h2>
+                  <p className='text-[10.5px] font-bold text-slate-300 leading-none tabular-nums shrink-0'>
+                    {team?.att}/{team?.opp}/{team?.def}
+                    {hasMatchStatPenalty && (
+                      <span className='text-rose-400 font-black ml-1'>
+                        → {effectiveBase.att}/{effectiveBase.opp}/{effectiveBase.def}
+                      </span>
+                    )}
                   </p>
+                </div>
+                <p className='text-[10px] font-semibold text-amber-300/90 leading-tight mt-0.5 break-words'>
+                  {isNationalCareer ? `Copa del Mundo · Clase ${cls}` : `${comp?.name} · ${career.div || 1}ª Div · Tier ${tier}`}
                   {career.medicalImmunityWeeks > 0 && (
-                    <span className='px-1.5 py-0.5 rounded-sm bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[8.5px] font-black uppercase flex items-center gap-1'>
-                      <FmImmunityShieldIcon size={11} className='text-emerald-300' />
-                      Inm. ({career.medicalImmunityWeeks}s)
-                    </span>
+                    <span className='text-emerald-300 font-bold ml-1.5'>· Inm. {career.medicalImmunityWeeks}s</span>
                   )}
                   {activeInjury && (
-                    <span className='px-1.5 py-0.5 rounded-sm bg-red-500/20 text-red-300 border border-red-500/40 text-[8.5px] font-black uppercase flex items-center gap-1'>
-                      <FmInjuryKitIcon size={11} className='text-red-300' />
-                      Baja: -1 {activeInjury.label}
-                    </span>
+                    <span className='text-rose-300 font-bold ml-1.5'>· Baja -1 {activeInjury.label}</span>
                   )}
-                </div>
+                </p>
+
+                {/* HUD compacto de Moral y Fatiga con mini-barra visual */}
                 <div
                   data-testid='career-status-strip'
-                  className='grid grid-cols-2 sm:flex sm:items-center gap-1.5 mt-1'
+                  className='grid grid-cols-2 sm:flex sm:items-center gap-1.5 mt-1.5'
                 >
                   <button
                     type='button'
                     data-testid='career-morale-pill'
                     onClick={() => setTab('career')}
                     title={moraleStatus.description}
-                    className={`min-w-0 px-1.5 py-0.5 rounded-sm border text-[8.5px] font-black uppercase flex items-center justify-center sm:justify-start gap-1 transition-all active:scale-95 cursor-pointer ${
-                      moraleStatus.tier === 'euphoric'
-                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
-                        : moraleStatus.tier === 'high'
-                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
-                        : moraleStatus.tier === 'stable'
-                        ? 'bg-slate-800/90 text-slate-200 border-white/15'
-                        : moraleStatus.tier === 'tense'
-                        ? 'bg-orange-500/20 text-orange-200 border-orange-400/40'
-                        : 'bg-rose-500/20 text-rose-200 border-rose-400/50'
-                    }`}
+                    className='min-w-0 sm:w-[146px] px-2 py-1 rounded-lg bg-black/32 hover:bg-black/48 transition-colors cursor-pointer text-left space-y-0.5'
                   >
-                    <img
-                      src={moraleArrow.src}
-                      alt={moraleArrow.label}
-                      data-testid='career-header-morale-arrow'
-                      className='w-3.5 h-3.5 rounded-full object-contain shrink-0 select-none'
-                    />
-                    {moraleStatus.hasUltimoAliento && <FmFlameIcon size={11} className='text-amber-300 shrink-0' />}
-                    {moraleStatus.isCrisis && <AlertTriangle size={9} className='text-rose-300 shrink-0' />}
-                    <span className='truncate'>Moral {moraleStatus.score}% · {moraleStatus.shortLabel}</span>
+                    <div className='flex items-center justify-between gap-1'>
+                      <span className='flex items-center gap-1 text-[9.5px] font-bold text-slate-200 truncate'>
+                        <img
+                          src={moraleArrow.src}
+                          alt={moraleArrow.label}
+                          data-testid='career-header-morale-arrow'
+                          className='w-3.5 h-3.5 rounded-full object-contain shrink-0 select-none'
+                        />
+                        {moraleStatus.hasUltimoAliento && <FmFlameIcon size={10} className='text-amber-300 shrink-0' />}
+                        Moral
+                      </span>
+                      <span className={`text-[9.5px] font-black tabular-nums ${
+                        moraleStatus.tier === 'euphoric' ? 'text-amber-300'
+                        : moraleStatus.tier === 'high' ? 'text-emerald-300'
+                        : moraleStatus.tier === 'tense' ? 'text-orange-300'
+                        : moraleStatus.tier === 'crisis' ? 'text-rose-300'
+                        : 'text-white'
+                      }`}>
+                        {moraleStatus.score}%
+                      </span>
+                    </div>
+                    <div className='h-1 w-full bg-white/10 rounded-full overflow-hidden'>
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          moraleStatus.tier === 'euphoric' ? 'bg-amber-400'
+                          : moraleStatus.tier === 'high' ? 'bg-emerald-400'
+                          : moraleStatus.tier === 'tense' ? 'bg-orange-400'
+                          : moraleStatus.tier === 'crisis' ? 'bg-rose-500'
+                          : 'bg-sky-300'
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(4, moraleStatus.score))}%` }}
+                      />
+                    </div>
                   </button>
+
                   <button
                     type='button'
                     data-testid='career-fatigue-pill'
                     onClick={() => setTab('squad')}
                     title={fatigueStatus.description}
-                    className={`min-w-0 px-1.5 py-0.5 rounded-sm border text-[8.5px] font-black uppercase flex items-center justify-center sm:justify-start gap-1 transition-all active:scale-95 cursor-pointer ${
-                      fatigueStatus.tier === 'critical'
-                        ? 'bg-rose-500/20 text-rose-200 border-rose-400/50'
-                        : fatigueStatus.tier === 'loaded'
-                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
-                        : fatigueStatus.tier === 'normal'
-                        ? 'bg-sky-500/15 text-sky-200 border-sky-400/35'
-                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
-                    }`}
+                    className='min-w-0 sm:w-[146px] px-2 py-1 rounded-lg bg-black/32 hover:bg-black/48 transition-colors cursor-pointer text-left space-y-0.5'
                   >
-                    <img
-                      src={fatigueArrow.src}
-                      alt={fatigueArrow.label}
-                      className='w-3.5 h-3.5 rounded-full object-contain shrink-0 select-none'
-                    />
-                    <span className='truncate'>Fatiga {fatigueStatus.score}%{fatigueMods.rotationApplied ? ' · Rot.' : ''}</span>
-                  </button>
-                </div>
-                <div className='flex items-baseline gap-2 flex-wrap'>
-                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white tracking-tight leading-tight break-words'>{team?.name}</h2>
-                  <p className='text-[9.5px] font-bold uppercase tracking-wider text-slate-300 leading-tight break-words'>
-                    Tier {tier} · {team?.att}/{team?.opp}/{team?.def}
-                    {hasMatchStatPenalty && (
-                      <span className='text-red-400 font-bold ml-1'>
-                        ({effectiveBase.att}/{effectiveBase.opp}/{effectiveBase.def})
+                    <div className='flex items-center justify-between gap-1'>
+                      <span className='flex items-center gap-1 text-[9.5px] font-bold text-slate-200 truncate'>
+                        <img
+                          src={fatigueArrow.src}
+                          alt={fatigueArrow.label}
+                          className='w-3.5 h-3.5 rounded-full object-contain shrink-0 select-none'
+                        />
+                        Fatiga{fatigueMods.rotationApplied ? ' · Rot.' : ''}
                       </span>
-                    )}
-                  </p>
+                      <span className={`text-[9.5px] font-black tabular-nums ${
+                        fatigueStatus.tier === 'critical' ? 'text-rose-300'
+                        : fatigueStatus.tier === 'loaded' ? 'text-amber-300'
+                        : fatigueStatus.tier === 'normal' ? 'text-sky-200'
+                        : 'text-emerald-300'
+                      }`}>
+                        {fatigueStatus.score}%
+                      </span>
+                    </div>
+                    <div className='h-1 w-full bg-white/10 rounded-full overflow-hidden'>
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          fatigueStatus.tier === 'critical' ? 'bg-rose-500'
+                          : fatigueStatus.tier === 'loaded' ? 'bg-amber-400'
+                          : fatigueStatus.tier === 'normal' ? 'bg-sky-400'
+                          : 'bg-emerald-400'
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(4, fatigueStatus.score))}%` }}
+                      />
+                    </div>
+                  </button>
                 </div>
               </div>
             </div>
 
-            <div className='grid grid-cols-3 gap-1 sm:w-[235px] shrink-0'>
+            <div className='grid grid-cols-3 gap-1.5 sm:w-[244px] shrink-0'>
               <Stat label='Rep.' value={career.reputation} hint={band.label} accent='amber' />
-              <Stat label='PE' value={maxed ? 'Tope' : career.pe} hint={maxed ? 'Máximo' : isNationalCareer ? 'Selección' : 'Club'} />
+              <Stat label='PE' value={maxed ? 'Tope' : career.pe} hint={maxed ? 'Máximo' : isNationalCareer ? 'Selección' : 'Entreno'} accent='emerald' />
               <Stat
                 label={isNationalCareer ? 'Grupo' : 'Pos.'}
                 value={isNationalCareer ? (position ? `${position}º` : '—') : (hasLeagueStarted && position ? `${position}º` : '—')}
@@ -2434,9 +2458,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
             </div>
           </div>
 
-          <div className='mt-1 bg-black/30 rounded-md px-2 py-0.5 border border-white/5 flex items-center justify-between gap-2 shortland:hidden'>
-            <p className='text-[9.5px] font-bold text-slate-200 leading-tight break-words min-w-0'>
-              <span className='text-slate-400 font-black uppercase mr-1'>Contrato: {seasonsLeft === 0 ? 'último año' : `${seasonsLeft} temp.`} ·</span>
+          <div className='mt-1.5 pt-1.5 border-t border-white/8 flex items-center justify-between gap-2 shortland:hidden'>
+            <p className='text-[10px] font-medium text-slate-300 leading-snug break-words min-w-0'>
+              <span className='text-slate-200 font-bold'>Contrato: {seasonsLeft === 0 ? 'último año' : `${seasonsLeft} temp.`}</span>
+              <span className='mx-1.5 text-slate-500'>·</span>
               {isNationalCareer
                 ? (hasLeagueStarted ? `${wcInfo?.phaseLabel || 'Copa del Mundo'} — ${wcHeaderObjectiveNote}` : `Previa Mundialista — ${wcHeaderObjectiveNote}`)
                 : (hasLeagueStarted ? `${perf.label} — ${objective?.note}` : `Pretemporada — ${objective?.note || 'Preparar debut'}`)}
@@ -2444,7 +2469,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
             {divisionFinished && (
               <button
                 onClick={() => setShowEndSeasonModal(true)}
-                className={`px-2 py-0.5 rounded-sm ${isNationalCareer ? 'bg-[#08262e] text-cyan-200 border border-cyan-400/45' : 'bg-[#241c09] text-amber-200 border border-amber-400/45'} text-[9px] font-black uppercase italic tracking-wider shrink-0 active:scale-95 transition-all shadow-sm cursor-pointer`}
+                className={`px-2.5 py-1 rounded-md ${isNationalCareer ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/45' : 'bg-amber-500/20 text-amber-200 border border-amber-400/45'} text-[9.5px] font-black uppercase tracking-wider shrink-0 active:scale-95 transition-all cursor-pointer whitespace-nowrap`}
               >
                 {isNationalCareer ? (wcFinished ? 'Mundial Finalizado' : 'Mundial Concluido') : 'Liga Finalizada'}
               </button>
@@ -2452,46 +2477,46 @@ export const CareerView: React.FC<CareerViewProps> = ({
           </div>
         </Panel>
 
-        {/* BARRA DINÁMICA DE PROGRESO A LEYENDA VISIBLE EN TODAS LAS RESOLUCIONES */}
+        {/* PROGRESO A LEYENDA */}
         <button
           type='button'
           onClick={() => setShowLegendModal(true)}
-          className='flex lg:col-span-4 w-full text-left bg-gradient-to-r from-[#041109] via-[#06180d] to-amber-950/35 hover:to-amber-900/35 border border-amber-500/35 hover:border-amber-400/60 rounded-md p-1.5 lg:p-2 shadow-lg transition-all cursor-pointer group select-none touch-manipulation flex-col justify-between'
+          className='flex lg:col-span-4 w-full text-left cn-stadium-panel rounded-xl p-2 sm:p-2.5 hover:border-amber-400/45 transition-all cursor-pointer group select-none touch-manipulation flex-col justify-between'
           title='Toca para abrir tu perfil y vitrina de trofeos de Leyenda'
         >
-          <div className='flex items-center justify-between gap-2 mb-1'>
+          <div className='flex items-center justify-between gap-2 mb-1.5'>
             <div className='flex items-center gap-2 min-w-0'>
-              <div className='w-6 h-6 lg:w-7 lg:h-7 rounded-sm bg-amber-500/20 text-amber-400 border border-amber-500/35 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0'>
-                <FmTrophyLaurelIcon size={15} className='text-amber-300' />
+              <div className='w-7 h-7 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0'>
+                <FmTrophyLaurelIcon size={16} className='text-amber-300' />
               </div>
               <div className='min-w-0'>
-                <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1'>
-                  <Sparkles size={9} /> Progreso de Leyenda
+                <p className='text-[9.5px] font-bold uppercase tracking-wider text-amber-300/90 leading-none'>
+                  Camino a Leyenda
                 </p>
-                <p className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>
-                  {band.label} <span className='text-slate-300 text-[9px] font-bold'>· {career.reputation}/100</span>
+                <p className='text-xs font-black uppercase italic text-white leading-tight break-words mt-0.5'>
+                  {band.label}
                 </p>
               </div>
             </div>
-            <span className='text-[10.5px] font-black text-amber-300 tabular-nums px-1.5 py-0.5 rounded-xs bg-black/50 border border-white/10 shrink-0'>
-              {career.reputation}%
+            <span className='text-sm font-black italic text-amber-300 tabular-nums shrink-0'>
+              {career.reputation}<span className='text-[10px] font-bold text-slate-400 not-italic'>/100</span>
             </span>
           </div>
 
           <div>
-            <div className='relative h-1.5 w-full bg-black/60 rounded-xs overflow-hidden border border-white/10 shadow-inner'>
+            <div className='relative h-2 w-full bg-black/45 rounded-full overflow-hidden'>
               <div
-                className='h-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-300 rounded-xs transition-all duration-700'
+                className='h-full bg-gradient-to-r from-amber-500 via-amber-300 to-yellow-200 rounded-full transition-all duration-500'
                 style={{ width: `${Math.min(100, Math.max(4, career.reputation))}%` }}
               />
             </div>
 
-            <div className='hidden lg:flex items-center justify-between text-[8.5px] font-black uppercase text-slate-400 mt-1 px-0.5'>
+            <div className='hidden lg:flex items-center justify-between text-[9px] font-semibold text-slate-400 mt-1 tabular-nums'>
               <span>0</span>
-              <span>20</span>
-              <span>40</span>
-              <span>60</span>
-              <span className='text-yellow-400 font-bold'>100 Leyenda</span>
+              <span>25</span>
+              <span>50</span>
+              <span>75</span>
+              <span className='text-amber-300 font-bold'>100 Leyenda</span>
             </div>
           </div>
         </button>
@@ -2560,8 +2585,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
       {/* WORKSPACE FIJO FTS / FM: RAIL IZQUIERDO (land:) / DOCK INFERIOR (portrait) + COCKPIT */}
       <div className='flex-1 min-h-0 flex flex-col land:flex-row gap-1.5 overflow-hidden'>
-        <aside className='order-last land:order-first land:w-[152px] shortland:w-[148px] lg:w-[166px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
-          <Panel className='p-1 shortland:p-0.5 grid grid-cols-5 land:grid-cols-1 gap-1 shrink-0'>
+        <aside className='order-last land:order-first land:w-[156px] shortland:w-[58px] lg:w-[172px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
+          <Panel className='p-1 shortland:p-1 grid grid-cols-5 land:grid-cols-1 gap-1 shrink-0'>
             <TabButton
               active={tab === 'main'}
               onClick={() => setTab('main')}
@@ -2598,8 +2623,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
             />
           </Panel>
 
-          {/* CUADRO COMPACTO DE MARCADORES EN VIVO (SOLO EN VISTA HORIZONTAL DEBAJO DE LAS OPCIONES DE CARRERA) */}
-          <div className='hidden land:block mt-1.5'>
+          {/* CUADRO COMPACTO DE MARCADORES EN VIVO (EN DESKTOP/TABLET HORIZONTAL; SE OCULTA EN MÓVIL HORIZONTAL PARA DEJAR DOCK DE ICONOS LIMPIO) */}
+          <div className='hidden land:block shortland:hidden mt-1.5'>
             <CareerLiveTicker
               items={careerTickerItems}
               careerMatchSignature={careerMatchSignature}
@@ -2941,18 +2966,18 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                   {/* COMPROMISO INTERNACIONAL: COPA DEL MUNDO (si está pendiente esta semana) */}
                   {isWcPending && (
-                    <Panel className='p-2.5 border-cyan-500/40 border-l-2 border-l-cyan-400 bg-gradient-to-br from-slate-900/95 via-cyan-950/50 to-emerald-950/40 space-y-2'>
+                    <div className='cn-match-hero-wc rounded-xl p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[9.5px] font-black uppercase tracking-widest text-cyan-300 flex items-center gap-1.5 leading-tight break-words min-w-0'>
-                          <Globe size={12} className='text-cyan-400 shrink-0' /> Mundial · {wcInfo?.phaseLabel || 'Fase de Grupos'}
+                        <p className='text-[10.5px] font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5 leading-tight break-words min-w-0'>
+                          <Globe size={13} className='text-cyan-300 shrink-0' /> Mundial · {wcInfo?.phaseLabel || 'Fase de Grupos'}
                         </p>
-                        <div className='flex items-center gap-1 shrink-0'>
+                        <div className='flex items-center gap-2 shrink-0'>
                           {wcInfo?.rivalTeam && renderH2HButton(
                             wcInfo.rivalTeam,
                             `Mundial · ${wcInfo?.phaseLabel || 'Fase de Grupos'}`,
                             wcInfo?.isHome !== false
                           )}
-                          <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-cyan-900/60 text-cyan-200 border border-cyan-400/40 shrink-0'>
+                          <span className='text-[10px] font-bold text-cyan-100/80 tabular-nums shrink-0'>
                             Sem. {displayCareerWeek}/42
                           </span>
                         </div>
@@ -3025,44 +3050,46 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                       {renderConditionAlerts()}
 
-                      <div className='grid grid-cols-3 gap-1.5'>
+                      <div className='space-y-1.5'>
                         <button
                           onClick={() => guardExtremeFatigueMatch('play', `Mundial · ${wcInfo?.phaseLabel || 'Copa del Mundo'}`, onPlayWcMatch || onPlayMatch)}
-                          className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                          className='cn-primary-cta w-full py-2.5 shortland:py-1.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
                         >
-                          <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar Mundial
+                          <FmMatchBallIcon size={16} /> Jugar Mundial
                         </button>
-                        <button
-                          data-sfx='action'
-                          onClick={() => guardExtremeFatigueMatch('sim', `Mundial · ${wcInfo?.phaseLabel || 'Copa del Mundo'}`, onSimulateWcMatch || onSimulateMatch)}
-                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
-                        >
-                          <FastForward size={12} className='text-cyan-400' /> Simular
-                        </button>
-                        <button
-                          onClick={() => { setCompSubTab('wc'); setTab('competitions'); }}
-                          className='bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-300 hover:text-cyan-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-cyan-500/30 cursor-pointer'
-                        >
-                          <FmGlobeIcon size={13} className='text-cyan-300' /> Grupos
-                        </button>
+                        <div className='grid grid-cols-2 gap-1.5'>
+                          <button
+                            data-sfx='action'
+                            onClick={() => guardExtremeFatigueMatch('sim', `Mundial · ${wcInfo?.phaseLabel || 'Copa del Mundo'}`, onSimulateWcMatch || onSimulateMatch)}
+                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FastForward size={12} className='text-cyan-300' /> Simular
+                          </button>
+                          <button
+                            onClick={() => { setCompSubTab('wc'); setTab('competitions'); }}
+                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FmGlobeIcon size={13} className='text-cyan-300' /> Grupos
+                          </button>
+                        </div>
                       </div>
-                    </Panel>
+                    </div>
                   )}
 
                   {/* COMPROMISO EUROPEO: UEFA CHAMPIONS LEAGUE (si está pendiente esta semana) */}
                   {isClPending && (
-                    <Panel className='p-2.5 border-blue-500/40 border-l-2 border-l-blue-400 bg-gradient-to-br from-slate-900/95 via-blue-950/50 to-indigo-950/40 space-y-2'>
+                    <div className='cn-match-hero-ucl rounded-xl p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[9.5px] font-black uppercase tracking-widest text-blue-400 flex items-center gap-1.5 leading-tight break-words min-w-0'>
-                          <FmTrophyLaurelIcon size={14} className='text-blue-300' /> UCL · {clInfo?.phaseLabel || 'Fase Continental'}
+                        <p className='text-[10.5px] font-bold uppercase tracking-wider text-blue-300 flex items-center gap-1.5 leading-tight break-words min-w-0'>
+                          <FmTrophyLaurelIcon size={14} className='text-blue-300 shrink-0' /> UCL · {clInfo?.phaseLabel || 'Fase Continental'}
                         </p>
-                        <div className='flex items-center gap-1 shrink-0'>
+                        <div className='flex items-center gap-2 shrink-0'>
                           {clInfo?.rivalTeam && renderH2HButton(
                             clInfo.rivalTeam,
                             `Champions League · ${clInfo?.phaseLabel || 'Fase Continental'}`,
                             clInfo?.isHome !== false
                           )}
-                          <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-blue-900/60 text-blue-200 border border-blue-400/40 shrink-0'>
+                          <span className='text-[10px] font-bold text-blue-100/80 tabular-nums shrink-0'>
                             Sem. {displayCareerWeek}/42
                           </span>
                         </div>
@@ -3128,44 +3155,46 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                       {!isLeaguePending && !isWcPending && renderConditionAlerts()}
 
-                      <div className='grid grid-cols-3 gap-1.5'>
+                      <div className='space-y-1.5'>
                         <button
                           onClick={() => guardExtremeFatigueMatch('play', 'UEFA Champions League', onPlayChampionsMatch)}
-                          className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                          className='cn-primary-cta w-full py-2.5 shortland:py-1.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
                         >
-                          <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar UCL
+                          <FmMatchBallIcon size={16} /> Jugar Champions League
                         </button>
-                        <button
-                          data-sfx='action'
-                          onClick={() => guardExtremeFatigueMatch('sim', 'UEFA Champions League', onSimulateChampionsMatch)}
-                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
-                        >
-                          <FastForward size={12} className='text-blue-400' /> Simular
-                        </button>
-                        <button
-                          onClick={() => { setCompSubTab('cl'); setTab('competitions'); }}
-                          className='bg-blue-950/60 hover:bg-blue-900/60 text-blue-300 hover:text-blue-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-blue-500/30 cursor-pointer'
-                        >
-                          <FmTrophyLaurelIcon size={14} className='text-blue-300' /> Hub UCL
-                        </button>
+                        <div className='grid grid-cols-2 gap-1.5'>
+                          <button
+                            data-sfx='action'
+                            onClick={() => guardExtremeFatigueMatch('sim', 'UEFA Champions League', onSimulateChampionsMatch)}
+                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FastForward size={12} className='text-blue-300' /> Simular
+                          </button>
+                          <button
+                            onClick={() => { setCompSubTab('cl'); setTab('competitions'); }}
+                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FmTrophyLaurelIcon size={14} className='text-blue-300' /> Hub UCL
+                          </button>
+                        </div>
                       </div>
-                    </Panel>
+                    </div>
                   )}
 
                   {/* COMPROMISO EUROPEO: UEFA EUROPA LEAGUE (si está pendiente esta semana) */}
                   {isUelPending && (
-                    <Panel className='p-2.5 border-amber-500/40 border-l-2 border-l-amber-400 bg-gradient-to-br from-slate-900/95 via-amber-950/50 to-orange-950/40 space-y-2'>
+                    <div className='cn-match-hero-uel rounded-xl p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[9.5px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1.5 leading-tight break-words min-w-0'>
-                          <FmFlameIcon size={13} className='text-amber-400 shrink-0' /> UEL · {uelPhaseLabel(uelComp?.phase)}
+                        <p className='text-[10.5px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5 leading-tight break-words min-w-0'>
+                          <FmFlameIcon size={13} className='text-amber-300 shrink-0' /> UEL · {uelPhaseLabel(uelComp?.phase)}
                         </p>
-                        <div className='flex items-center gap-1 shrink-0'>
+                        <div className='flex items-center gap-2 shrink-0'>
                           {uelInfo?.rivalTeam && renderH2HButton(
                             uelInfo.rivalTeam,
                             `Europa League · ${uelPhaseLabel(uelComp?.phase)}`,
                             uelInfo?.isHome !== false
                           )}
-                          <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-900/60 text-amber-200 border border-amber-400/40 shrink-0'>
+                          <span className='text-[10px] font-bold text-amber-100/80 tabular-nums shrink-0'>
                             Sem. {displayCareerWeek}/42
                           </span>
                         </div>
@@ -3231,44 +3260,46 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                       {!isLeaguePending && !isWcPending && !isClPending && renderConditionAlerts()}
 
-                      <div className='grid grid-cols-3 gap-1.5'>
+                      <div className='space-y-1.5'>
                         <button
                           onClick={() => guardExtremeFatigueMatch('play', 'UEFA Europa League', onPlayUelMatch || onOpenUel)}
-                          className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                          className='cn-primary-cta w-full py-2.5 shortland:py-1.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
                         >
-                          <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar UEL
+                          <FmMatchBallIcon size={16} /> Jugar Europa League
                         </button>
-                        <button
-                          data-sfx='action'
-                          onClick={() => guardExtremeFatigueMatch('sim', 'UEFA Europa League', onSimulateUelMatch)}
-                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
-                        >
-                          <FastForward size={12} className='text-amber-400' /> Simular
-                        </button>
-                        <button
-                          onClick={() => { setCompSubTab('uel'); setTab('competitions'); }}
-                          className='bg-amber-950/60 hover:bg-amber-900/60 text-amber-300 hover:text-amber-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-amber-500/30 cursor-pointer'
-                        >
-                          <FmFlameIcon size={13} className='text-amber-300' /> Hub UEL
-                        </button>
+                        <div className='grid grid-cols-2 gap-1.5'>
+                          <button
+                            data-sfx='action'
+                            onClick={() => guardExtremeFatigueMatch('sim', 'UEFA Europa League', onSimulateUelMatch)}
+                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FastForward size={12} className='text-amber-300' /> Simular
+                          </button>
+                          <button
+                            onClick={() => { setCompSubTab('uel'); setTab('competitions'); }}
+                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FmFlameIcon size={13} className='text-amber-300' /> Hub UEL
+                          </button>
+                        </div>
                       </div>
-                    </Panel>
+                    </div>
                   )}
 
                   {/* COMPROMISO DE COPA NACIONAL (si está pendiente esta semana) */}
                   {isNcPending && (
-                    <Panel className='p-2.5 border-teal-500/45 border-l-2 border-l-teal-400 bg-gradient-to-br from-slate-900/95 via-teal-950/50 to-emerald-950/40 space-y-2'>
+                    <div className='cn-match-hero-cup rounded-xl p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[9.5px] font-black uppercase tracking-widest text-teal-300 flex items-center gap-1.5 leading-tight break-words min-w-0'>
+                        <p className='text-[10.5px] font-bold uppercase tracking-wider text-teal-300 flex items-center gap-1.5 leading-tight break-words min-w-0'>
                           <Trophy size={13} className='text-teal-300 shrink-0' /> {ncComp?.shortName || ncInfo?.compName || 'Copa Nacional'} · {ncPhaseLabel(ncComp?.phase || ncInfo?.phase)}
                         </p>
-                        <div className='flex items-center gap-1 shrink-0'>
+                        <div className='flex items-center gap-2 shrink-0'>
                           {ncInfo?.rivalTeam && renderH2HButton(
                             ncInfo.rivalTeam,
                             `${ncComp?.name || 'Copa Nacional'} · ${ncPhaseLabel(ncComp?.phase || ncInfo?.phase)}`,
                             ncInfo?.isHome !== false
                           )}
-                          <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-teal-900/60 text-teal-200 border border-teal-400/40 shrink-0'>
+                          <span className='text-[10px] font-bold text-teal-100/80 tabular-nums shrink-0'>
                             Sem. {displayCareerWeek}/42
                           </span>
                         </div>
@@ -3334,28 +3365,30 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                       {!isLeaguePending && !isWcPending && !isClPending && !isUelPending && renderConditionAlerts()}
 
-                      <div className='grid grid-cols-3 gap-1.5'>
+                      <div className='space-y-1.5'>
                         <button
                           onClick={() => guardExtremeFatigueMatch('play', ncComp?.shortName || ncInfo?.compName || 'Copa Nacional', onPlayNcMatch || (() => { setCompSubTab('nc'); setTab('competitions'); }))}
-                          className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
+                          className='cn-primary-cta w-full py-2.5 shortland:py-1.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
                         >
-                          <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar Copa
+                          <FmMatchBallIcon size={16} /> Jugar Copa
                         </button>
-                        <button
-                          data-sfx='action'
-                          onClick={() => guardExtremeFatigueMatch('sim', ncComp?.shortName || ncInfo?.compName || 'Copa Nacional', onSimulateNcMatch)}
-                          className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
-                        >
-                          <FastForward size={12} className='text-teal-300' /> Simular
-                        </button>
-                        <button
-                          onClick={() => { setCompSubTab('nc'); setTab('competitions'); }}
-                          className='bg-teal-950/60 hover:bg-teal-900/60 text-teal-200 hover:text-teal-100 py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-teal-500/35 cursor-pointer'
-                        >
-                          <Trophy size={12} className='text-teal-300' /> Cuadro
-                        </button>
+                        <div className='grid grid-cols-2 gap-1.5'>
+                          <button
+                            data-sfx='action'
+                            onClick={() => guardExtremeFatigueMatch('sim', ncComp?.shortName || ncInfo?.compName || 'Copa Nacional', onSimulateNcMatch)}
+                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FastForward size={12} className='text-teal-300' /> Simular
+                          </button>
+                          <button
+                            onClick={() => { setCompSubTab('nc'); setTab('competitions'); }}
+                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <Trophy size={12} className='text-teal-300' /> Cuadro
+                          </button>
+                        </div>
                       </div>
-                    </Panel>
+                    </div>
                   )}
 
                   {!isNationalCareer && hasNcThisWeek && ncInfo?.hasByeThisRound && !ncFinished && (
@@ -3378,12 +3411,12 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                   {/* PARTIDO DE LIGA REGULAR (si está pendiente esta semana) */}
                   {isLeaguePending && (
-                    <Panel className='p-2 sm:p-2.5 shortland:p-1.5 border-l-2 border-l-emerald-400 space-y-1.5 shortland:space-y-1'>
+                    <div className='cn-match-hero rounded-xl p-3 sm:p-3.5 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[9.5px] font-black uppercase tracking-widest text-emerald-400 leading-tight break-words min-w-0'>
-                          Próximo partido · J.{currentMatchday + 1}/{totalRoundsCount}
+                        <p className='text-[10.5px] font-bold uppercase tracking-wider text-emerald-300 leading-tight break-words min-w-0'>
+                          <span className='shortland:hidden'>Próximo partido · </span>J.{currentMatchday + 1}/{totalRoundsCount}
                         </p>
-                        <div className='flex items-center gap-1 shrink-0'>
+                        <div className='flex items-center gap-2 shrink-0'>
                           {rival && renderH2HButton(
                             rival,
                             `${comp?.name || 'Liga'} · J.${currentMatchday + 1}`,
@@ -3393,8 +3426,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
                               return pos > 0 ? pos : null;
                             })() : null
                           )}
-                          <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-slate-800 text-slate-300 border border-white/10 shrink-0'>
-                            Sem. {displayCareerWeek}/42
+                          <span className='text-[10px] font-bold text-slate-300 tabular-nums shrink-0'>
+                            S.{displayCareerWeek}/42
                           </span>
                         </div>
                       </div>
@@ -3412,58 +3445,46 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         </div>
                       )}
 
-                      <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:px-1.5 shortland:py-1 border border-white/5 flex items-center justify-between gap-1.5 shortland:gap-1'>
-                        <div className='flex items-center gap-1.5 shortland:gap-1 min-w-0 flex-1'>
-                          <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
-                          <div className='min-w-0 flex-1'>
-                            <div className='flex items-center gap-1 flex-wrap'>
-                              <p
-                                title={team?.name}
-                                aria-label={team?.name}
-                                className='text-[10.5px] sm:text-xs font-black uppercase italic text-white leading-tight break-words line-clamp-2'
-                              >
-                                {team?.name || 'Tu Equipo'}
-                              </p>
-                              {hasLeagueStarted && position > 0 && (
-                                <span className='bg-amber-500/20 text-amber-300 border border-amber-400/35 text-[8.5px] font-black px-1 rounded-sm shrink-0 tabular-nums leading-tight'>
-                                  {position}º
-                                </span>
-                              )}
-                            </div>
-                            <p className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[9px] font-black uppercase leading-tight tabular-nums ${activeInjury ? 'text-rose-300' : 'text-amber-400'}`}>
-                              <span className='shrink-0'>{isHome ? 'Local' : 'Visitante'}</span>
-                              <span className='shrink-0'>{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}</span>
-                            </p>
-                          </div>
+                      {/* BROADCAST CREST-VS-CREST ESTILO VIDEOJUEGO (NUNCA SE APRIETA NI SE CORTA EN HORIZONTAL) */}
+                      <div className='bg-black/32 rounded-xl px-2.5 py-3 shortland:px-2 shortland:py-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2'>
+                        <div className='flex flex-col items-center text-center min-w-0 gap-1'>
+                          <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='md' isFlag={team?.isFlag} />
+                          <p
+                            title={team?.name}
+                            aria-label={team?.name}
+                            className='text-xs sm:text-[13px] shortland:text-[11px] font-black uppercase italic text-white leading-tight break-words w-full'
+                          >
+                            {team?.name || 'Tu Equipo'}
+                          </p>
+                          <p className={`text-[10px] shortland:text-[9.5px] font-bold leading-none tabular-nums ${activeInjury ? 'text-rose-300' : 'text-amber-300'}`}>
+                            {hasLeagueStarted && position > 0 ? `${position}º · ` : ''}{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}
+                          </p>
                         </div>
 
-                        <span className='text-[11px] sm:text-xs font-black italic text-slate-200 px-1.5 py-0.5 bg-slate-900/90 rounded-sm border border-white/10 shrink-0'>VS</span>
+                        <div className='flex flex-col items-center justify-center gap-0.5 shrink-0 px-1'>
+                          <span className='text-base sm:text-lg shortland:text-sm font-black italic text-emerald-300 tracking-widest leading-none drop-shadow-[0_2px_10px_rgba(16,185,129,0.45)]'>
+                            VS
+                          </span>
+                          <span className='text-[8.5px] font-bold uppercase tracking-wider text-slate-400 leading-none'>
+                            {isHome ? 'Casa' : 'Fuera'}
+                          </span>
+                        </div>
 
-                        <div className='flex items-center justify-end gap-1.5 shortland:gap-1 min-w-0 flex-1 text-right'>
-                          <div className='min-w-0 flex-1'>
-                            <div className='flex items-center justify-end gap-1 flex-wrap'>
-                              {hasLeagueStarted && (() => {
-                                const rivalPos = (standings || []).findIndex((t: any) => t.id === rival?.id) + 1;
-                                return rivalPos > 0 ? (
-                                  <span className='bg-slate-800 text-slate-300 border border-white/15 text-[8.5px] font-black px-1 rounded-sm shrink-0 tabular-nums leading-tight'>
-                                    {rivalPos}º
-                                  </span>
-                                ) : null;
-                              })()}
-                              <p
-                                title={rival?.name}
-                                aria-label={rival?.name}
-                                className='text-[10.5px] sm:text-xs font-black uppercase italic text-white leading-tight break-words line-clamp-2'
-                              >
-                                {rival?.name || 'Rival'}
-                              </p>
-                            </div>
-                            <p className='mt-0.5 flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0 text-[9px] font-bold uppercase text-slate-300 leading-tight tabular-nums'>
-                              <span className='shrink-0'>{isHome ? 'Visitante' : 'Local'}</span>
-                              <span className='shrink-0'>{rival?.att}/{rival?.opp}/{rival?.def} (F.{strengthOf(rival)})</span>
-                            </p>
-                          </div>
-                          <Shield color1={rival?.color1} color2={rival?.color2} initial={rival?.name} size='sm' isFlag={rival?.isFlag} />
+                        <div className='flex flex-col items-center text-center min-w-0 gap-1'>
+                          <Shield color1={rival?.color1} color2={rival?.color2} initial={rival?.name} size='md' isFlag={rival?.isFlag} />
+                          <p
+                            title={rival?.name}
+                            aria-label={rival?.name}
+                            className='text-xs sm:text-[13px] shortland:text-[11px] font-black uppercase italic text-white leading-tight break-words w-full'
+                          >
+                            {rival?.name || 'Rival'}
+                          </p>
+                          <p className='text-[10px] shortland:text-[9.5px] font-semibold text-slate-300 leading-none tabular-nums'>
+                            {(() => {
+                              const rivalPos = hasLeagueStarted ? (standings || []).findIndex((t: any) => t.id === rival?.id) + 1 : 0;
+                              return `${rivalPos > 0 ? `${rivalPos}º · ` : ''}${rival?.att}/${rival?.opp}/${rival?.def}`;
+                            })()}
+                          </p>
                         </div>
                       </div>
 
@@ -3494,23 +3515,23 @@ export const CareerView: React.FC<CareerViewProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <div className='grid grid-cols-2 gap-1.5'>
+                        <div className='grid grid-cols-1 sm:grid-cols-12 gap-1.5'>
                           <button
                             onClick={() => guardExtremeFatigueMatch('play', `${comp?.name || 'Liga'} · J.${currentMatchday + 1}`, onPlayMatch)}
-                            className='cn-primary-cta py-2 shortland:py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                            className='sm:col-span-7 cn-primary-cta py-2.5 shortland:py-1.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
                           >
-                            <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar Partido
+                            <FmMatchBallIcon size={16} /> Jugar Partido
                           </button>
                           <button
                             data-sfx='action'
                             onClick={() => guardExtremeFatigueMatch('sim', `${comp?.name || 'Liga'} · J.${currentMatchday + 1}`, onSimulateMatch)}
-                            className='bg-slate-800/85 hover:bg-slate-700 text-slate-100 py-2 shortland:py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-sky-400/25 cursor-pointer'
+                            className='sm:col-span-5 cn-secondary-cta py-2 shortland:py-1.5 px-3 rounded-lg text-[10.5px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <FastForward size={13} className='text-sky-400' /> Simular Partido
+                            <FastForward size={13} className='text-emerald-300' /> Simular
                           </button>
                         </div>
                       )}
-                    </Panel>
+                    </div>
                   )}
 
                   {/* ÚLTIMO RESULTADO INMEDIATAMENTE DEBAJO DEL PRÓXIMO PARTIDO PARA SIMULACIÓN RÁPIDA */}
@@ -4062,21 +4083,21 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                     <Panel className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-5 shortland:col-span-6 flex flex-col overflow-hidden p-2 sm:p-2.5'>
                       {/* SELECTOR FTS UNIFICADO: EVITA SCROLL ANIDADO Y DA ACCESO INSTANTÁNEO A TABLA, OBJETIVOS Y PRENSA */}
-                      <div className='grid grid-cols-3 gap-1 bg-[#041109]/85 p-0.5 rounded-md border border-emerald-400/20 shrink-0'>
+                      <div className='grid grid-cols-3 gap-1 bg-black/38 p-1 rounded-lg shrink-0'>
                         <button
                           type='button'
                           onClick={() => setRightPanelTab('table')}
-                          className={`px-1.5 py-1.5 rounded-sm text-[9.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap border ${
+                          title='Tabla de posiciones'
+                          aria-label='Tabla'
+                          className={`px-1.5 py-1.5 rounded-md text-[10.5px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                             rightPanelTab === 'table'
-                              ? 'bg-[#08262e] text-cyan-200 border-cyan-400/45 shadow-sm'
-                              : 'text-slate-300 border-transparent hover:text-white hover:bg-white/5'
+                              ? 'bg-emerald-500/22 text-white shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-white/5'
                           }`}
                         >
-                          <BarChart3 size={11} className='shrink-0' />
-                          <span>Tabla</span>
-                          <span className={`px-1 py-0.5 rounded-xs text-[8.5px] font-black not-italic tabular-nums ${
-                            rightPanelTab === 'table' ? 'bg-black/40 text-cyan-200' : 'bg-white/10 text-cyan-300'
-                          }`}>
+                          <BarChart3 size={13} className={rightPanelTab === 'table' ? 'text-emerald-300 shrink-0' : 'shrink-0'} />
+                          <span className='shortland:hidden'>Tabla</span>
+                          <span className='text-[10px] font-black text-emerald-300 tabular-nums'>
                             {hasLeagueStarted && position ? `${position}º` : (standings || []).length || 20}
                           </span>
                         </button>
@@ -4084,23 +4105,23 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         <button
                           type='button'
                           onClick={() => setRightPanelTab('board')}
-                          className={`px-1.5 py-1.5 rounded-sm text-[9.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap border ${
+                          title='Directiva y objetivos'
+                          aria-label='Directiva'
+                          className={`px-1.5 py-1.5 rounded-md text-[10.5px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                             rightPanelTab === 'board'
-                              ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
-                              : 'text-slate-300 border-transparent hover:text-white hover:bg-white/5'
+                              ? 'bg-amber-500/22 text-white shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-white/5'
                           }`}
                         >
                           {boardConfidence.score >= 70 ? (
-                            <CheckCircle size={11} className={`shrink-0 ${boardConfidence.score >= 85 ? 'text-emerald-400' : 'text-sky-400'}`} />
+                            <CheckCircle size={13} className={`shrink-0 ${boardConfidence.score >= 85 ? 'text-emerald-400' : 'text-sky-400'}`} />
                           ) : boardConfidence.score >= 50 ? (
-                            <TrendingUp size={11} className='shrink-0 text-amber-400' />
+                            <TrendingUp size={13} className='shrink-0 text-amber-400' />
                           ) : (
-                            <AlertTriangle size={11} className='shrink-0 text-rose-400' />
+                            <AlertTriangle size={13} className='shrink-0 text-rose-400' />
                           )}
-                          <span>Directiva</span>
-                          <span className={`px-1 py-0.5 rounded-xs text-[8.5px] font-black not-italic tabular-nums ${
-                            rightPanelTab === 'board' ? 'bg-black/40 text-amber-200' : 'bg-white/10 text-amber-300'
-                          }`}>
+                          <span className='shortland:hidden'>Directiva</span>
+                          <span className='text-[10px] font-black text-amber-300 tabular-nums'>
                             {boardConfidence.score}%
                           </span>
                         </button>
@@ -4108,17 +4129,17 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         <button
                           type='button'
                           onClick={() => setRightPanelTab('news')}
-                          className={`px-1.5 py-1.5 rounded-sm text-[9.5px] font-black uppercase italic flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap border ${
+                          title='Prensa y noticias'
+                          aria-label='Prensa'
+                          className={`px-1.5 py-1.5 rounded-md text-[10.5px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
                             rightPanelTab === 'news'
-                              ? 'bg-[#261408] text-amber-200 border-amber-400/45 shadow-sm'
-                              : 'text-slate-300 border-transparent hover:text-white hover:bg-white/5'
+                              ? 'bg-white/14 text-white shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-white/5'
                           }`}
                         >
-                          <Megaphone size={11} className='shrink-0' />
-                          <span>Prensa</span>
-                          <span className={`px-1 py-0.5 rounded-xs text-[8.5px] font-black not-italic tabular-nums ${
-                            rightPanelTab === 'news' ? 'bg-black/40 text-amber-200' : 'bg-white/10 text-orange-300'
-                          }`}>
+                          <Megaphone size={13} className={rightPanelTab === 'news' ? 'text-amber-300 shrink-0' : 'shrink-0'} />
+                          <span className='shortland:hidden'>Prensa</span>
+                          <span className='text-[10px] font-black text-slate-200 tabular-nums'>
                             {news.length}
                           </span>
                         </button>
@@ -4298,7 +4319,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                               )}
                               {career.activePromise && !career.fired && (
                                 <div className='flex items-center justify-between gap-1.5 pt-1 border-t border-emerald-500/20 text-[8.5px] font-black text-emerald-300'>
-                                  <span className='flex items-center gap-1 leading-tight break-words min-w-0 truncate'>
+                                  <span className='flex items-center gap-1 leading-tight break-words min-w-0'>
                                     <CheckCircle size={10} className='shrink-0' /> Promesa: {career.activePromise.currentValue}/{career.activePromise.targetValue} {career.activePromise.unitLabel}
                                   </span>
                                   <span className='shrink-0 text-slate-300'>

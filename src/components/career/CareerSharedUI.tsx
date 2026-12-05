@@ -10,7 +10,7 @@ export interface PanelProps {
 }
 
 export const Panel: React.FC<PanelProps> = ({ children, className = '' }) => (
-  <div className={`cn-stadium-panel rounded-lg ${className}`}>
+  <div className={`cn-stadium-panel rounded-xl ${className}`}>
     {children}
   </div>
 );
@@ -22,11 +22,19 @@ export interface StatProps {
   accent?: string;
 }
 
+const STAT_ACCENT_TEXT: Record<string, string> = {
+  amber: 'text-amber-300',
+  sky: 'text-emerald-300',
+  blue: 'text-sky-300',
+  emerald: 'text-emerald-300',
+  rose: 'text-rose-300'
+};
+
 export const Stat: React.FC<StatProps> = ({ label, value, hint, accent = 'sky' }) => (
-  <div className='flex-1 bg-[#041109]/70 rounded-md px-2 py-1 border border-emerald-400/22 min-w-0'>
-    <p className={`text-[10px] font-black uppercase tracking-wider text-${accent}-300 leading-tight break-words`}>{label}</p>
-    <p className='text-xs sm:text-sm font-black italic text-white tabular-nums leading-tight'>{value}</p>
-    {hint && <p className='text-[10px] font-bold uppercase text-slate-300 tracking-wide leading-tight break-words shortland:hidden'>{hint}</p>}
+  <div className='flex-1 bg-black/28 rounded-lg px-2 py-1.5 min-w-0 text-center sm:text-left'>
+    <p className={`text-[9.5px] font-bold uppercase tracking-wider ${STAT_ACCENT_TEXT[accent] || 'text-emerald-300'} leading-none`}>{label}</p>
+    <p className='text-sm sm:text-base font-black italic text-white tabular-nums leading-tight mt-0.5'>{value}</p>
+    {hint && <p className='text-[9px] font-semibold text-slate-300/85 break-words leading-tight shortland:hidden'>{hint}</p>}
   </div>
 );
 
@@ -40,18 +48,33 @@ export interface TabButtonProps {
 
 export const TabButton: React.FC<TabButtonProps> = ({ active, onClick, icon, label, badge }) => (
   <button
+    type='button'
     onClick={onClick}
-    className={`px-1 land:px-2 land:py-1.5 shortland:px-2 shortland:py-1 py-1.5 flex flex-col land:flex-row items-center justify-center land:justify-between gap-0.5 land:gap-1.5 rounded-md shrink-0 transition-all relative w-full cursor-pointer ${
-      active ? 'bg-[#0c321c]/92 text-white border border-emerald-400/50 shadow-sm' : 'text-slate-200 hover:text-white hover:bg-amber-400/10 border border-transparent hover:border-amber-400/25'
+    title={label}
+    aria-label={label}
+    className={`min-h-[44px] land:min-h-[40px] shortland:min-h-[42px] px-1 land:px-2.5 land:py-2 shortland:px-1 shortland:py-1.5 py-1.5 flex flex-col land:flex-row shortland:flex-col items-center justify-center land:justify-between shortland:justify-center gap-0.5 land:gap-2 rounded-lg shrink-0 transition-all relative w-full cursor-pointer ${
+      active
+        ? 'bg-emerald-500/22 text-white border border-emerald-400/55 shadow-[inset_0_1px_0_rgba(167,243,208,0.28)]'
+        : 'text-slate-300 hover:text-white hover:bg-white/6 border border-transparent'
     }`}
   >
-    <span className='flex flex-col land:flex-row items-center gap-0.5 land:gap-1.5 min-w-0'>
-      <span className='shrink-0'>{icon}</span>
-      <span className='text-[9.5px] land:text-[10.5px] shortland:text-[10px] font-black uppercase italic tracking-wide land:tracking-wider shortland:tracking-normal whitespace-nowrap'>{label}</span>
+    {active && (
+      <span
+        aria-hidden='true'
+        className='land:hidden absolute top-0 left-1/2 -translate-x-1/2 w-6 h-[2.5px] rounded-full bg-emerald-400'
+      />
+    )}
+    <span className='flex flex-col land:flex-row shortland:flex-col items-center gap-0.5 land:gap-2 min-w-0'>
+      <span className={`shrink-0 transition-transform ${active ? 'scale-110' : 'opacity-90'}`}>{icon}</span>
+      <span className={`shortland:hidden text-[10px] land:text-[11px] font-bold tracking-tight land:tracking-normal whitespace-nowrap leading-none ${active ? 'text-white' : 'text-slate-300'}`}>
+        {label}
+      </span>
     </span>
     {badge != null && badge !== 0 && badge !== '' && (
-      <span className={`land:static absolute -top-0.5 right-0.5 px-1 py-0.5 rounded-sm text-[8.5px] font-black leading-none shadow-sm shrink-0 ${
-        active ? 'bg-[#041109] text-amber-300 border border-amber-400/45' : 'bg-[#08262e] text-cyan-200 border border-cyan-400/45'
+      <span className={`land:static shortland:hidden absolute top-0.5 right-0.5 text-[8.5px] font-black leading-none tabular-nums shrink-0 ${
+        active
+          ? 'text-amber-300 land:px-1.5 land:py-0.5 land:rounded land:bg-black/45'
+          : 'text-emerald-200/85 land:text-slate-300'
       }`}>
         {badge}
       </span>

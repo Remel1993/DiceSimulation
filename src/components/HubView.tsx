@@ -393,11 +393,11 @@ export const HubView = ({
               title={hasMultiStepWeek ? `Siguiente en S.${currentWeek}: ${weeklyQueue.pendingLabels.join(' → ')}` : undefined}
               className={
                 isAside
-                  ? 'cn-primary-cta w-full py-2 shortland:py-1 px-2 shortland:px-1.5 rounded-md text-[10.5px] shortland:text-[10px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center gap-1.5 cursor-pointer'
-                  : 'cn-primary-cta w-full py-2 px-3 rounded-md text-[11px] font-black uppercase italic tracking-wider active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                  ? 'cn-primary-cta w-full py-2.5 shortland:py-1.5 px-2.5 shortland:px-2 rounded-lg text-[11px] shortland:text-[10px] font-black uppercase italic tracking-wider transition-all flex items-center gap-1.5 cursor-pointer'
+                  : 'cn-primary-cta w-full py-2.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
               }
             >
-              <Dices size={isAside ? 13 : 14} className='text-emerald-300 stroke-[2.5] shrink-0' />
+              <Dices size={isAside ? 14 : 16} className='stroke-[2.5] shrink-0' />
               <span className={isAside ? 'leading-tight text-left break-words' : 'leading-tight text-center break-words'}>
                 {simButtonLabel}
               </span>
@@ -558,8 +558,8 @@ export const HubView = ({
   return (
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
       {/* BARRA SUPERIOR COMPACTA CON IDENTIDAD DICE SIMULATION */}
-      <header className='shrink-0 fm-panel rounded-lg px-2 sm:px-2.5 py-1.5 shortland:px-2 shortland:py-1 flex items-center justify-between gap-1.5 sm:gap-2'>
-        <div className='flex items-center gap-1.5 sm:gap-2 min-w-0'>
+      <header className='shrink-0 fm-panel rounded-xl px-2.5 sm:px-3 py-1.5 shortland:px-2 shortland:py-1 flex items-center justify-between gap-2'>
+        <div className='flex items-center gap-2 min-w-0'>
           {onOpenWelcome && (
             <button
               type='button'
@@ -567,7 +567,7 @@ export const HubView = ({
               onClick={onOpenWelcome}
               title='Atrás (Volver a la pantalla principal)'
               aria-label='Atrás'
-              className='p-1.5 shortland:p-1 rounded-md bg-emerald-950/80 hover:bg-emerald-900/90 border border-emerald-400/45 hover:border-emerald-300/75 text-emerald-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0'
+              className='p-1.5 shortland:p-1 rounded-lg bg-white/6 hover:bg-white/12 text-slate-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0'
             >
               <ChevronLeft size={16} strokeWidth={2.5} />
             </button>
@@ -575,26 +575,24 @@ export const HubView = ({
           <img
             src='/icon.svg'
             alt='Logo Dice Simulation'
-            className='w-7 h-7 sm:w-8 sm:h-8 shortland:w-6 shortland:h-6 rounded-md shadow-md border border-emerald-400/45 shrink-0 select-none'
+            className='w-7 h-7 sm:w-8 sm:h-8 shortland:w-6 shortland:h-6 rounded-lg shadow-md border border-white/15 shrink-0 select-none'
           />
-          <div className='min-w-0'>
-            <div className='flex items-center gap-1.5 flex-wrap'>
-              <h1 className='text-xs sm:text-sm font-black uppercase italic tracking-tight leading-none whitespace-nowrap'>
-                <span className='text-white'>DICE </span>
-                <span className='text-emerald-400'>SIMULATION</span>
-              </h1>
-              <span className='text-[9.5px] sm:text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-amber-500/20 text-amber-300 border border-amber-400/40 tabular-nums'>
-                T.{seasonState?.season || 1}
-              </span>
-              <span className='text-[9.5px] sm:text-[10px] font-bold uppercase tracking-wider text-emerald-200/90 tabular-nums'>
-                S.{Math.min(42, currentWeek)}/42
-              </span>
+          <div className='min-w-0 flex items-baseline gap-2 flex-wrap'>
+            <h1 className='text-sm sm:text-base font-black uppercase italic tracking-tight leading-none whitespace-nowrap'>
+              <span className='text-white'>DICE </span>
+              <span className='text-emerald-400'>SIMULATION</span>
+            </h1>
+            <p className='text-[10.5px] font-bold text-slate-300 leading-none tabular-nums whitespace-nowrap'>
+              <span className='text-amber-300'>T.{seasonState?.season || 1}</span>
+              <span className='mx-1 text-slate-500'>·</span>
+              <span>Sem. {Math.min(42, currentWeek)}/42</span>
               {marketWindow.isOpen && (
-                <span className='inline-block text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'>
-                  Mercado
-                </span>
+                <>
+                  <span className='mx-1 text-slate-500'>·</span>
+                  <span className='text-cyan-300'>Mercado</span>
+                </>
               )}
-            </div>
+            </p>
           </div>
         </div>
 
@@ -607,27 +605,27 @@ export const HubView = ({
             onClick={onOpenSeasonCalendar}
             title='Calendario Oficial (42 Semanas)'
             aria-label='Calendario'
-            className='p-1.5 rounded-md bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
+            className='p-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-slate-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
           >
-            <Calendar size={13} />
+            <Calendar size={14} />
           </button>
           <button
             type='button'
             onClick={() => setView('archive')}
             title='Historial y Palmarés'
             aria-label='Historial'
-            className='p-1.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
+            className='p-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-amber-300 hover:text-amber-200 flex items-center justify-center active:scale-95 transition-all cursor-pointer'
           >
-            <History size={13} />
+            <History size={14} />
           </button>
           <button
             type='button'
             onClick={() => setView('rules')}
             title='Reglas del Juego'
             aria-label='Reglas'
-            className='p-1.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
+            className='p-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-slate-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
           >
-            <Info size={13} />
+            <Info size={14} />
           </button>
         </div>
 
@@ -643,20 +641,20 @@ export const HubView = ({
         <aside className='hidden land:flex land:w-[158px] shortland:w-[138px] lg:w-[186px] shrink-0 fm-panel rounded-lg p-1.5 shortland:p-1 flex-col gap-1.5 shortland:gap-1 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar'>
           <button
             onClick={onOpenCareer}
-            className='w-full px-2 py-2 shortland:px-1.5 shortland:py-1 bg-gradient-to-r from-[#092418]/75 via-[#0c2d2a]/65 to-cyan-950/60 rounded-md border border-cyan-400/50 flex items-center justify-between hover:border-cyan-300 active:scale-[0.98] transition-colors duration-150 text-left cursor-pointer shrink-0'
+            className='w-full px-2.5 py-2.5 shortland:px-2 shortland:py-1.5 cn-match-hero rounded-lg flex items-center justify-between hover:border-amber-400/50 active:scale-[0.98] transition-all text-left cursor-pointer shrink-0 group'
           >
-            <div className='flex items-center gap-1.5 min-w-0'>
-              <div className='w-6 h-6 rounded-sm bg-cyan-500/20 border border-cyan-400/35 flex items-center justify-center shrink-0'>
-                <FmManagerIcon size={15} className='text-cyan-300' />
+            <div className='flex items-center gap-2 min-w-0'>
+              <div className='w-7 h-7 rounded-md bg-amber-500/18 flex items-center justify-center shrink-0'>
+                <FmManagerIcon size={16} className='text-amber-300' />
               </div>
               <div className='min-w-0'>
-                <h3 className='text-[11px] shortland:text-[10px] font-black uppercase italic text-white leading-tight break-words'>Carrera DT</h3>
-                <p className='shortland:hidden text-[9.5px] text-cyan-200/90 font-bold uppercase leading-tight break-words'>
+                <h3 className='text-xs shortland:text-[10.5px] font-black uppercase italic text-white leading-none'>Carrera DT</h3>
+                <p className='shortland:hidden text-[9.5px] text-emerald-200/90 font-semibold leading-tight break-words mt-0.5'>
                   {career?.active ? `${career.manager} · ${career.reputation}p` : '3ª División'}
                 </p>
               </div>
             </div>
-            <ArrowRight size={11} className='text-cyan-300 shrink-0 ml-1' />
+            <ArrowRight size={13} className='text-emerald-300 shrink-0 ml-1 group-hover:translate-x-0.5 transition-transform' />
           </button>
 
           {renderWeeklyActionsAndNotice('aside')}
@@ -701,33 +699,31 @@ export const HubView = ({
           <div className='land:col-span-5 land:h-full flex flex-col gap-1.5 min-h-0 overflow-hidden'>
             <button
               onClick={onOpenCareer}
-              className='land:hidden shrink-0 w-full px-2.5 py-2 bg-gradient-to-r from-[#092418]/72 via-[#0c2d2a]/65 to-cyan-950/55 rounded-lg border border-cyan-400/45 flex items-center justify-between hover:border-cyan-300/80 active:scale-[0.98] transition-colors duration-150 group text-left cursor-pointer'
+              className='land:hidden shrink-0 w-full px-3 py-2.5 cn-match-hero rounded-xl flex items-center justify-between hover:border-amber-400/50 active:scale-[0.99] transition-all group text-left cursor-pointer'
             >
-              <div className='flex items-center gap-2 min-w-0'>
-                <div className='w-7 h-7 rounded-md bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center shrink-0'>
-                  <FmManagerIcon size={16} className='text-cyan-300' />
+              <div className='flex items-center gap-2.5 min-w-0'>
+                <div className='w-8 h-8 rounded-lg bg-amber-500/18 flex items-center justify-center shrink-0'>
+                  <FmManagerIcon size={18} className='text-amber-300' />
                 </div>
                 <div className='min-w-0'>
-                  <h3 className='text-xs font-black uppercase italic text-white tracking-wide leading-tight break-words'>Carrera DT</h3>
-                  <p className='text-[10.5px] text-cyan-100/90 font-bold uppercase tracking-wider leading-tight break-words'>
+                  <h3 className='text-sm font-black uppercase italic text-white tracking-wide leading-none'>Carrera DT</h3>
+                  <p className='text-[10.5px] text-emerald-200/90 font-semibold leading-tight mt-0.5 break-words'>
                     {career?.active
                       ? `${career.manager} · ${career.reputation} pts`
-                      : '3ª Div · Nuevo DT'}
+                      : '3ª División · Empezar carrera'}
                   </p>
                 </div>
               </div>
-              <div className='w-6 h-6 rounded-md bg-cyan-400/15 border border-cyan-400/35 flex items-center justify-center text-cyan-300 shrink-0 ml-1.5'>
-                <ArrowRight size={12} />
-              </div>
+              <ArrowRight size={15} className='text-emerald-300 shrink-0 ml-2 group-hover:translate-x-0.5 transition-transform' />
             </button>
 
-            <section className='flex-1 min-h-0 fm-panel rounded-lg p-2 flex flex-col gap-1.5 overflow-hidden'>
+            <section className='flex-1 min-h-0 fm-panel rounded-xl p-2.5 flex flex-col gap-2 overflow-hidden'>
               <div className='shrink-0 flex items-center justify-between gap-2 min-w-0'>
                 <div className='min-w-0 flex-1'>
-                  <p className='text-[10px] font-black uppercase tracking-widest text-emerald-300'>
+                  <p className='text-[10px] font-bold uppercase tracking-wider text-emerald-300'>
                     Semana {Math.min(42, currentWeek)} · {weekData?.mes || 'Agosto'}
                   </p>
-                  <h2 className='text-xs sm:text-sm font-black uppercase italic text-white tracking-tight leading-tight break-words'>
+                  <h2 className='text-sm sm:text-base font-black uppercase italic text-white tracking-tight leading-tight break-words mt-0.5'>
                     {isGlobalSeasonOver
                       ? 'Temporada 42/42'
                       : isCareerSeasonDoneForClub
@@ -752,40 +748,45 @@ export const HubView = ({
                 </div>
                 <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 space-y-1'>
                   {weekData?.fixtures?.map((fix, idx) => (
-                    <div 
+                    <div
                       key={fix.id || idx}
-                      className={`px-2 py-1 rounded-sm border flex flex-col gap-0.5 ${
+                      className={`px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 min-w-0 ${
                         fix.competicion === 'CHAMPIONS'
-                          ? 'bg-blue-950/60 border-blue-400/35 text-blue-100'
+                          ? 'bg-blue-500/12 text-blue-100'
                           : fix.competicion === 'EUROPA_LEAGUE'
-                          ? 'bg-amber-950/60 border-amber-400/35 text-amber-100'
+                          ? 'bg-amber-500/12 text-amber-100'
                           : fix.competicion === 'COPA_NACIONAL'
-                          ? 'bg-rose-950/60 border-rose-400/35 text-rose-100'
+                          ? 'bg-rose-500/12 text-rose-100'
                           : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES')
-                          ? 'bg-cyan-950/60 border-cyan-400/35 text-cyan-100'
-                          : 'bg-emerald-950/65 border-emerald-400/30 text-emerald-100'
+                          ? 'bg-cyan-500/12 text-cyan-100'
+                          : 'bg-white/5 text-emerald-100'
                       }`}
                     >
-                      <div className='flex items-center justify-between gap-1.5 min-w-0'>
-                        <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                          <span className='font-black uppercase tracking-wider text-[9.5px] px-1 py-0.2 rounded-sm bg-black/55 border border-white/15 shrink-0'>
-                            {fix.competicion === 'CHAMPIONS'
-                              ? 'UCL'
-                              : fix.competicion === 'EUROPA_LEAGUE'
-                              ? 'UEL'
-                              : fix.competicion === 'COPA_NACIONAL'
-                              ? 'Copa'
-                              : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES')
-                              ? 'FIFA'
-                              : 'Liga'}
-                          </span>
-                          <span className='font-black uppercase tracking-tight text-[10.5px] text-white leading-tight break-words'>
-                            {fix.ronda || fix.title}
-                          </span>
-                        </div>
-                        <div className='flex items-center gap-1 shrink-0'>
-                          {getFixtureBadge(fix)}
-                        </div>
+                      <div className='flex items-baseline gap-1.5 min-w-0 flex-1'>
+                        <span className={`font-black uppercase tracking-wider text-[9.5px] shrink-0 ${
+                          fix.competicion === 'CHAMPIONS' ? 'text-blue-300'
+                          : fix.competicion === 'EUROPA_LEAGUE' ? 'text-amber-300'
+                          : fix.competicion === 'COPA_NACIONAL' ? 'text-rose-300'
+                          : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES') ? 'text-cyan-300'
+                          : 'text-emerald-300'
+                        }`}>
+                          {fix.competicion === 'CHAMPIONS'
+                            ? 'UCL'
+                            : fix.competicion === 'EUROPA_LEAGUE'
+                            ? 'UEL'
+                            : fix.competicion === 'COPA_NACIONAL'
+                            ? 'Copa'
+                            : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES')
+                            ? 'FIFA'
+                            : 'Liga'}
+                        </span>
+                        <span className='text-slate-500 text-[9.5px]' aria-hidden='true'>·</span>
+                        <span className='font-bold text-[11px] text-white leading-tight break-words'>
+                          {fix.ronda || fix.title}
+                        </span>
+                      </div>
+                      <div className='flex items-center gap-1 shrink-0'>
+                        {getFixtureBadge(fix)}
                       </div>
                     </div>
                   ))}
@@ -842,113 +843,130 @@ export const HubView = ({
 
           {/* COLUMNA DERECHA: COPAS INTERNACIONALES + PANORAMA EUROPEO + RIEL DE 8 LIGAS */}
           <div className='land:col-span-7 land:h-full flex flex-col gap-1.5 min-h-0 overflow-hidden'>
-            <div className='shrink-0 fm-panel rounded-lg p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5'>
+            {/* 4 COPAS INTERNACIONALES: EN MÓVIL HORIZONTAL (SHORTLAND) SE MUESTRA SOLO LOGO GRANDE + ETIQUETA CORTA PARA CERO TEXTO CORTADO */}
+            <div className='shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5'>
               <button
-                onClick={() => { 
-                  setActiveCompId('C1'); setCompView('main'); setView('competition'); 
+                onClick={() => {
+                  setActiveCompId('C1'); setCompView('main'); setView('competition');
                 }}
-                className='p-1.5 rounded-md border transition-colors duration-150 flex items-center gap-1.5 text-left group bg-gradient-to-r from-blue-950/70 to-[#06180d]/75 border-blue-400/40 hover:border-blue-300/80 active:scale-[0.98] cursor-pointer min-w-0'
-                title='Champions League'
+                aria-label={`Champions League · ${clBadge.label}`}
+                className='p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-blue-950/85 to-[#061426]/95 border-blue-400/30 hover:border-blue-300/70 active:scale-[0.97] cursor-pointer min-w-0'
+                title={`Champions League · ${clBadge.label}`}
               >
-                <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
-                  <CompetitionLogo compId="C1" size={18} showBackground={false} />
+                <div className='w-8 h-8 shortland:w-9 shortland:h-9 rounded-lg bg-white flex items-center justify-center shadow-md p-1 shrink-0 group-hover:scale-105 transition-transform'>
+                  <CompetitionLogo compId="C1" size={24} showBackground={false} />
                 </div>
-                <div className='min-w-0 flex-1'>
-                  <h4 className='text-[10.5px] sm:text-[11px] font-black uppercase italic text-white leading-tight break-words'>
+                <div className='min-w-0 flex-1 shortland:hidden land:hidden xl:block'>
+                  <h4 className='text-[11.5px] font-black uppercase italic text-white leading-tight break-words'>
                     Champions
                   </h4>
-                  <span className={`text-[9px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 ${
+                  <p className={`text-[9.5px] font-bold leading-tight break-words mt-0.5 ${
                     clBadge.isFinished
-                      ? 'bg-slate-700/75 text-slate-200 border-white/15'
+                      ? 'text-slate-400'
                       : career?.active && careerPlaysCl
-                        ? 'bg-blue-500/30 text-blue-200 border-blue-300/50'
+                        ? 'text-blue-200'
                         : isChampionsDate
-                          ? 'bg-blue-500/25 text-blue-200 border-blue-400/35'
-                          : 'bg-blue-950/70 text-blue-200/90 border-blue-500/35'
+                          ? 'text-blue-300'
+                          : 'text-blue-200/80'
                   }`}>
                     {clBadge.label}
-                  </span>
+                  </p>
                 </div>
+                <span className='hidden land:inline-block shortland:hidden xl:hidden text-[11px] font-black uppercase italic text-blue-100 tracking-wide'>
+                  UCL
+                </span>
               </button>
 
               <button
-                onClick={() => { 
-                  setActiveCompId('C3'); setCompView('main'); setView('competition'); 
+                onClick={() => {
+                  setActiveCompId('C3'); setCompView('main'); setView('competition');
                 }}
-                className='p-1.5 rounded-md border transition-colors duration-150 flex items-center gap-1.5 text-left group bg-gradient-to-r from-orange-950/70 to-[#06180d]/75 border-amber-400/40 hover:border-amber-300/80 active:scale-[0.98] cursor-pointer min-w-0'
-                title='Europa League'
+                aria-label={`Europa League · ${uelBadge.label}`}
+                className='p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-amber-950/80 to-[#1a1005]/95 border-amber-400/30 hover:border-amber-300/70 active:scale-[0.97] cursor-pointer min-w-0'
+                title={`Europa League · ${uelBadge.label}`}
               >
-                <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
-                  <CompetitionLogo compId="C3" size={18} showBackground={false} />
+                <div className='w-8 h-8 shortland:w-9 shortland:h-9 rounded-lg bg-white flex items-center justify-center shadow-md p-1 shrink-0 group-hover:scale-105 transition-transform'>
+                  <CompetitionLogo compId="C3" size={24} showBackground={false} />
                 </div>
-                <div className='min-w-0 flex-1'>
-                  <h4 className='text-[10.5px] sm:text-[11px] font-black uppercase italic text-white leading-tight break-words'>
+                <div className='min-w-0 flex-1 shortland:hidden land:hidden xl:block'>
+                  <h4 className='text-[11.5px] font-black uppercase italic text-white leading-tight break-words'>
                     Europa
                   </h4>
-                  <span className={`text-[9px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 ${
+                  <p className={`text-[9.5px] font-bold leading-tight break-words mt-0.5 ${
                     uelBadge.isFinished
-                      ? 'bg-slate-700/75 text-slate-200 border-white/15'
+                      ? 'text-slate-400'
                       : career?.active && careerPlaysUel
-                        ? 'bg-amber-500/30 text-amber-200 border-amber-300/50'
+                        ? 'text-amber-200'
                         : isEuropaDate
-                          ? 'bg-amber-500/25 text-amber-200 border-amber-400/35'
-                          : 'bg-amber-950/70 text-amber-200/90 border-amber-500/35'
+                          ? 'text-amber-300'
+                          : 'text-amber-200/80'
                   }`}>
                     {uelBadge.label}
-                  </span>
+                  </p>
                 </div>
+                <span className='hidden land:inline-block shortland:hidden xl:hidden text-[11px] font-black uppercase italic text-amber-100 tracking-wide'>
+                  UEL
+                </span>
               </button>
 
               <button
                 onClick={() => { setActiveCompId('C2'); setCompView('main'); setView('competition'); }}
-                className='p-1.5 bg-gradient-to-r from-cyan-950/70 to-[#06180d]/75 rounded-md border border-cyan-400/40 hover:border-cyan-300/80 active:scale-[0.98] transition-colors duration-150 flex items-center gap-1.5 text-left group cursor-pointer min-w-0'
-                title={isWcSeason ? 'Copa Mundial' : `Copa Mundial cada 4 temp. (Próxima: Temporada ${nextWcEditionSeason})`}
+                aria-label={`Copa Mundial · ${wcBadge.label}`}
+                className='p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-cyan-950/80 to-[#051821]/95 border-cyan-400/30 hover:border-cyan-300/70 active:scale-[0.97] cursor-pointer min-w-0'
+                title={isWcSeason ? `Copa Mundial · ${wcBadge.label}` : `Copa Mundial cada 4 temp. (Próxima: Temporada ${nextWcEditionSeason})`}
               >
-                <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-white border border-slate-200/90 flex items-center justify-center shadow-sm p-0.5 shrink-0'>
-                  <CompetitionLogo compId="C2" size={18} showBackground={false} />
+                <div className='w-8 h-8 shortland:w-9 shortland:h-9 rounded-lg bg-white flex items-center justify-center shadow-md p-1 shrink-0 group-hover:scale-105 transition-transform'>
+                  <CompetitionLogo compId="C2" size={24} showBackground={false} />
                 </div>
-                <div className='min-w-0 flex-1'>
-                  <h4 className='text-[10.5px] sm:text-[11px] font-black uppercase italic text-white leading-tight break-words'>
+                <div className='min-w-0 flex-1 shortland:hidden land:hidden xl:block'>
+                  <h4 className='text-[11.5px] font-black uppercase italic text-white leading-tight break-words'>
                     Mundial
                   </h4>
-                  <span className={`text-[9px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 ${
+                  <p className={`text-[9.5px] font-bold leading-tight break-words mt-0.5 ${
                     wcBadge.isFinished
-                      ? 'bg-slate-700/75 text-slate-200 border-white/15'
+                      ? 'text-slate-400'
                       : !isWcSeason
-                        ? 'bg-slate-800/85 text-cyan-200 border-cyan-400/35'
-                        : 'bg-cyan-500/25 text-cyan-200 border-cyan-400/35'
+                        ? 'text-cyan-200/75'
+                        : 'text-cyan-300'
                   }`}>
                     {wcBadge.label}
-                  </span>
+                  </p>
                 </div>
+                <span className='hidden land:inline-block shortland:hidden xl:hidden text-[11px] font-black uppercase italic text-cyan-100 tracking-wide'>
+                  FIFA
+                </span>
               </button>
 
               <button
                 type='button'
                 data-testid='hub-copas-button'
                 onClick={() => onOpenNationalCups?.()}
-                className='p-1.5 bg-gradient-to-r from-teal-950/75 to-[#06180d]/75 rounded-md border border-teal-400/45 hover:border-teal-300/85 active:scale-[0.98] transition-colors duration-150 flex items-center gap-1.5 text-left group cursor-pointer min-w-0'
-                title='Ver progreso de las 8 Copas Nacionales'
+                aria-label={`Copas Nacionales · ${ncOverview.badgeLabel}`}
+                className='p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-teal-950/85 to-[#041a18]/95 border-teal-400/30 hover:border-teal-300/70 active:scale-[0.97] cursor-pointer min-w-0'
+                title={`8 Copas Nacionales · ${ncOverview.badgeLabel}`}
               >
-                <div className='w-6 h-6 sm:w-7 sm:h-7 rounded-sm bg-teal-500/20 border border-teal-400/45 flex items-center justify-center shadow-sm shrink-0 text-teal-200'>
-                  <Trophy size={15} />
+                <div className='w-8 h-8 shortland:w-9 shortland:h-9 rounded-lg bg-teal-500/22 flex items-center justify-center shadow-md shrink-0 text-teal-200 group-hover:scale-105 transition-transform'>
+                  <Trophy size={19} />
                 </div>
-                <div className='min-w-0 flex-1'>
-                  <h4 className='text-[10.5px] sm:text-[11px] font-black uppercase italic text-white leading-tight break-words'>
+                <div className='min-w-0 flex-1 shortland:hidden land:hidden xl:block'>
+                  <h4 className='text-[11.5px] font-black uppercase italic text-white leading-tight break-words'>
                     Copas
                   </h4>
-                  <span className={`text-[9px] font-black uppercase px-1 py-0.2 rounded-sm border leading-tight break-words inline-block mt-0.5 tabular-nums ${
+                  <p className={`text-[9.5px] font-bold leading-tight break-words mt-0.5 tabular-nums ${
                     ncOverview.finishedCount === ncOverview.items.length
-                      ? 'bg-slate-700/75 text-slate-200 border-white/15'
+                      ? 'text-slate-400'
                       : career?.active && careerPlaysNc
-                        ? 'bg-teal-500/30 text-teal-100 border-teal-300/55'
+                        ? 'text-teal-200'
                         : ncOverview.pendingThisWeekCount > 0
-                          ? 'bg-rose-500/25 text-rose-200 border-rose-400/40'
-                          : 'bg-teal-950/75 text-teal-200 border-teal-400/35'
+                          ? 'text-rose-300'
+                          : 'text-teal-200/80'
                   }`}>
                     {ncOverview.badgeLabel}
-                  </span>
+                  </p>
                 </div>
+                <span className='hidden land:inline-block shortland:hidden xl:hidden text-[11px] font-black uppercase italic text-teal-100 tracking-wide'>
+                  Copas
+                </span>
               </button>
             </div>
 
@@ -1018,7 +1036,7 @@ export const HubView = ({
                         onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
                         className='px-1.5 py-1 land:px-3 land:py-2 rounded-md bg-[#04160c]/65 hover:bg-[#0d321c]/80 border border-emerald-400/25 hover:border-amber-400/55 flex flex-col justify-center gap-0.5 land:gap-1.5 text-left transition-colors duration-150 cursor-pointer min-w-0'
                       >
-                        <div className='hidden land:flex items-center justify-between gap-1.5 w-full'>
+                        <div className='hidden land:flex shortland:hidden items-center justify-between gap-1.5 w-full'>
                           <span className='text-[9.5px] font-black uppercase tracking-wider text-cyan-300 leading-tight break-words'>
                             {tag} · {leagueName}
                           </span>
@@ -1028,7 +1046,7 @@ export const HubView = ({
                         </div>
                         <div className='flex items-center justify-between gap-1.5 w-full min-w-0'>
                           <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                            <span className='land:hidden text-[9px] font-black uppercase text-cyan-300 w-6 shrink-0'>{tag}</span>
+                            <span className='land:hidden shortland:inline text-[9px] font-black uppercase text-cyan-300 w-6 shrink-0'>{tag}</span>
                             <Shield color1={leader.color1} color2={leader.color2} initial={leader.name} size='xs' isFlag={leader.isFlag} />
                             <span className='text-[10px] land:text-[11px] font-black uppercase italic text-white leading-tight break-words'>{leader.name}</span>
                           </div>
