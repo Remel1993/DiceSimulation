@@ -16,7 +16,7 @@ import { SeasonCalendarModal } from './SeasonCalendarModal';
 import { NationalCupsModal } from './NationalCupsModal';
 import { NationalCupId } from '@/lib/nationalCups';
 import { isDetachedFromCurrentClub } from '@/lib/seasonSync';
-import { applyCareerDilemmaChoice } from '@/lib/careerDilemmas';
+import { applyCareerDilemmaChoice, extractDilemmaTablePosition } from '@/lib/careerDilemmas';
 import { applyCareerBoardEventChoice, dismissCareerBoardEvent } from '@/lib/careerBoardEvents';
 import { CareerDilemmaModal, preloadDilemmaSceneImages } from './career/CareerDilemmaModal';
 import { CareerBoardEventModal } from './career/CareerBoardEventModal';
@@ -166,6 +166,11 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
     return boardState?.boardConfidence?.score ?? null;
   }, [career, comps, careerTeam, careerWcTeam, seasonState?.season]);
 
+  const currentDilemmaTablePosition = useMemo(() => {
+    if (!career?.active || !career?.activeDilemma) return null;
+    return extractDilemmaTablePosition({ career, comps });
+  }, [career, comps]);
+
   return (
     <>
       <AnimatePresence>
@@ -287,6 +292,7 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
               dilemma={career.activeDilemma}
               career={career}
               boardConfidenceScore={currentBoardConfidenceScore}
+              tablePosition={currentDilemmaTablePosition}
               currentSeason={seasonState?.season}
               onSelectChoice={(choice) =>
                 setCareer((c: any) => applyCareerDilemmaChoice(c, choice))

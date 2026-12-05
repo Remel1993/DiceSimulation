@@ -2,6 +2,10 @@ import { clampRep } from './career';
 import { FATIGUE_DEFAULT } from './careerFatigue';
 import { MORALE_DEFAULT, extractRecentStreakFromSeasonLog } from './careerMorale';
 import { evaluateCareerBoardEventStep } from './careerBoardEvents';
+import {
+  computeStandingsPositionDeltas,
+  type StandingsMovementDirection
+} from './careerStandingsView';
 
 export type DilemmaCategory = 'locker' | 'press' | 'training' | 'board' | 'tunnel';
 
@@ -689,6 +693,67 @@ export function extractLastMatchSummary(career: any): LastMatchSummary | null {
     rival,
     venueLabel,
     competitionLabel
+  };
+}
+
+export interface DilemmaTablePosition {
+  position: number;
+  totalTeams: number;
+  direction: StandingsMovementDirection;
+  delta: number;
+}
+
+export function extractDilemmaTablePosition(params: {
+  career: any;
+  comps: Record<string, any> | null | undefined;
+}): DilemmaTablePosition | null {
+  const { career, comps } = params;
+  if (!career?.active || !career?.compId || career.compId === 'C2' || career.teamId == null) {
+    return null;
+  }
+  const comp = comps?.[career.compId];
+  if (!comp) return null;
+
+  const rawTeams =
+    career.div === 3
+      ? comp?.teams3
+      : career.div === 2
+        ? comp?.teams2
+        : comp?.teams;
+  if (!Array.isArray(rawTeams) || rawTeams.length === 0) return null;
+
+  const standings = [...rawTeams].sort(
+    (a: any, b: any) =>
+      ((b?.pts || 0) - (a?.pts || 0)) ||
+      (((b?.gf || 0) - (b?.ga || 0)) - ((a?.gf || 0) - (a?.ga || 0))) ||
+      ((b?.gf || 0) - (a?.gf || 0)) ||
+      String(a?.name || '').localeCompare(String(b?.name || ''))
+  );
+
+  const posIdx = standings.findIndex((t: any) => t?.id === career.teamId);
+  if (posIdx < 0) return null;
+
+  const leagueHistory =
+    career.div === 3
+      ? comp?.history3
+      : career.div === 2
+        ? comp?.history2
+        : comp?.history;
+
+  const deltas = computeStandingsPositionDeltas(
+    standings,
+    Array.isArray(leagueHistory) ? leagueHistory : []
+  );
+  const move = deltas[String(career.teamId)];
+  const delta = typeof move?.delta === 'number' ? move.delta : 0;
+  const direction: StandingsMovementDirection =
+    move?.direction ?? (delta > 0 ? 'up' : delta < 0 ? 'down' : 'same');
+
+  return {
+    position: posIdx + 1,
+    totalTeams: standings.length,
+    direction,
+    delta
   };
 }
 

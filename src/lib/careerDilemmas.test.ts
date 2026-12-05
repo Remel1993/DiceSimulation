@@ -6,6 +6,7 @@ import {
   applyCareerDilemmaChoice,
   attachWeeklyDilemmaIfEligible,
   buildCurrentDecisionStats,
+  extractDilemmaTablePosition,
   extractLastMatchSummary,
   maybeGenerateCareerDilemma
 } from './careerDilemmas';
@@ -340,5 +341,87 @@ test('extractLastMatchSummary reads most recent official match, skips non-match 
     competitionLabel: 'UCL'
   });
 });
+
+test('extractDilemmaTablePosition reports current rank and up/down/same movement from latest matchday', () => {
+  // Teams after J2:
+  // Before J2 (subtracting latest history[0]):
+  //   id 1: 3 pts, id 2: 3 pts (gd 0), id 3: 0 pts -> order before J2: Alpha (1º), Beta (2º), Gamma (3º)
+  // After J2 (Gamma beats Alpha 2-0, Beta draws):
+  //   Beta 4 pts (1º, up 1), Gamma 3 pts gd +1 (2º, up 1), Alpha 3 pts gd -1 (3º, down 2)
+  const comps = {
+    L1: {
+      teams: [
+        { id: 1, name: 'Alpha', p: 2, w: 1, d: 0, l: 1, gf: 2, ga: 2, pts: 3 },
+        { id: 2, name: 'Beta', p: 2, w: 1, d: 1, l: 0, gf: 2, ga: 1, pts: 4 },
+        { id: 3, name: 'Gamma', p: 2, w: 1, d: 0, l: 1, gf: 2, ga: 1, pts: 3 },
+        { id: 4, name: 'Delta', p: 2, w: 0, d: 1, l: 1, gf: 1, ga: 3, pts: 1 }
+      ],
+      history: [
+        {
+          matchday: 2,
+          results: [
+            { hId: 3, aId: 1, sh: 2, sa: 0 },
+            { hId: 2, aId: 4, sh: 1, sa: 1 }
+          ]
+        },
+        {
+          matchday: 1,
+          results: [
+            { hId: 1, aId: 4, sh: 2, sa: 0 },
+            { hId: 2, aId: 3, sh: 1, sa: 0 }
+          ]
+        }
+      ],
+      teams2: [
+        { id: 10, name: 'Club A', p: 1, w: 1, d: 0, l: 0, gf: 1, ga: 0, pts: 3 },
+        { id: 11, name: 'Club B', p: 1, w: 0, d: 0, l: 1, gf: 0, ga: 1, pts: 0 }
+      ],
+      history2: [{ matchday: 1, results: [{ hId: 10, aId: 11, sh: 1, sa: 0 }] }]
+    }
+  };
+
+  assert.deepEqual(
+    extractDilemmaTablePosition({
+      career: { active: true, compId: 'L1', div: 1, teamId: 2 },
+      comps
+    }),
+    { position: 1, totalTeams: 4, direction: 'up', delta: 1 }
+  );
+
+  assert.deepEqual(
+    extractDilemmaTablePosition({
+      career: { active: true, compId: 'L1', div: 1, teamId: 1 },
+      comps
+    }),
+    { position: 3, totalTeams: 4, direction: 'down', delta: -2 }
+  );
+
+  assert.deepEqual(
+    extractDilemmaTablePosition({
+      career: { active: true, compId: 'L1', div: 1, teamId: 4 },
+      comps
+    }),
+    { position: 4, totalTeams: 4, direction: 'same', delta: 0 }
+  );
+
+  // Division 2 with only 1 matchday defaults safely to 'same'
+  assert.deepEqual(
+    extractDilemmaTablePosition({
+      career: { active: true, compId: 'L1', div: 2, teamId: 11 },
+      comps
+    }),
+    { position: 2, totalTeams: 2, direction: 'same', delta: 0 }
+  );
+
+  // National team career (World Cup C2) has no league standings table
+  assert.equal(
+    extractDilemmaTablePosition({
+      career: { active: true, compId: 'C2', div: 1, teamId: 1 },
+      comps
+    }),
+    null
+  );
+});
+
 
 

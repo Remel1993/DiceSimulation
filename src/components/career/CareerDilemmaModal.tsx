@@ -1,13 +1,14 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CheckCircle2, ChevronRight, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, CheckCircle2, ChevronRight, Minus, X } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
 import {
   buildCurrentDecisionStats,
   extractLastMatchSummary,
   type ActiveCareerDilemma,
-  type DilemmaCategory
+  type DilemmaCategory,
+  type DilemmaTablePosition
 } from '@/lib/careerDilemmas';
 import lockerRoomImg from '@/assets/images/dilemma_locker_room_1796446641859.webp';
 import pressConfImg from '@/assets/images/dilemma_press_conference_1796446642083.webp';
@@ -67,6 +68,7 @@ export interface CareerDilemmaModalProps {
   dilemma: ActiveCareerDilemma | null;
   career?: any;
   boardConfidenceScore?: number | null;
+  tablePosition?: DilemmaTablePosition | null;
   currentSeason?: number;
   onSelectChoice: (choice: 'A' | 'B') => void;
   onDismissResolved: () => void;
@@ -78,6 +80,7 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
   dilemma,
   career,
   boardConfidenceScore = null,
+  tablePosition = null,
   currentSeason,
   onSelectChoice,
   onDismissResolved,
@@ -217,32 +220,75 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
             <h2 className='text-base sm:text-lg font-black italic text-white leading-tight mt-0.5 [text-wrap:balance] drop-shadow-sm'>
               {dilemma.title}
             </h2>
-            {lastMatch && (
-              <div
-                data-testid='dilemma-last-match'
-                className='mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/50 border border-white/10 text-[11px] leading-tight text-slate-200 tabular-nums max-w-full'
-              >
-                <span className='text-slate-400 font-semibold shrink-0'>Último:</span>
-                <span
-                  className={`font-black shrink-0 ${
-                    lastMatch.result === 'W'
-                      ? 'text-emerald-300'
-                      : lastMatch.result === 'D'
-                        ? 'text-amber-300'
-                        : 'text-red-300'
-                  }`}
-                >
-                  {lastMatch.result === 'W' ? 'G' : lastMatch.result === 'D' ? 'E' : 'P'}
-                </span>
-                {lastMatch.scoreLabel && (
-                  <span className='font-bold text-white shrink-0'>{lastMatch.scoreLabel}</span>
+            {(lastMatch || tablePosition) && (
+              <div className='mt-1.5 flex flex-wrap items-center gap-1.5 max-w-full'>
+                {lastMatch && (
+                  <div
+                    data-testid='dilemma-last-match'
+                    className='inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/50 border border-white/10 text-[11px] leading-tight text-slate-200 tabular-nums max-w-full'
+                  >
+                    <span className='text-slate-400 font-semibold shrink-0'>Último:</span>
+                    <span
+                      className={`font-black shrink-0 ${
+                        lastMatch.result === 'W'
+                          ? 'text-emerald-300'
+                          : lastMatch.result === 'D'
+                            ? 'text-amber-300'
+                            : 'text-red-300'
+                      }`}
+                    >
+                      {lastMatch.result === 'W' ? 'G' : lastMatch.result === 'D' ? 'E' : 'P'}
+                    </span>
+                    {lastMatch.scoreLabel && (
+                      <span className='font-bold text-white shrink-0'>{lastMatch.scoreLabel}</span>
+                    )}
+                    <span className='text-slate-200 truncate'>
+                      {lastMatch.venueLabel === 'Fuera' ? '@' : 'vs'} {lastMatch.rival}
+                    </span>
+                    {lastMatch.competitionLabel && (
+                      <span className='text-[10px] text-slate-400 shrink-0'>· {lastMatch.competitionLabel}</span>
+                    )}
+                  </div>
                 )}
-                <span className='text-slate-200 truncate'>
-                  {lastMatch.venueLabel === 'Fuera' ? '@' : 'vs'} {lastMatch.rival}
-                </span>
-                {lastMatch.competitionLabel && (
-                  <span className='text-[10px] text-slate-400 shrink-0'>· {lastMatch.competitionLabel}</span>
-                )}
+                {tablePosition && (() => {
+                  const steps = Math.abs(tablePosition.delta);
+                  const movementTitle =
+                    tablePosition.direction === 'up'
+                      ? `Subió ${steps} ${steps === 1 ? 'puesto' : 'puestos'}`
+                      : tablePosition.direction === 'down'
+                        ? `Bajó ${steps} ${steps === 1 ? 'puesto' : 'puestos'}`
+                        : 'Sin cambios en la tabla';
+                  return (
+                    <div
+                      data-testid='dilemma-table-position'
+                      data-movement={tablePosition.direction}
+                      title={movementTitle}
+                      aria-label={`Posición ${tablePosition.position} de ${tablePosition.totalTeams}. ${movementTitle}`}
+                      className='inline-flex items-center gap-1 px-2 py-0.5 rounded bg-black/50 border border-white/10 text-[11px] leading-tight text-slate-200 tabular-nums shrink-0'
+                    >
+                      <span className='text-slate-400 font-semibold'>Tabla:</span>
+                      <span className='font-black text-white'>
+                        {tablePosition.position}º
+                      </span>
+                      <span className='text-[10px] text-slate-400'>/{tablePosition.totalTeams}</span>
+                      {tablePosition.direction === 'up' ? (
+                        <span className='inline-flex items-center gap-0.5 font-black text-emerald-400 ml-0.5'>
+                          <ArrowUp size={11} strokeWidth={2.75} aria-hidden='true' />
+                          {steps > 0 && <span className='text-[10px]'>{steps}</span>}
+                        </span>
+                      ) : tablePosition.direction === 'down' ? (
+                        <span className='inline-flex items-center gap-0.5 font-black text-rose-400 ml-0.5'>
+                          <ArrowDown size={11} strokeWidth={2.75} aria-hidden='true' />
+                          {steps > 0 && <span className='text-[10px]'>{steps}</span>}
+                        </span>
+                      ) : (
+                        <span className='inline-flex items-center text-slate-400 ml-0.5'>
+                          <Minus size={11} strokeWidth={2.5} aria-hidden='true' />
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>
