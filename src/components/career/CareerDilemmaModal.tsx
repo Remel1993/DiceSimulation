@@ -1,14 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, ChevronRight, X } from 'lucide-react';
 import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
 import type { ActiveCareerDilemma, DilemmaCategory } from '@/lib/careerDilemmas';
-import lockerRoomImg from '@/assets/images/dilemma_locker_room_1796446641859.jpg';
-import pressConfImg from '@/assets/images/dilemma_press_conference_1796446642083.jpg';
-import trainingPitchImg from '@/assets/images/dilemma_training_pitch_1796446642076.jpg';
-import boardroomImg from '@/assets/images/dilemma_boardroom_office_1796446643272.jpg';
-import tunnelPrematchImg from '@/assets/images/dilemma_tunnel_prematch_1796446642332.jpg';
+import lockerRoomImg from '@/assets/images/dilemma_locker_room_1796446641859.webp';
+import pressConfImg from '@/assets/images/dilemma_press_conference_1796446642083.webp';
+import trainingPitchImg from '@/assets/images/dilemma_training_pitch_1796446642076.webp';
+import boardroomImg from '@/assets/images/dilemma_boardroom_office_1796446643272.webp';
+import tunnelPrematchImg from '@/assets/images/dilemma_tunnel_prematch_1796446642332.webp';
 
 const DILEMMA_SCENE_IMAGES: Record<DilemmaCategory, { src: string; alt: string; fallbackBg: string }> = {
   locker: {
@@ -38,6 +38,25 @@ const DILEMMA_SCENE_IMAGES: Record<DilemmaCategory, { src: string; alt: string; 
   }
 };
 
+let preloadedDilemmaImages = false;
+
+export function preloadDilemmaSceneImages(): void {
+  if (preloadedDilemmaImages || typeof window === 'undefined' || typeof Image === 'undefined') return;
+  preloadedDilemmaImages = true;
+  for (const scene of Object.values(DILEMMA_SCENE_IMAGES)) {
+    try {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = scene.src;
+      if (typeof img.decode === 'function') {
+        void img.decode().catch(() => {});
+      }
+    } catch {
+      // Ignore preload errors in restricted environments
+    }
+  }
+}
+
 export interface CareerDilemmaModalProps {
   isOpen: boolean;
   dilemma: ActiveCareerDilemma | null;
@@ -54,6 +73,8 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
   onSkipDilemma
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const lastSoundKeyRef = useRef<string | null>(null);
 
   const isResolved = Boolean(dilemma?.resolvedChoice);
@@ -67,9 +88,19 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
 
   useBackHandler(isOpen, handleBackAction);
 
-  useEffect(() => {
+  const scene = dilemma
+    ? (DILEMMA_SCENE_IMAGES[dilemma.category] || DILEMMA_SCENE_IMAGES.locker)
+    : DILEMMA_SCENE_IMAGES.locker;
+
+  useLayoutEffect(() => {
     setImgFailed(false);
-  }, [dilemma?.id, dilemma?.week]);
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setImgLoaded(true);
+    } else {
+      setImgLoaded(false);
+    }
+  }, [scene.src, dilemma?.id, dilemma?.week]);
 
   useEffect(() => {
     if (!isOpen || !dilemma || dilemma.resolvedChoice) {
@@ -87,155 +118,194 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        handleBackAction();
+        if (isResolved) {
+          onDismissResolved();
+        } else {
+          onSkipDilemma();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [isOpen, isResolved, onDismissResolved, onSkipDilemma]);
 
   if (!isOpen || !dilemma) return null;
 
-  const scene = DILEMMA_SCENE_IMAGES[dilemma.category] || DILEMMA_SCENE_IMAGES.locker;
   const resolvedDeltas = Array.isArray(dilemma.resolvedDeltas) ? dilemma.resolvedDeltas : [];
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, pointerEvents: 'none' }}
+      transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
       data-testid='career-dilemma-modal'
-      className='fixed inset-0 z-[84] bg-[#020805]/75 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5'
+      className='fixed inset-0 z-[84] bg-[#020a05]/70 flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5'
     >
       <motion.div
-        initial={{ scale: 0.96, y: 8, opacity: 0 }}
+        initial={{ scale: 0.96, y: 10, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
-        exit={{ scale: 0.96, y: 8, opacity: 0 }}
-        transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+        exit={{ scale: 0.97, y: 6, opacity: 0 }}
+        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
         role='dialog'
         aria-modal='true'
         aria-label={dilemma.title}
-        className='relative w-full max-w-md land:max-w-lg max-h-[92dvh] rounded-lg bg-[#05120a] border border-emerald-400/25 shadow-2xl flex flex-col overflow-hidden'
+        className='relative w-full max-w-md land:max-w-lg max-h-[92dvh] shortland:max-h-[95dvh] rounded-lg bg-[#05140b]/88 sim-modal-shell border border-emerald-400/35 shadow-[0_24px_70px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden transform-gpu will-change-transform'
       >
-        {/* Escena IA superior con degradado de contraste */}
-        <div className={`relative w-full aspect-[16/9] max-h-48 shortland:max-h-28 shrink-0 overflow-hidden bg-gradient-to-br ${scene.fallbackBg}`}>
+        {/* Escena IA de fondo completo para el modal de dilema (data-modal-bg evita doble fondo en index.css) */}
+        <div
+          data-modal-bg='true'
+          aria-hidden='true'
+          className={`absolute inset-0 z-0 pointer-events-none overflow-hidden select-none bg-gradient-to-br ${scene.fallbackBg}`}
+        >
           {!imgFailed && (
             <img
+              ref={imgRef}
               src={scene.src}
               alt={scene.alt}
-              referrerPolicy='no-referrer'
+              loading='eager'
+              decoding='async'
+              fetchPriority='high'
+              onLoad={() => setImgLoaded(true)}
               onError={() => setImgFailed(true)}
-              className='w-full h-full object-cover object-center select-none'
+              className={`w-full h-full object-cover object-center select-none transition-opacity duration-200 ease-out will-change-opacity ${
+                imgLoaded ? 'opacity-100' : 'opacity-0'
+              }`}
             />
           )}
-          <div className='absolute inset-0 bg-gradient-to-t from-[#05120a] via-[#05120a]/45 to-black/35' />
+          <div className='absolute inset-0 bg-gradient-to-b from-[#041209]/20 via-[#05140b]/70 to-[#030e07]/92' />
+        </div>
+
+        {/* Cabecera escénica superior */}
+        <div className='relative z-10 w-full min-h-[144px] sm:min-h-[172px] shortland:min-h-[96px] shrink-0 flex flex-col justify-end p-4 shortland:p-2.5'>
+          <div className='absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#05140b]/88 via-[#05140b]/45 to-transparent pointer-events-none' />
 
           <button
             type='button'
             data-sfx='back'
             onClick={handleBackAction}
             aria-label={isResolved ? 'Cerrar' : 'Omitir dilema'}
-            className='absolute top-2.5 right-2.5 w-9 h-9 rounded-md bg-black/55 hover:bg-black/75 border border-white/15 text-slate-200 flex items-center justify-center cursor-pointer transition-transform active:scale-95'
+            className='absolute top-2.5 right-2.5 z-10 w-9 h-9 rounded-md bg-black/55 hover:bg-black/75 border border-white/15 text-slate-200 flex items-center justify-center cursor-pointer transition-transform active:scale-95'
           >
             <X size={16} />
           </button>
 
-          <div className='absolute bottom-2.5 left-4 right-4'>
-            <p className='text-[11px] font-semibold tracking-wide text-amber-300'>
+          <div className='relative z-10 pr-10'>
+            <p className='text-[11px] font-semibold tracking-wide text-amber-300 drop-shadow-sm'>
               {dilemma.tag} · Semana {dilemma.week} · {dilemma.teamName}
             </p>
-            <h2 className='text-base sm:text-lg font-black italic text-white leading-tight mt-0.5 [text-wrap:balance]'>
+            <h2 className='text-base sm:text-lg font-black italic text-white leading-tight mt-0.5 [text-wrap:balance] drop-shadow-sm'>
               {dilemma.title}
             </h2>
           </div>
         </div>
 
         {/* Cuerpo narrativo y decisiones */}
-        <div className='p-4 shortland:p-3 space-y-3.5 shortland:space-y-2 overflow-y-auto'>
-          {!isResolved ? (
-            <>
-              <p className='text-xs sm:text-sm text-slate-200 leading-relaxed'>
-                {dilemma.prompt}
-              </p>
-
-              <div className='space-y-2'>
-                <button
-                  type='button'
-                  data-testid='dilemma-choice-a'
-                  data-sfx='action'
-                  onClick={() => onSelectChoice('A')}
-                  className='w-full min-h-[52px] px-3.5 py-2.5 rounded-md bg-[#0a2414]/90 hover:bg-[#103620] border border-emerald-400/35 text-left flex items-center justify-between gap-3 cursor-pointer transition-transform duration-150 active:scale-[0.99]'
-                >
-                  <div className='min-w-0'>
-                    <div className='text-xs sm:text-[13px] font-bold text-white leading-snug'>
-                      {dilemma.optionA.label}
-                    </div>
-                    <div className='text-[11px] font-semibold text-emerald-300 tabular-nums mt-0.5'>
-                      {dilemma.optionA.hint}
-                    </div>
-                  </div>
-                  <ChevronRight size={16} className='text-emerald-300 shrink-0' />
-                </button>
-
-                <button
-                  type='button'
-                  data-testid='dilemma-choice-b'
-                  data-sfx='action'
-                  onClick={() => onSelectChoice('B')}
-                  className='w-full min-h-[52px] px-3.5 py-2.5 rounded-md bg-[#0e1b14]/90 hover:bg-[#16291f] border border-amber-400/30 text-left flex items-center justify-between gap-3 cursor-pointer transition-transform duration-150 active:scale-[0.99]'
-                >
-                  <div className='min-w-0'>
-                    <div className='text-xs sm:text-[13px] font-bold text-white leading-snug'>
-                      {dilemma.optionB.label}
-                    </div>
-                    <div className='text-[11px] font-semibold text-amber-300 tabular-nums mt-0.5'>
-                      {dilemma.optionB.hint}
-                    </div>
-                  </div>
-                  <ChevronRight size={16} className='text-amber-300 shrink-0' />
-                </button>
-              </div>
-
-              <div className='pt-0.5 flex justify-end'>
-                <button
-                  type='button'
-                  data-sfx='back'
-                  onClick={onSkipDilemma}
-                  className='min-h-[36px] px-2 text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition-colors cursor-pointer'
-                >
-                  No intervenir esta semana
-                </button>
-              </div>
-            </>
-          ) : (
-            <div data-testid='dilemma-outcome-panel' className='space-y-3'>
-              <div className='flex items-start gap-2.5'>
-                <CheckCircle2 size={18} className='text-emerald-400 shrink-0 mt-0.5' />
-                <div className='space-y-1'>
-                  <p className='text-xs font-bold text-emerald-300'>
-                    Decisión tomada · {dilemma.resolvedChoice === 'A' ? dilemma.optionA.label : dilemma.optionB.label}
-                  </p>
-                  <p className='text-xs sm:text-sm text-slate-100 leading-relaxed'>
-                    {dilemma.resolvedText}
-                  </p>
-                </div>
-              </div>
-
-              {resolvedDeltas.length > 0 && (
-                <p className='text-xs font-bold text-amber-200 tabular-nums pt-1 border-t border-white/10'>
-                  Impacto: {resolvedDeltas.join(' · ')}
-                </p>
-              )}
-
-              <button
-                type='button'
-                data-testid='dilemma-continue-btn'
-                onClick={onDismissResolved}
-                className='w-full min-h-[44px] px-4 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black uppercase tracking-wide cursor-pointer transition-transform duration-150 active:scale-[0.99]'
+        <div className='relative z-10 p-4 pt-3 shortland:p-3 shortland:pt-2 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar bg-gradient-to-b from-[#05140b]/55 via-[#041209]/76 to-[#030e07]/88 border-t border-emerald-400/15'>
+          <AnimatePresence mode='wait' initial={false}>
+            {!isResolved ? (
+              <motion.div
+                key='dilemma-choices'
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                className='space-y-3.5 shortland:space-y-2'
               >
-                Continuar
-              </button>
-            </div>
-          )}
+                <p className='text-xs sm:text-sm text-slate-100 leading-relaxed'>
+                  {dilemma.prompt}
+                </p>
+
+                <div className='space-y-2'>
+                  <button
+                    type='button'
+                    data-testid='dilemma-choice-a'
+                    data-sfx='action'
+                    onClick={() => onSelectChoice('A')}
+                    className='w-full min-h-[52px] px-3.5 py-2.5 rounded-md bg-[#0a2414]/88 hover:bg-[#103620]/95 border border-emerald-400/35 text-left flex items-center justify-between gap-3 cursor-pointer transition-all duration-150 active:scale-[0.99]'
+                  >
+                    <div className='min-w-0'>
+                      <div className='text-xs sm:text-[13px] font-bold text-white leading-snug'>
+                        {dilemma.optionA.label}
+                      </div>
+                      <div className='text-[11px] font-semibold text-emerald-300 tabular-nums mt-0.5'>
+                        {dilemma.optionA.hint}
+                      </div>
+                    </div>
+                    <ChevronRight size={16} className='text-emerald-300 shrink-0' />
+                  </button>
+
+                  <button
+                    type='button'
+                    data-testid='dilemma-choice-b'
+                    data-sfx='action'
+                    onClick={() => onSelectChoice('B')}
+                    className='w-full min-h-[52px] px-3.5 py-2.5 rounded-md bg-[#0e1b14]/88 hover:bg-[#16291f]/95 border border-amber-400/30 text-left flex items-center justify-between gap-3 cursor-pointer transition-all duration-150 active:scale-[0.99]'
+                  >
+                    <div className='min-w-0'>
+                      <div className='text-xs sm:text-[13px] font-bold text-white leading-snug'>
+                        {dilemma.optionB.label}
+                      </div>
+                      <div className='text-[11px] font-semibold text-amber-300 tabular-nums mt-0.5'>
+                        {dilemma.optionB.hint}
+                      </div>
+                    </div>
+                    <ChevronRight size={16} className='text-amber-300 shrink-0' />
+                  </button>
+                </div>
+
+                <div className='pt-0.5 flex justify-end'>
+                  <button
+                    type='button'
+                    data-sfx='back'
+                    onClick={onSkipDilemma}
+                    className='min-h-[36px] px-2 text-[11px] font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer'
+                  >
+                    No intervenir esta semana
+                  </button>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key='dilemma-outcome'
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                data-testid='dilemma-outcome-panel'
+                className='space-y-3'
+              >
+                <div className='flex items-start gap-2.5'>
+                  <CheckCircle2 size={18} className='text-emerald-400 shrink-0 mt-0.5' />
+                  <div className='space-y-1'>
+                    <p className='text-xs font-bold text-emerald-300'>
+                      Decisión tomada · {dilemma.resolvedChoice === 'A' ? dilemma.optionA.label : dilemma.optionB.label}
+                    </p>
+                    <p className='text-xs sm:text-sm text-slate-100 leading-relaxed'>
+                      {dilemma.resolvedText}
+                    </p>
+                  </div>
+                </div>
+
+                {resolvedDeltas.length > 0 && (
+                  <p className='text-xs font-bold text-amber-200 tabular-nums pt-1 border-t border-white/10'>
+                    Impacto: {resolvedDeltas.join(' · ')}
+                  </p>
+                )}
+
+                <button
+                  type='button'
+                  data-testid='dilemma-continue-btn'
+                  onClick={onDismissResolved}
+                  className='w-full min-h-[44px] px-4 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black uppercase tracking-wide cursor-pointer transition-all duration-150 active:scale-[0.99]'
+                >
+                  Continuar
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </motion.div>
-    </div>
+    </motion.div>
   );
 };

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AlertCircle } from 'lucide-react';
 import { sortStandings } from '@/lib/leagueEngine';
@@ -16,7 +16,7 @@ import { NationalCupsModal } from './NationalCupsModal';
 import { NationalCupId } from '@/lib/nationalCups';
 import { isDetachedFromCurrentClub } from '@/lib/seasonSync';
 import { applyCareerDilemmaChoice } from '@/lib/careerDilemmas';
-import { CareerDilemmaModal } from './career/CareerDilemmaModal';
+import { CareerDilemmaModal, preloadDilemmaSceneImages } from './career/CareerDilemmaModal';
 
 export interface AppGlobalModalsProps {
   view: string;
@@ -107,6 +107,18 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
   gameMode = 'technical',
   careerUi
 }) => {
+  useEffect(() => {
+    if (!career?.active) return;
+    if (typeof window === 'undefined') return;
+    const win = window as any;
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(() => preloadDilemmaSceneImages(), { timeout: 1500 });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+    const timerId = window.setTimeout(() => preloadDilemmaSceneImages(), 350);
+    return () => window.clearTimeout(timerId);
+  }, [career?.active]);
+
   return (
     <>
       <AnimatePresence>

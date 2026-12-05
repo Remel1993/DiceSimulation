@@ -91,6 +91,18 @@ const MODAL_BG_MAP: Record<
 
 export const ModalBackgroundLayer: React.FC<{ kind: ModalBgKind }> = ({ kind }) => {
   const cfg = MODAL_BG_MAP[kind];
+  const imgRef = React.useRef<HTMLImageElement | null>(null);
+  const [loaded, setLoaded] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [cfg.landscape, cfg.portrait]);
+
   return (
     <div
       data-modal-bg='true'
@@ -102,11 +114,17 @@ export const ModalBackgroundLayer: React.FC<{ kind: ModalBgKind }> = ({ kind }) 
           <source media='(orientation: portrait)' srcSet={cfg.portrait} />
         )}
         <img
+          ref={imgRef}
           src={cfg.landscape}
           alt=''
+          loading='eager'
           decoding='async'
           referrerPolicy='no-referrer'
-          className='w-full h-full object-cover object-center'
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
+          className={`w-full h-full object-cover object-center transition-opacity duration-200 ease-out will-change-opacity ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          }`}
         />
       </picture>
       <div className={`absolute inset-0 ${cfg.scrimClass}`} />

@@ -12258,11 +12258,11 @@ function DiceFootballApp() {
       }
     };
 
-    window.addEventListener('pointerdown', handleUserGesture, true);
+    window.addEventListener('pointerdown', handleUserGesture, { capture: true, passive: true });
     window.addEventListener('keydown', handleUserGesture, true);
     window.addEventListener('popstate', handlePopState);
     return () => {
-      window.removeEventListener('pointerdown', handleUserGesture, true);
+      window.removeEventListener('pointerdown', handleUserGesture, { capture: true });
       window.removeEventListener('keydown', handleUserGesture, true);
       window.removeEventListener('popstate', handlePopState);
       if (exitNoticeTimerRef.current) window.clearTimeout(exitNoticeTimerRef.current);

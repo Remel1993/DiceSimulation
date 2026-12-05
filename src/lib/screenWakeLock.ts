@@ -122,7 +122,6 @@ export const initScreenWakeLockLifecycle = (
   window.addEventListener('focus', syncWakeLock);
   window.addEventListener('pageshow', syncWakeLock);
   window.addEventListener('pointerdown', handleGesture, { capture: true, passive: true });
-  window.addEventListener('touchstart', handleGesture, { capture: true, passive: true });
   window.addEventListener('click', handleGesture, { capture: true, passive: true });
   window.addEventListener('keydown', handleGesture, { capture: true, passive: true });
 
@@ -152,7 +151,6 @@ export const initScreenWakeLockLifecycle = (
     window.removeEventListener('focus', syncWakeLock);
     window.removeEventListener('pageshow', syncWakeLock);
     window.removeEventListener('pointerdown', handleGesture, { capture: true } as any);
-    window.removeEventListener('touchstart', handleGesture, { capture: true } as any);
     window.removeEventListener('click', handleGesture, { capture: true } as any);
     window.removeEventListener('keydown', handleGesture, { capture: true } as any);
     if (appListenerHandle && typeof appListenerHandle.remove === 'function') {

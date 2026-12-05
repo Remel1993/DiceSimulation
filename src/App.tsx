@@ -6,6 +6,7 @@ import React, { useEffect } from 'react';
 import DiceFootballApp from './DiceFootballApp';
 import { MusicProvider } from './components/MusicPlayer';
 import { setupMobileKeyboardUX } from './lib/mobileKeyboard';
+import { setupTouchResponsiveness } from './lib/touchResponsiveness';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -82,7 +83,14 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
 }
 
 export default function App() {
-  useEffect(() => setupMobileKeyboardUX(), []);
+  useEffect(() => {
+    const cleanupKeyboard = setupMobileKeyboardUX();
+    const cleanupTouch = setupTouchResponsiveness();
+    return () => {
+      cleanupKeyboard();
+      cleanupTouch();
+    };
+  }, []);
 
   return (
     <ErrorBoundary>

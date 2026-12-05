@@ -102,10 +102,20 @@ svg {
 button,
 [role="button"],
 a,
+label,
+summary,
+[role="tab"],
+[role="option"],
+[role="switch"],
 .cursor-pointer,
 [tabindex] {
   touch-action: manipulation;
   transition-timing-function: var(--ease-snappy);
+}
+
+button > svg,
+[role="button"] > svg {
+  pointer-events: none;
 }
 
 button:not(:disabled),
@@ -118,7 +128,9 @@ a.cursor-pointer {
 
 /* Color-neutral tactile feedback for general buttons so red/amber/cyan controls keep their semantic color */
 button:not(:disabled):active,
+button:not(:disabled)[data-touch-pressing="true"],
 [role="button"]:not([aria-disabled="true"]):active,
+[role="button"]:not([aria-disabled="true"])[data-touch-pressing="true"],
 a.cursor-pointer:active {
   filter: brightness(1.1);
 }
