@@ -185,7 +185,7 @@ const ShieldComponent = ({ color1, color2, initial, size = 'md', isFlag = false,
   }, [initial, isFlag, effectiveLogoUrl, isKnownMissingCrest]);
 
   if (isFlag) {
-    const code = getCountryCode(initial);
+    const code = getCountryCode(initial || '');
     const flagSrc =
       flagStage === 'local'
         ? getLocalFlagUrlForCode(code)

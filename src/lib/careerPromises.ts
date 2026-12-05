@@ -172,14 +172,18 @@ export function getAvailablePromiseTemplates(career: any): CareerPromiseTemplate
 export function startCareerPromise(
   career: any,
   kind: PromiseKind,
-  currentWeek: number
+  currentWeek: number,
+  seasonNumber?: number
 ): any {
   if (!career?.active || career?.fired || career?.activePromise) return career;
   const tpl = CAREER_PROMISE_TEMPLATES.find((t) => t.kind === kind);
   if (!tpl) return career;
 
   const startLogCount = countOfficialSeasonMatches(career.seasonLog);
-  const startSeason = Number(career.season) || 1;
+  const startSeason =
+    typeof seasonNumber === 'number' && seasonNumber >= 1
+      ? seasonNumber
+      : (Number(career.season) || 1);
   const promise: ActiveCareerPromise = {
     id: `${tpl.kind}_s${startSeason}_w${currentWeek}_${startLogCount}`,
     kind: tpl.kind,
@@ -276,13 +280,20 @@ function computePromiseProgress(
   return { currentValue, matchesPlayed: played, outcome: 'active' };
 }
 
-export function evaluateCareerPromiseStep(career: any, currentWeek: number): any {
+export function evaluateCareerPromiseStep(
+  career: any,
+  currentWeek: number,
+  seasonNumber?: number
+): any {
   const active: ActiveCareerPromise | null = career?.activePromise || null;
   if (!career?.active || career?.fired || !active || active.status !== 'active') {
     return career;
   }
 
-  const currentSeason = Number(career.season) || 1;
+  const currentSeason =
+    typeof seasonNumber === 'number' && seasonNumber >= 1
+      ? seasonNumber
+      : (Number(career.season) || 1);
   if (active.startSeason !== currentSeason) {
     return { ...career, activePromise: null };
   }

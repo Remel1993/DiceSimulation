@@ -365,7 +365,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                           <button
                             type='button'
                             onClick={() => {
-                              onDeletePastCareer(c.id);
+                              onDeletePastCareer?.(c.id);
                               setConfirmDeleteId(null);
                             }}
                             className='px-2 py-0.5 rounded-xs bg-red-600 hover:bg-red-500 text-white text-[8px] font-black uppercase active:scale-95 transition-all cursor-pointer'

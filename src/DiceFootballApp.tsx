@@ -3909,7 +3909,7 @@ function DiceFootballApp() {
           newMatchdayLogEntry,
           ...(c.seasonLog || [])
         ].slice(0, 60)
-      }, currentWk, careerTeam?.name || c.teamName || '');
+      }, currentWk, careerTeam?.name || c.teamName || '', false, seasonState?.season || 1);
     });
 
     setMatchState(null);
@@ -5805,9 +5805,9 @@ function DiceFootballApp() {
             return nextH2h;
           })(),
           seasonLog: nextSeasonLogForCheck
-        }, currentWk, careerTeam?.name || c.teamName || '');
+        }, currentWk, careerTeam?.name || c.teamName || '', false, seasonState?.season || 1);
         return isGeneralInterfaceSim
-          ? autoResolveGeneralSimDecisions(nextCareerAfterEvents, currentWk)
+          ? autoResolveGeneralSimDecisions(nextCareerAfterEvents, currentWk, seasonState?.season || 1)
           : nextCareerAfterEvents;
       });
     } else if (career?.active) {
@@ -5849,9 +5849,9 @@ function DiceFootballApp() {
             applicationHistory: resolvedAppState.applicationHistory,
             pendingAppResolutionModal: resolvedAppState.appResolutionModal || c.pendingAppResolutionModal
           } : {})
-        }, currentWk, careerTeam?.name || c.teamName || '');
+        }, currentWk, careerTeam?.name || c.teamName || '', false, seasonState?.season || 1);
         return isGeneralInterfaceSim
-          ? autoResolveGeneralSimDecisions(nextIdleCareerAfterEvents, currentWk)
+          ? autoResolveGeneralSimDecisions(nextIdleCareerAfterEvents, currentWk, seasonState?.season || 1)
           : nextIdleCareerAfterEvents;
       });
     }
@@ -5979,7 +5979,7 @@ function DiceFootballApp() {
               completedOfficeWeeks: completed
             };
             return view !== 'career'
-              ? autoResolveGeneralSimDecisions(skippedCareerState, targetWk)
+              ? autoResolveGeneralSimDecisions(skippedCareerState, targetWk, currentSeasonNum)
               : skippedCareerState;
           });
         }
@@ -7220,7 +7220,7 @@ function DiceFootballApp() {
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)
-      }, activeWeek, careerTeam?.name || c.teamName || '');
+      }, activeWeek, careerTeam?.name || c.teamName || '', false, seasonState?.season || 1);
     });
 
     const currentWk = seasonState.currentWeek || 1;
@@ -8152,7 +8152,7 @@ function DiceFootballApp() {
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)
-      }, currentWk, careerTeam?.name || c.teamName || '');
+      }, currentWk, careerTeam?.name || c.teamName || '', false, seasonState?.season || 1);
     });
 
     // Sincronizar ligas, copas europeas y resolución de Gran Final tras Tercer Puesto en C2
@@ -8861,7 +8861,7 @@ function DiceFootballApp() {
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)
-      }, activeWeek, careerTeam?.name || c.teamName || '');
+      }, activeWeek, careerTeam?.name || c.teamName || '', false, seasonState?.season || 1);
     });
 
     const currentWk = seasonState.currentWeek || 1;
@@ -9662,7 +9662,7 @@ function DiceFootballApp() {
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)
-      }, activeWeek, careerTeam?.name || c.teamName || '');
+      }, activeWeek, careerTeam?.name || c.teamName || '', false, seasonState?.season || 1);
     });
 
     const currentWk = seasonState.currentWeek || 1;
@@ -11607,19 +11607,30 @@ function DiceFootballApp() {
   };
 
   const processMatchday = () => {
+    if (!activeComp || !matchState) return;
     if (activeComp.type === 'league') {
       const matchDiv: 1 | 2 | 3 = matchState.matchDiv || (matchState.isDiv2Context ? 2 : 1);
       const tArray = matchDiv === 3 ? activeComp.teams3 : matchDiv === 2 ? activeComp.teams2 : activeComp.teams;
-      const tMatchday = matchDiv === 3 ? activeComp.matchday3 : matchDiv === 2 ? activeComp.matchday2 : activeComp.matchday;
-      const tHistory = matchDiv === 3 ? activeComp.history3 : matchDiv === 2 ? activeComp.history2 : activeComp.history;
+      if (!Array.isArray(tArray) || tArray.length < 2) {
+        setMatchState(null);
+        return;
+      }
+      const tMatchday = (matchDiv === 3 ? activeComp.matchday3 : matchDiv === 2 ? activeComp.matchday2 : activeComp.matchday) || 0;
+      const tHistory = (matchDiv === 3 ? activeComp.history3 : matchDiv === 2 ? activeComp.history2 : activeComp.history) || [];
 
       const schedule = generateLeagueSchedule(tArray);
-      const currentRound = Array.isArray(schedule) ? schedule[tMatchday] : [];
+      const currentRound = Array.isArray(schedule) && tMatchday >= 0 && tMatchday < schedule.length ? schedule[tMatchday] : null;
+      if (!Array.isArray(currentRound) || currentRound.length === 0) {
+        setMatchState(null);
+        return;
+      }
 
+      const msHomeId = matchState.home?.id;
+      const msAwayId = matchState.away?.id;
       const results = currentRound.map((m: any) => {
-        if (m.homeId === matchState.home.id || m.awayId === matchState.home.id || m.homeId === matchState.away.id || m.awayId === matchState.away.id) {
-          if(m.homeId === matchState.home.id) return { hId: m.homeId, aId: m.awayId, sh: matchState.scoreH, sa: matchState.scoreA };
-          if(m.homeId === matchState.away.id) return { hId: m.homeId, aId: m.awayId, sh: matchState.scoreA, sa: matchState.scoreH };
+        if (m.homeId === msHomeId || m.awayId === msHomeId || m.homeId === msAwayId || m.awayId === msAwayId) {
+          if (m.homeId === msHomeId) return { hId: m.homeId, aId: m.awayId, sh: matchState.scoreH, sa: matchState.scoreA };
+          if (m.homeId === msAwayId) return { hId: m.homeId, aId: m.awayId, sh: matchState.scoreA, sa: matchState.scoreH };
         }
         const h = tArray.find((t: any) => t.id === m.homeId); const a = tArray.find((t: any) => t.id === m.awayId);
         const { sh, sa } = simMatchGoals(h?.opp, h?.att, a?.def, a?.opp, a?.att, h?.def);
@@ -12565,11 +12576,15 @@ function DiceFootballApp() {
     const curSeason = { ...seasonStateRef.current, gameMode: curMode };
     try {
       window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(curComps));
-      window.localStorage.setItem(SEASON_KEY, JSON.stringify(curSeason));
-      window.localStorage.setItem(`${APP_ID}_archive`, JSON.stringify(archiveRef.current));
-      window.localStorage.setItem(`${APP_ID}_career`, JSON.stringify(careerRef.current));
-      window.localStorage.setItem(`${APP_ID}_career_history`, JSON.stringify(pastCareersRef.current));
-    } catch {}
+    } catch {
+      try {
+        window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(pruneCompsForStorage(compsRef.current, 12)));
+      } catch {}
+    }
+    try { window.localStorage.setItem(SEASON_KEY, JSON.stringify(curSeason)); } catch {}
+    try { window.localStorage.setItem(`${APP_ID}_archive`, JSON.stringify(archiveRef.current)); } catch {}
+    try { window.localStorage.setItem(`${APP_ID}_career`, JSON.stringify(careerRef.current)); } catch {}
+    try { window.localStorage.setItem(`${APP_ID}_career_history`, JSON.stringify(pastCareersRef.current)); } catch {}
 
     const snap = buildCurrentSlotSnapshot(targetId, curComps);
     const nextRegistry = saveSlotInRegistry(slotsRegistryRef.current, snap);
@@ -13254,7 +13269,7 @@ function DiceFootballApp() {
                   onMoraleTalk={handleLockerRoomTalk}
                   onToggleRotation={handleToggleFatigueRotation}
                   onRestSquad={handleRestSquad}
-                  onStartPromise={(kind: PromiseKind) => setCareer((c: any) => startCareerPromise(c, kind, seasonState?.currentWeek || 1))}
+                  onStartPromise={(kind: PromiseKind) => setCareer((c: any) => startCareerPromise(c, kind, seasonState?.currentWeek || 1, seasonState?.season || 1))}
                   onDismissResolvedPromise={() => setCareer((c: any) => ({ ...c, lastResolvedPromise: null }))}
                   onToggleTrait={(traitId: ManagerTraitId) => setCareer((c: any) => toggleManagerTrait(c, traitId))}
                   pastCareers={pastCareers}

@@ -141,10 +141,18 @@ function ensurePrunedComps(comps: any): any {
   return pruned;
 }
 
+function safeGetItem(storage: StorageLike, key: string): string | null {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 export function loadSaveSlotsRegistry(storage: StorageLike | null = getDefaultStorage()): SaveSlotsRegistry {
   if (!storage) return createEmptyRegistry();
 
-  const rawRegistry = storage.getItem(SAVE_SLOTS_KEY);
+  const rawRegistry = safeGetItem(storage, SAVE_SLOTS_KEY);
   if (rawRegistry) {
     const parsed = safeParseJson<SaveSlotsRegistry | null>(rawRegistry, null);
     if (parsed && typeof parsed === 'object' && parsed.slots && typeof parsed.slots === 'object') {
@@ -180,14 +188,14 @@ export function loadSaveSlotsRegistry(storage: StorageLike | null = getDefaultSt
 
   // Legacy single-save auto-migration into Slot 1 (if real progress exists)
   const legacyComps = safeParseJson<any>(
-    storage.getItem(`${APP_ID}_comps`) || storage.getItem('dice-football-hub-elite-v6_comps'),
+    safeGetItem(storage, `${APP_ID}_comps`) || safeGetItem(storage, 'dice-football-hub-elite-v6_comps'),
     null
   );
-  const legacySeason = safeParseJson<any>(storage.getItem(`${APP_ID}_season`), null);
-  const legacyCareer = safeParseJson<any>(storage.getItem(`${APP_ID}_career`), null);
-  const legacyArchive = safeParseJson<any[]>(storage.getItem(`${APP_ID}_archive`), []);
-  const legacyPastCareers = safeParseJson<any[]>(storage.getItem(`${APP_ID}_career_history`), []);
-  const legacyPalmares = safeParseJson<any[]>(storage.getItem(PALMARES_STORAGE_KEY), []);
+  const legacySeason = safeParseJson<any>(safeGetItem(storage, `${APP_ID}_season`), null);
+  const legacyCareer = safeParseJson<any>(safeGetItem(storage, `${APP_ID}_career`), null);
+  const legacyArchive = safeParseJson<any[]>(safeGetItem(storage, `${APP_ID}_archive`), []);
+  const legacyPastCareers = safeParseJson<any[]>(safeGetItem(storage, `${APP_ID}_career_history`), []);
+  const legacyPalmares = safeParseJson<any[]>(safeGetItem(storage, PALMARES_STORAGE_KEY), []);
 
   if (
     hasMeaningfulLegacyProgress({
@@ -228,27 +236,34 @@ export function persistSaveSlotsRegistry(
   storage: StorageLike | null = getDefaultStorage()
 ): void {
   if (!storage) return;
-  try {
-    const cleanSlots: Partial<Record<SlotId, SaveSlotSnapshot>> = {};
-    for (const id of SAVE_SLOT_IDS) {
-      const slot = registry.slots[id];
-      if (slot && slot.comps) {
-        cleanSlots[id] = {
-          ...slot,
-          slotId: id,
-          comps: ensurePrunedComps(slot.comps)
-        };
+  const writeWithHistoryLimit = (limit: number | null): boolean => {
+    try {
+      const cleanSlots: Partial<Record<SlotId, SaveSlotSnapshot>> = {};
+      for (const id of SAVE_SLOT_IDS) {
+        const slot = registry.slots[id];
+        if (slot && slot.comps) {
+          cleanSlots[id] = {
+            ...slot,
+            slotId: id,
+            comps: limit === null ? ensurePrunedComps(slot.comps) : pruneCompsForStorage(slot.comps, limit)
+          };
+        }
       }
+      storage.setItem(SAVE_SLOTS_KEY, JSON.stringify({ version: 1, slots: cleanSlots }));
+      return true;
+    } catch {
+      return false;
     }
-    storage.setItem(SAVE_SLOTS_KEY, JSON.stringify({ version: 1, slots: cleanSlots }));
-  } catch {
-    // Ignore storage quota / private mode failures
-  }
+  };
+  // Si las 3 ranuras llenan la cuota de localStorage, reintentar recortando historial antiguo antes de descartar
+  if (writeWithHistoryLimit(null)) return;
+  if (writeWithHistoryLimit(12)) return;
+  writeWithHistoryLimit(4);
 }
 
 export function loadActiveSlotId(storage: StorageLike | null = getDefaultStorage()): SlotId | null {
   if (!storage) return null;
-  return normalizeSlotId(storage.getItem(ACTIVE_SLOT_KEY));
+  return normalizeSlotId(safeGetItem(storage, ACTIVE_SLOT_KEY));
 }
 
 export function saveActiveSlotId(

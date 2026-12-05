@@ -380,6 +380,7 @@ export function evaluateCareerBoardEventStep(params: {
   teamName: string;
   isNationalCareer?: boolean;
   hasBlockingModal?: boolean;
+  seasonNumber?: number;
   rng?: () => number;
 }): any {
   const {
@@ -388,13 +389,17 @@ export function evaluateCareerBoardEventStep(params: {
     teamName,
     isNationalCareer = false,
     hasBlockingModal = false,
+    seasonNumber,
     rng = Math.random
   } = params;
 
   if (!career?.active || career?.fired) return career;
 
   let workingCareer = career;
-  const season = typeof career?.season === 'number' ? career.season : 1;
+  const season =
+    typeof seasonNumber === 'number' && seasonNumber >= 1
+      ? seasonNumber
+      : (typeof career?.season === 'number' ? career.season : 1);
   const resolvedTeamName = teamName || career?.teamName || (isNationalCareer ? 'Tu Selección' : 'Tu Club');
   const boardScore = estimateBoardScoreFromCareer(career);
 

@@ -18,18 +18,32 @@ export interface ManagerTraitDefinition {
   isUnlocked: (career: any) => boolean;
 }
 
+function countCareerTrophies(career: any): number {
+  const trophies = career?.trophies;
+  if (Array.isArray(trophies)) return trophies.length;
+  if (trophies && typeof trophies === 'object') {
+    return (
+      Math.max(0, Number(trophies.leagues) || 0) +
+      Math.max(0, Number(trophies.champions) || 0) +
+      Math.max(0, Number(trophies.uel) || 0) +
+      Math.max(0, Number(trophies.nationalCups) || 0) +
+      Math.max(0, Number(trophies.worldCup) || 0)
+    );
+  }
+  return Math.max(0, Number(career?.titlesCount || career?.stats?.titles || 0));
+}
+
 function getCareerTotals(career: any) {
   const rep = typeof career?.reputation === 'number' ? career.reputation : 0;
   const stats = career?.stats || {};
-  const wins = Number(stats.w || 0) + Number(stats.wins || 0);
+  const wins = Math.max(Number(stats.wins || 0), Number(stats.w || 0));
   const seasonLogWins = Array.isArray(career?.seasonLog)
     ? career.seasonLog.filter((item: any) => item?.result === 'W' && item?.rival !== 'UEFA').length
     : 0;
   const totalWins = Math.max(wins, seasonLogWins);
-  const titles = Array.isArray(career?.trophies)
-    ? career.trophies.length
-    : Number(career?.titlesCount || stats.titles || 0);
+  const titles = countCareerTrophies(career);
   const seasonsManaged = Math.max(
+    Array.isArray(career?.seasonHistory) ? career.seasonHistory.length : 0,
     Array.isArray(career?.history) ? career.history.length : 0,
     Math.max(0, (Number(career?.season) || 1) - 1)
   );
@@ -183,19 +197,24 @@ export function getOfficialSeasonMatches(seasonLog: any): any[] {
  * Aplica de forma idempotente los bonos pasivos de los rasgos equipados
  * sobre los partidos oficiales recién añadidos al seasonLog.
  */
-export function applyPostMatchTraitBonuses(career: any): any {
+export function applyPostMatchTraitBonuses(career: any, seasonNumber?: number): any {
   if (!career?.active || career?.fired) return career;
   const equipped = getEquippedTraitIds(career);
   const official = getOfficialSeasonMatches(career.seasonLog);
   const currentCount = official.length;
-  const currentSeason = Number(career.season) || 1;
+  const currentSeason =
+    typeof seasonNumber === 'number' && seasonNumber >= 1
+      ? seasonNumber
+      : (Number(career.season) || 1);
 
   const prevSeason = typeof career.lastTraitProcessedSeason === 'number'
     ? career.lastTraitProcessedSeason
     : currentSeason;
-  const prevCount = prevSeason === currentSeason && typeof career.lastTraitProcessedLogCount === 'number'
+  const rawPrevCount = prevSeason === currentSeason && typeof career.lastTraitProcessedLogCount === 'number'
     ? career.lastTraitProcessedLogCount
     : 0;
+  // Si el seasonLog se reinició (p.ej. nueva temporada o cambio de club), no omitir los partidos nuevos
+  const prevCount = currentCount < rawPrevCount ? 0 : rawPrevCount;
 
   if (equipped.length === 0 || currentCount <= prevCount) {
     return {

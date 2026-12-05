@@ -56,11 +56,23 @@ const isDuplicate = (existing: TitleEntry, candidate: TitleEntry) => {
     existing.winner?.name === candidate.winner?.name;
 };
 
+const safeSetPalmaresItem = (key: string, value: string) => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota / private mode / restricted WebView errors
+  }
+};
+
 // Obtener todos los títulos guardados (con soporte de migración automática de versiones anteriores)
 export const getTitles = (): TitleEntry[] => {
   try {
     const raw = typeof window !== 'undefined' ? localStorage.getItem(PALMARES_STORAGE_KEY) : null;
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
 
     // Si no hay datos en la clave v8, intentar migrar desde versiones anteriores
     if (typeof window !== 'undefined') {
@@ -69,7 +81,7 @@ export const getTitles = (): TitleEntry[] => {
         if (legacyRaw) {
           const parsed = JSON.parse(legacyRaw);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            localStorage.setItem(PALMARES_STORAGE_KEY, legacyRaw);
+            safeSetPalmaresItem(PALMARES_STORAGE_KEY, legacyRaw);
             return parsed;
           }
         }
@@ -85,12 +97,10 @@ export const getTitles = (): TitleEntry[] => {
 export const registerTitle = (entry: TitleEntry) => {
   if (!entry || !entry.winner || !entry.winner.name) return;
   const all = getTitles();
-  const existingIdx = all.findIndex((e) => isDuplicate(e, entry));
+  const existingIdx = all.findIndex((e) => e && isDuplicate(e, entry));
   if (existingIdx === -1) {
     all.push(entry);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(PALMARES_STORAGE_KEY, JSON.stringify(all));
-    }
+    safeSetPalmaresItem(PALMARES_STORAGE_KEY, JSON.stringify(all));
     notifySubscribers();
   } else {
     // Si ya existe pero el nuevo trae más datos (records, runnerUp, finalMatch), actualizarlo
@@ -105,9 +115,7 @@ export const registerTitle = (entry: TitleEntry) => {
         thirdPlace: entry.thirdPlace !== undefined ? entry.thirdPlace : existing.thirdPlace,
         finalMatch: entry.finalMatch || existing.finalMatch
       };
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(PALMARES_STORAGE_KEY, JSON.stringify(all));
-      }
+      safeSetPalmaresItem(PALMARES_STORAGE_KEY, JSON.stringify(all));
       notifySubscribers();
     }
   }
@@ -120,7 +128,7 @@ export const registerTitles = (entries: TitleEntry[]) => {
   let changed = false;
   entries.forEach((entry) => {
     if (!entry || !entry.winner || !entry.winner.name) return;
-    const existingIdx = all.findIndex((e) => isDuplicate(e, entry));
+    const existingIdx = all.findIndex((e) => e && isDuplicate(e, entry));
     if (existingIdx === -1) {
       all.push(entry);
       changed = true;
@@ -141,9 +149,7 @@ export const registerTitles = (entries: TitleEntry[]) => {
     }
   });
   if (changed) {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(PALMARES_STORAGE_KEY, JSON.stringify(all));
-    }
+    safeSetPalmaresItem(PALMARES_STORAGE_KEY, JSON.stringify(all));
     notifySubscribers();
   }
 };
@@ -151,16 +157,14 @@ export const registerTitles = (entries: TitleEntry[]) => {
 // Reemplazar el palmarés completo al cargar o crear un slot de partida
 export const replaceTitles = (entries: TitleEntry[]) => {
   const safe = Array.isArray(entries) ? entries : [];
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(PALMARES_STORAGE_KEY, JSON.stringify(safe));
-  }
+  safeSetPalmaresItem(PALMARES_STORAGE_KEY, JSON.stringify(safe));
   notifySubscribers();
 };
 
 // Obtener los máximos ganadores de una competición y división
 export const getTopWinners = (compId: string, div: number): WinnerRow[] => {
   const all = getTitles();
-  const filtered = all.filter((t) => t.compId === compId && t.div === div);
+  const filtered = all.filter((t) => t && t.winner?.name && t.compId === compId && t.div === div);
   const map = new Map<string, WinnerRow>();
   filtered.forEach((t) => {
     const name = t.winner.name;
@@ -204,8 +208,6 @@ export const getPalmaresVersion = (): string => {
 const notifySubscribers = () => {
   // Incrementar una versión en localStorage para forzar re-render
   const version = Date.now().toString();
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(PALMARES_VERSION_KEY, version);
-  }
+  safeSetPalmaresItem(PALMARES_VERSION_KEY, version);
   listeners.forEach((fn) => fn());
 };

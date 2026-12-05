@@ -201,7 +201,7 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
             pendingNewSeason={pendingNewSeasonAfterReview}
             onProceedNewSeason={proceedNewSeasonAfterReview}
             onFinishWorldCup={finishWorldCupCareer}
-            onContinueWorldCup={(career?.signedForSeason === (seasonState.season || 1) || Boolean(career?.pendingNextSeasonContract) || !isWorldCupSeason((seasonState.season || 1) + 1)) ? undefined : continueWorldCupCareer}
+            onContinueWorldCup={(career?.signedForSeason === (seasonState?.season || 1) || Boolean(career?.pendingNextSeasonContract) || !isWorldCupSeason((seasonState?.season || 1) + 1)) ? undefined : continueWorldCupCareer}
             standings={career?.compId && career.compId !== 'C2' && comps?.[career.compId] ? sortStandings((career.div === 3 ? comps[career.compId]?.teams3 : career.div === 2 ? comps[career.compId]?.teams2 : comps[career.compId]?.teams) || []) : []}
             wcTeam={careerWcTeam || careerTeam}
             teamId={career?.teamId}

@@ -1219,14 +1219,15 @@ export function attachWeeklyDilemmaIfEligible(
   nextCareer: any,
   currentWeek: number,
   fallbackTeamName: string,
-  hasBlockingModal: boolean = false
+  hasBlockingModal: boolean = false,
+  seasonNumber?: number
 ): any {
   if (!nextCareer?.active || nextCareer?.fired) return nextCareer;
 
   // 1. Aplicar bonos pasivos idempotentes de rasgos DT equipados
-  const withTraits = applyPostMatchTraitBonuses(nextCareer);
+  const withTraits = applyPostMatchTraitBonuses(nextCareer, seasonNumber);
   // 2. Actualizar / resolver promesa corta activa si hubo partidos nuevos
-  const withPromises = evaluateCareerPromiseStep(withTraits, currentWeek);
+  const withPromises = evaluateCareerPromiseStep(withTraits, currentWeek, seasonNumber);
 
   const resolvedTeamName = withPromises.teamName || fallbackTeamName || 'Tu Club';
   const isNationalCareer = withPromises.compId === 'C2';
@@ -1258,7 +1259,8 @@ export function attachWeeklyDilemmaIfEligible(
     currentWeek,
     teamName: resolvedTeamName,
     isNationalCareer,
-    hasBlockingModal: hasBlockingModal || Boolean(withDilemma.activeDilemma)
+    hasBlockingModal: hasBlockingModal || Boolean(withDilemma.activeDilemma),
+    seasonNumber
   });
   const firedNewBoardEvent = Boolean(afterBoard?.pendingBoardEvent && !withDilemma.pendingBoardEvent);
   if (firedNewBoardEvent) {

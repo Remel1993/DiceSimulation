@@ -241,7 +241,7 @@ export const TrainingDrillModal: React.FC<TrainingDrillModalProps> = ({
   const handleConfirmResult = () => {
     if (!drillOutcome) return;
 
-    onApplyDrillResult({
+    onApplyDrillResult?.({
       die: drillOutcome.die,
       peGained: drillOutcome.peGained || 0,
       peCost: drillOutcome.peCost || 0,

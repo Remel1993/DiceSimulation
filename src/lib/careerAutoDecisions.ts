@@ -163,7 +163,8 @@ export function pickBestDilemmaChoice(
 
 export function pickBestBoardEventChoice(
   event: ActiveBoardEvent,
-  career: any
+  career: any,
+  seasonNumber?: number
 ): 'A' | 'B' {
   const form = getRecentFormMetrics(career);
   const fatigue = typeof career?.fatigue === 'number' ? career.fatigue : FATIGUE_DEFAULT;
@@ -175,7 +176,10 @@ export function pickBestBoardEventChoice(
     let total = scoreDecisionEffects(opt.effects, career);
 
     if (opt.extendsContractYears && opt.extendsContractYears > 0) {
-      const season = typeof career?.season === 'number' ? career.season : 1;
+      const season =
+        typeof seasonNumber === 'number' && seasonNumber >= 1
+          ? seasonNumber
+          : (typeof career?.season === 'number' ? career.season : 1);
       const start = typeof career?.contractStart === 'number' ? career.contractStart : season;
       const totalSeasons = typeof career?.contractSeasons === 'number' ? career.contractSeasons : 3;
       const left = Math.max(0, start + totalSeasons - season);
@@ -290,7 +294,8 @@ export function pickBestPromiseKind(career: any): PromiseKind | null {
  */
 export function autoResolveGeneralSimDecisions(
   career: any,
-  currentWeek: number
+  currentWeek: number,
+  seasonNumber?: number
 ): any {
   if (!career?.active || career?.fired) return career;
 
@@ -320,7 +325,7 @@ export function autoResolveGeneralSimDecisions(
   // 2. Resolver Dilema DT activo eligiendo la opción con mayor puntuación contextual
   if (next.activeDilemma) {
     const active: ActiveCareerDilemma = next.activeDilemma;
-    if (!active.resolvedChoice) {
+    if (!active.resolvedChoice && active.optionA && active.optionB) {
       const bestChoice = pickBestDilemmaChoice(active, next);
       const pickedLabel = bestChoice === 'A' ? active.optionA.label : active.optionB.label;
       next = applyCareerDilemmaChoice(next, bestChoice);
@@ -341,7 +346,7 @@ export function autoResolveGeneralSimDecisions(
     if (ev.isResolution || ev.resolvedChoice) {
       next = dismissCareerBoardEvent(next, currentWeek, false);
     } else if (ev.optionA && ev.optionB) {
-      const bestChoice = pickBestBoardEventChoice(ev, next);
+      const bestChoice = pickBestBoardEventChoice(ev, next, seasonNumber);
       const pickedLabel = bestChoice === 'A' ? ev.optionA.label : ev.optionB.label;
       next = applyCareerBoardEventChoice(next, bestChoice);
       decisionsMade.push({
@@ -361,7 +366,7 @@ export function autoResolveGeneralSimDecisions(
   if (!next.activePromise && !next.activeUltimatum && currentWeek >= 3 && currentWeek <= 36) {
     const bestPromise = pickBestPromiseKind(next);
     if (bestPromise) {
-      next = startCareerPromise(next, bestPromise, currentWeek);
+      next = startCareerPromise(next, bestPromise, currentWeek, seasonNumber);
       if (next.activePromise) {
         decisionsMade.push({
           kind: 'promise',
