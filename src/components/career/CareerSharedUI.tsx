@@ -31,10 +31,10 @@ const STAT_ACCENT_TEXT: Record<string, string> = {
 };
 
 export const Stat: React.FC<StatProps> = ({ label, value, hint, accent = 'sky' }) => (
-  <div className='flex-1 bg-black/28 rounded-lg px-2 py-1.5 min-w-0 text-center sm:text-left'>
-    <p className={`text-[9.5px] font-bold uppercase tracking-wider ${STAT_ACCENT_TEXT[accent] || 'text-emerald-300'} leading-none`}>{label}</p>
-    <p className='text-sm sm:text-base font-black italic text-white tabular-nums leading-tight mt-0.5'>{value}</p>
-    {hint && <p className='text-[9px] font-semibold text-slate-300/85 break-words leading-tight shortland:hidden'>{hint}</p>}
+  <div className='flex-1 bg-[#0b1511]/80 border border-white/[0.06] rounded-lg px-2.5 py-1.5 min-w-0 text-center sm:text-left'>
+    <p className={`text-[10px] font-bold uppercase tracking-wider ${STAT_ACCENT_TEXT[accent] || 'text-[#22c55e]'} leading-none`}>{label}</p>
+    <p className='text-sm sm:text-base font-black text-white tabular-nums leading-tight mt-0.5'>{value}</p>
+    {hint && <p className='text-[9.5px] font-medium text-[#89938d] break-words leading-tight shortland:hidden'>{hint}</p>}
   </div>
 );
 
@@ -52,29 +52,30 @@ export const TabButton: React.FC<TabButtonProps> = ({ active, onClick, icon, lab
     onClick={onClick}
     title={label}
     aria-label={label}
+    aria-current={active ? 'page' : undefined}
     className={`min-h-[44px] land:min-h-[40px] shortland:min-h-[42px] px-1 land:px-2.5 land:py-2 shortland:px-1 shortland:py-1.5 py-1.5 flex flex-col land:flex-row shortland:flex-col items-center justify-center land:justify-between shortland:justify-center gap-0.5 land:gap-2 rounded-lg shrink-0 transition-all relative w-full cursor-pointer ${
       active
-        ? 'bg-emerald-500/22 text-white border border-emerald-400/55 shadow-[inset_0_1px_0_rgba(167,243,208,0.28)]'
-        : 'text-slate-300 hover:text-white hover:bg-white/6 border border-transparent'
+        ? 'bg-[#064e3b]/80 text-white border border-[#22c55e]/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+        : 'text-[#c6d0ca] hover:text-white hover:bg-white/[0.06] border border-transparent'
     }`}
   >
     {active && (
       <span
         aria-hidden='true'
-        className='land:hidden absolute top-0 left-1/2 -translate-x-1/2 w-6 h-[2.5px] rounded-full bg-emerald-400'
+        className='land:hidden absolute top-0 left-1/2 -translate-x-1/2 w-6 h-[2.5px] rounded-full bg-[#22c55e]'
       />
     )}
     <span className='flex flex-col land:flex-row shortland:flex-col items-center gap-0.5 land:gap-2 min-w-0'>
-      <span className={`shrink-0 transition-transform ${active ? 'scale-110' : 'opacity-90'}`}>{icon}</span>
-      <span className={`shortland:hidden text-[10px] land:text-[11px] font-bold tracking-tight land:tracking-normal whitespace-nowrap leading-none ${active ? 'text-white' : 'text-slate-300'}`}>
+      <span className={`shrink-0 transition-transform ${active ? 'scale-105 text-[#22c55e]' : 'opacity-85'}`}>{icon}</span>
+      <span className={`shortland:hidden text-[10px] land:text-[11px] font-bold tracking-tight land:tracking-normal whitespace-nowrap leading-none ${active ? 'text-white' : 'text-[#c6d0ca]'}`}>
         {label}
       </span>
     </span>
     {badge != null && badge !== 0 && badge !== '' && (
-      <span className={`land:static shortland:hidden absolute top-0.5 right-0.5 text-[8.5px] font-black leading-none tabular-nums shrink-0 ${
+      <span className={`land:static shortland:hidden absolute top-0.5 right-0.5 text-[9px] font-black leading-none tabular-nums shrink-0 ${
         active
-          ? 'text-amber-300 land:px-1.5 land:py-0.5 land:rounded land:bg-black/45'
-          : 'text-emerald-200/85 land:text-slate-300'
+          ? 'text-amber-300 land:px-1.5 land:py-0.5 land:rounded land:bg-[#0b1511]/70'
+          : 'text-[#89938d]'
       }`}>
         {badge}
       </span>

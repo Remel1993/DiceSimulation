@@ -286,7 +286,7 @@ export const CareerClubXray: React.FC<CareerClubXrayProps> = ({
         <div className='grid grid-cols-3 gap-1.5'>
           {xray.upgrades.map(u => (
             <div key={u.key} className='bg-[#041109]/85 rounded-sm p-2 border border-white/10'>
-              <p className='text-[8.5px] font-black uppercase text-slate-300 truncate'>{u.label}</p>
+              <p className='text-[9px] font-bold uppercase text-[#c6d0ca] break-words leading-tight'>{u.label}</p>
               <p className='text-xs font-black italic text-white tabular-nums mt-0.5'>
                 {u.current}/{u.cap}
               </p>

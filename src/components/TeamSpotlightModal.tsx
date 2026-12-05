@@ -102,10 +102,10 @@ export const TeamSpotlightModal: React.FC<TeamSpotlightModalProps> = ({
               {info.code}
             </span>
             <div className='min-w-0'>
-              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight truncate'>
+              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                 {info.isFlag ? 'Ficha de Selección' : 'Ficha del Club'}
               </h3>
-              <p className='text-[8.5px] font-bold uppercase tracking-wider text-amber-300 leading-tight truncate'>
+              <p className='text-[9px] font-bold uppercase tracking-wider text-amber-300 leading-tight break-words'>
                 {info.competitionLabel}
               </p>
             </div>
@@ -254,22 +254,22 @@ export const TeamSpotlightModal: React.FC<TeamSpotlightModalProps> = ({
                 </div>
 
                 <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
-                  <div className='bg-black/35 border border-white/10 rounded-sm px-2 py-1.5 min-w-0'>
-                    <div className='text-[8px] font-bold uppercase tracking-wider text-slate-400'>
+                  <div className='bg-[#0b1511]/85 border border-white/10 rounded-md px-2.5 py-1.5 min-w-0'>
+                    <div className='text-[8.5px] font-bold uppercase tracking-wider text-[#89938d]'>
                       {info.isFlag ? 'Confederación' : 'Liga de Origen'}
                     </div>
-                    <div className='text-[10.5px] font-black text-white truncate'>
+                    <div className='text-[11px] font-bold text-white break-words leading-tight mt-0.5'>
                       {info.history.originLeague}
                     </div>
                   </div>
 
                   {(info.history.city || info.history.country) && (
-                    <div className='bg-black/35 border border-white/10 rounded-sm px-2 py-1.5 min-w-0'>
-                      <div className='flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider text-slate-400'>
-                        <MapPin size={9} className='text-emerald-400 shrink-0' />
+                    <div className='bg-[#0b1511]/85 border border-white/10 rounded-md px-2.5 py-1.5 min-w-0'>
+                      <div className='flex items-center gap-1 text-[8.5px] font-bold uppercase tracking-wider text-[#89938d]'>
+                        <MapPin size={9} className='text-[#22c55e] shrink-0' />
                         <span>{info.isFlag ? 'País' : 'Ciudad / País'}</span>
                       </div>
-                      <div className='text-[10.5px] font-black text-slate-100 truncate'>
+                      <div className='text-[11px] font-bold text-white break-words leading-tight mt-0.5'>
                         {info.history.city && info.history.country && info.history.city !== info.history.country
                           ? `${info.history.city}, ${info.history.country}`
                           : info.history.city || info.history.country}
@@ -278,29 +278,29 @@ export const TeamSpotlightModal: React.FC<TeamSpotlightModalProps> = ({
                   )}
 
                   {info.history.stadium && (
-                    <div className='bg-black/35 border border-white/10 rounded-sm px-2 py-1.5 min-w-0'>
-                      <div className='text-[8px] font-bold uppercase tracking-wider text-slate-400'>
+                    <div className='bg-[#0b1511]/85 border border-white/10 rounded-md px-2.5 py-1.5 min-w-0'>
+                      <div className='text-[8.5px] font-bold uppercase tracking-wider text-[#89938d]'>
                         Estadio
                       </div>
-                      <div className='text-[10px] font-bold text-slate-200 truncate'>
+                      <div className='text-[10.5px] font-bold text-[#e5ebe8] break-words leading-tight mt-0.5'>
                         {info.history.stadium}
                       </div>
                     </div>
                   )}
 
                   {info.history.nickname && (
-                    <div className='bg-black/35 border border-white/10 rounded-sm px-2 py-1.5 min-w-0'>
-                      <div className='text-[8px] font-bold uppercase tracking-wider text-slate-400'>
+                    <div className='bg-[#0b1511]/85 border border-white/10 rounded-md px-2.5 py-1.5 min-w-0'>
+                      <div className='text-[8.5px] font-bold uppercase tracking-wider text-[#89938d]'>
                         Apodo Histórico
                       </div>
-                      <div className='text-[10px] font-bold text-amber-200 truncate'>
+                      <div className='text-[10.5px] font-bold text-amber-200 break-words leading-tight mt-0.5'>
                         {info.history.nickname}
                       </div>
                     </div>
                   )}
                 </div>
 
-                <p className='border-l-2 border-emerald-400/55 pl-2.5 py-0.5 text-[10.5px] leading-snug text-slate-200/95 italic'>
+                <p className='rounded-md bg-[#0b1511]/70 border border-white/[0.07] px-3 py-2 text-[11px] leading-relaxed text-[#e5ebe8] italic'>
                   {info.history.legend}
                 </p>
               </div>

@@ -150,7 +150,7 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
                   Sem. {Math.min(42, Math.max(1, currentWeek))}/42
                 </span>
               </div>
-              <h2 className='text-sm sm:text-base font-black uppercase italic text-white leading-tight truncate'>
+              <h2 className='text-sm sm:text-base font-black uppercase italic text-white leading-tight break-words'>
                 Copas Nacionales
               </h2>
             </div>
@@ -206,12 +206,12 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
                   </div>
 
                   <div className='min-w-0'>
-                    <p className='text-[10.5px] font-black uppercase italic text-white leading-tight truncate'>
+                    <p className='text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>
                       {cup.config.shortName}
                     </p>
-                    <p className='text-[8px] font-bold text-slate-300 leading-tight truncate mt-0.5'>
+                    <p className='text-[8.5px] font-bold text-[#c6d0ca] leading-tight break-words mt-0.5'>
                       {cup.isFinished && cup.champion
-                        ? `🏆 ${cup.champion.name}`
+                        ? `Campeón: ${cup.champion.name}`
                         : cup.phaseLabel}
                     </p>
                   </div>
@@ -306,7 +306,7 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
                     <p className='text-[8px] font-black uppercase tracking-wider text-amber-300'>
                       Campeón Vigente
                     </p>
-                    <p className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
+                    <p className='text-xs sm:text-sm font-black uppercase italic text-white break-words leading-tight'>
                       {selectedCup.champion.name}
                     </p>
                   </div>
@@ -393,7 +393,7 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
                         </span>
                       ) : null}
                     </div>
-                    <p className='text-[9px] font-black uppercase italic truncate mt-0.5'>
+                    <p className='text-[9px] font-black uppercase italic break-words leading-tight mt-0.5'>
                       {shortStageLabel(stageKey)}
                       {matchesArr.length > 0 ? ` (${matchesArr.length})` : ''}
                     </p>
@@ -515,40 +515,40 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
                             size='xs'
                           />
                           <span
-                            className={`truncate font-black uppercase italic ${
+                            className={`break-words leading-tight font-black uppercase italic ${
                               hMine
                                 ? 'text-amber-300'
                                 : winnerId === m.hId
-                                  ? 'text-emerald-300'
-                                  : 'text-slate-100'
+                                  ? 'text-[#22c55e]'
+                                  : 'text-white'
                             }`}
                           >
                             {h?.name || 'Por definir'}
                           </span>
                           {h?.originDiv && (
-                            <span className='text-[7px] font-bold text-slate-400 shrink-0 tabular-nums'>
+                            <span className='text-[7.5px] font-bold text-[#89938d] shrink-0 tabular-nums'>
                               {h.originDiv}ª
                             </span>
                           )}
                         </div>
 
-                        <span className='font-black italic tabular-nums text-white px-1.5 py-0.5 rounded-xs bg-black/55 border border-white/10 shrink-0'>
+                        <span className='font-black tabular-nums text-white px-1.5 py-0.5 rounded bg-[#0b1511] border border-white/10 shrink-0'>
                           {hasScore ? `${m.sh}-${m.sa}` : 'vs'}
                         </span>
 
                         <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
                           {a?.originDiv && (
-                            <span className='text-[7px] font-bold text-slate-400 shrink-0 tabular-nums'>
+                            <span className='text-[7.5px] font-bold text-[#89938d] shrink-0 tabular-nums'>
                               {a.originDiv}ª
                             </span>
                           )}
                           <span
-                            className={`truncate font-black uppercase italic ${
+                            className={`break-words leading-tight font-black uppercase italic ${
                               aMine
                                 ? 'text-amber-300'
                                 : winnerId === m.aId
-                                  ? 'text-emerald-300'
-                                  : 'text-slate-100'
+                                  ? 'text-[#22c55e]'
+                                  : 'text-white'
                             }`}
                           >
                             {a?.name || 'Por definir'}

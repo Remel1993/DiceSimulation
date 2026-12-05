@@ -110,6 +110,9 @@ export const CareerBoardEventModal: React.FC<CareerBoardEventModalProps> = ({
       exit={{ opacity: 0, pointerEvents: 'none' }}
       transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
       data-testid='career-board-event-modal'
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
       className='fixed inset-0 z-[84] bg-[#020a05]/70 flex items-center justify-center p-2.5 sm:p-4 shortland:p-1.5'
     >
       <motion.div
@@ -155,14 +158,17 @@ export const CareerBoardEventModal: React.FC<CareerBoardEventModalProps> = ({
           <button
             type='button'
             data-sfx='back'
-            onClick={handleClose}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleClose();
+            }}
             aria-label={isResolvedView ? 'Cerrar' : 'Posponer reunión'}
-            className='absolute top-2.5 right-2.5 z-10 w-9 h-9 rounded-md bg-black/55 hover:bg-black/75 border border-white/15 text-slate-200 flex items-center justify-center cursor-pointer transition-transform active:scale-95'
+            className='absolute top-2.5 right-2.5 z-30 w-10 h-10 rounded-md bg-[#0b1511]/85 hover:bg-[#17211d] border border-white/20 text-white flex items-center justify-center cursor-pointer transition-transform active:scale-95'
           >
-            <X size={16} />
+            <X size={17} />
           </button>
 
-          <div className='relative z-10 pr-10'>
+          <div className='relative z-10 pr-12'>
             <div className='flex items-center gap-2 flex-wrap'>
               <span className='inline-flex items-center gap-1 text-[11px] font-semibold tracking-wide text-amber-300 drop-shadow-sm'>
                 <Building2 size={12} />
@@ -198,7 +204,7 @@ export const CareerBoardEventModal: React.FC<CareerBoardEventModalProps> = ({
                 {lastMatch.scoreLabel && (
                   <span className='font-bold text-white shrink-0'>{lastMatch.scoreLabel}</span>
                 )}
-                <span className='text-slate-200 truncate'>
+                <span className='text-[#e5ebe8] break-words leading-tight'>
                   {lastMatch.venueLabel === 'Fuera' ? '@' : 'vs'} {lastMatch.rival}
                 </span>
                 {lastMatch.competitionLabel && (

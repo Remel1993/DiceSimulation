@@ -89,10 +89,10 @@ const CatalogClubCard = React.memo<CatalogClubCardProps>(({
         crestStyle={club.crestStyle || null}
       />
       <div className='min-w-0'>
-        <p className='text-[9.5px] font-black uppercase italic truncate leading-tight'>
+        <p className='text-[10px] font-black uppercase italic break-words leading-tight'>
           {club.name}
         </p>
-        <p className='text-[8px] font-semibold text-slate-400 truncate leading-tight'>
+        <p className='text-[8.5px] font-semibold text-[#89938d] break-words leading-tight tabular-nums'>
           {club.sourceLabel} · A{club.att}/O{club.opp}/D{club.def}
         </p>
       </div>
@@ -590,10 +590,10 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
                             crestStyle={club.crestStyle || null}
                           />
                           <div className='min-w-0'>
-                            <p className='text-[10px] font-black uppercase italic text-white truncate leading-tight'>
+                            <p className='text-[10px] font-black uppercase italic text-white break-words leading-tight'>
                               {club.name}
                             </p>
-                            <p className='text-[8px] font-semibold text-slate-400 truncate leading-tight'>
+                            <p className='text-[8.5px] font-semibold text-[#89938d] break-words leading-tight'>
                               {club.sourceLabel}
                             </p>
                           </div>

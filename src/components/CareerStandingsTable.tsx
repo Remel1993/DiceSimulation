@@ -234,15 +234,15 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
         </span>
       </div>
 
-      {/* Tabla completa: columnas fijas estrechas en móvil para dejar aire a PJ | G | E | P | PTS */}
-      <div className='bg-[#05140b]/92 rounded-sm border border-emerald-400/20 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner relative'>
-        <table className='w-full text-left border-collapse min-w-[495px] sm:min-w-[560px]'>
+      {/* Tabla completa: columnas fijas en móvil con nombres completos sin puntos suspensivos */}
+      <div className='bg-[#0b1511]/95 rounded-lg border border-white/10 overflow-x-auto overscroll-x-contain custom-scrollbar relative'>
+        <table className='w-full text-left border-collapse min-w-[515px] sm:min-w-[580px]'>
           <thead>
-            <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9.5px] sm:text-[10px] font-black uppercase tracking-wider text-slate-300'>
-              <th className='sticky left-0 z-30 bg-[#092214] px-1 py-2 shortland:py-1.5 text-center w-[34px] min-w-[34px] sm:w-[40px] sm:min-w-[40px]'>#</th>
-              <th className='sticky left-[34px] sm:left-[40px] z-30 bg-[#092214] px-2 py-2 shortland:py-1.5 w-[122px] min-w-[122px] max-w-[128px] sm:w-auto sm:min-w-[196px] sm:max-w-none border-r border-emerald-400/15'>Club</th>
+            <tr className='bg-[#17211d] border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-[#c6d0ca]'>
+              <th className='sticky left-0 z-30 bg-[#17211d] px-1 py-2 shortland:py-1.5 text-center w-[34px] min-w-[34px] sm:w-[40px] sm:min-w-[40px]'>#</th>
+              <th className='sticky left-[34px] sm:left-[40px] z-30 bg-[#17211d] px-2 py-2 shortland:py-1.5 w-[142px] min-w-[142px] sm:w-auto sm:min-w-[205px] border-r border-white/10'>Club</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px] sm:w-[32px]'>PJ</th>
-              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px] text-emerald-300'>G</th>
+              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px] text-[#22c55e]'>G</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px]'>E</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px] text-rose-300'>P</th>
               <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[36px] sm:w-[38px] text-amber-300'>PTS</th>
@@ -262,15 +262,15 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
               const move = t?.id != null ? positionDeltas[String(t.id)] : undefined;
 
               const stickyBg = isUser
-                ? 'bg-[#144428]'
+                ? 'bg-[#064e3b]'
                 : i % 2 === 1
-                ? 'bg-[#081d11]'
-                : 'bg-[#05140b]';
+                ? 'bg-[#121c18]'
+                : 'bg-[#0b1511]';
               const rowBg = isUser
-                ? 'bg-[#144428]'
+                ? 'bg-[#064e3b]/80'
                 : i % 2 === 1
-                ? 'bg-[#081d11]/80 hover:bg-[#0e311d]'
-                : 'bg-transparent hover:bg-white/[0.04]';
+                ? 'bg-[#121c18] hover:bg-[#17211d]'
+                : 'bg-[#0b1511] hover:bg-[#17211d]';
 
               return (
                 <tr key={t?.id || `${t?.name}-${i}`} className={`${rowBg} transition-colors`}>
@@ -286,19 +286,19 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
                     </div>
                   </td>
 
-                  <td className={`sticky left-[34px] sm:left-[40px] z-20 ${stickyBg} px-1.5 sm:px-2 py-1.5 sm:py-2 w-[122px] min-w-[122px] max-w-[128px] sm:w-auto sm:min-w-[196px] sm:max-w-none border-r border-white/10`}>
+                  <td className={`sticky left-[34px] sm:left-[40px] z-20 ${stickyBg} px-1.5 sm:px-2 py-1.5 sm:py-2 w-[142px] min-w-[142px] sm:w-auto sm:min-w-[205px] border-r border-white/10`}>
                     <div className='flex items-center gap-1.5 min-w-0'>
                       <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                      <span className={`text-[10px] sm:text-[10.5px] font-black uppercase italic truncate sm:whitespace-nowrap leading-tight ${
+                      <span className={`text-[10.5px] sm:text-[11px] font-bold uppercase break-words leading-tight ${
                         isUser ? 'text-amber-300' : 'text-white'
                       }`}>
                         {t?.name}
                       </span>
                       {rank === 1 && (
-                        <Trophy size={9} className='text-amber-400 shrink-0' aria-label='Líder' />
+                        <Trophy size={10} className='text-amber-400 shrink-0' aria-label='Líder' />
                       )}
                       {isUser && (
-                        <span className='text-[8.5px] font-black uppercase text-sky-300 shrink-0'>TÚ</span>
+                        <span className='text-[8.5px] font-black uppercase text-[#22c55e] shrink-0'>TÚ</span>
                       )}
                     </div>
                   </td>

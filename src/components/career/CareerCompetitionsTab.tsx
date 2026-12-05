@@ -944,7 +944,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                       <span className='text-[8px] font-black uppercase px-1 rounded-xs bg-amber-500/20 text-amber-300 border border-amber-400/35'>Tuya</span>
                     )}
                   </div>
-                  <p className='text-[9.5px] font-black uppercase italic truncate leading-tight mt-0.5'>{cfg.shortName}</p>
+                  <p className='text-[9.5px] font-black uppercase italic break-words leading-tight mt-0.5'>{cfg.shortName}</p>
                 </button>
               );
             })}
@@ -1036,17 +1036,17 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                     <div className='flex items-center justify-between gap-2 text-[9.5px]'>
                       <div className='flex items-center gap-1.5 min-w-0 flex-1'>
                         <Shield color1={h?.color1} color2={h?.color2} initial={h?.name || '?'} size='xs' />
-                        <span className={`truncate font-black uppercase italic ${hMine ? 'text-amber-300' : wId === m.hId ? 'text-emerald-300' : 'text-slate-100'}`}>
+                        <span className={`break-words leading-tight font-black uppercase italic ${hMine ? 'text-amber-300' : wId === m.hId ? 'text-[#22c55e]' : 'text-white'}`}>
                           {h?.name || 'Por definir'}
                         </span>
-                        {h?.originDiv && <span className='text-[8.5px] font-bold text-slate-400 shrink-0'>{h.originDiv}ª</span>}
+                        {h?.originDiv && <span className='text-[8.5px] font-bold text-[#89938d] shrink-0'>{h.originDiv}ª</span>}
                       </div>
-                      <span className='font-black italic tabular-nums text-white px-1.5 py-0.5 rounded-xs bg-black/55 border border-white/10 shrink-0'>
+                      <span className='font-black tabular-nums text-white px-1.5 py-0.5 rounded bg-[#0b1511] border border-white/10 shrink-0'>
                         {hasScore ? `${m.sh}-${m.sa}` : 'vs'}
                       </span>
                       <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1 text-right'>
-                        {a?.originDiv && <span className='text-[8.5px] font-bold text-slate-400 shrink-0'>{a.originDiv}ª</span>}
-                        <span className={`truncate font-black uppercase italic ${aMine ? 'text-amber-300' : wId === m.aId ? 'text-emerald-300' : 'text-slate-100'}`}>
+                        {a?.originDiv && <span className='text-[8.5px] font-bold text-[#89938d] shrink-0'>{a.originDiv}ª</span>}
+                        <span className={`break-words leading-tight font-black uppercase italic ${aMine ? 'text-amber-300' : wId === m.aId ? 'text-[#22c55e]' : 'text-white'}`}>
                           {a?.name || 'Por definir'}
                         </span>
                         <Shield color1={a?.color1} color2={a?.color2} initial={a?.name || '?'} size='xs' />

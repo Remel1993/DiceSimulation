@@ -923,7 +923,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                   }`}>
                     Último · {isCl ? 'UCL' : isUel ? 'UEL' : isNc ? 'Copa' : isWc ? 'Mundial' : 'Liga'}
                   </span>
-                  <span className='text-[9px] font-bold text-slate-300 leading-tight break-words truncate'>
+                  <span className='text-[9.5px] font-bold text-[#c6d0ca] leading-tight break-words'>
                     {match.competitionLabel}
                   </span>
                 </div>
@@ -2368,10 +2368,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     data-testid='career-morale-pill'
                     onClick={() => setTab('career')}
                     title={moraleStatus.description}
-                    className='min-w-0 sm:w-[146px] px-2 py-1 rounded-lg bg-black/32 hover:bg-black/48 transition-colors cursor-pointer text-left space-y-0.5'
+                    className='min-w-0 sm:w-[152px] px-2.5 py-1.5 rounded-lg bg-[#0b1511]/85 hover:bg-[#111f19] border border-white/[0.07] transition-colors cursor-pointer text-left space-y-1'
                   >
                     <div className='flex items-center justify-between gap-1'>
-                      <span className='flex items-center gap-1 text-[9.5px] font-bold text-slate-200 truncate'>
+                      <span className='flex items-center gap-1 text-[10px] font-bold text-[#e5ebe8] whitespace-nowrap'>
                         <img
                           src={moraleArrow.src}
                           alt={moraleArrow.label}
@@ -2410,10 +2410,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     data-testid='career-fatigue-pill'
                     onClick={() => setTab('squad')}
                     title={fatigueStatus.description}
-                    className='min-w-0 sm:w-[146px] px-2 py-1 rounded-lg bg-black/32 hover:bg-black/48 transition-colors cursor-pointer text-left space-y-0.5'
+                    className='min-w-0 sm:w-[152px] px-2.5 py-1.5 rounded-lg bg-[#0b1511]/85 hover:bg-[#111f19] border border-white/[0.07] transition-colors cursor-pointer text-left space-y-1'
                   >
                     <div className='flex items-center justify-between gap-1'>
-                      <span className='flex items-center gap-1 text-[9.5px] font-bold text-slate-200 truncate'>
+                      <span className='flex items-center gap-1 text-[10px] font-bold text-[#e5ebe8] whitespace-nowrap'>
                         <img
                           src={fatigueArrow.src}
                           alt={fatigueArrow.label}
@@ -3051,27 +3051,27 @@ export const CareerView: React.FC<CareerViewProps> = ({
                       {renderConditionAlerts()}
 
                       <div className='space-y-1.5'>
-                        <button
-                          onClick={() => guardExtremeFatigueMatch('play', `Mundial · ${wcInfo?.phaseLabel || 'Copa del Mundo'}`, onPlayWcMatch || onPlayMatch)}
-                          className='cn-primary-cta w-full py-2.5 shortland:py-1.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
-                        >
-                          <FmMatchBallIcon size={16} /> Jugar Mundial
-                        </button>
                         <div className='grid grid-cols-2 gap-1.5'>
+                          <button
+                            onClick={() => guardExtremeFatigueMatch('play', `Mundial · ${wcInfo?.phaseLabel || 'Copa del Mundo'}`, onPlayWcMatch || onPlayMatch)}
+                            className='cn-primary-cta min-h-[38px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FmMatchBallIcon size={14} className='shrink-0' /> <span>Jugar Mundial</span>
+                          </button>
                           <button
                             data-sfx='action'
                             onClick={() => guardExtremeFatigueMatch('sim', `Mundial · ${wcInfo?.phaseLabel || 'Copa del Mundo'}`, onSimulateWcMatch || onSimulateMatch)}
-                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                            className='cn-secondary-cta min-h-[38px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <FastForward size={12} className='text-cyan-300' /> Simular
-                          </button>
-                          <button
-                            onClick={() => { setCompSubTab('wc'); setTab('competitions'); }}
-                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
-                          >
-                            <FmGlobeIcon size={13} className='text-cyan-300' /> Grupos
+                            <FastForward size={13} className='text-cyan-300 shrink-0' /> <span>Simular</span>
                           </button>
                         </div>
+                        <button
+                          onClick={() => { setCompSubTab('wc'); setTab('competitions'); }}
+                          className='cn-secondary-cta w-full py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                        >
+                          <FmGlobeIcon size={13} className='text-cyan-300 shrink-0' /> <span>Ver Grupos</span>
+                        </button>
                       </div>
                     </div>
                   )}
@@ -3156,27 +3156,27 @@ export const CareerView: React.FC<CareerViewProps> = ({
                       {!isLeaguePending && !isWcPending && renderConditionAlerts()}
 
                       <div className='space-y-1.5'>
-                        <button
-                          onClick={() => guardExtremeFatigueMatch('play', 'UEFA Champions League', onPlayChampionsMatch)}
-                          className='cn-primary-cta w-full py-2.5 shortland:py-1.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
-                        >
-                          <FmMatchBallIcon size={16} /> Jugar Champions League
-                        </button>
                         <div className='grid grid-cols-2 gap-1.5'>
+                          <button
+                            onClick={() => guardExtremeFatigueMatch('play', 'UEFA Champions League', onPlayChampionsMatch)}
+                            className='cn-primary-cta min-h-[38px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FmMatchBallIcon size={14} className='shrink-0' /> <span>Jugar UCL</span>
+                          </button>
                           <button
                             data-sfx='action'
                             onClick={() => guardExtremeFatigueMatch('sim', 'UEFA Champions League', onSimulateChampionsMatch)}
-                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                            className='cn-secondary-cta min-h-[38px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <FastForward size={12} className='text-blue-300' /> Simular
-                          </button>
-                          <button
-                            onClick={() => { setCompSubTab('cl'); setTab('competitions'); }}
-                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
-                          >
-                            <FmTrophyLaurelIcon size={14} className='text-blue-300' /> Hub UCL
+                            <FastForward size={13} className='text-blue-300 shrink-0' /> <span>Simular</span>
                           </button>
                         </div>
+                        <button
+                          onClick={() => { setCompSubTab('cl'); setTab('competitions'); }}
+                          className='cn-secondary-cta w-full py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                        >
+                          <FmTrophyLaurelIcon size={13} className='text-blue-300 shrink-0' /> <span>Hub Champions League</span>
+                        </button>
                       </div>
                     </div>
                   )}
@@ -3261,27 +3261,27 @@ export const CareerView: React.FC<CareerViewProps> = ({
                       {!isLeaguePending && !isWcPending && !isClPending && renderConditionAlerts()}
 
                       <div className='space-y-1.5'>
-                        <button
-                          onClick={() => guardExtremeFatigueMatch('play', 'UEFA Europa League', onPlayUelMatch || onOpenUel)}
-                          className='cn-primary-cta w-full py-2.5 shortland:py-1.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
-                        >
-                          <FmMatchBallIcon size={16} /> Jugar Europa League
-                        </button>
                         <div className='grid grid-cols-2 gap-1.5'>
+                          <button
+                            onClick={() => guardExtremeFatigueMatch('play', 'UEFA Europa League', onPlayUelMatch || onOpenUel)}
+                            className='cn-primary-cta min-h-[38px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FmMatchBallIcon size={14} className='shrink-0' /> <span>Jugar UEL</span>
+                          </button>
                           <button
                             data-sfx='action'
                             onClick={() => guardExtremeFatigueMatch('sim', 'UEFA Europa League', onSimulateUelMatch)}
-                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                            className='cn-secondary-cta min-h-[38px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <FastForward size={12} className='text-amber-300' /> Simular
-                          </button>
-                          <button
-                            onClick={() => { setCompSubTab('uel'); setTab('competitions'); }}
-                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
-                          >
-                            <FmFlameIcon size={13} className='text-amber-300' /> Hub UEL
+                            <FastForward size={13} className='text-amber-300 shrink-0' /> <span>Simular</span>
                           </button>
                         </div>
+                        <button
+                          onClick={() => { setCompSubTab('uel'); setTab('competitions'); }}
+                          className='cn-secondary-cta w-full py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                        >
+                          <FmFlameIcon size={13} className='text-amber-300 shrink-0' /> <span>Hub Europa League</span>
+                        </button>
                       </div>
                     </div>
                   )}
@@ -3366,27 +3366,27 @@ export const CareerView: React.FC<CareerViewProps> = ({
                       {!isLeaguePending && !isWcPending && !isClPending && !isUelPending && renderConditionAlerts()}
 
                       <div className='space-y-1.5'>
-                        <button
-                          onClick={() => guardExtremeFatigueMatch('play', ncComp?.shortName || ncInfo?.compName || 'Copa Nacional', onPlayNcMatch || (() => { setCompSubTab('nc'); setTab('competitions'); }))}
-                          className='cn-primary-cta w-full py-2.5 shortland:py-1.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
-                        >
-                          <FmMatchBallIcon size={16} /> Jugar Copa
-                        </button>
                         <div className='grid grid-cols-2 gap-1.5'>
+                          <button
+                            onClick={() => guardExtremeFatigueMatch('play', ncComp?.shortName || ncInfo?.compName || 'Copa Nacional', onPlayNcMatch || (() => { setCompSubTab('nc'); setTab('competitions'); }))}
+                            className='cn-primary-cta min-h-[38px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FmMatchBallIcon size={14} className='shrink-0' /> <span>Jugar Copa</span>
+                          </button>
                           <button
                             data-sfx='action'
                             onClick={() => guardExtremeFatigueMatch('sim', ncComp?.shortName || ncInfo?.compName || 'Copa Nacional', onSimulateNcMatch)}
-                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                            className='cn-secondary-cta min-h-[38px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <FastForward size={12} className='text-teal-300' /> Simular
-                          </button>
-                          <button
-                            onClick={() => { setCompSubTab('nc'); setTab('competitions'); }}
-                            className='cn-secondary-cta py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
-                          >
-                            <Trophy size={12} className='text-teal-300' /> Cuadro
+                            <FastForward size={13} className='text-teal-300 shrink-0' /> <span>Simular</span>
                           </button>
                         </div>
+                        <button
+                          onClick={() => { setCompSubTab('nc'); setTab('competitions'); }}
+                          className='cn-secondary-cta w-full py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                        >
+                          <Trophy size={12} className='text-teal-300 shrink-0' /> <span>Ver Cuadro</span>
+                        </button>
                       </div>
                     </div>
                   )}
@@ -3515,19 +3515,19 @@ export const CareerView: React.FC<CareerViewProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <div className='grid grid-cols-1 sm:grid-cols-12 gap-1.5'>
+                        <div className='grid grid-cols-2 gap-1.5'>
                           <button
                             onClick={() => guardExtremeFatigueMatch('play', `${comp?.name || 'Liga'} · J.${currentMatchday + 1}`, onPlayMatch)}
-                            className='sm:col-span-7 cn-primary-cta py-2.5 shortland:py-1.5 px-4 rounded-lg text-xs font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer'
+                            className='cn-primary-cta min-h-[40px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <FmMatchBallIcon size={16} /> Jugar Partido
+                            <FmMatchBallIcon size={14} className='shrink-0' /> <span>Jugar Partido</span>
                           </button>
                           <button
                             data-sfx='action'
                             onClick={() => guardExtremeFatigueMatch('sim', `${comp?.name || 'Liga'} · J.${currentMatchday + 1}`, onSimulateMatch)}
-                            className='sm:col-span-5 cn-secondary-cta py-2 shortland:py-1.5 px-3 rounded-lg text-[10.5px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                            className='cn-secondary-cta min-h-[40px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
-                            <FastForward size={13} className='text-emerald-300' /> Simular
+                            <FastForward size={13} className='text-emerald-300 shrink-0' /> <span>Simular</span>
                           </button>
                         </div>
                       )}

@@ -1028,30 +1028,27 @@ export const HubView = ({
                 </div>
 
                 {panoramaTab === 'leaders' ? (
-                  <div className='land:flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar grid grid-cols-2 land:grid-rows-4 gap-1 land:gap-2'>
+                  <div className='land:flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar grid grid-cols-2 land:grid-rows-4 gap-1.5 land:gap-2'>
                     {topLeagueSnapshots.map(({ id, tag, leagueName, leader, played }) => (
                       <button
                         key={id}
                         type='button'
                         onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
-                        className='px-1.5 py-1 land:px-3 land:py-2 rounded-md bg-[#04160c]/65 hover:bg-[#0d321c]/80 border border-emerald-400/25 hover:border-amber-400/55 flex flex-col justify-center gap-0.5 land:gap-1.5 text-left transition-colors duration-150 cursor-pointer min-w-0'
+                        className='px-2 py-1.5 land:px-3 land:py-2 rounded-md bg-[#0b1511]/85 hover:bg-[#1d2924] border border-white/10 hover:border-[#22c55e]/50 flex flex-col justify-center gap-1 land:gap-1.5 text-left transition-colors duration-150 cursor-pointer min-w-0'
                       >
-                        <div className='hidden land:flex shortland:hidden items-center justify-between gap-1.5 w-full'>
-                          <span className='text-[9.5px] font-black uppercase tracking-wider text-cyan-300 leading-tight break-words'>
-                            {tag} · {leagueName}
+                        <div className='flex items-center justify-between gap-1.5 w-full min-w-0'>
+                          <span className='text-[9px] land:text-[9.5px] font-bold uppercase tracking-wider text-cyan-300 leading-none min-w-0 break-words'>
+                            <span className='land:hidden shortland:inline'>{tag}</span>
+                            <span className='hidden land:inline shortland:hidden'>{tag} · {leagueName}</span>
                           </span>
-                          <span className='text-[9px] font-bold uppercase text-emerald-300 shrink-0'>
-                            {played ? 'Líder' : 'Favorito'}
+                          <span className='text-[9.5px] land:text-[10.5px] font-bold text-amber-300 tabular-nums shrink-0 leading-none'>
+                            {played ? `${leader.pts} pts` : `${leader.att}/${leader.opp}/${leader.def}`}
                           </span>
                         </div>
-                        <div className='flex items-center justify-between gap-1.5 w-full min-w-0'>
-                          <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                            <span className='land:hidden shortland:inline text-[9px] font-black uppercase text-cyan-300 w-6 shrink-0'>{tag}</span>
-                            <Shield color1={leader.color1} color2={leader.color2} initial={leader.name} size='xs' isFlag={leader.isFlag} />
-                            <span className='text-[10px] land:text-[11px] font-black uppercase italic text-white leading-tight break-words'>{leader.name}</span>
-                          </div>
-                          <span className='text-[9.5px] land:text-[10.5px] font-black text-amber-300 tabular-nums shrink-0'>
-                            {played ? `${leader.pts}p` : `${leader.att}/${leader.opp}/${leader.def}`}
+                        <div className='flex items-center gap-1.5 w-full min-w-0'>
+                          <Shield color1={leader.color1} color2={leader.color2} initial={leader.name} size='xs' isFlag={leader.isFlag} />
+                          <span className='text-[10.5px] land:text-[11px] font-bold uppercase text-white leading-tight break-words min-w-0 flex-1'>
+                            {leader.name}
                           </span>
                         </div>
                       </button>

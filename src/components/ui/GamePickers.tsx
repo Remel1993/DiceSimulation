@@ -344,7 +344,7 @@ export const GameSelectButton: React.FC<GameSelectButtonProps> = ({
                   {selected.badge}
                 </span>
               )}
-              <span className='text-[10px] font-black uppercase italic truncate text-white'>
+              <span className='text-[10.5px] font-black uppercase italic break-words leading-tight text-white'>
                 {selected ? selected.label : placeholder}
               </span>
             </div>
@@ -476,7 +476,7 @@ export const GameColorSwatch: React.FC<GameColorSwatchProps> = ({
                     <h3 className='text-xs font-black uppercase italic text-white leading-tight'>
                       {roleInPair === 'primary' ? 'Color Principal' : 'Color Secundario'}
                     </h3>
-                    <p className='text-[8.5px] font-bold uppercase tracking-wider text-slate-300 truncate'>
+                    <p className='text-[9px] font-bold uppercase tracking-wider text-[#c6d0ca] break-words leading-tight'>
                       {previewName}
                     </p>
                   </div>

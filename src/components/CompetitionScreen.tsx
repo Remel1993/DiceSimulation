@@ -542,73 +542,117 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 sm:py-2 gap-1.5 sm:gap-2 overflow-hidden relative'>
-      {/* HEADER COMPACTO HORIZONTAL */}
-      <header className='flex items-center justify-between gap-2 cn-stadium-panel px-2.5 py-1.5 shortland:px-2 shortland:py-1 rounded-lg shrink-0'>
-        <div className='flex items-center gap-2 min-w-0'>
-          <button
-            data-sfx='back'
-            onClick={() => {
-              setCupAutoSim(false);
-              if (gameMode === 'worldcup' || gameMode === 'custom') {
-                handleOpenWelcome();
-              } else {
-                setView('hub');
-              }
-            }}
-            aria-label={gameMode === 'worldcup' || gameMode === 'custom' ? 'Volver al menú inicial' : 'Volver al menú principal'}
-            className='p-1.5 bg-[#041109]/85 hover:bg-slate-800 rounded-md text-amber-300 hover:text-white border border-amber-400/35 active:scale-95 transition-all shrink-0'
-            title={gameMode === 'worldcup' || gameMode === 'custom' ? 'Volver al Menú Inicial' : 'Volver al Menú Principal'}
-          ><ChevronLeft size={15} /></button>
-          {activeCompId && (
-            <div
-              className='w-8 h-8 rounded-md bg-white border border-slate-200/90 shadow-md p-0.5 flex items-center justify-center shrink-0'
-              title={activeComp?.name || 'Competición'}
-              aria-label={activeComp?.name || 'Competición'}
-            >
-              <CompetitionLogo compId={activeCompId} size={24} showBackground={false} />
+      {/* HEADER RESPONSIVE: 2 filas limpias en móvil vertical, 1 fila panorámica en horizontal/tablet/escritorio */}
+      <header className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 cn-stadium-panel px-2.5 py-2 sm:py-1.5 shortland:px-2 shortland:py-1 rounded-lg shrink-0'>
+        <div className='flex items-center justify-between gap-2 min-w-0 flex-1'>
+          <div className='flex items-center gap-2 min-w-0 flex-1'>
+            <button
+              type='button'
+              data-sfx='back'
+              onClick={() => {
+                setCupAutoSim(false);
+                if (gameMode === 'worldcup' || gameMode === 'custom') {
+                  handleOpenWelcome();
+                } else {
+                  setView('hub');
+                }
+              }}
+              aria-label={gameMode === 'worldcup' || gameMode === 'custom' ? 'Volver al menú inicial' : 'Volver al menú principal'}
+              className='p-1.5 bg-[#0b1511] hover:bg-[#1d2924] rounded-md text-amber-300 hover:text-white border border-amber-400/35 active:scale-95 transition-all shrink-0 cursor-pointer'
+              title={gameMode === 'worldcup' || gameMode === 'custom' ? 'Volver al Menú Inicial' : 'Volver al Menú Principal'}
+            ><ChevronLeft size={15} /></button>
+            {activeCompId && (
+              <div
+                className='w-8 h-8 rounded-md bg-white border border-slate-200/90 shadow-md p-0.5 flex items-center justify-center shrink-0'
+                title={activeComp?.name || 'Competición'}
+                aria-label={activeComp?.name || 'Competición'}
+              >
+                <CompetitionLogo compId={activeCompId} size={24} showBackground={false} />
+              </div>
+            )}
+            <div className='min-w-0 flex-1'>
+              <h2 className='text-xs sm:text-sm font-black italic uppercase text-white leading-tight [overflow-wrap:normal]'>{activeComp?.name}</h2>
+              <span className='text-[9.5px] sm:text-[10px] font-bold text-[#22c55e] uppercase tracking-wide block leading-tight'>
+                {isCustomTournament
+                  ? (isLeague
+                      ? `Edición ${activeComp?.season || 1} · ${leagueDivDone ? 'Liga Finalizada' : `Jornada ${Math.min(currentMatchday + 1, leagueTotal || 1)}/${leagueTotal}`}`
+                      : `Edición ${activeComp?.season || 1} · ${cupTournamentEnded ? 'Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase)}`)
+                  : isLeague
+                    ? `T.${seasonState.season} · J.${globalMatchday} · ${currentDiv}ª Div`
+                    : gameMode === 'worldcup' && activeCompId === 'C2'
+                      ? `Edición ${Math.max(1, seasonState.season || 1, activeComp?.season || 1)} · ${cupTournamentEnded ? 'Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase)}`
+                      : (cupTournamentEnded ? 'Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase))}
+              </span>
             </div>
-          )}
-          <div className='min-w-0'>
-            <h2 className='text-xs sm:text-sm font-black italic uppercase drop-shadow-md text-white leading-tight truncate'>{activeComp?.name}</h2>
-            <span className='text-[9.5px] sm:text-[10px] font-black text-emerald-300 uppercase tracking-wider block leading-tight truncate'>
-              {isCustomTournament
-                ? (isLeague
-                    ? `Edición ${activeComp?.season || 1} · ${leagueDivDone ? '🏆 Liga Finalizada' : `Jornada ${Math.min(currentMatchday + 1, leagueTotal || 1)}/${leagueTotal}`}`
-                    : `Edición ${activeComp?.season || 1} · ${cupTournamentEnded ? '🏆 Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase)}`)
-                : isLeague
-                  ? `Temp. ${seasonState.season} · J.Global ${globalMatchday} · ${currentDiv}ª Div`
-                  : gameMode === 'worldcup' && activeCompId === 'C2'
-                    ? `Edición ${Math.max(1, seasonState.season || 1, activeComp?.season || 1)} · ${cupTournamentEnded ? '🏆 Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase)}`
-                    : (cupTournamentEnded ? '🏆 Torneo Finalizado' : formatCupPhaseLabel(activeComp.phase))}
-            </span>
+          </div>
+
+          {/* Utilidades compactas alineadas a la derecha en la fila superior en móvil */}
+          <div className='flex sm:hidden items-center gap-1 shrink-0'>
+            <MusicTriggerButton compact />
+            <button
+              type='button'
+              onClick={() => setShowChampionsHistory(true)}
+              aria-label='Palmarés e Historial'
+              className='flex items-center justify-center p-1.5 bg-amber-400/15 text-amber-300 rounded-md border border-amber-300/35 active:scale-95 transition-all shrink-0 cursor-pointer'
+              title='Palmarés e Historial'
+            >
+              <FmTrophyLaurelIcon size={14} className='text-amber-300' />
+            </button>
+            <button
+              type='button'
+              onClick={handleOpenWelcome}
+              aria-label='Ranuras de guardado'
+              className='p-1.5 bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/35 rounded-md border border-cyan-400/35 active:scale-95 shrink-0 cursor-pointer'
+              title='Ranuras de guardado (Auto-guardado activo)'
+            >
+              <FolderOpen size={14}/>
+            </button>
           </div>
         </div>
 
+        {/* Selector de división (fila dedicada ancho completo en móvil; inline en horizontal/tablet/escritorio) */}
         <div className='flex items-center gap-1.5 shrink-0'>
           {isLeague && !isCustomTournament && (
-            <div className='flex bg-[#041109]/85 p-0.5 rounded-md border border-white/15 mr-0.5'>
-              <button onClick={() => setViewDiv(1)} className={`px-2 py-1 text-[10px] font-black uppercase italic rounded-sm transition-all border cursor-pointer ${currentDiv === 1 ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>1ª Div</button>
-              <button onClick={() => setViewDiv(2)} className={`px-2 py-1 text-[10px] font-black uppercase italic rounded-sm transition-all border cursor-pointer ${currentDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>2ª Div</button>
+            <div className={`grid ${hasDiv3 ? 'grid-cols-3' : 'grid-cols-2'} sm:flex w-full sm:w-auto bg-[#0b1511] p-0.5 rounded-md border border-white/12 sm:mr-0.5 gap-0.5`}>
+              <button
+                type='button'
+                onClick={() => setViewDiv(1)}
+                className={`px-2 py-1 text-[10px] font-black uppercase italic rounded-sm transition-all border cursor-pointer whitespace-nowrap text-center ${currentDiv === 1 ? 'bg-[#064e3b] text-white border-[#22c55e]/60 shadow-sm' : 'text-[#c6d0ca] hover:text-white border-transparent'}`}
+              >1ª Div</button>
+              <button
+                type='button'
+                onClick={() => setViewDiv(2)}
+                className={`px-2 py-1 text-[10px] font-black uppercase italic rounded-sm transition-all border cursor-pointer whitespace-nowrap text-center ${currentDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50 shadow-sm' : 'text-[#c6d0ca] hover:text-white border-transparent'}`}
+              >2ª Div</button>
               {hasDiv3 && (
-                <button onClick={() => setViewDiv(3)} className={`px-2 py-1 text-[10px] font-black uppercase italic rounded-sm transition-all border cursor-pointer ${currentDiv === 3 ? 'bg-[#261a08] text-amber-200 border-amber-400/50 shadow-sm' : 'text-slate-300 hover:text-white border-transparent'}`}>3ª Div</button>
+                <button
+                  type='button'
+                  onClick={() => setViewDiv(3)}
+                  className={`px-2 py-1 text-[10px] font-black uppercase italic rounded-sm transition-all border cursor-pointer whitespace-nowrap text-center ${currentDiv === 3 ? 'bg-[#261a08] text-amber-200 border-amber-400/50 shadow-sm' : 'text-[#c6d0ca] hover:text-white border-transparent'}`}
+                >3ª Div</button>
               )}
             </div>
           )}
-          <MusicTriggerButton compact />
-          <button
-            onClick={() => setShowChampionsHistory(true)}
-            className='flex items-center gap-1 px-2 py-1.5 bg-amber-400/15 text-amber-300 rounded-md border border-amber-300/35 text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all shadow shrink-0 cursor-pointer'
-            title='Palmarés e Historial'
-          >
-            <FmTrophyLaurelIcon size={14} className='text-amber-300' /> <span className='hidden sm:inline'>Palmarés</span>
-          </button>
-          <button
-            onClick={handleOpenWelcome}
-            className='p-1.5 bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/35 rounded-md border border-cyan-400/35 active:scale-95 shrink-0 cursor-pointer'
-            title='Ranuras de guardado (Auto-guardado activo)'
-          >
-            <FolderOpen size={14}/>
-          </button>
+          <div className='hidden sm:flex items-center gap-1.5 shrink-0'>
+            <MusicTriggerButton compact />
+            <button
+              type='button'
+              onClick={() => setShowChampionsHistory(true)}
+              className='flex items-center gap-1 px-2 py-1.5 bg-amber-400/15 text-amber-300 rounded-md border border-amber-300/35 text-[10px] font-black uppercase tracking-wider active:scale-95 transition-all shadow shrink-0 cursor-pointer whitespace-nowrap'
+              title='Palmarés e Historial'
+            >
+              <FmTrophyLaurelIcon size={14} className='text-amber-300' /> <span className='hidden md:inline'>Palmarés</span>
+            </button>
+            <button
+              type='button'
+              onClick={handleOpenWelcome}
+              aria-label='Ranuras de guardado'
+              className='p-1.5 bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/35 rounded-md border border-cyan-400/35 active:scale-95 shrink-0 cursor-pointer'
+              title='Ranuras de guardado (Auto-guardado activo)'
+            >
+              <FolderOpen size={14}/>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -618,35 +662,35 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
         {/* RAIL DE NAVEGACIÓN LATERAL FTS */}
         <nav className='order-last land:order-first land:w-[132px] shortland:w-[108px] lg:w-[152px] shrink-0 land:h-full land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar cn-stadium-panel p-1 sm:p-1.5 shortland:p-1 rounded-lg'>
           <div className={`grid ${activeComp.type !== 'league' ? 'grid-cols-7' : 'grid-cols-6'} land:grid-cols-1 gap-1`}>
-            <button onClick={() => setCompView('stats')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/70 hover:bg-amber-500/20 border border-emerald-400/25 hover:border-amber-400/45 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
+            <button type='button' onClick={() => setCompView('stats')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0b1511]/85 hover:bg-[#1d2924] border border-white/10 hover:border-[#22c55e]/50 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
               <BarChart3 size={13} className='text-amber-400 shrink-0' />
-              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap'>Tabla</span>
+              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-bold uppercase tracking-wide whitespace-nowrap'>Tabla</span>
             </button>
-            <button onClick={() => setCompView('calendar')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/70 hover:bg-blue-500/20 border border-emerald-400/25 hover:border-blue-400/45 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
+            <button type='button' onClick={() => setCompView('calendar')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0b1511]/85 hover:bg-[#1d2924] border border-white/10 hover:border-[#22c55e]/50 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
               <Calendar size={13} className='text-blue-400 shrink-0' />
-              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap'>Fechas</span>
+              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-bold uppercase tracking-wide whitespace-nowrap'>Fechas</span>
             </button>
-            <button onClick={() => setCompView('results')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/70 hover:bg-yellow-500/20 border border-emerald-400/25 hover:border-yellow-400/45 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
+            <button type='button' onClick={() => setCompView('results')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0b1511]/85 hover:bg-[#1d2924] border border-white/10 hover:border-[#22c55e]/50 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
               <History size={13} className='text-yellow-400 shrink-0' />
-              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap'>Result.</span>
+              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-bold uppercase tracking-wide whitespace-nowrap'>Result.</span>
             </button>
             {activeComp.type !== 'league' && (
-              <button onClick={() => setCompView('bracket')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/70 hover:bg-purple-500/20 border border-emerald-400/25 hover:border-purple-400/45 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
+              <button type='button' onClick={() => setCompView('bracket')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0b1511]/85 hover:bg-[#1d2924] border border-white/10 hover:border-[#22c55e]/50 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
                 <Swords size={13} className='text-purple-400 shrink-0' />
-                <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap'>Llaves</span>
+                <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-bold uppercase tracking-wide whitespace-nowrap'>Llaves</span>
               </button>
             )}
-            <button onClick={() => setCompView('teamSelect')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/70 hover:bg-cyan-500/20 border border-emerald-400/25 hover:border-cyan-400/45 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
+            <button type='button' onClick={() => setCompView('teamSelect')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0b1511]/85 hover:bg-[#1d2924] border border-white/10 hover:border-[#22c55e]/50 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
               <Users size={13} className='text-cyan-400 shrink-0' />
-              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap'>Club</span>
+              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-bold uppercase tracking-wide whitespace-nowrap'>Club</span>
             </button>
-            <button onClick={() => setShowNewsModal(true)} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/70 hover:bg-orange-500/20 border border-emerald-400/25 hover:border-orange-400/45 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
+            <button type='button' onClick={() => setShowNewsModal(true)} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0b1511]/85 hover:bg-[#1d2924] border border-white/10 hover:border-[#22c55e]/50 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
               <FmPressIcon size={14} className='text-orange-300' />
-              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap'>Prensa</span>
+              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-bold uppercase tracking-wide whitespace-nowrap'>Prensa</span>
             </button>
-            <button onClick={() => setCompView('config')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#061d10]/70 hover:bg-indigo-500/20 border border-emerald-400/25 hover:border-indigo-400/45 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
+            <button type='button' onClick={() => setCompView('config')} className='flex land:flex-row flex-col items-center land:justify-start justify-center gap-0.5 land:gap-2 px-1 land:px-2.5 shortland:px-1.5 py-1.5 shortland:py-1 rounded-md bg-[#0b1511]/85 hover:bg-[#1d2924] border border-white/10 hover:border-[#22c55e]/50 text-white transition-colors duration-150 active:scale-95 cursor-pointer'>
               <Settings size={13} className='text-indigo-300 shrink-0' />
-              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-black uppercase italic tracking-wider whitespace-nowrap'>Ajustes</span>
+              <span className='text-[9.5px] land:text-[10.5px] shortland:text-[9.5px] font-bold uppercase tracking-wide whitespace-nowrap'>Ajustes</span>
             </button>
           </div>
         </nav>
@@ -662,26 +706,26 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                     {isCustomTournament ? (
                       <>
                         <div className='flex items-center gap-1.5 flex-wrap'>
-                          <p className='text-[10px] font-black uppercase tracking-widest text-emerald-400'>🏆 Torneo Personalizado · Ed.{activeComp?.season || 1}</p>
-                          <span className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>
-                            · {leagueDivDone ? '🏁 Finalizada' : `Jornada ${Math.min(currentMatchday + 1, leagueTotal || 1)}/${leagueTotal}`}
+                          <p className='text-[10px] font-bold uppercase tracking-wider text-[#22c55e]'>Torneo Personalizado · Ed.{activeComp?.season || 1}</p>
+                          <span className='text-[10px] font-black uppercase italic text-white leading-tight'>
+                            · {leagueDivDone ? 'Finalizada' : `Jornada ${Math.min(currentMatchday + 1, leagueTotal || 1)}/${leagueTotal}`}
                           </span>
                         </div>
-                        <p className='text-[10px] font-bold uppercase tracking-wider text-slate-300 mt-0.5 leading-tight break-words'>
+                        <p className='text-[10px] font-semibold uppercase tracking-wide text-[#c6d0ca] mt-0.5 leading-tight'>
                           {currentTeams.length} clubes · Ida y vuelta
                         </p>
                       </>
                     ) : (
                       <>
                         <div className='flex items-center gap-1.5 flex-wrap'>
-                          <p className='text-[10px] font-black uppercase tracking-widest text-emerald-400'>🌎 T.{seasonState.season} · J.Global {globalMatchday}</p>
-                          <span className='text-[10px] font-black uppercase italic text-white leading-tight break-words'>· {leagueProgressLabel(activeComp, globalMatchday)}</span>
+                          <p className='text-[10px] font-bold uppercase tracking-wider text-[#22c55e] tabular-nums'>T.{seasonState.season} · J.Global {globalMatchday}</p>
+                          <span className='text-[10px] font-black uppercase italic text-white leading-tight tabular-nums'>· {leagueProgressLabel(activeComp, globalMatchday)}</span>
                         </div>
-                        <p className='text-[10px] font-bold uppercase tracking-wider text-slate-300 mt-0.5 leading-tight break-words'>
+                        <p className='text-[10px] font-semibold uppercase tracking-wide text-[#c6d0ca] mt-0.5 leading-tight tabular-nums'>
                           {leagueDivDone ? `${currentDiv}ª Div. finalizada` : `${currentDiv}ª Div: Jornada ${Math.min(currentMatchday + 1, leagueTotal || 1)}/${leagueTotal}`}
                           {!leaguePendingNow && !allLeaguesFinished && (
-                            <span className='text-emerald-400 ml-1.5'>
-                              · ✓ {pendingLeagueIds.length === 0 ? `J.${globalMatchday - 1} ok` : `J.${globalMatchday} resuelta`}
+                            <span className='text-[#22c55e] ml-1.5'>
+                              · {pendingLeagueIds.length === 0 ? `J.${globalMatchday - 1} ok` : `J.${globalMatchday} resuelta`}
                             </span>
                           )}
                         </p>
@@ -1170,8 +1214,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                 >
                   <div className='flex items-center justify-between gap-2 pb-1 border-b border-white/10'>
                     <div className='flex items-center gap-1.5 min-w-0'>
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${inlineSummary ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                      <h3 className='text-[10px] font-black uppercase tracking-wider text-slate-100 truncate'>
+                      <h3 className='text-[10.5px] font-bold uppercase tracking-wider text-white break-words leading-tight'>
                         {inlineSummary ? `Resultados · ${inlineSummary.roundLabel}` : 'Último Resultado'}
                       </h3>
                     </div>

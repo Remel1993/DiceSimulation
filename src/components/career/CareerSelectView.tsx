@@ -771,7 +771,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
                           <span className='w-3.5 h-3.5 rounded-sm bg-white p-[1px] flex items-center justify-center shrink-0'>
                             <CompetitionLogo compId={entry.id} size={10} showBackground={false} />
                           </span>
-                          <span className='truncate'>{entry.name.replace('Liga ', '')}</span>
+                          <span className='break-words leading-tight text-left'>{entry.name.replace('Liga ', '')}</span>
                         </button>
                       );
                     })}

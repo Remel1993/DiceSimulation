@@ -105,38 +105,40 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
   ui
 }) => (
   <div className='space-y-2.5 shortland:space-y-1.5'>
-    <div className='grid grid-cols-3 gap-1 p-1 shortland:p-0.5 bg-[#041109]/90 rounded-md border border-emerald-400/20'>
+    <div className='grid grid-cols-3 gap-1 p-1 shortland:p-0.5 bg-[#0b1511]/92 rounded-lg border border-white/10'>
       <button
+        type='button'
         onClick={() => setCareerSubTab('objectives')}
-        className={`py-1.5 shortland:py-1 px-1.5 rounded-sm text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer border ${
+        className={`min-h-[36px] py-1.5 shortland:py-1 px-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide transition-all flex items-center justify-center gap-1 cursor-pointer border text-center leading-tight ${
           careerSubTab === 'objectives'
-            ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
-            : 'text-slate-300 border-transparent hover:bg-white/5'
+            ? 'bg-[#064e3b]/80 text-white border-[#22c55e]/55 shadow-sm'
+            : 'text-[#c6d0ca] border-transparent hover:bg-white/[0.06] hover:text-white'
         }`}
       >
-        <Target size={11} className='shrink-0' /> <span className='truncate'>Objetivos ({coreMet}/{coreObjectives.length})</span>
+        <Target size={12} className='shrink-0' /> <span className='break-words'>Objetivos <span className='tabular-nums text-amber-300'>({coreMet}/{coreObjectives.length})</span></span>
       </button>
       <button
         type='button'
         data-testid='career-subtab-club-xray'
         onClick={() => setCareerSubTab('club')}
-        className={`py-1.5 shortland:py-1 px-1.5 rounded-sm text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer border ${
+        className={`min-h-[36px] py-1.5 shortland:py-1 px-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide transition-all flex items-center justify-center gap-1 cursor-pointer border text-center leading-tight ${
           careerSubTab === 'club'
-            ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
-            : 'text-slate-300 border-transparent hover:bg-white/5'
+            ? 'bg-[#064e3b]/80 text-white border-[#22c55e]/55 shadow-sm'
+            : 'text-[#c6d0ca] border-transparent hover:bg-white/[0.06] hover:text-white'
         }`}
       >
-        <Activity size={11} className='shrink-0' /> <span className='truncate'>Gestión</span>
+        <Activity size={12} className='shrink-0' /> <span>Gestión</span>
       </button>
       <button
+        type='button'
         onClick={() => setCareerSubTab('legend')}
-        className={`py-1.5 shortland:py-1 px-1.5 rounded-sm text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer border ${
+        className={`min-h-[36px] py-1.5 shortland:py-1 px-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide transition-all flex items-center justify-center gap-1 cursor-pointer border text-center leading-tight ${
           careerSubTab === 'legend'
-            ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
-            : 'text-slate-300 border-transparent hover:bg-white/5'
+            ? 'bg-[#064e3b]/80 text-white border-[#22c55e]/55 shadow-sm'
+            : 'text-[#c6d0ca] border-transparent hover:bg-white/[0.06] hover:text-white'
         }`}
       >
-        <Award size={11} className='shrink-0' /> <span className='truncate'>Leyenda</span>
+        <Award size={12} className='shrink-0' /> <span>Leyenda</span>
       </button>
     </div>
 

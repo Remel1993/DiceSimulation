@@ -87,8 +87,8 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
               <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
                 Cara a Cara · H2H
               </h3>
-              <p className='text-[9.5px] font-bold uppercase tracking-wider text-amber-300 leading-tight truncate'>
-                {competitionLabel}{derby ? ` · ${derby.emoji} ${derby.name}` : ''}
+              <p className='text-[9.5px] font-bold uppercase tracking-wider text-amber-300 leading-tight break-words'>
+                {competitionLabel}{derby ? ` · ${derby.name}` : ''}
               </p>
             </div>
           </div>
@@ -269,7 +269,7 @@ export const CareerH2HModal: React.FC<CareerH2HModalProps> = ({
                               {resLabel}
                             </span>
                             <div className='min-w-0'>
-                              <p className='font-black text-white leading-tight truncate'>
+                              <p className='font-black text-white leading-tight break-words'>
                                 T{m.season} · {m.competition}{m.phase ? ` (${m.phase})` : ''}
                               </p>
                               <p className='text-[9px] font-bold uppercase text-slate-400 leading-tight'>
