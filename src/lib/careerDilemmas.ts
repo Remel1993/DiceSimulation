@@ -78,8 +78,8 @@ export interface ActiveCareerDilemma {
   followupScheduledHint?: string | null;
 }
 
-export const DILEMMA_COOLDOWN_WEEKS = 8;
-export const DILEMMA_FIRST_ELIGIBLE_WEEK = 8;
+export const DILEMMA_COOLDOWN_WEEKS = 6;
+export const DILEMMA_FIRST_ELIGIBLE_WEEK = 6;
 
 export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
   {
@@ -680,7 +680,23 @@ function formatPrompt(text: string, teamName: string): string {
   return text.replace(/\{teamName\}/g, teamName || 'tu equipo');
 }
 
-export function formatDilemmaDeltaBadges(effects: DilemmaEffects): string[] {
+export function formatAppliedBoardDeltaBadge(
+  requestedDelta: number,
+  appliedDelta: number,
+  maxCap: number = 4
+): string {
+  if (appliedDelta === requestedDelta) {
+    return `${appliedDelta > 0 ? '+' : ''}${appliedDelta} Directiva`;
+  }
+  const boundLabel = requestedDelta > 0 ? `máx. +${maxCap}` : `mín. -${maxCap}`;
+  const sign = appliedDelta > 0 ? '+' : '';
+  return `${sign}${appliedDelta} Directiva (${boundLabel})`;
+}
+
+export function formatDilemmaDeltaBadges(
+  effects: DilemmaEffects,
+  actualOverrides?: { boardMomentumDelta?: number }
+): string[] {
   const badges: string[] = [];
   if (effects.moraleDelta) {
     badges.push(`${effects.moraleDelta > 0 ? '+' : ''}${effects.moraleDelta}% Moral`);
@@ -695,7 +711,11 @@ export function formatDilemmaDeltaBadges(effects: DilemmaEffects): string[] {
     badges.push(`${effects.repDelta > 0 ? '+' : ''}${effects.repDelta} Rep`);
   }
   if (effects.boardMomentumDelta) {
-    badges.push(`${effects.boardMomentumDelta > 0 ? '+' : ''}${effects.boardMomentumDelta} Directiva`);
+    const applied =
+      actualOverrides && typeof actualOverrides.boardMomentumDelta === 'number'
+        ? actualOverrides.boardMomentumDelta
+        : effects.boardMomentumDelta;
+    badges.push(formatAppliedBoardDeltaBadge(effects.boardMomentumDelta, applied));
   }
   if (effects.medicalImmunityWeeks && effects.medicalImmunityWeeks > 0) {
     badges.push(`+${effects.medicalImmunityWeeks} sem. inmunidad`);
@@ -1049,7 +1069,7 @@ export function maybeGenerateCareerDilemma(params: {
   }
 
   const overdueWeeks = currentWeek - prevNextWeek;
-  const triggerChance = overdueWeeks >= 2 ? 1 : overdueWeeks === 1 ? 0.6 : 0.35;
+  const triggerChance = overdueWeeks >= 2 ? 1 : overdueWeeks === 1 ? 0.7 : 0.45;
   if (rng() > triggerChance) {
     return {
       dilemma: null,
@@ -1153,7 +1173,8 @@ export function applyCareerDilemmaChoice(
   const resolvedDeltas = formatDilemmaDeltaBadges(
     ironExtraImmunity > 0
       ? { ...fx, medicalImmunityWeeks: effectiveImmunityGain }
-      : fx
+      : fx,
+    fx.boardMomentumDelta ? { boardMomentumDelta: nextMomentum - prevMomentum } : undefined
   );
   const prevRecent: string[] = Array.isArray(career?.recentDilemmaIds) ? career.recentDilemmaIds : [];
   const nextRecent = [active.id, ...prevRecent.filter(id => id !== active.id)].slice(0, 8);
@@ -1268,7 +1289,7 @@ export function attachWeeklyDilemmaIfEligible(
       ...afterBoard,
       nextDilemmaWeek: Math.max(
         typeof afterBoard.nextDilemmaWeek === 'number' ? afterBoard.nextDilemmaWeek : DILEMMA_FIRST_ELIGIBLE_WEEK,
-        currentWeek + 4
+        currentWeek + 3
       )
     };
   }

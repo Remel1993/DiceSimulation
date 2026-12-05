@@ -76,14 +76,31 @@ export const CareerBoardEventModal: React.FC<CareerBoardEventModalProps> = ({
   const challengeResults = Array.isArray(event.challengeMeta?.results) ? event.challengeMeta.results : [];
   const challengeMatchLabels = Array.isArray(event.challengeMeta?.matchLabels) ? event.challengeMeta.matchLabels : [];
   const lastMatch = career ? extractLastMatchSummary(career) : null;
-  const currentStats = career && event.optionA && event.optionB
-    ? buildCurrentDecisionStats({
-        career,
-        effectsList: [event.optionA.effects, event.optionB.effects],
-        boardConfidenceScore: boardConfidenceScore ?? event.boardConfidenceScore,
-        extendsContract: Boolean(event.optionA.extendsContractYears || event.optionB.extendsContractYears),
-        currentSeason: event.season
-      })
+  const displayBoardConfidence =
+    typeof boardConfidenceScore === 'number' && Number.isFinite(boardConfidenceScore)
+      ? Math.max(0, Math.min(100, Math.round(boardConfidenceScore)))
+      : event.boardConfidenceScore;
+  const currentStats = career
+    ? event.optionA && event.optionB
+      ? buildCurrentDecisionStats({
+          career,
+          effectsList: [event.optionA.effects, event.optionB.effects],
+          boardConfidenceScore: displayBoardConfidence,
+          extendsContract: Boolean(event.optionA.extendsContractYears || event.optionB.extendsContractYears),
+          currentSeason: event.season
+        })
+      : event.isResolution
+        ? buildCurrentDecisionStats({
+            career,
+            effectsList: [
+              event.kind === 'challenge_passed'
+                ? { peDelta: 1, repDelta: 1, moraleDelta: 1, boardMomentumDelta: 1 }
+                : { moraleDelta: -1, boardMomentumDelta: -1 }
+            ],
+            boardConfidenceScore: displayBoardConfidence,
+            currentSeason: event.season
+          })
+        : []
     : [];
 
   return (
@@ -152,7 +169,7 @@ export const CareerBoardEventModal: React.FC<CareerBoardEventModalProps> = ({
                 {event.badge} · Semana {event.week}
               </span>
               <span className='text-[11px] font-bold px-1.5 py-0.5 rounded bg-black/50 border border-white/15 text-slate-200 tabular-nums'>
-                Confianza {event.boardConfidenceScore}%
+                Confianza {displayBoardConfidence}%
               </span>
             </div>
             <h2 className='text-base sm:text-lg font-black italic text-white leading-tight mt-1 [text-wrap:balance] drop-shadow-sm'>

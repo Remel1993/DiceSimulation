@@ -5,7 +5,7 @@ import { sortStandings } from '@/lib/leagueEngine';
 import { expectedPosition, resolveCareerBoardState, resolveCupSummaryForTeam } from '@/lib/career';
 import { isWorldCupSeason } from '@/lib/seasonCalendar';
 import { GameModal } from './ui/GameUI';
-import { RulesView } from './RulesView';
+import { WelcomeRulesModal } from './WelcomeRulesModal';
 import { ArchiveView } from './ArchiveView';
 import { CareerSeasonReviewModal } from './career/CareerSeasonReviewModal';
 import { WorldCupPlayoffModal } from './WorldCupPlayoffModal';
@@ -175,9 +175,7 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
     <>
       <AnimatePresence>
         {view === 'rules' && (
-          <GameModal title='Reglamento Oficial' subtitle='Mecánica del juego' onClose={() => setView('hub')} maxWidth='max-w-3xl'>
-            <RulesView setView={setView} embedded={true} />
-          </GameModal>
+          <WelcomeRulesModal isOpen={true} onClose={() => setView('hub')} />
         )}
         {view === 'archive' && (
           <GameModal
@@ -305,8 +303,8 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
                   ...c,
                   activeDilemma: null,
                   nextDilemmaWeek: Math.max(
-                    typeof c?.nextDilemmaWeek === 'number' ? c.nextDilemmaWeek : 8,
-                    (seasonState?.currentWeek || 1) + 5
+                    typeof c?.nextDilemmaWeek === 'number' ? c.nextDilemmaWeek : 6,
+                    (seasonState?.currentWeek || 1) + 4
                   )
                 }))
               }

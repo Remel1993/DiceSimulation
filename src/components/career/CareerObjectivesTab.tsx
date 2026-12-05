@@ -5,7 +5,6 @@ import {
   Award,
   AlertTriangle,
   CheckCircle,
-  Dumbbell,
   Zap,
   BarChart3,
   MessageCircle,
@@ -22,9 +21,7 @@ import {
   FmManagerIcon,
   FmLossCrossIcon,
   FmDismissalWarningIcon,
-  FmLockerIcon,
-  FmTacticsIcon,
-  FmBriefcaseIcon
+  FmLockerIcon
 } from '@/components/ui/FmIcons';
 import { CareerLegendProfile } from '@/components/CareerLegendProfile';
 import { CareerClubXray } from './CareerClubXray';
@@ -539,42 +536,12 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
           })}
         </div>
 
-        {/* RETOS CORTOS / PROMESAS */}
+        {/* COMPROMISOS Y RETOS ACTIVOS (ULTIMÁTUM, DIRECTIVA Y PROMESAS) */}
         <CareerPromisesCard
           career={career}
           onStartPromise={onStartPromise}
           onDismissResolvedPromise={onDismissResolvedPromise}
         />
-
-        {/* ACCIONES RÁPIDAS DEL MÁNAGER */}
-        <Panel className='p-2.5 shortland:p-2 space-y-1.5'>
-          <p className='text-[9.5px] font-black uppercase tracking-widest text-slate-300'>
-            Accesos Rápidos del Mánager
-          </p>
-          <div className='grid grid-cols-3 gap-1.5'>
-            <button
-              onClick={onOpenSquadTab}
-              className='p-2 bg-black/35 hover:bg-black/55 rounded-sm border border-white/10 flex flex-col land:flex-row items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
-            >
-              <FmTacticsIcon size={15} className='text-amber-300' />
-              <span className='text-[9.5px] font-black uppercase text-white'>Pizarra Táctica</span>
-            </button>
-            <button
-              onClick={onOpenTrainingModal}
-              className='p-2 bg-black/35 hover:bg-black/55 rounded-sm border border-white/10 flex flex-col land:flex-row items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
-            >
-              <Dumbbell size={14} className='text-emerald-400 shrink-0' />
-              <span className='text-[9.5px] font-black uppercase text-white'>Entrenamiento</span>
-            </button>
-            <button
-              onClick={onOpenJobsTab}
-              className='p-2 bg-black/35 hover:bg-black/55 rounded-sm border border-white/10 flex flex-col land:flex-row items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
-            >
-              <FmBriefcaseIcon size={15} className='text-sky-300' />
-              <span className='text-[9.5px] font-black uppercase text-white'>Bolsa de Empleo</span>
-            </button>
-          </div>
-        </Panel>
       </div>
     )}
 

@@ -86,8 +86,8 @@ export const CareerClubXray: React.FC<CareerClubXrayProps> = ({
 
   return (
     <div data-testid='career-club-xray' className='space-y-2.5 shortland:space-y-1.5'>
-      {/* 1. DIAGNÓSTICO EJECUTIVO Y 3 PILARES */}
-      <Panel className={`p-2.5 sm:p-3 shortland:p-2 space-y-2 bg-gradient-to-br ${diagPalette}`}>
+      {/* 1. DIAGNÓSTICO EJECUTIVO */}
+      <Panel className={`p-2.5 sm:p-3 shortland:p-2 bg-gradient-to-br ${diagPalette}`}>
         <div className='flex items-start justify-between gap-2'>
           <div className='min-w-0'>
             <p className='text-[9.5px] font-black uppercase tracking-widest text-amber-300 flex items-center gap-1.5'>
@@ -107,54 +107,10 @@ export const CareerClubXray: React.FC<CareerClubXrayProps> = ({
                 ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
                 : xray.diagnosticTone === 'warning'
                 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
             }`}
           >
             {xray.diagnosticTone === 'optimal' ? <CheckCircle size={16} /> : <AlertTriangle size={16} />}
-          </div>
-        </div>
-
-        <div className='grid grid-cols-3 gap-1.5'>
-          <div className='bg-[#041109]/85 rounded-sm p-2 border border-white/10'>
-            <p className='text-[8.5px] font-black uppercase tracking-wider text-slate-400'>Moral</p>
-            <div className='flex items-center gap-1.5 mt-0.5'>
-              <img
-                src={moraleArrow.src}
-                alt={moraleArrow.label}
-                className='w-4 h-4 rounded-full object-contain shrink-0 select-none'
-              />
-              <span className='text-xs sm:text-sm font-black italic text-white tabular-nums'>{moraleStatus.score}%</span>
-            </div>
-            <p className='text-[9px] font-bold text-slate-300 truncate mt-0.5'>{moraleStatus.shortLabel}</p>
-          </div>
-
-          <div className='bg-[#041109]/85 rounded-sm p-2 border border-white/10'>
-            <p className='text-[8.5px] font-black uppercase tracking-wider text-slate-400'>Fatiga</p>
-            <div className='flex items-center gap-1.5 mt-0.5'>
-              <img
-                src={fatigueArrow.src}
-                alt={fatigueArrow.label}
-                className='w-4 h-4 rounded-full object-contain shrink-0 select-none'
-              />
-              <span className='text-xs sm:text-sm font-black italic text-white tabular-nums'>{fatigueStatus.score}%</span>
-            </div>
-            <p className='text-[9px] font-bold text-slate-300 truncate mt-0.5'>{fatigueStatus.shortLabel}</p>
-          </div>
-
-          <div className='bg-[#041109]/85 rounded-sm p-2 border border-white/10'>
-            <p className='text-[8.5px] font-black uppercase tracking-wider text-slate-400'>Directiva</p>
-            <p
-              className={`text-xs sm:text-sm font-black italic tabular-nums mt-0.5 ${
-                boardConfidence.score >= 70
-                  ? 'text-emerald-300'
-                  : boardConfidence.score >= 50
-                  ? 'text-amber-300'
-                  : 'text-rose-400'
-              }`}
-            >
-              {boardConfidence.score}%
-            </p>
-            <p className='text-[9px] font-bold text-slate-300 truncate mt-0.5'>{boardConfidence.badge}</p>
           </div>
         </div>
       </Panel>

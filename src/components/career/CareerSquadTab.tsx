@@ -291,6 +291,8 @@ export const CareerSquadTab: React.FC<CareerSquadTabProps> = ({
             const cost = peCostFor(val);
             const capped = val >= a.cap;
             const StatIcon = a.Icon;
+            const canAfford = !capped && (career?.pe || 0) >= cost;
+            const missingPe = Math.max(0, cost - (career?.pe || 0));
             return (
               <div key={a.key} className='flex sm:flex-col items-center sm:items-stretch justify-between gap-2 bg-[#041109]/85 rounded-sm px-2.5 py-2 border border-white/10'>
                 <div className='flex sm:items-center sm:justify-between items-center gap-1.5 min-w-0'>
@@ -300,12 +302,17 @@ export const CareerSquadTab: React.FC<CareerSquadTabProps> = ({
                   </p>
                   <p className='text-sm font-black italic text-white tabular-nums shrink-0'>{val}<span className='text-[10px] text-slate-300 font-bold'>/{a.cap}</span></p>
                 </div>
-                <button
-                  onClick={onOpenTrainingModal}
-                  className='px-2 py-1.5 rounded-xs bg-slate-800 hover:bg-slate-700 text-white text-[9.5px] font-black uppercase italic tracking-wider border border-white/15 active:scale-95 transition-all cursor-pointer text-center shrink-0'
+                <span
+                  className={`px-2 py-1 rounded-xs text-[9px] font-black uppercase tracking-wider border text-center shrink-0 tabular-nums ${
+                    capped
+                      ? 'bg-amber-500/15 text-amber-300 border-amber-400/35'
+                      : canAfford
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
+                      : 'bg-black/40 text-slate-400 border-white/10'
+                  }`}
                 >
-                  {capped ? 'Máximo' : `Subir · ${cost} PE`}
-                </button>
+                  {capped ? 'Al tope' : canAfford ? `Listo · ${cost} PE` : `Faltan ${missingPe} PE`}
+                </span>
               </div>
             );
           })}

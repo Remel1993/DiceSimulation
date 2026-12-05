@@ -3495,7 +3495,7 @@ export const DEFAULT_CAREER = {
   fatigueRotationActive: false,
   lastFatigueEvent: null as { delta: number; reason: string; scoreAfter?: number } | null,
   activeDilemma: null as any,
-  nextDilemmaWeek: 8,
+  nextDilemmaWeek: 6,
   lastDilemmaCheckedWeek: 0,
   recentDilemmaIds: [] as string[],
   pendingBoardEvent: null as any,

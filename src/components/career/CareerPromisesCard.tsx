@@ -6,6 +6,7 @@ import {
   type ActiveCareerPromise,
   type PromiseKind
 } from '@/lib/careerPromises';
+import type { ActiveBoardChallenge } from '@/lib/careerBoardEvents';
 import { Panel } from './CareerSharedUI';
 
 export interface CareerPromisesCardProps {
@@ -22,6 +23,8 @@ export const CareerPromisesCard: React.FC<CareerPromisesCardProps> = ({
   if (!career?.active) return null;
 
   const activePromise: ActiveCareerPromise | null = career?.activePromise || null;
+  const activeBoardChallenge: ActiveBoardChallenge | null = !career?.fired ? (career?.activeBoardChallenge || null) : null;
+  const activeUltimatum = !career?.fired ? (career?.activeUltimatum || null) : null;
   const lastResolved: ActiveCareerPromise | null = career?.lastResolvedPromise || null;
   const completedCount = Number(career?.promisesCompleted || 0);
   const failedCount = Number(career?.promisesFailed || 0);
@@ -38,10 +41,10 @@ export const CareerPromisesCard: React.FC<CareerPromisesCardProps> = ({
         <div className='min-w-0'>
           <div className='flex items-center gap-1.5 text-[9.5px] font-black uppercase tracking-wider text-emerald-300'>
             <Flame size={11} className='shrink-0' />
-            <span>Retos Cortos y Promesas</span>
+            <span>Compromisos y Retos Activos</span>
           </div>
           <p className='text-[10px] font-semibold text-slate-300 leading-tight mt-0.5'>
-            Bloques de 3–5 partidos con premio extra o presión si fallas.
+            Seguimiento de ultimátum, retos de directiva y promesas cortas (3–5 partidos).
           </p>
         </div>
         {(completedCount > 0 || failedCount > 0) && (
@@ -52,6 +55,77 @@ export const CareerPromisesCard: React.FC<CareerPromisesCardProps> = ({
           </div>
         )}
       </div>
+
+      {activeUltimatum && (
+        <div
+          data-testid='active-ultimatum-commitment'
+          className='rounded-sm p-2 border bg-rose-950/45 border-rose-400/45 space-y-1.5'
+        >
+          <div className='flex items-center justify-between gap-2'>
+            <span className='text-[9.5px] font-black uppercase tracking-wider text-rose-200 flex items-center gap-1'>
+              <ShieldAlert size={12} className='shrink-0 text-rose-300' /> Ultimátum de Directiva
+            </span>
+            <span className='text-[9.5px] font-black tabular-nums text-white'>
+              {activeUltimatum.pointsEarned}/{activeUltimatum.targetPoints} pts · {activeUltimatum.matchesLeft} PJ rest.
+            </span>
+          </div>
+          <div className='h-1.5 w-full bg-black/50 rounded-xs overflow-hidden'>
+            <div
+              className='h-full bg-gradient-to-r from-rose-500 to-amber-400 rounded-xs transition-all duration-300'
+              style={{
+                width: `${Math.min(100, Math.round(((activeUltimatum.pointsEarned || 0) / Math.max(1, activeUltimatum.targetPoints || 1)) * 100))}%`
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {activeBoardChallenge && (
+        <div
+          data-testid='active-board-challenge-commitment'
+          className='rounded-sm p-2 border bg-amber-950/40 border-amber-400/45 space-y-1.5'
+        >
+          <div className='flex items-center justify-between gap-2 flex-wrap'>
+            <span className='text-[9.5px] font-black uppercase tracking-wider text-amber-200 flex items-center gap-1'>
+              <Sparkles size={12} className='shrink-0 text-amber-300' /> Reto de la Directiva
+            </span>
+            <span className='text-[9.5px] font-black tabular-nums text-white'>
+              {activeBoardChallenge.pointsEarned}/{activeBoardChallenge.targetPoints} pts · {activeBoardChallenge.matchesLeft}/{activeBoardChallenge.matchesTotal} PJ rest.
+            </span>
+          </div>
+          <div className='h-1.5 w-full bg-black/50 rounded-xs overflow-hidden'>
+            <div
+              className='h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-xs transition-all duration-300'
+              style={{
+                width: `${Math.min(100, Math.round(((activeBoardChallenge.pointsEarned || 0) / Math.max(1, activeBoardChallenge.targetPoints || 1)) * 100))}%`
+              }}
+            />
+          </div>
+          <div className='flex items-center justify-between gap-2 flex-wrap text-[9px] font-bold'>
+            <span className='text-emerald-200/90'>
+              Premio: +{activeBoardChallenge.rewardPe} PE · +{activeBoardChallenge.rewardRep} rep · +6% moral · +2 dir
+            </span>
+            {Array.isArray(activeBoardChallenge.results) && activeBoardChallenge.results.length > 0 && (
+              <div className='flex items-center gap-1'>
+                {activeBoardChallenge.results.map((r, idx) => (
+                  <span
+                    key={idx}
+                    className={`px-1 py-0.2 rounded-xs text-[8.5px] font-black border ${
+                      r === 'W'
+                        ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                        : r === 'D'
+                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                        : 'bg-rose-500/20 text-rose-200 border-rose-400/40'
+                    }`}
+                  >
+                    {r === 'W' ? 'V' : r === 'D' ? 'E' : 'D'}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {lastResolved && (
         <div

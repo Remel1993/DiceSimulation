@@ -22,12 +22,8 @@ export const uelPhaseLabel = (phase?: string) => {
   return phase;
 };
 
-export const getUELObjectiveTarget = (tier: number) => {
-  if (tier >= 4) return { target: 'Final', label: 'Conquistar la UEFA Europa League', desc: 'Obligación de levantar el trofeo europeo.' };
-  if (tier === 3) return { target: 'Semis', label: 'Alcanzar Semifinales', desc: 'Gran papel en Europa para prestigiar al club.' };
-  if (tier === 2) return { target: 'Cuartos', label: 'Llegar a Cuartos de Final', desc: 'Consolidación continental superando eliminatorias.' };
-  return { target: 'Octavos', label: 'Superar Dieciseisavos', desc: 'Competir con dignidad en el escenario europeo.' };
-};
+export const getUELObjectiveTarget = (tier: number) =>
+  getEuropaLeagueObjectiveTarget(tier, false);
 
 export interface CareerUELHubProps {
   career: any;

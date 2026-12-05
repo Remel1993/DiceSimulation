@@ -873,12 +873,39 @@ export const CareerView: React.FC<CareerViewProps> = ({
           const isNc = Boolean(match.isNationalCup || match.isNc);
           const isWc = Boolean(match.isWorldCup);
 
+          const agg = match.aggregateInfo;
+          const drawWonPen = isDraw && agg?.wonOnPenalties === true;
+          const drawLostPen = isDraw && agg?.wonOnPenalties === false;
+          const drawQualifiedAgg = isDraw && !drawWonPen && !drawLostPen && agg?.qualified === true;
+          const drawEliminatedAgg = isDraw && !drawWonPen && !drawLostPen && agg?.qualified === false;
+          const outcomeTone: 'win' | 'draw' | 'loss' =
+            isWin || drawWonPen || drawQualifiedAgg
+              ? 'win'
+              : drawLostPen || drawEliminatedAgg
+                ? 'loss'
+                : isDraw
+                  ? 'draw'
+                  : 'loss';
+          const outcomeLabel = drawWonPen
+            ? (agg?.isFinal ? 'Campeón (pen.)' : 'Ganó en pen.')
+            : drawLostPen
+              ? (agg?.isFinal ? 'Subcampeón (pen.)' : 'Perdió en pen.')
+              : drawQualifiedAgg
+                ? 'Empate · Clasifica'
+                : drawEliminatedAgg
+                  ? 'Empate · Eliminado'
+                  : isWin
+                    ? (agg?.isFinal ? 'Campeón' : 'Victoria')
+                    : isDraw
+                      ? 'Empate'
+                      : 'Derrota';
+
           return (
             <div
               key={idx}
               data-testid={idx === 0 ? 'career-last-match-card' : undefined}
               className={`cn-stadium-panel rounded-lg p-1.5 sm:p-2 space-y-1 border-l-2 ${
-                isWin ? 'border-l-emerald-400' : isDraw ? 'border-l-amber-400' : 'border-l-rose-400'
+                outcomeTone === 'win' ? 'border-l-emerald-400' : outcomeTone === 'draw' ? 'border-l-amber-400' : 'border-l-rose-400'
               }`}
             >
               <div className='flex items-center justify-between gap-1.5'>
@@ -901,20 +928,20 @@ export const CareerView: React.FC<CareerViewProps> = ({
                   </span>
                 </div>
                 <span className={`text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded-sm shrink-0 inline-flex items-center gap-1 ${
-                  isWin
+                  outcomeTone === 'win'
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                    : isDraw
+                    : outcomeTone === 'draw'
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                     : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
                 }`}>
-                  {isWin ? (
+                  {outcomeTone === 'win' ? (
                     <FmVictoryHandshakeIcon size={10} className='text-emerald-300' />
-                  ) : isDraw ? (
+                  ) : outcomeTone === 'draw' ? (
                     <FmDrawEqualsIcon size={9} className='text-amber-300' />
                   ) : (
                     <FmLossCrossIcon size={9} className='text-rose-300' />
                   )}
-                  <span>{isWin ? 'Victoria' : isDraw ? 'Empate' : 'Derrota'}</span>
+                  <span>{outcomeLabel}</span>
                 </span>
               </div>
 
@@ -959,13 +986,35 @@ export const CareerView: React.FC<CareerViewProps> = ({
               </div>
 
               {match.aggregateInfo && (
-                <div className={`${isCl ? 'bg-blue-950/70 border-blue-400/30' : 'bg-orange-950/70 border-orange-400/30'} rounded-md p-1.5 border flex flex-wrap items-center justify-between gap-1.5 text-[9px] font-bold text-slate-200`}>
-                  <span className={`${isCl ? 'bg-blue-600' : 'bg-orange-600'} px-2 py-0.5 rounded-sm font-black text-white text-[9px] tracking-wide`}>
-                    GLOBAL: {match.aggregateInfo.globalScoreText || match.aggregateInfo.leg1Score} {match.aggregateInfo.penaltiesText || ''}
+                <div className={`${
+                  isCl
+                    ? 'bg-blue-950/70 border-blue-400/30'
+                    : isUel
+                      ? 'bg-orange-950/70 border-orange-400/30'
+                      : isNc
+                        ? 'bg-teal-950/70 border-teal-400/30'
+                        : 'bg-cyan-950/70 border-cyan-400/30'
+                } rounded-md p-1.5 border flex flex-wrap items-center justify-between gap-1.5 text-[9px] font-bold text-slate-200 tabular-nums`}>
+                  <span className={`${
+                    isCl
+                      ? 'bg-blue-600'
+                      : isUel
+                        ? 'bg-orange-600'
+                        : isNc
+                          ? 'bg-teal-600'
+                          : 'bg-cyan-600'
+                  } px-2 py-0.5 rounded-sm font-black text-white text-[9px] tracking-wide`}>
+                    {match.aggregateInfo.isSingleLeg
+                      ? `PENALTIS: ${match.aggregateInfo.penaltiesScoreOnly || match.aggregateInfo.penaltiesText || ''}`
+                      : `${match.aggregateInfo.hasVuelta ? 'GLOBAL' : 'IDA'}: ${match.aggregateInfo.globalScoreText || match.aggregateInfo.leg1Score}${match.aggregateInfo.penaltiesText ? ` ${match.aggregateInfo.penaltiesText}` : ''}`}
                   </span>
-                  {match.aggregateInfo.qualified !== null && (
+                  {match.aggregateInfo.qualified !== null && match.aggregateInfo.qualified !== undefined && (
                     <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-sm uppercase ${match.aggregateInfo.qualified ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}`}>
-                      {match.aggregateInfo.qualified ? 'Clasificado' : 'Eliminado'}
+                      {match.aggregateInfo.isFinal
+                        ? (match.aggregateInfo.qualified ? 'Campeón' : 'Subcampeón')
+                        : match.aggregateInfo.qualified
+                          ? 'Clasificado'
+                          : 'Eliminado'}
                     </span>
                   )}
                 </div>
@@ -1080,138 +1129,224 @@ export const CareerView: React.FC<CareerViewProps> = ({
       let rivalTeam: any = null;
       let aggregateInfo: any = null;
 
+      const detectCupPhaseKey = (rawPhase: any, rawMatchday: any, candidates: string[]): string | null => {
+        if (typeof rawPhase === 'string' && candidates.includes(rawPhase)) return rawPhase;
+        const hay = `${rawPhase || ''} ${rawMatchday || ''}`.toLowerCase();
+        if (candidates.includes('RondaPreliminar') && (hay.includes('preliminar') || hay.includes('ronda preliminar'))) return 'RondaPreliminar';
+        if (candidates.includes('PrimeraRonda') && (hay.includes('primera') || hay.includes('1ª ronda') || hay.includes('1a ronda'))) return 'PrimeraRonda';
+        if (candidates.includes('Dieciseisavos') && (hay.includes('dieciseis') || hay.includes('1/16'))) return 'Dieciseisavos';
+        if (candidates.includes('Octavos') && (hay.includes('octavos') || hay.includes('1/8'))) return 'Octavos';
+        if (candidates.includes('Cuartos') && (hay.includes('cuartos') || hay.includes('1/4'))) return 'Cuartos';
+        if (candidates.includes('Semis') && (hay.includes('semi') || hay.includes('1/2'))) return 'Semis';
+        if (candidates.includes('TercerPuesto') && (hay.includes('tercer') || hay.includes('3er'))) return 'TercerPuesto';
+        if (candidates.includes('Final') && (hay.includes('gran final') || /\bfinal\b/.test(hay))) return 'Final';
+        return null;
+      };
+
+      const buildFallbackEntryPenalties = (isFinalPhase: boolean) => {
+        const hasPen = entry.penH !== null && entry.penH !== undefined && entry.penA !== null && entry.penA !== undefined;
+        if (!hasPen) return null;
+        const isUserHomeInThisMatch = entry.isHome !== undefined ? entry.isHome : true;
+        const penLeft = Number(entry.penH);
+        const penRight = Number(entry.penA);
+        const penUser = isUserHomeInThisMatch ? penLeft : penRight;
+        const penRival = isUserHomeInThisMatch ? penRight : penLeft;
+        const wonOnPenalties = penUser !== penRival ? penUser > penRival : null;
+        return {
+          phaseName: entry.phase || '',
+          isSingleLeg: true,
+          hasVuelta: false,
+          isVuelta: false,
+          isFinal: isFinalPhase,
+          leg1Score: null,
+          leg2Score: null,
+          globalScoreText: null,
+          penaltiesText: `(${penLeft}-${penRight} pen.)`,
+          penaltiesScoreOnly: `${penLeft} - ${penRight}`,
+          wonOnPenalties,
+          qualified: wonOnPenalties
+        };
+      };
+
+      const resolveCupTieMeta = (
+        cupComp: any,
+        myCupTeam: any,
+        candidates: string[],
+        twoLegPhases: string[]
+      ) => {
+        const phaseKey = detectCupPhaseKey(entry.phase, entry.matchday, candidates);
+        const isFinalPhase = phaseKey === 'Final';
+        if (!phaseKey || !cupComp?.bracket?.[phaseKey] || !myCupTeam) {
+          return { phaseKey, info: buildFallbackEntryPenalties(isFinalPhase) };
+        }
+        const rawSlot = cupComp.bracket[phaseKey];
+        const bMatches = Array.isArray(rawSlot) ? rawSlot : [rawSlot];
+        const bMatch = bMatches.find((bm: any) => bm && (bm.hId === myCupTeam.id || bm.aId === myCupTeam.id));
+        if (!bMatch || bMatch.sh === null || bMatch.sh === undefined) {
+          return { phaseKey, info: buildFallbackEntryPenalties(isFinalPhase) };
+        }
+
+        const isUserHomeInThisMatch = entry.isHome !== undefined ? entry.isHome : (bMatch.hId === myCupTeam.id);
+        const isTwoLegged = twoLegPhases.includes(phaseKey);
+
+        if (isTwoLegged) {
+          const hasVuelta = bMatch.sh2 !== null && bMatch.sh2 !== undefined;
+          const isVuelta = (entry.matchday || '').toString().toLowerCase().includes('vuelta') || hasVuelta;
+          const totHId = (bMatch.sh || 0) + (hasVuelta ? (bMatch.sh2 || 0) : 0);
+          const totAId = (bMatch.sa || 0) + (hasVuelta ? (bMatch.sa2 || 0) : 0);
+          const managerTot = myCupTeam.id === bMatch.hId ? totHId : totAId;
+          const rivalTot = myCupTeam.id === bMatch.hId ? totAId : totHId;
+          const globalLeft = isUserHomeInThisMatch ? managerTot : rivalTot;
+          const globalRight = isUserHomeInThisMatch ? rivalTot : managerTot;
+
+          let qualified: boolean | null = null;
+          let wonOnPenalties: boolean | null = null;
+          let penaltiesText: string | null = null;
+          let penaltiesScoreOnly: string | null = null;
+
+          const hasBracketPen = hasVuelta && bMatch.penH !== null && bMatch.penH !== undefined && bMatch.penA !== null && bMatch.penA !== undefined;
+          const hasEntryPen = hasVuelta && entry.penH !== null && entry.penH !== undefined && entry.penA !== null && entry.penA !== undefined;
+
+          if (hasBracketPen) {
+            const penManager = myCupTeam.id === bMatch.hId ? bMatch.penH : bMatch.penA;
+            const penRival = myCupTeam.id === bMatch.hId ? bMatch.penA : bMatch.penH;
+            const penLeft = isUserHomeInThisMatch ? penManager : penRival;
+            const penRight = isUserHomeInThisMatch ? penRival : penManager;
+            penaltiesText = `(${penLeft}-${penRight} pen.)`;
+            penaltiesScoreOnly = `${penLeft} - ${penRight}`;
+            wonOnPenalties = penManager !== penRival ? penManager > penRival : null;
+          } else if (hasEntryPen) {
+            const penLeft = Number(entry.penH);
+            const penRight = Number(entry.penA);
+            const penManager = isUserHomeInThisMatch ? penLeft : penRight;
+            const penRival = isUserHomeInThisMatch ? penRight : penLeft;
+            penaltiesText = `(${penLeft}-${penRight} pen.)`;
+            penaltiesScoreOnly = `${penLeft} - ${penRight}`;
+            wonOnPenalties = penManager !== penRival ? penManager > penRival : null;
+          }
+
+          if (hasVuelta) {
+            if (totHId > totAId) qualified = bMatch.hId === myCupTeam.id;
+            else if (totAId > totHId) qualified = bMatch.aId === myCupTeam.id;
+            else if (wonOnPenalties !== null) qualified = wonOnPenalties;
+          }
+
+          return {
+            phaseKey,
+            info: {
+              phaseName: phaseKey,
+              isSingleLeg: false,
+              hasVuelta,
+              isVuelta,
+              isFinal: false,
+              leg1Score: `${bMatch.sh} - ${bMatch.sa}`,
+              leg2Score: hasVuelta ? `${bMatch.sa2} - ${bMatch.sh2}` : null,
+              globalScoreText: `${globalLeft} - ${globalRight}`,
+              penaltiesText,
+              penaltiesScoreOnly,
+              wonOnPenalties,
+              qualified
+            }
+          };
+        }
+
+        // Eliminatoria a partido único (Final UCL/UEL, Copa Nacional, Mundial KO)
+        const hasBracketPen = bMatch.penH !== null && bMatch.penH !== undefined && bMatch.penA !== null && bMatch.penA !== undefined;
+        const hasEntryPen = entry.penH !== null && entry.penH !== undefined && entry.penA !== null && entry.penA !== undefined;
+        if (!hasBracketPen && !hasEntryPen) {
+          return { phaseKey, info: null };
+        }
+        let penLeft = 0;
+        let penRight = 0;
+        let penManager = 0;
+        let penRival = 0;
+        if (hasBracketPen) {
+          penManager = myCupTeam.id === bMatch.hId ? bMatch.penH : bMatch.penA;
+          penRival = myCupTeam.id === bMatch.hId ? bMatch.penA : bMatch.penH;
+          penLeft = isUserHomeInThisMatch ? penManager : penRival;
+          penRight = isUserHomeInThisMatch ? penRival : penManager;
+        } else {
+          penLeft = Number(entry.penH);
+          penRight = Number(entry.penA);
+          penManager = isUserHomeInThisMatch ? penLeft : penRight;
+          penRival = isUserHomeInThisMatch ? penRight : penLeft;
+        }
+        const wonOnPenalties = penManager !== penRival ? penManager > penRival : null;
+        return {
+          phaseKey,
+          info: {
+            phaseName: phaseKey,
+            isSingleLeg: true,
+            hasVuelta: false,
+            isVuelta: false,
+            isFinal: isFinalPhase,
+            leg1Score: null,
+            leg2Score: null,
+            globalScoreText: null,
+            penaltiesText: `(${penLeft}-${penRight} pen.)`,
+            penaltiesScoreOnly: `${penLeft} - ${penRight}`,
+            wonOnPenalties,
+            qualified: wonOnPenalties
+          }
+        };
+      };
+
+      let resolvedPhaseKey: string | null = null;
+
       if (isChampions) {
         rivalTeam = clTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
           name: entry.rival?.name || entry.rival || 'Rival Europeo',
           color1: '#1e3a8a',
           color2: '#3b82f6'
         };
-
         const careerClTeam = team?.name ? (clTeams.find((t: any) => t.name === team.name) || null) : null;
-
-        const phaseKey = ['Octavos', 'Cuartos', 'Semis'].find(p => (entry.phase === p || (entry.competitionLabel || '').includes(p) || (entry.matchday || '').toString().includes(p)));
-        if (phaseKey && clComp?.bracket?.[phaseKey] && careerClTeam) {
-          const bMatches = Array.isArray(clComp.bracket[phaseKey]) ? clComp.bracket[phaseKey] : [clComp.bracket[phaseKey]];
-          const bMatch = bMatches.find((bm: any) => bm && (bm.hId === careerClTeam.id || bm.aId === careerClTeam.id));
-          if (bMatch && bMatch.sh !== null) {
-            const hasVuelta = bMatch.sh2 !== null && bMatch.sh2 !== undefined;
-            const isVuelta = (entry.competitionLabel || '').includes('Vuelta') || (entry.matchday || '').toString().includes('Vuelta') || hasVuelta;
-
-            const totHId = (bMatch.sh || 0) + (bMatch.sh2 || 0);
-            const totAId = (bMatch.sa || 0) + (bMatch.sa2 || 0);
-
-            const isUserHomeInThisMatch = entry.isHome !== undefined ? entry.isHome : true;
-            const managerTot = careerClTeam.id === bMatch.hId ? totHId : totAId;
-            const rivalTot = careerClTeam.id === bMatch.hId ? totAId : totHId;
-            const globalLeft = isUserHomeInThisMatch ? managerTot : rivalTot;
-            const globalRight = isUserHomeInThisMatch ? rivalTot : managerTot;
-
-            let qualified = null;
-            if (hasVuelta) {
-              let winnerId = null;
-              if (totHId > totAId) winnerId = bMatch.hId;
-              else if (totAId > totHId) winnerId = bMatch.aId;
-              else if (bMatch.penH !== null && bMatch.penH !== undefined) {
-                winnerId = (bMatch.penH || 0) > (bMatch.penA || 0) ? bMatch.hId : bMatch.aId;
-              }
-              if (winnerId !== null) {
-                qualified = winnerId === careerClTeam.id;
-              }
-            }
-
-            let penaltiesText = null;
-            if (hasVuelta && bMatch.penH !== null && bMatch.penH !== undefined && bMatch.penA !== null && bMatch.penA !== undefined) {
-              const penManager = careerClTeam.id === bMatch.hId ? bMatch.penH : bMatch.penA;
-              const penRival = careerClTeam.id === bMatch.hId ? bMatch.penA : bMatch.penH;
-              const penLeft = isUserHomeInThisMatch ? penManager : penRival;
-              const penRight = isUserHomeInThisMatch ? penRival : penManager;
-              penaltiesText = `(${penLeft}-${penRight} pen.)`;
-            }
-
-            aggregateInfo = {
-              phaseName: phaseKey,
-              isVuelta,
-              leg1Score: `${bMatch.sh} - ${bMatch.sa}`,
-              leg2Score: hasVuelta ? `${bMatch.sa2} - ${bMatch.sh2}` : null,
-              globalScoreText: hasVuelta ? `${globalLeft} - ${globalRight}` : `${bMatch.sh} - ${bMatch.sa}`,
-              penaltiesText,
-              qualified
-            };
-          }
-        }
+        const tie = resolveCupTieMeta(clComp, careerClTeam, ['Octavos', 'Cuartos', 'Semis', 'Final'], ['Octavos', 'Cuartos', 'Semis']);
+        resolvedPhaseKey = tie.phaseKey;
+        aggregateInfo = tie.info;
       } else if (isEuropaLeague) {
         rivalTeam = uelTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
           name: entry.rival?.name || entry.rival || 'Rival Europeo',
           color1: '#ea580c',
           color2: '#f97316'
         };
-
         const careerUelTeam = team?.name ? (uelTeams.find((t: any) => t.name === team.name) || null) : null;
-
-        const phaseKey = ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis'].find(p => (entry.phase === p || (entry.competitionLabel || '').includes(p) || (entry.matchday || '').toString().includes(p)));
-        if (phaseKey && uelComp?.bracket?.[phaseKey] && careerUelTeam) {
-          const bMatches = Array.isArray(uelComp.bracket[phaseKey]) ? uelComp.bracket[phaseKey] : [uelComp.bracket[phaseKey]];
-          const bMatch = bMatches.find((bm: any) => bm && (bm.hId === careerUelTeam.id || bm.aId === careerUelTeam.id));
-          if (bMatch && bMatch.sh !== null) {
-            const hasVuelta = bMatch.sh2 !== null && bMatch.sh2 !== undefined;
-            const isVuelta = (entry.competitionLabel || '').includes('Vuelta') || (entry.matchday || '').toString().includes('Vuelta') || hasVuelta;
-
-            const totHId = (bMatch.sh || 0) + (bMatch.sh2 || 0);
-            const totAId = (bMatch.sa || 0) + (bMatch.sa2 || 0);
-
-            const isUserHomeInThisMatch = entry.isHome !== undefined ? entry.isHome : true;
-            const managerTot = careerUelTeam.id === bMatch.hId ? totHId : totAId;
-            const rivalTot = careerUelTeam.id === bMatch.hId ? totAId : totHId;
-            const globalLeft = isUserHomeInThisMatch ? managerTot : rivalTot;
-            const globalRight = isUserHomeInThisMatch ? rivalTot : managerTot;
-
-            let qualified = null;
-            if (hasVuelta) {
-              let winnerId = null;
-              if (totHId > totAId) winnerId = bMatch.hId;
-              else if (totAId > totHId) winnerId = bMatch.aId;
-              else if (bMatch.penH !== null && bMatch.penH !== undefined) {
-                winnerId = (bMatch.penH || 0) > (bMatch.penA || 0) ? bMatch.hId : bMatch.aId;
-              }
-              if (winnerId !== null) {
-                qualified = winnerId === careerUelTeam.id;
-              }
-            }
-
-            let penaltiesText = null;
-            if (hasVuelta && bMatch.penH !== null && bMatch.penH !== undefined && bMatch.penA !== null && bMatch.penA !== undefined) {
-              const penManager = careerUelTeam.id === bMatch.hId ? bMatch.penH : bMatch.penA;
-              const penRival = careerUelTeam.id === bMatch.hId ? bMatch.penA : bMatch.penH;
-              const penLeft = isUserHomeInThisMatch ? penManager : penRival;
-              const penRight = isUserHomeInThisMatch ? penRival : penManager;
-              penaltiesText = `(${penLeft}-${penRight} pen.)`;
-            }
-
-            aggregateInfo = {
-              phaseName: phaseKey,
-              isVuelta,
-              leg1Score: `${bMatch.sh} - ${bMatch.sa}`,
-              leg2Score: hasVuelta ? `${bMatch.sa2} - ${bMatch.sh2}` : null,
-              globalScoreText: hasVuelta ? `${globalLeft} - ${globalRight}` : `${bMatch.sh} - ${bMatch.sa}`,
-              penaltiesText,
-              qualified
-            };
-          }
-        }
+        const tie = resolveCupTieMeta(uelComp, careerUelTeam, ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'Final'], ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis']);
+        resolvedPhaseKey = tie.phaseKey;
+        aggregateInfo = tie.info;
       } else if (isNationalCup) {
-        const entryNcTeams = (entry.ncCompId && allComps?.[entry.ncCompId]?.teams) || ncTeams;
+        const entryNcComp = (entry.ncCompId && allComps?.[entry.ncCompId]) || ncComp;
+        const entryNcTeams = entryNcComp?.teams || ncTeams;
         rivalTeam = entryNcTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
           name: entry.rival?.name || entry.rival || 'Rival Copa Nacional',
           color1: '#0f766e',
           color2: '#14b8a6'
         };
+        const careerNcTeam = team?.name ? (entryNcTeams.find((t: any) => t.name === team.name) || null) : null;
+        const tie = resolveCupTieMeta(
+          entryNcComp,
+          careerNcTeam,
+          ['RondaPreliminar', 'PrimeraRonda', 'Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'Final'],
+          []
+        );
+        resolvedPhaseKey = tie.phaseKey;
+        aggregateInfo = tie.info;
       } else if (isWorldCup) {
+        const entryWcComp = wcComp || allComps?.['C2'];
         rivalTeam = wcTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
           name: entry.rival?.name || entry.rival || 'Selección Rival',
           color1: '#0f766e',
           color2: '#14b8a6',
           isFlag: true
         };
+        const careerWcTeam = team?.name ? (wcTeams.find((t: any) => t.name === team.name) || null) : null;
+        const tie = resolveCupTieMeta(
+          entryWcComp,
+          careerWcTeam,
+          ['Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final'],
+          []
+        );
+        resolvedPhaseKey = tie.phaseKey;
+        aggregateInfo = tie.info;
       } else {
         rivalTeam = allTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
           name: entry.rival?.name || entry.rival || `Rival J${entry.matchday}`,
@@ -1231,13 +1366,13 @@ export const CareerView: React.FC<CareerViewProps> = ({
         : (team || { name: entry.awayName || 'Tu Equipo', color1: team?.color1, color2: team?.color2, isFlag: team?.isFlag });
 
       const competitionLabel = isChampions
-        ? `UEFA Champions League · ${clPhaseLabel(entry.phase || 'groups')}`
+        ? `UEFA Champions League · ${clPhaseLabel(entry.phase || resolvedPhaseKey || 'groups')}`
         : isEuropaLeague
-        ? `UEFA Europa League · ${uelPhaseLabel(entry.phase || 'Dieciseisavos')}`
+        ? `UEFA Europa League · ${uelPhaseLabel(entry.phase || resolvedPhaseKey || 'Dieciseisavos')}`
         : isNationalCup
-        ? `${entry.compName || ncComp?.name || 'Copa Nacional'} · ${ncPhaseLabel(entry.phase || 'PrimeraRonda')}`
+        ? `${entry.compName || ncComp?.name || 'Copa Nacional'} · ${ncPhaseLabel(entry.phase || resolvedPhaseKey || 'PrimeraRonda')}`
         : isWorldCup
-        ? `Copa del Mundo · ${wcPhaseLabel(entry.phase || 'groups')}`
+        ? `Copa del Mundo · ${wcPhaseLabel(entry.phase || resolvedPhaseKey || 'groups')}`
         : `${comp?.name || 'Liga'} · Jornada ${entry.matchday}`;
 
       const feedbackFallback = idx === 0 ? career.lastSimulationFeedback : null;
@@ -1569,6 +1704,30 @@ export const CareerView: React.FC<CareerViewProps> = ({
           }
         }
 
+        let clTieNote: string | null = null;
+        let clTieQualified: boolean | null = null;
+        if (isPlayed && roundIdx >= 6 && careerClTeam) {
+          const koPhase = roundIdx <= 7 ? 'Octavos' : roundIdx <= 9 ? 'Cuartos' : roundIdx <= 11 ? 'Semis' : 'Final';
+          const isVueltaSlot = roundIdx === 7 || roundIdx === 9 || roundIdx === 11;
+          const rawSlot = clComp?.bracket?.[koPhase];
+          const slotArr = Array.isArray(rawSlot) ? rawSlot : (rawSlot ? [rawSlot] : []);
+          const bm = slotArr.find((m: any) => m && (m.hId === careerClTeam.id || m.aId === careerClTeam.id));
+          if (bm && koPhase !== 'Final' && isVueltaSlot && bm.sh2 !== null && bm.sh2 !== undefined) {
+            const myTot = bm.hId === careerClTeam.id ? (bm.sh || 0) + (bm.sh2 || 0) : (bm.sa || 0) + (bm.sa2 || 0);
+            const rTot = bm.hId === careerClTeam.id ? (bm.sa || 0) + (bm.sa2 || 0) : (bm.sh || 0) + (bm.sh2 || 0);
+            const hasPen = bm.penH !== null && bm.penH !== undefined && bm.penA !== null && bm.penA !== undefined;
+            const myPen = hasPen ? (bm.hId === careerClTeam.id ? bm.penH : bm.penA) : null;
+            const rPen = hasPen ? (bm.hId === careerClTeam.id ? bm.penA : bm.penH) : null;
+            clTieQualified = myTot !== rTot ? myTot > rTot : (hasPen ? myPen > rPen : null);
+            clTieNote = `Glob. ${myTot}-${rTot}${hasPen ? ` (${myPen}-${rPen} pen.)` : ''}${clTieQualified === true ? ' · Pasa' : clTieQualified === false ? ' · Elim.' : ''}`;
+          } else if (bm && koPhase === 'Final' && bm.penH !== null && bm.penH !== undefined && bm.penA !== null && bm.penA !== undefined) {
+            const myPen = bm.hId === careerClTeam.id ? bm.penH : bm.penA;
+            const rPen = bm.hId === careerClTeam.id ? bm.penA : bm.penH;
+            clTieQualified = myPen > rPen;
+            clTieNote = `Pen. ${myPen}-${rPen} · ${clTieQualified ? 'Campeón' : 'Subcamp.'}`;
+          }
+        }
+
         allWeeksList.push({
           weekNum: w,
           type: 'match',
@@ -1585,6 +1744,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
           eliminatedPhase: clEliminatedPhase,
           result,
           scoreText,
+          tieNote: clTieNote,
+          tieQualified: clTieQualified,
           repEarned: isPlayed ? (result === 'W' ? 0.8 : result === 'D' ? 0.3 : -0.1) : null,
           peEarned: isPlayed ? (result === 'W' ? 3 : result === 'D' ? 2 : 0) : null
         });
@@ -1630,6 +1791,28 @@ export const CareerView: React.FC<CareerViewProps> = ({
           uelRival = { name: 'Por Determinar (según cuadro)', color1: '#d97706', color2: '#ea580c' };
         }
 
+        let uelTieNote: string | null = null;
+        let uelTieQualified: boolean | null = null;
+        if (isPlayed && careerUelTeam && uelComp?.bracket?.[uelScheduled.phaseName]) {
+          const rawSlot = uelComp.bracket[uelScheduled.phaseName];
+          const slotArr = Array.isArray(rawSlot) ? rawSlot : [rawSlot].filter(Boolean);
+          const bm = slotArr.find((m: any) => m && (m.hId === careerUelTeam.id || m.aId === careerUelTeam.id));
+          if (bm && uelScheduled.phaseName !== 'Final' && uelScheduled.isVuelta && bm.sh2 !== null && bm.sh2 !== undefined) {
+            const myTot = bm.hId === careerUelTeam.id ? (bm.sh || 0) + (bm.sh2 || 0) : (bm.sa || 0) + (bm.sa2 || 0);
+            const rTot = bm.hId === careerUelTeam.id ? (bm.sa || 0) + (bm.sa2 || 0) : (bm.sh || 0) + (bm.sh2 || 0);
+            const hasPen = bm.penH !== null && bm.penH !== undefined && bm.penA !== null && bm.penA !== undefined;
+            const myPen = hasPen ? (bm.hId === careerUelTeam.id ? bm.penH : bm.penA) : null;
+            const rPen = hasPen ? (bm.hId === careerUelTeam.id ? bm.penA : bm.penH) : null;
+            uelTieQualified = myTot !== rTot ? myTot > rTot : (hasPen ? myPen > rPen : null);
+            uelTieNote = `Glob. ${myTot}-${rTot}${hasPen ? ` (${myPen}-${rPen} pen.)` : ''}${uelTieQualified === true ? ' · Pasa' : uelTieQualified === false ? ' · Elim.' : ''}`;
+          } else if (bm && uelScheduled.phaseName === 'Final' && bm.penH !== null && bm.penH !== undefined && bm.penA !== null && bm.penA !== undefined) {
+            const myPen = bm.hId === careerUelTeam.id ? bm.penH : bm.penA;
+            const rPen = bm.hId === careerUelTeam.id ? bm.penA : bm.penH;
+            uelTieQualified = myPen > rPen;
+            uelTieNote = `Pen. ${myPen}-${rPen} · ${uelTieQualified ? 'Campeón' : 'Subcamp.'}`;
+          }
+        }
+
         allWeeksList.push({
           weekNum: w,
           type: 'match',
@@ -1647,6 +1830,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
           eliminatedPhase: uelInfo?.phaseLabel || null,
           result,
           scoreText,
+          tieNote: uelTieNote,
+          tieQualified: uelTieQualified,
           repEarned: isPlayed ? (result === 'W' ? 0.6 : result === 'D' ? 0.2 : -0.1) : null,
           peEarned: isPlayed ? (result === 'W' ? 2 : result === 'D' ? 1 : 0) : null
         });
@@ -1719,6 +1904,24 @@ export const CareerView: React.FC<CareerViewProps> = ({
           isProbable = true;
         }
 
+        let ncTieNote: string | null = null;
+        let ncTieQualified: boolean | null = null;
+        if (isPlayed) {
+          const hasBMatchPen = bracketMatch && myNcTeam && bracketMatch.penH !== null && bracketMatch.penH !== undefined && bracketMatch.penA !== null && bracketMatch.penA !== undefined;
+          const hasLogPen = playedNcMatch && playedNcMatch.penH !== null && playedNcMatch.penH !== undefined && playedNcMatch.penA !== null && playedNcMatch.penA !== undefined;
+          if (hasBMatchPen) {
+            const myPen = bracketMatch.hId === myNcTeam.id ? bracketMatch.penH : bracketMatch.penA;
+            const rPen = bracketMatch.hId === myNcTeam.id ? bracketMatch.penA : bracketMatch.penH;
+            ncTieQualified = myPen > rPen;
+            ncTieNote = `Pen. ${myPen}-${rPen} · ${ncPhaseName === 'Final' ? (ncTieQualified ? 'Campeón' : 'Subcamp.') : (ncTieQualified ? 'Pasa' : 'Elim.')}`;
+          } else if (hasLogPen) {
+            const myPen = ncIsHome ? playedNcMatch.penH : playedNcMatch.penA;
+            const rPen = ncIsHome ? playedNcMatch.penA : playedNcMatch.penH;
+            ncTieQualified = myPen > rPen;
+            ncTieNote = `Pen. ${myPen}-${rPen} · ${ncPhaseName === 'Final' ? (ncTieQualified ? 'Campeón' : 'Subcamp.') : (ncTieQualified ? 'Pasa' : 'Elim.')}`;
+          }
+        }
+
         allWeeksList.push({
           weekNum: w,
           type: 'match',
@@ -1738,6 +1941,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
           eliminatedPhase: ncInfo?.eliminatedPhase || null,
           result: ncResult,
           scoreText: ncScoreText,
+          tieNote: ncTieNote,
+          tieQualified: ncTieQualified,
           repEarned: playedNcMatch ? playedNcMatch.rep : null,
           peEarned: playedNcMatch ? playedNcMatch.pe : null
         });
@@ -4072,12 +4277,32 @@ export const CareerView: React.FC<CareerViewProps> = ({
                                 />
                               </div>
                               {career.activeUltimatum && !career.fired && (
-                                <div className='flex items-center justify-between gap-1.5 pt-1 border-t border-amber-500/20 text-[8.5px] font-black text-amber-300'>
+                                <div className='flex items-center justify-between gap-1.5 pt-1 border-t border-amber-500/20 text-[8.5px] font-black text-rose-300'>
                                   <span className='flex items-center gap-1 leading-tight break-words min-w-0'>
                                     <Flame size={10} className='shrink-0' /> Ultimátum: {career.activeUltimatum.pointsEarned}/{career.activeUltimatum.targetPoints} pts
                                   </span>
                                   <span className='shrink-0 text-slate-300'>
                                     {career.activeUltimatum.matchesLeft} part.
+                                  </span>
+                                </div>
+                              )}
+                              {career.activeBoardChallenge && !career.fired && (
+                                <div className='flex items-center justify-between gap-1.5 pt-1 border-t border-amber-500/20 text-[8.5px] font-black text-amber-300'>
+                                  <span className='flex items-center gap-1 leading-tight break-words min-w-0'>
+                                    <Sparkles size={10} className='shrink-0' /> Reto: {career.activeBoardChallenge.pointsEarned}/{career.activeBoardChallenge.targetPoints} pts
+                                  </span>
+                                  <span className='shrink-0 text-slate-300'>
+                                    {career.activeBoardChallenge.matchesLeft} part.
+                                  </span>
+                                </div>
+                              )}
+                              {career.activePromise && !career.fired && (
+                                <div className='flex items-center justify-between gap-1.5 pt-1 border-t border-emerald-500/20 text-[8.5px] font-black text-emerald-300'>
+                                  <span className='flex items-center gap-1 leading-tight break-words min-w-0 truncate'>
+                                    <CheckCircle size={10} className='shrink-0' /> Promesa: {career.activePromise.currentValue}/{career.activePromise.targetValue} {career.activePromise.unitLabel}
+                                  </span>
+                                  <span className='shrink-0 text-slate-300'>
+                                    {Math.max(0, (career.activePromise.windowMatches || 0) - (career.activePromise.matchesPlayed || 0))} part.
                                   </span>
                                 </div>
                               )}

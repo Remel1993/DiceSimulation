@@ -53,7 +53,6 @@ import {
 } from '@/components/ui/FmIcons';
 import { ChampionsHistoryModal } from '@/components/ChampionsHistoryModal';
 import { ArchiveView } from '@/components/ArchiveView';
-import { RulesView } from '@/components/RulesView';
 import { HubView } from '@/components/HubView';
 import { ConfigPanel } from '@/components/ConfigPanel';
 import { OfflineIndicator } from '@/components/PWAControls';
@@ -1306,7 +1305,7 @@ function DiceFootballApp() {
           lastFatigueEvent: null,
           lastMatchWeek: null,
           activeDilemma: null,
-          nextDilemmaWeek: 8,
+          nextDilemmaWeek: 6,
           lastDilemmaCheckedWeek: 0,
           pendingDilemmaFollowups: [],
           activePromise: null,
@@ -1426,7 +1425,7 @@ function DiceFootballApp() {
         lastFatigueEvent: null,
         lastMatchWeek: null,
         activeDilemma: null,
-        nextDilemmaWeek: 8,
+        nextDilemmaWeek: 6,
         lastDilemmaCheckedWeek: 0,
         pendingDilemmaFollowups: [],
         activePromise: null,
@@ -4681,6 +4680,7 @@ function DiceFootballApp() {
         result: clRes,
         rep: clRep,
         pe: clPe,
+        phase: clPhaseNow,
         isChampions: true,
         moraleRerollUsed: Boolean(clRerollUsed),
         moraleRerollSavedGoal: Boolean(clRerollSaved)
@@ -4836,6 +4836,7 @@ function DiceFootballApp() {
         result: uelRes,
         rep: uelRep,
         pe: uelPe,
+        phase: careerUelInfo.phase,
         isUel: true,
         isEuropaLeague: true,
         moraleRerollUsed: Boolean(uelRerollUsed),
@@ -10547,7 +10548,7 @@ function DiceFootballApp() {
       lastFatigueEvent: null,
       lastMatchWeek: null,
       activeDilemma: null,
-      nextDilemmaWeek: 8,
+      nextDilemmaWeek: 6,
       lastDilemmaCheckedWeek: 0,
       pendingDilemmaFollowups: [],
       activePromise: null,
@@ -10623,7 +10624,7 @@ function DiceFootballApp() {
       lastFatigueEvent: null,
       lastMatchWeek: null,
       activeDilemma: null,
-      nextDilemmaWeek: 8,
+      nextDilemmaWeek: 6,
       lastDilemmaCheckedWeek: 0,
       pendingDilemmaFollowups: [],
       activePromise: null,

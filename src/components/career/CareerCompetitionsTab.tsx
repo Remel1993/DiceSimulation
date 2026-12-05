@@ -731,8 +731,10 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                                   </span>
                                 </div>
                                 <span className={`w-5 h-5 rounded-xs flex items-center justify-center text-[9.5px] font-black shrink-0 ${
-                                  isW
+                                  isW || (isD && item.tieQualified === true)
                                     ? 'bg-emerald-500 text-slate-950 font-black'
+                                    : isD && item.tieQualified === false
+                                    ? 'bg-red-600 text-white'
                                     : isD
                                     ? 'bg-slate-700 text-slate-200'
                                     : 'bg-red-600 text-white'
@@ -755,6 +757,18 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                             )}
                           </div>
                         </div>
+
+                        {item.played && item.tieNote && (
+                          <div className={`text-[9px] font-black uppercase tracking-wide px-1.5 py-0.5 rounded-xs border tabular-nums text-center ${
+                            item.tieQualified === true
+                              ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'
+                              : item.tieQualified === false
+                                ? 'bg-rose-500/15 text-rose-200 border-rose-400/35'
+                                : 'bg-white/5 text-slate-200 border-white/15'
+                          }`}>
+                            {item.tieNote}
+                          </div>
+                        )}
 
                         {item.played && (
                           <div className='pt-1 border-t border-white/5 flex items-center justify-between text-[9.5px] font-bold'>

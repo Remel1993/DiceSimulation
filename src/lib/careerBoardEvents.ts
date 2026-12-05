@@ -352,7 +352,7 @@ function buildBoardEventTemplate(params: {
     optionA: {
       id: 'A',
       label: 'Aceptar el reto (4 pts en 2 partidos)',
-      hint: 'Si cumples: +5 PE · +1.5 rep · +2 directiva · Si fallas: -2 dir · -6% moral',
+      hint: 'Al aceptar: +4% moral · +1 dir · Cumplido: +5 PE · +1.5 rep · +6% moral · +2 dir · Fallo: -2 dir · -6% moral',
       effects: { moraleDelta: 4, boardMomentumDelta: 1 },
       startsChallenge: {
         targetPoints: 4,
@@ -457,6 +457,7 @@ export function evaluateCareerBoardEventStep(params: {
         const nextMorale = Math.max(0, Math.min(100, prevMorale + 6));
         const prevMom = typeof workingCareer?.boardMoraleMomentum === 'number' ? workingCareer.boardMoraleMomentum : 0;
         const nextMom = Math.max(-4, Math.min(4, prevMom + 2));
+        const appliedMomDelta = nextMom - prevMom;
 
         const fx: DilemmaEffects = {
           peDelta: activeChallenge.rewardPe,
@@ -476,7 +477,7 @@ export function evaluateCareerBoardEventStep(params: {
           season,
           teamName: resolvedTeamName,
           isNationalCareer,
-          boardConfidenceScore: Math.min(99, boardScore + 6),
+          boardConfidenceScore: Math.max(5, Math.min(99, boardScore + appliedMomDelta)),
           isResolution: true,
           challengeMeta: {
             targetPoints: activeChallenge.targetPoints,
@@ -486,7 +487,7 @@ export function evaluateCareerBoardEventStep(params: {
             results: nextResults,
             matchLabels: nextLabels
           },
-          resolvedDeltas: formatDilemmaDeltaBadges(fx),
+          resolvedDeltas: formatDilemmaDeltaBadges(fx, { boardMomentumDelta: appliedMomDelta }),
           resolvedText: 'El despacho respalda tu ambición y el plantel sale reforzado tras responder en el campo.'
         };
 
@@ -508,6 +509,7 @@ export function evaluateCareerBoardEventStep(params: {
         const nextMorale = Math.max(0, Math.min(100, prevMorale + activeChallenge.failMoraleDelta));
         const prevMom = typeof workingCareer?.boardMoraleMomentum === 'number' ? workingCareer.boardMoraleMomentum : 0;
         const nextMom = Math.max(-4, Math.min(4, prevMom + activeChallenge.failBoardDelta));
+        const appliedMomDelta = nextMom - prevMom;
 
         const fx: DilemmaEffects = {
           moraleDelta: activeChallenge.failMoraleDelta,
@@ -525,7 +527,7 @@ export function evaluateCareerBoardEventStep(params: {
           season,
           teamName: resolvedTeamName,
           isNationalCareer,
-          boardConfidenceScore: Math.max(10, boardScore - 8),
+          boardConfidenceScore: Math.max(5, Math.min(99, boardScore + appliedMomDelta)),
           isResolution: true,
           challengeMeta: {
             targetPoints: activeChallenge.targetPoints,
@@ -535,7 +537,7 @@ export function evaluateCareerBoardEventStep(params: {
             results: nextResults,
             matchLabels: nextLabels
           },
-          resolvedDeltas: formatDilemmaDeltaBadges(fx),
+          resolvedDeltas: formatDilemmaDeltaBadges(fx, { boardMomentumDelta: appliedMomDelta }),
           resolvedText: 'Toca reconstruir crédito en las próximas jornadas para recuperar la confianza arriba.'
         };
 
@@ -739,7 +741,10 @@ export function applyCareerBoardEventChoice(career: any, choice: 'A' | 'B'): any
   const usedKinds = Array.isArray(career?.boardEventTypesUsed) ? career.boardEventTypesUsed : [];
   const nextUsedKinds = usedKinds.includes(active.kind) ? usedKinds : [...usedKinds, active.kind];
 
-  const resolvedDeltas = formatDilemmaDeltaBadges(fx);
+  const resolvedDeltas = formatDilemmaDeltaBadges(
+    fx,
+    fx.boardMomentumDelta ? { boardMomentumDelta: nextMom - prevMom } : undefined
+  );
   if (pickedOption.extendsContractYears) {
     resolvedDeltas.unshift(`+${pickedOption.extendsContractYears} años contrato`);
   }
