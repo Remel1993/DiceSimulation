@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FATIGUE_ARROW_ICONS,
+  FATIGUE_BASE_WEEKLY_RECOVERY,
   FATIGUE_DEFAULT,
   FATIGUE_EXTREME_THRESHOLD,
   FATIGUE_REST_RECOVERY,
@@ -62,12 +63,19 @@ test('resolveCareerFatigueMatchModifiers applies -1 DEF at critical fatigue and 
 });
 
 test('post-match fatigue spikes on congested double weeks and drops cleanly with rotation or rest', () => {
+  const fromZero = computePostMatchFatigueUpdate({
+    currentFatigue: 0,
+    competitionType: 'league'
+  });
+  assert.equal(fromZero.delta, 10);
+  assert.equal(fromZero.nextFatigue, 10);
+
   const leagueNormal = computePostMatchFatigueUpdate({
     currentFatigue: 20,
     competitionType: 'league'
   });
-  assert.equal(leagueNormal.delta, 10);
-  assert.equal(leagueNormal.nextFatigue, 30);
+  assert.equal(leagueNormal.delta, 10 - FATIGUE_BASE_WEEKLY_RECOVERY); // 10 - 4 = +6
+  assert.equal(leagueNormal.nextFatigue, 26);
 
   const cupCongested = computePostMatchFatigueUpdate({
     currentFatigue: 45,
@@ -76,7 +84,7 @@ test('post-match fatigue spikes on congested double weeks and drops cleanly with
     isCongestedWeek: true,
     wentToPenalties: true
   });
-  assert.equal(cupCongested.delta, 24); // 13 + 3 + 8
+  assert.equal(cupCongested.delta, 24); // 13 + 3 + 8 (sin recup. base en semana doble)
   assert.equal(cupCongested.nextFatigue, 69);
 
   const withRotationAndEuphoria = computePostMatchFatigueUpdate({
@@ -85,8 +93,8 @@ test('post-match fatigue spikes on congested double weeks and drops cleanly with
     rotationApplied: true,
     moraleRecoveryBonus: 3
   });
-  assert.equal(withRotationAndEuphoria.delta, -15); // 10 - 22 - 3
-  assert.equal(withRotationAndEuphoria.nextFatigue, 54);
+  assert.equal(withRotationAndEuphoria.delta, -19); // 10 - 4 (base) - 22 - 3
+  assert.equal(withRotationAndEuphoria.nextFatigue, 50);
 
   const rested = applyRestRecovery(75);
   assert.equal(rested.delta, -FATIGUE_REST_RECOVERY);

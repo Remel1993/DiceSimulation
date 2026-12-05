@@ -6,6 +6,7 @@ import {
   applyCareerDilemmaChoice,
   attachWeeklyDilemmaIfEligible,
   buildCurrentDecisionStats,
+  extractLastMatchSummary,
   maybeGenerateCareerDilemma
 } from './careerDilemmas';
 
@@ -295,4 +296,49 @@ test('buildCurrentDecisionStats includes only attributes affected by option A or
     ]
   );
 });
+
+test('extractLastMatchSummary reads most recent official match, skips non-match UEFA entries, and formats penalties', () => {
+  assert.equal(extractLastMatchSummary({ seasonLog: [] }), null);
+
+  const leagueSummary = extractLastMatchSummary({
+    seasonLog: [
+      { rival: 'UEFA', result: 'W', pe: 2 },
+      { matchday: 14, rival: 'Real Betis', isHome: true, gf: 2, ga: 1, result: 'W' },
+      { matchday: 13, rival: 'Sevilla FC', isHome: false, gf: 0, ga: 1, result: 'L' }
+    ]
+  });
+  assert.deepEqual(leagueSummary, {
+    result: 'W',
+    scoreLabel: '2-1',
+    rival: 'Real Betis',
+    venueLabel: 'Casa',
+    competitionLabel: 'J14'
+  });
+
+  const uclPenaltiesSummary = extractLastMatchSummary({
+    seasonLog: [
+      {
+        matchday: 'UCL - Cuartos',
+        isChampions: true,
+        rival: 'Bayern Munich',
+        homeName: 'Bayern Munich',
+        awayName: 'Valencia CF',
+        isHome: false,
+        gf: 1,
+        ga: 1,
+        penH: 3,
+        penA: 4,
+        result: 'W'
+      }
+    ]
+  });
+  assert.deepEqual(uclPenaltiesSummary, {
+    result: 'W',
+    scoreLabel: '1-1 (4-3 p.)',
+    rival: 'Bayern Munich',
+    venueLabel: 'Fuera',
+    competitionLabel: 'UCL'
+  });
+});
+
 

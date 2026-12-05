@@ -4,7 +4,7 @@ import { AlertTriangle, Building2, CheckCircle2, ChevronRight, Trophy, X } from 
 import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
 import type { ActiveBoardEvent } from '@/lib/careerBoardEvents';
-import { buildCurrentDecisionStats } from '@/lib/careerDilemmas';
+import { buildCurrentDecisionStats, extractLastMatchSummary } from '@/lib/careerDilemmas';
 import boardroomImg from '@/assets/images/dilemma_boardroom_office_1796446643272.webp';
 
 export interface CareerBoardEventModalProps {
@@ -75,6 +75,7 @@ export const CareerBoardEventModal: React.FC<CareerBoardEventModalProps> = ({
   const resolvedDeltas = Array.isArray(event.resolvedDeltas) ? event.resolvedDeltas : [];
   const challengeResults = Array.isArray(event.challengeMeta?.results) ? event.challengeMeta.results : [];
   const challengeMatchLabels = Array.isArray(event.challengeMeta?.matchLabels) ? event.challengeMeta.matchLabels : [];
+  const lastMatch = career ? extractLastMatchSummary(career) : null;
   const currentStats = career && event.optionA && event.optionB
     ? buildCurrentDecisionStats({
         career,
@@ -160,6 +161,34 @@ export const CareerBoardEventModal: React.FC<CareerBoardEventModalProps> = ({
             <p className='text-[11px] font-semibold text-emerald-300/95 mt-0.5'>
               {event.subtitle}
             </p>
+            {!isResolvedView && lastMatch && (
+              <div
+                data-testid='board-event-last-match'
+                className='mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/50 border border-white/10 text-[11px] leading-tight text-slate-200 tabular-nums max-w-full'
+              >
+                <span className='text-slate-400 font-semibold shrink-0'>Último:</span>
+                <span
+                  className={`font-black shrink-0 ${
+                    lastMatch.result === 'W'
+                      ? 'text-emerald-300'
+                      : lastMatch.result === 'D'
+                        ? 'text-amber-300'
+                        : 'text-red-300'
+                  }`}
+                >
+                  {lastMatch.result === 'W' ? 'G' : lastMatch.result === 'D' ? 'E' : 'P'}
+                </span>
+                {lastMatch.scoreLabel && (
+                  <span className='font-bold text-white shrink-0'>{lastMatch.scoreLabel}</span>
+                )}
+                <span className='text-slate-200 truncate'>
+                  {lastMatch.venueLabel === 'Fuera' ? '@' : 'vs'} {lastMatch.rival}
+                </span>
+                {lastMatch.competitionLabel && (
+                  <span className='text-[10px] text-slate-400 shrink-0'>· {lastMatch.competitionLabel}</span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

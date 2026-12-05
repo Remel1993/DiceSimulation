@@ -4,6 +4,7 @@ import { peCostFor, sameDist } from '@/lib/career';
 import {
   getFatigueStatus,
   getFatigueArrow,
+  FATIGUE_BASE_WEEKLY_RECOVERY,
   FATIGUE_REST_RECOVERY,
   FATIGUE_ROTATION_RELIEF
 } from '@/lib/careerFatigue';
@@ -266,7 +267,7 @@ export const CareerSquadTab: React.FC<CareerSquadTabProps> = ({
             <p className='text-[9.5px] font-semibold text-slate-300 bg-black/35 rounded-sm px-2 py-1.5 border border-white/10 leading-snug'>
               {hasTrainedThisMatchday
                 ? 'Sesión semanal de esta jornada completada.'
-                : '1D6 semanal (+4% a +8% fatiga): 1 (+2 PE), 2 (+1 PE), 3-5 (Neutro), 6 (Lesión + Inmunidad 3 sem.). Descansar reduce -25% fatiga.'}
+                : `1D6 semanal (+4% a +8% fatiga): 1 (+2 PE), 2 (+1 PE), 3-5 (Neutro), 6 (Lesión + Inmunidad 3 sem.). Descansar reduce -${FATIGUE_REST_RECOVERY}% y cada semana normal recupera -${FATIGUE_BASE_WEEKLY_RECOVERY}% base.`}
             </p>
           </>
         )}

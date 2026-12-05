@@ -5,6 +5,7 @@ import { useBackHandler } from '@/lib/backNavigation';
 import { playBoardNotification } from '@/lib/audio';
 import {
   buildCurrentDecisionStats,
+  extractLastMatchSummary,
   type ActiveCareerDilemma,
   type DilemmaCategory
 } from '@/lib/careerDilemmas';
@@ -142,6 +143,7 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
   if (!isOpen || !dilemma) return null;
 
   const resolvedDeltas = Array.isArray(dilemma.resolvedDeltas) ? dilemma.resolvedDeltas : [];
+  const lastMatch = career ? extractLastMatchSummary(career) : null;
   const currentStats = career
     ? buildCurrentDecisionStats({
         career,
@@ -215,6 +217,34 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
             <h2 className='text-base sm:text-lg font-black italic text-white leading-tight mt-0.5 [text-wrap:balance] drop-shadow-sm'>
               {dilemma.title}
             </h2>
+            {lastMatch && (
+              <div
+                data-testid='dilemma-last-match'
+                className='mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-black/50 border border-white/10 text-[11px] leading-tight text-slate-200 tabular-nums max-w-full'
+              >
+                <span className='text-slate-400 font-semibold shrink-0'>Último:</span>
+                <span
+                  className={`font-black shrink-0 ${
+                    lastMatch.result === 'W'
+                      ? 'text-emerald-300'
+                      : lastMatch.result === 'D'
+                        ? 'text-amber-300'
+                        : 'text-red-300'
+                  }`}
+                >
+                  {lastMatch.result === 'W' ? 'G' : lastMatch.result === 'D' ? 'E' : 'P'}
+                </span>
+                {lastMatch.scoreLabel && (
+                  <span className='font-bold text-white shrink-0'>{lastMatch.scoreLabel}</span>
+                )}
+                <span className='text-slate-200 truncate'>
+                  {lastMatch.venueLabel === 'Fuera' ? '@' : 'vs'} {lastMatch.rival}
+                </span>
+                {lastMatch.competitionLabel && (
+                  <span className='text-[10px] text-slate-400 shrink-0'>· {lastMatch.competitionLabel}</span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

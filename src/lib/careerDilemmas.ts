@@ -637,6 +637,61 @@ export function buildCurrentDecisionStats(params: {
   return stats;
 }
 
+export interface LastMatchSummary {
+  result: 'W' | 'D' | 'L';
+  scoreLabel: string;
+  rival: string;
+  venueLabel?: 'Casa' | 'Fuera';
+  competitionLabel?: string;
+}
+
+export function extractLastMatchSummary(career: any): LastMatchSummary | null {
+  const log = Array.isArray(career?.seasonLog) ? career.seasonLog : [];
+  const entry = log.find((item: any) => {
+    if (!item || typeof item !== 'object') return false;
+    if (item.rival === 'UEFA' && !item.homeName && !item.awayName) return false;
+    return item.result === 'W' || item.result === 'D' || item.result === 'L';
+  });
+
+  if (!entry) return null;
+
+  const gf = typeof entry.gf === 'number' ? entry.gf : null;
+  const ga = typeof entry.ga === 'number' ? entry.ga : null;
+  let scoreLabel = gf !== null && ga !== null ? `${gf}-${ga}` : '';
+
+  if (entry.penH != null && entry.penA != null && typeof entry.isHome === 'boolean') {
+    const myPen = entry.isHome ? entry.penH : entry.penA;
+    const rivalPen = entry.isHome ? entry.penA : entry.penH;
+    scoreLabel = scoreLabel ? `${scoreLabel} (${myPen}-${rivalPen} p.)` : `${myPen}-${rivalPen} p.`;
+  }
+
+  const rival = typeof entry.rival === 'string' && entry.rival.trim()
+    ? entry.rival.trim()
+    : 'Rival';
+
+  const venueLabel = typeof entry.isHome === 'boolean'
+    ? (entry.isHome ? 'Casa' : 'Fuera')
+    : undefined;
+
+  let competitionLabel: string | undefined;
+  if (entry.isChampions) competitionLabel = 'UCL';
+  else if (entry.isEuropaLeague || entry.isUel) competitionLabel = 'UEL';
+  else if (entry.isNationalCup || entry.isNc) competitionLabel = 'Copa';
+  else if (entry.isWorldCup) competitionLabel = 'Mundial';
+  else if (typeof entry.matchday === 'number') competitionLabel = `J${entry.matchday}`;
+  else if (typeof entry.matchday === 'string' && entry.matchday.trim()) {
+    competitionLabel = entry.matchday.trim();
+  }
+
+  return {
+    result: entry.result,
+    scoreLabel,
+    rival,
+    venueLabel,
+    competitionLabel
+  };
+}
+
 export function maybeGenerateCareerDilemma(params: {
   career: any;
   currentWeek: number;

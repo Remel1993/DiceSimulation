@@ -5,6 +5,7 @@ export const FATIGUE_EXTREME_THRESHOLD = 90;
 export const FATIGUE_REST_RECOVERY = 25;
 export const FATIGUE_IDLE_WEEK_RECOVERY = 25;
 export const FATIGUE_ROTATION_RELIEF = 22;
+export const FATIGUE_BASE_WEEKLY_RECOVERY = 4;
 export const FATIGUE_CONGESTION_SURCHARGE = 8;
 
 export type FatigueTier = 'fresh' | 'normal' | 'loaded' | 'critical';
@@ -219,17 +220,21 @@ export function computePostMatchFatigueUpdate(input: PostMatchFatigueInput): Pos
   const baseLoad = input.isKnockout ? 13 : isCup ? 12 : 10;
   const penLoad = input.wentToPenalties ? 3 : 0;
   const congestionLoad = input.isCongestedWeek ? FATIGUE_CONGESTION_SURCHARGE : 0;
+  const baseRecovery = (!input.isCongestedWeek && current > 0)
+    ? Math.min(current, FATIGUE_BASE_WEEKLY_RECOVERY)
+    : 0;
   const crisisWear = Math.max(0, Math.round(input.crisisFatigueWear || 0));
   const moraleRelief = Math.max(0, Math.round(input.moraleRecoveryBonus || 0));
   const rotationRelief = input.rotationApplied ? FATIGUE_ROTATION_RELIEF : 0;
 
-  const rawDelta = baseLoad + penLoad + congestionLoad + crisisWear - moraleRelief - rotationRelief;
+  const rawDelta = baseLoad + penLoad + congestionLoad + crisisWear - baseRecovery - moraleRelief - rotationRelief;
   const nextFatigue = clampFatigue(current + rawDelta);
   const delta = nextFatigue - current;
 
   const tags: string[] = [];
   if (input.rotationApplied) tags.push('Rotación activa');
   if (input.isCongestedWeek) tags.push('Semana doble');
+  if (baseRecovery > 0) tags.push(`Recup. base -${baseRecovery}%`);
   if (input.wentToPenalties) tags.push('Prórroga/Penaltis');
   if (moraleRelief > 0) tags.push('Euforia máxima');
   if (crisisWear > 0) tags.push('Desgaste de crisis');
