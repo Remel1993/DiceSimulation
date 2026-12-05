@@ -159,14 +159,14 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
     return (
       <div
         data-testid='career-live-ticker-top'
-        className={`w-full bg-[#06180d]/52 border ${style.accentBorder} rounded-md px-2 py-1 shadow-lg mb-1.5 select-none transition-colors`}
+        className={`w-full bg-[#06180d]/52 backdrop-blur-sm border ${style.accentBorder} rounded-md px-2 py-1 shortland:py-0.5 shadow-lg select-none transition-colors flex flex-col land:flex-row land:items-center land:gap-2`}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={() => setIsPaused(true)}
         onTouchEnd={() => setTimeout(() => setIsPaused(false), 3000)}
       >
-        <div className='flex items-center justify-between gap-1.5 min-w-0 pb-0.5 border-b border-white/10'>
-          <div className='flex items-center gap-1.5 min-w-0 flex-wrap'>
+        <div className='flex items-center justify-between gap-1.5 min-w-0 pb-0.5 border-b border-white/10 land:contents'>
+          <div className='flex items-center gap-1.5 min-w-0 flex-wrap land:flex-nowrap land:shrink-0 land:order-1'>
             <div className='flex items-center gap-1 shrink-0'>
               <span className='relative flex h-2 w-2'>
                 <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${style.ping} opacity-75`} />
@@ -207,7 +207,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
             )}
           </div>
 
-          <div className='flex items-center gap-0.5 shrink-0 bg-[#041109]/85 rounded-sm p-0.5 border border-white/10'>
+          <div className='flex items-center gap-0.5 shrink-0 bg-[#041109]/80 rounded-sm p-0.5 border border-white/10 land:order-3'>
             <span className='text-[7px] font-black tabular-nums text-slate-400 px-1'>
               {safeIndex + 1}/{items.length}
             </span>
@@ -254,7 +254,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
         <button
           type='button'
           onClick={() => setShowAllModal(true)}
-          className='relative w-full min-h-[24px] flex items-center text-left cursor-pointer touch-manipulation pt-0.5'
+          className='relative w-full land:flex-1 land:min-w-0 min-h-[22px] land:min-h-[20px] flex items-center text-left cursor-pointer touch-manipulation pt-0.5 land:pt-0 land:order-2'
           title='Ver marcadores, líderes y clásicos'
         >
           <motion.div

@@ -2321,8 +2321,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
         </div>
       </header>
 
-      {/* BANDA HORIZONTAL DE RESULTADOS EN VIVO (SOLO EN VISTA VERTICAL; EN HORIZONTAL VIVE EN EL PANEL IZQUIERDO) */}
-      <div className='shrink-0 land:hidden'>
+      {/* CINTA HORIZONTAL DE RESULTADOS EN VIVO (VISIBLE EN VERTICAL Y HORIZONTAL) */}
+      <div className='shrink-0'>
         <CareerLiveTicker
           items={careerTickerItems}
           careerMatchSignature={careerMatchSignature}
@@ -2748,15 +2748,6 @@ export const CareerView: React.FC<CareerViewProps> = ({
               badge={`${coreMet}/${coreObjectives.length}`}
             />
           </Panel>
-
-          {/* CUADRO COMPACTO DE MARCADORES EN VIVO (EN DESKTOP/TABLET HORIZONTAL; SE OCULTA EN MÓVIL HORIZONTAL PARA DEJAR DOCK DE ICONOS LIMPIO) */}
-          <div className='hidden land:block shortland:hidden mt-1.5'>
-            <CareerLiveTicker
-              items={careerTickerItems}
-              careerMatchSignature={careerMatchSignature}
-              variant='sidebar-square'
-            />
-          </div>
         </aside>
 
         <div className='flex-1 min-h-0 min-w-0 flex flex-col gap-1.5 overflow-hidden'>
@@ -3537,9 +3528,9 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                   {/* PARTIDO DE LIGA REGULAR (si está pendiente esta semana) */}
                   {isLeaguePending && (
-                    <div className='cn-match-hero rounded-xl p-3 sm:p-3.5 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
+                    <div className='cn-match-hero rounded-xl p-2.5 sm:p-3 shortland:p-1.5 space-y-2 shortland:space-y-1'>
                       <div className='flex items-center justify-between gap-2'>
-                        <p className='text-[10.5px] font-bold uppercase tracking-wider text-emerald-300 leading-tight break-words min-w-0'>
+                        <p className='text-[10.5px] shortland:text-[9.5px] font-bold uppercase tracking-wider text-emerald-300 leading-tight break-words min-w-0'>
                           <span className='shortland:hidden'>Próximo partido · </span>J.{currentMatchday + 1}/{totalRoundsCount}
                         </p>
                         <div className='flex items-center gap-2 shrink-0'>
@@ -3552,7 +3543,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                               return pos > 0 ? pos : null;
                             })() : null
                           )}
-                          <span className='text-[10px] font-bold text-slate-300 tabular-nums shrink-0'>
+                          <span className='text-[10px] shortland:text-[9.5px] font-bold text-slate-300 tabular-nums shrink-0'>
                             S.{displayCareerWeek}/42
                           </span>
                         </div>
@@ -3571,41 +3562,45 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         </div>
                       )}
 
-                      {/* BROADCAST CREST-VS-CREST ESTILO VIDEOJUEGO (NUNCA SE APRIETA NI SE CORTA EN HORIZONTAL) */}
-                      <div className='bg-black/32 rounded-xl px-2.5 py-3 shortland:px-2 shortland:py-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2'>
-                        <div className='flex flex-col items-center text-center min-w-0 gap-1'>
-                          <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='md' isFlag={team?.isFlag} />
+                      {/* BROADCAST CREST-VS-CREST ESTILO VIDEOJUEGO (COMPACTO EN SHORTLAND PARA DEJAR ESPACIO A LA CINTA EN VIVO) */}
+                      <div className='bg-black/32 rounded-xl px-2.5 py-2.5 shortland:px-2 shortland:py-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2 shortland:gap-1.5'>
+                        <div className='flex flex-col items-center text-center min-w-0 gap-1 shortland:gap-0.5'>
+                          <div className='shortland:scale-85 shortland:-my-1'>
+                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='md' isFlag={team?.isFlag} />
+                          </div>
                           <p
                             title={team?.name}
                             aria-label={team?.name}
-                            className='text-xs sm:text-[13px] shortland:text-[11px] font-black uppercase italic text-white leading-tight break-words w-full'
+                            className='text-xs sm:text-[13px] shortland:text-[10.5px] font-black uppercase italic text-white leading-tight break-words w-full'
                           >
                             {team?.name || 'Tu Equipo'}
                           </p>
-                          <p className={`text-[10px] shortland:text-[9.5px] font-bold leading-none tabular-nums ${activeInjury ? 'text-rose-300' : 'text-amber-300'}`}>
+                          <p className={`text-[10px] shortland:text-[9px] font-bold leading-none tabular-nums ${activeInjury ? 'text-rose-300' : 'text-amber-300'}`}>
                             {hasLeagueStarted && position > 0 ? `${position}º · ` : ''}{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}
                           </p>
                         </div>
 
                         <div className='flex flex-col items-center justify-center gap-0.5 shrink-0 px-1'>
-                          <span className='text-base sm:text-lg shortland:text-sm font-black italic text-emerald-300 tracking-widest leading-none drop-shadow-[0_2px_10px_rgba(16,185,129,0.45)]'>
+                          <span className='text-base sm:text-lg shortland:text-xs font-black italic text-emerald-300 tracking-widest leading-none drop-shadow-[0_2px_10px_rgba(16,185,129,0.45)]'>
                             VS
                           </span>
-                          <span className='text-[8.5px] font-bold uppercase tracking-wider text-slate-400 leading-none'>
+                          <span className='text-[8.5px] shortland:text-[7.5px] font-bold uppercase tracking-wider text-slate-400 leading-none'>
                             {isHome ? 'Casa' : 'Fuera'}
                           </span>
                         </div>
 
-                        <div className='flex flex-col items-center text-center min-w-0 gap-1'>
-                          <Shield color1={rival?.color1} color2={rival?.color2} initial={rival?.name} size='md' isFlag={rival?.isFlag} />
+                        <div className='flex flex-col items-center text-center min-w-0 gap-1 shortland:gap-0.5'>
+                          <div className='shortland:scale-85 shortland:-my-1'>
+                            <Shield color1={rival?.color1} color2={rival?.color2} initial={rival?.name} size='md' isFlag={rival?.isFlag} />
+                          </div>
                           <p
                             title={rival?.name}
                             aria-label={rival?.name}
-                            className='text-xs sm:text-[13px] shortland:text-[11px] font-black uppercase italic text-white leading-tight break-words w-full'
+                            className='text-xs sm:text-[13px] shortland:text-[10.5px] font-black uppercase italic text-white leading-tight break-words w-full'
                           >
                             {rival?.name || 'Rival'}
                           </p>
-                          <p className='text-[10px] shortland:text-[9.5px] font-semibold text-slate-300 leading-none tabular-nums'>
+                          <p className='text-[10px] shortland:text-[9px] font-semibold text-slate-300 leading-none tabular-nums'>
                             {(() => {
                               const rivalPos = hasLeagueStarted ? (standings || []).findIndex((t: any) => t.id === rival?.id) + 1 : 0;
                               return `${rivalPos > 0 ? `${rivalPos}º · ` : ''}${rival?.att}/${rival?.opp}/${rival?.def}`;
