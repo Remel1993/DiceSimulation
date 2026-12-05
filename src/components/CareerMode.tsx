@@ -4202,7 +4202,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
               {mainViewMode !== 'pending_match' && renderLastPlayedResults()}
             </div>
 
-                    <Panel className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-5 shortland:col-span-6 flex flex-col overflow-hidden p-2 sm:p-2.5'>
+                    <Panel className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-5 shortland:col-span-6 flex flex-col land:overflow-hidden p-2 sm:p-2.5'>
                       {/* SELECTOR FTS UNIFICADO: EVITA SCROLL ANIDADO Y DA ACCESO INSTANTÁNEO A TABLA, OBJETIVOS Y PRENSA */}
                       <div className='grid grid-cols-3 gap-1 bg-black/38 p-1 rounded-lg shrink-0'>
                         <button

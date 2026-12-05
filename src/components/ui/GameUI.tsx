@@ -458,6 +458,7 @@ export const GameModal = ({
   children,
   maxWidth = 'max-w-2xl',
   bgKind,
+  scrollBody = true,
 }: {
   title: string;
   subtitle?: string;
@@ -467,6 +468,7 @@ export const GameModal = ({
   children: React.ReactNode;
   maxWidth?: string;
   bgKind?: ModalBgKind;
+  scrollBody?: boolean;
 }) => (
   <div
     className='fixed inset-0 z-[70] bg-[#030c06]/65 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5'
@@ -515,7 +517,13 @@ export const GameModal = ({
           </button>
         </div>
       </div>
-      <div className='relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] custom-scrollbar p-2.5 pb-4 sm:p-3 sm:pb-4 shortland:p-2'>
+      <div
+        className={
+          scrollBody
+            ? 'relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] custom-scrollbar p-2.5 pb-4 sm:p-3 sm:pb-4 shortland:p-2'
+            : 'relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden p-2.5 sm:p-3 shortland:p-2'
+        }
+      >
         {children}
       </div>
     </div>

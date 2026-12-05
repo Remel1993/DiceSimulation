@@ -338,14 +338,20 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
           </div>
         </div>
 
-        {/* CONTENIDO PRINCIPAL SCROLLEABLE (SIN TOPES DE ALTURA QUE CORTEN LA TABLA) */}
-        <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] custom-scrollbar p-2.5 pb-4 sm:p-3.5 sm:pb-4 shortland:p-2 shortland:pb-3'>
+        {/* CONTENIDO PRINCIPAL SCROLLEABLE */}
+        <div
+          className={
+            championModalTab === 'stats' && isLeague
+              ? 'flex-1 min-h-0 flex flex-col overflow-hidden p-2.5 sm:p-3.5 shortland:p-2'
+              : 'flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] custom-scrollbar p-2.5 pb-4 sm:p-3.5 sm:pb-4 shortland:p-2 shortland:pb-3'
+          }
+        >
           {/* TAB: CLASIFICACIÓN */}
           {championModalTab === 'stats' && (
-            <div className='space-y-2.5'>
+            <div className={isLeague ? 'flex-1 min-h-0 flex flex-col space-y-2.5' : 'space-y-2.5'}>
               {isLeague ? (
                 <>
-                  <div className='flex items-center justify-between gap-2'>
+                  <div className='shrink-0 flex items-center justify-between gap-2'>
                     <h3 className='text-[11px] sm:text-xs font-black uppercase italic tracking-wider text-emerald-300'>
                       Clasificación Final{isCustomTournament ? '' : ` · ${effectiveDiv}ª División`}
                     </h3>
@@ -354,21 +360,21 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                     </span>
                   </div>
 
-                  <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar shadow-inner'>
+                  <div className='flex-1 min-h-0 bg-[#05140b] rounded-md border border-emerald-400/25 overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar shadow-inner pb-1'>
                     <table className='w-full text-left border-collapse min-w-[404px] sm:min-w-[590px]'>
-                      <thead>
+                      <thead className='sticky top-0 z-30 bg-[#092214]'>
                         <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>
-                          <th className='sticky left-0 z-30 bg-[#092214] px-1 py-2 text-center w-[28px] min-w-[28px] sm:w-[34px] sm:min-w-[34px]'>#</th>
-                          <th className='sticky left-[28px] sm:left-[34px] z-30 bg-[#092214] px-1.5 sm:px-2 py-2 w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[204px] sm:max-w-none border-r border-emerald-400/15'>Club</th>
-                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[22px] sm:w-[34px]'>PJ</th>
-                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[21px] sm:w-[32px] text-emerald-300'>G</th>
-                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[21px] sm:w-[32px]'>E</th>
-                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[21px] sm:w-[32px] text-rose-300'>P</th>
-                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[28px] sm:w-[40px] text-amber-300'>PTS</th>
-                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[26px] sm:w-[38px]'>DG</th>
-                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[23px] sm:w-[34px]'>GF</th>
-                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[23px] sm:w-[34px]'>GC</th>
-                          <th className='px-1.5 sm:px-2 py-2 text-center min-w-[88px] sm:min-w-[100px]'>Últ. 5</th>
+                          <th className='sticky top-0 left-0 z-50 bg-[#092214] px-1 py-2 text-center w-[28px] min-w-[28px] sm:w-[34px] sm:min-w-[34px]'>#</th>
+                          <th className='sticky top-0 left-[28px] sm:left-[34px] z-50 bg-[#092214] px-1.5 sm:px-2 py-2 w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[204px] sm:max-w-none border-r border-emerald-400/15'>Club</th>
+                          <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-2 text-center w-[22px] sm:w-[34px]'>PJ</th>
+                          <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-2 text-center w-[21px] sm:w-[32px] text-emerald-300'>G</th>
+                          <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-2 text-center w-[21px] sm:w-[32px]'>E</th>
+                          <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-2 text-center w-[21px] sm:w-[32px] text-rose-300'>P</th>
+                          <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-2 text-center w-[28px] sm:w-[40px] text-amber-300'>PTS</th>
+                          <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-2 text-center w-[26px] sm:w-[38px]'>DG</th>
+                          <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-2 text-center w-[23px] sm:w-[34px]'>GF</th>
+                          <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-2 text-center w-[23px] sm:w-[34px]'>GC</th>
+                          <th className='sticky top-0 z-30 bg-[#092214] px-1.5 sm:px-2 py-2 text-center min-w-[88px] sm:min-w-[100px]'>Últ. 5</th>
                         </tr>
                       </thead>
                       <tbody className='divide-y divide-white/[0.06]'>
@@ -454,7 +460,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                   </div>
 
                   {/* Leyenda de zonas */}
-                  <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[9.5px] font-semibold text-slate-300 px-0.5'>
+                  <div className='shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[9.5px] font-semibold text-slate-300 px-0.5'>
                     <div className='flex flex-wrap items-center gap-x-3.5 gap-y-1'>
                       {legendItems.map(item => (
                         <div key={item.zone} className='flex items-center gap-1.5'>

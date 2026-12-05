@@ -221,7 +221,13 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
         </div>
 
         {/* CUERPO SCROLLEABLE */}
-        <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] custom-scrollbar p-2.5 pb-4 sm:p-3.5 sm:pb-4 shortland:p-2 shortland:pb-3 space-y-2.5'>
+        <div
+          className={
+            reviewTab === 'table'
+              ? 'flex-1 min-h-0 flex flex-col overflow-hidden p-2.5 sm:p-3.5 shortland:p-2'
+              : 'flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] custom-scrollbar p-2.5 pb-4 sm:p-3.5 sm:pb-4 shortland:p-2 shortland:pb-3 space-y-2.5'
+          }
+        >
           {reviewTab === 'summary' ? (
             <>
               <div className={`grid gap-2 ${displayStats && displayStats.played > 0 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
@@ -373,8 +379,8 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
               )}
             </>
           ) : (
-            <div className='space-y-2'>
-              <div className='flex items-center justify-between gap-2'>
+            <div className='flex-1 min-h-0 flex flex-col space-y-2'>
+              <div className='shrink-0 flex items-center justify-between gap-2'>
                 <p className='text-[10.5px] font-black uppercase italic text-emerald-300'>
                   Clasificación Final · {resolvedDiv}ª División
                 </p>
@@ -383,20 +389,20 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                 </span>
               </div>
 
-              <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar'>
+              <div className='flex-1 min-h-0 bg-[#05140b] rounded-md border border-emerald-400/25 overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar pb-1'>
                 <table className='w-full text-left border-collapse min-w-[316px] sm:min-w-[490px]'>
-                  <thead>
+                  <thead className='sticky top-0 z-30 bg-[#092214]'>
                     <tr className='bg-[#092214] border-b border-emerald-400/20 text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider text-slate-300'>
-                      <th className='sticky left-0 z-30 bg-[#092214] px-1 py-1.5 text-center w-[28px] min-w-[28px] sm:w-[32px] sm:min-w-[32px]'>#</th>
-                      <th className='sticky left-[28px] sm:left-[32px] z-30 bg-[#092214] px-1.5 sm:px-2 py-1.5 w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[205px] sm:max-w-none border-r border-emerald-400/15'>Club</th>
-                      <th className='px-0.5 sm:px-1.5 py-1.5 text-center w-[22px] sm:w-[30px]'>PJ</th>
-                      <th className='px-0.5 sm:px-1.5 py-1.5 text-center w-[21px] sm:w-[28px] text-emerald-300'>G</th>
-                      <th className='px-0.5 sm:px-1.5 py-1.5 text-center w-[21px] sm:w-[28px]'>E</th>
-                      <th className='px-0.5 sm:px-1.5 py-1.5 text-center w-[21px] sm:w-[28px] text-rose-300'>P</th>
-                      <th className='px-0.5 sm:px-1.5 py-1.5 text-center w-[28px] sm:w-[36px] text-amber-300'>PTS</th>
-                      <th className='px-0.5 sm:px-1.5 py-1.5 text-center w-[26px] sm:w-[34px]'>DG</th>
-                      <th className='px-0.5 sm:px-1.5 py-1.5 text-center w-[23px] sm:w-[32px]'>GF</th>
-                      <th className='px-0.5 sm:px-1.5 py-1.5 text-center w-[23px] sm:w-[32px]'>GC</th>
+                      <th className='sticky top-0 left-0 z-50 bg-[#092214] px-1 py-1.5 text-center w-[28px] min-w-[28px] sm:w-[32px] sm:min-w-[32px]'>#</th>
+                      <th className='sticky top-0 left-[28px] sm:left-[32px] z-50 bg-[#092214] px-1.5 sm:px-2 py-1.5 w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[205px] sm:max-w-none border-r border-emerald-400/15'>Club</th>
+                      <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-1.5 text-center w-[22px] sm:w-[30px]'>PJ</th>
+                      <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-1.5 text-center w-[21px] sm:w-[28px] text-emerald-300'>G</th>
+                      <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-1.5 text-center w-[21px] sm:w-[28px]'>E</th>
+                      <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-1.5 text-center w-[21px] sm:w-[28px] text-rose-300'>P</th>
+                      <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-1.5 text-center w-[28px] sm:w-[36px] text-amber-300'>PTS</th>
+                      <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-1.5 text-center w-[26px] sm:w-[34px]'>DG</th>
+                      <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-1.5 text-center w-[23px] sm:w-[32px]'>GF</th>
+                      <th className='sticky top-0 z-30 bg-[#092214] px-0.5 sm:px-1.5 py-1.5 text-center w-[23px] sm:w-[32px]'>GC</th>
                     </tr>
                   </thead>
                   <tbody className='divide-y divide-white/[0.06]'>
@@ -458,7 +464,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                 </table>
               </div>
 
-              <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] font-semibold text-slate-300'>
+              <div className='shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] font-semibold text-slate-300'>
                 {legendItems.map(item => (
                   <div key={item.zone} className='flex items-center gap-1.5'>
                     <span className={`w-2 h-2 rounded-xs shrink-0 ${item.dotClass}`} />
