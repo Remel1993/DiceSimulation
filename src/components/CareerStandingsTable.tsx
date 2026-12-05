@@ -230,26 +230,26 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
         </span>
         <span className='flex items-center gap-1 text-sky-300'>
           <ArrowLeftRight size={11} className='shrink-0' />
-          <span>Desliza → DG · GF · GC · Racha</span>
+          <span>Desliza → Racha (Últ. 5)</span>
         </span>
       </div>
 
       {/* Tabla completa: encabezados fijos arriba y # / Club fijos a la izquierda */}
       <div className='bg-[#0b1511]/88 rounded-lg border border-emerald-400/22 overflow-auto max-h-[60dvh] land:max-h-[64dvh] shortland:max-h-[58dvh] overscroll-contain custom-scrollbar relative'>
-        <table className='w-full text-left border-collapse min-w-[515px] sm:min-w-[580px]'>
+        <table className='w-full text-left border-collapse min-w-[401px] sm:min-w-[580px]'>
           <thead className='sticky top-0 z-30 shadow-[0_2px_8px_rgba(0,0,0,0.6)]'>
-            <tr className='bg-[#0a2215] border-b border-emerald-400/25 text-[10px] font-bold uppercase tracking-wider text-[#d9e4dd]'>
-              <th className='sticky top-0 left-0 z-40 bg-[#0a2215] px-1 py-2 shortland:py-1.5 text-center w-[34px] min-w-[34px] sm:w-[40px] sm:min-w-[40px]'>#</th>
-              <th className='sticky top-0 left-[34px] sm:left-[40px] z-40 bg-[#0a2215] px-2 py-2 shortland:py-1.5 w-[142px] min-w-[142px] sm:w-auto sm:min-w-[205px] border-r border-white/10'>Club</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[30px] sm:w-[32px]'>PJ</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px] text-[#22c55e]'>G</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px]'>E</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px] text-rose-300'>P</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[36px] sm:w-[38px] text-amber-300'>PTS</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[34px] sm:w-[36px]'>DG</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[32px] sm:w-[34px]'>GF</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[32px] sm:w-[34px]'>GC</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-2 py-2 shortland:py-1.5 text-center min-w-[100px]'>Últ. 5</th>
+            <tr className='bg-[#0a2215] border-b border-emerald-400/25 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#d9e4dd]'>
+              <th className='sticky top-0 left-0 z-40 bg-[#0a2215] px-0.5 sm:px-1 py-2 shortland:py-1.5 text-center w-[28px] min-w-[28px] sm:w-[40px] sm:min-w-[40px]'>#</th>
+              <th className='sticky top-0 left-[28px] sm:left-[40px] z-40 bg-[#0a2215] px-1.5 sm:px-2 py-2 shortland:py-1.5 w-[100px] min-w-[100px] max-w-[100px] sm:w-auto sm:min-w-[205px] sm:max-w-none border-r border-white/10'>Club</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[22px] sm:w-[32px]'>PJ</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[21px] sm:w-[30px] text-[#22c55e]'>G</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[21px] sm:w-[30px]'>E</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[21px] sm:w-[30px] text-rose-300'>P</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[38px] text-amber-300'>PTS</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[26px] sm:w-[36px]'>DG</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[23px] sm:w-[34px]'>GF</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[23px] sm:w-[34px]'>GC</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 sm:px-2 py-2 shortland:py-1.5 text-center min-w-[88px] sm:min-w-[100px]'>Últ. 5</th>
             </tr>
           </thead>
           <tbody className='divide-y divide-white/[0.06]'>
@@ -274,10 +274,10 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
 
               return (
                 <tr key={t?.id || `${t?.name}-${i}`} className={`${rowBg} transition-colors`}>
-                  <td className={`sticky left-0 z-20 ${stickyBg} px-0.5 sm:px-1 py-1.5 sm:py-2 text-center w-[34px] min-w-[34px] sm:w-[40px] sm:min-w-[40px]`}>
-                    <div className='flex items-center justify-center gap-[2px] sm:gap-[3px]'>
-                      <span className={`w-[2.5px] h-3.5 rounded-full shrink-0 ${zoneMeta.markerClass}`} />
-                      <span className={`text-[10px] font-black tabular-nums w-[13px] text-right ${zoneMeta.rankClass}`}>
+                  <td className={`sticky left-0 z-20 ${stickyBg} px-0.5 sm:px-1 py-1.5 sm:py-2 text-center w-[28px] min-w-[28px] sm:w-[40px] sm:min-w-[40px]`}>
+                    <div className='flex items-center justify-center gap-[1.5px] sm:gap-[3px]'>
+                      <span className={`w-[2px] sm:w-[2.5px] h-3.5 rounded-full shrink-0 ${zoneMeta.markerClass}`} />
+                      <span className={`text-[9.5px] sm:text-[10px] font-black tabular-nums w-[12px] sm:w-[13px] text-right ${zoneMeta.rankClass}`}>
                         {rank}
                       </span>
                       {effectiveView === 'current' && (
@@ -286,50 +286,50 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
                     </div>
                   </td>
 
-                  <td className={`sticky left-[34px] sm:left-[40px] z-20 ${stickyBg} px-1.5 sm:px-2 py-1.5 sm:py-2 w-[142px] min-w-[142px] sm:w-auto sm:min-w-[205px] border-r border-white/10`}>
-                    <div className='flex items-center gap-1.5 min-w-0'>
+                  <td className={`sticky left-[28px] sm:left-[40px] z-20 ${stickyBg} px-1 sm:px-2 py-1.5 sm:py-2 w-[100px] min-w-[100px] max-w-[100px] sm:w-auto sm:min-w-[205px] sm:max-w-none border-r border-white/10`}>
+                    <div className='flex items-center gap-1 sm:gap-1.5 min-w-0'>
                       <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                      <span className={`text-[10.5px] sm:text-[11px] font-bold uppercase break-words leading-tight ${
+                      <span className={`text-[9.5px] sm:text-[11px] font-bold uppercase break-words leading-[1.1] ${
                         isUser ? 'text-amber-300' : 'text-white'
                       }`}>
                         {t?.name}
                       </span>
                       {rank === 1 && (
-                        <Trophy size={10} className='text-amber-400 shrink-0' aria-label='Líder' />
+                        <Trophy size={9} className='text-amber-400 shrink-0 hidden sm:inline' aria-label='Líder' />
                       )}
                       {isUser && (
-                        <span className='text-[8.5px] font-black uppercase text-[#22c55e] shrink-0'>TÚ</span>
+                        <span className='text-[8px] sm:text-[8.5px] font-black uppercase text-[#22c55e] shrink-0'>TÚ</span>
                       )}
                     </div>
                   </td>
 
-                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-slate-200 tabular-nums'>
+                  <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold text-slate-200 tabular-nums'>
                     {stats.played}
                   </td>
-                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-emerald-300 tabular-nums'>
+                  <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold text-emerald-300 tabular-nums'>
                     {stats.won}
                   </td>
-                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-slate-300 tabular-nums'>
+                  <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold text-slate-300 tabular-nums'>
                     {stats.drawn}
                   </td>
-                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-rose-300 tabular-nums'>
+                  <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold text-rose-300 tabular-nums'>
                     {stats.lost}
                   </td>
-                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10.5px] sm:text-[11px] font-black text-emerald-400 tabular-nums'>
+                  <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[11px] font-black text-emerald-400 tabular-nums'>
                     {stats.pts}
                   </td>
-                  <td className={`px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold tabular-nums ${
+                  <td className={`px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold tabular-nums ${
                     stats.gd > 0 ? 'text-emerald-300' : stats.gd < 0 ? 'text-rose-300' : 'text-slate-400'
                   }`}>
                     {stats.gdText}
                   </td>
-                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-semibold text-slate-300 tabular-nums'>
+                  <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-semibold text-slate-300 tabular-nums'>
                     {stats.gf}
                   </td>
-                  <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-semibold text-slate-400 tabular-nums'>
+                  <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-semibold text-slate-400 tabular-nums'>
                     {stats.ga}
                   </td>
-                  <td className='px-2 py-1.5 sm:py-2'>
+                  <td className='px-1.5 sm:px-2 py-1.5 sm:py-2'>
                     <FormBadges form={form} />
                   </td>
                 </tr>

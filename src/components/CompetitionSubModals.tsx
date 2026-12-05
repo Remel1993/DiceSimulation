@@ -475,47 +475,69 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
 
             {isLeague ? (
               (standingsView === 'previous' && !((currentDiv === 3 ? activeComp.previousStandings3 : currentDiv === 2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length) ? null :
-              <div className='bg-[#06180d]/62 rounded-md border border-emerald-400/20 overflow-auto max-h-[68dvh] shortland:max-h-[62dvh] overscroll-contain custom-scrollbar relative shadow-lg'>
+              <div className='space-y-1.5'>
+                <div className='flex items-center justify-between gap-2 text-[9.5px] font-semibold text-slate-300 sm:hidden px-0.5'>
+                  <span>Tabla completa</span>
+                  <span className='text-sky-300'>Desliza → Racha (Últ. 5)</span>
+                </div>
+                <div className='bg-[#06180d]/62 rounded-md border border-emerald-400/20 overflow-auto max-h-[68dvh] shortland:max-h-[62dvh] overscroll-contain custom-scrollbar relative shadow-lg'>
+                  <table className='w-full text-left border-collapse min-w-[404px] sm:min-w-[640px]'>
+                    <thead className='bg-[#092214] sticky top-0 z-50 shadow-[0_2px_8px_rgba(0,0,0,0.65)]'>
+                      <tr className='text-[9px] sm:text-[9.5px] font-black uppercase italic text-slate-300 border-b border-emerald-400/25'>
+                        <th className='px-1 sm:px-2 py-2 sticky top-0 left-0 z-[60] bg-[#092214] text-center w-[26px] min-w-[26px] sm:w-[36px] sm:min-w-[36px]'>#</th>
+                        <th className='px-1.5 sm:px-2.5 py-2 sticky top-0 left-[26px] sm:left-[36px] z-[60] bg-[#092214] w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[184px] sm:max-w-none border-r border-white/10'>Club</th>
+                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[22px] sm:w-[36px]'>PJ</th>
+                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[21px] sm:w-[32px] text-emerald-300'>G</th>
+                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[21px] sm:w-[32px]'>E</th>
+                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[21px] sm:w-[32px] text-rose-300'>P</th>
+                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[24px] sm:w-[34px]'>GF</th>
+                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[24px] sm:w-[34px]'>GC</th>
+                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[26px] sm:w-[36px]'>DG</th>
+                        <th className='px-1 sm:px-2.5 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[29px] sm:w-[40px] text-emerald-400'>Pts</th>
+                        <th className='px-1.5 sm:px-2.5 py-2 sticky top-0 z-50 bg-[#092214] text-center min-w-[88px] sm:min-w-[110px]'>Últ. 5</th>
+                      </tr>
+                    </thead>
+                    <tbody className='divide-y divide-white/5'>
+                      {(() => {
+                        const prevTable = (currentDiv === 3 ? activeComp.previousStandings3 : currentDiv === 2 ? activeComp.previousStandings2 : activeComp.previousStandings) || [];
+                        const rows = standingsView === 'previous' ? prevTable : sortedTeams;
+                        return Array.isArray(rows) && rows.map((t, i) => {
+                          const isUser = standingsView !== 'previous' && t.id === currentUserTeamId;
+                          const isPromo = !isCustomTournament && standingsView !== 'previous' && (currentDiv === 2 || currentDiv === 3) && i < 3;
+                          const isRelegation = !isCustomTournament && standingsView !== 'previous' && (currentDiv === 1 || (currentDiv === 2 && hasDiv3)) && i >= rows.length - 3;
+                          const stickyBg = isUser ? 'bg-[#123354]' : isPromo ? 'bg-[#082c1a]' : isRelegation ? 'bg-[#311219]' : i % 2 === 1 ? 'bg-[#0b1f14]' : 'bg-[#07190f]';
+                          const rowBg = isUser ? 'bg-blue-600/30' : isPromo ? 'bg-emerald-900/20' : isRelegation ? 'bg-red-900/20' : i % 2 === 1 ? 'bg-white/[0.02]' : '';
+                          const gd = (t.gf || 0) - (t.ga || 0);
 
-                <table className='w-full text-left border-collapse min-w-[680px]'>
-                  <thead className='bg-[#092214] sticky top-0 z-50 shadow-[0_2px_8px_rgba(0,0,0,0.65)]'>
-                    <tr className='text-[9.5px] font-black uppercase italic text-slate-300 border-b border-emerald-400/25'>
-                      <th className='px-2.5 py-2 sticky top-0 z-[60] bg-[#092214]' style={{ left: 0, minWidth: '36px' }}>Pos</th>
-                      <th className='px-2.5 py-2 sticky top-0 z-[60] bg-[#092214]' style={{ left: '36px', minWidth: '184px' }}>Equipo</th>
-                      <th className='px-2.5 py-2 sticky top-0 z-[60] bg-[#092214] text-center border-r border-white/10' style={{ left: '220px', minWidth: '38px' }}>PJ</th>
-                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>G</th>
-                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>E</th>
-                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>P</th>
-                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>GF</th>
-                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>GC</th>
-                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>DG</th>
-                      <th className='px-2.5 py-2 sticky top-0 z-50 bg-[#092214] text-center text-emerald-400'>Pts</th>
-                      <th className='px-2.5 py-2 sticky top-0 z-50 bg-[#092214] text-center' style={{ minWidth: '110px' }}>Últ. 5</th>
-                    </tr>
-                  </thead>
-                  <tbody className='divide-y divide-white/5'>
-                    {(() => {
-                      const prevTable = (currentDiv === 3 ? activeComp.previousStandings3 : currentDiv === 2 ? activeComp.previousStandings2 : activeComp.previousStandings) || [];
-                      const rows = standingsView === 'previous' ? prevTable : sortedTeams;
-                      return Array.isArray(rows) && rows.map((t, i) => {
-                      const isUser = standingsView !== 'previous' && t.id === currentUserTeamId;
-                      const isPromo = !isCustomTournament && standingsView !== 'previous' && (currentDiv === 2 || currentDiv === 3) && i < 3;
-                      const isRelegation = !isCustomTournament && standingsView !== 'previous' && (currentDiv === 1 || (currentDiv === 2 && hasDiv3)) && i >= rows.length - 3;
-                      const rowBg = isUser ? 'bg-blue-600/30' : (isPromo ? 'bg-emerald-900/20' : (isRelegation ? 'bg-red-900/20' : ''));
-
-                      return (
-                        <tr key={t.id} className={rowBg}>
-                          <td className={'px-2.5 py-2 text-[10.5px] font-black italic sticky z-40 bg-[#092214] ' + (isPromo ? 'text-emerald-400' : isRelegation ? 'text-red-400' : 'text-slate-300')} style={{ left: 0 }}>{i+1}</td>
-                          <td className='px-2.5 py-2 flex items-center gap-2 sticky z-40 bg-[#092214]' style={{ left: '36px', minWidth: '184px' }}><Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} /><span className='text-[10.5px] font-bold uppercase italic whitespace-nowrap leading-tight'>{t?.name}</span></td>
-                          <td className='px-2.5 py-2 text-center text-[10.5px] font-bold sticky z-40 bg-[#092214] border-r border-white/10' style={{ left: '220px' }}>{t.p}</td>
-                          <td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.w}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.d}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.l}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.gf}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.ga}</td><td className='px-2 py-2 text-center text-[10.5px] font-bold'>{t.gf - t.ga}</td><td className='px-2.5 py-2 text-center text-[10.5px] font-black text-emerald-400'>{t.pts}</td><td className='px-2.5 py-2'><FormBadges form={standingsView === 'previous' ? [] : getLast5(t.id, currentHistory)} /></td>
-                        </tr>
-                      )
-                    });
-                    })()}
-
-                  </tbody>
-                </table>
+                          return (
+                            <tr key={t.id} className={rowBg}>
+                              <td className={`px-1 sm:px-2 py-1.5 sm:py-2 text-[9.5px] sm:text-[10.5px] font-black italic text-center sticky left-0 z-40 w-[26px] min-w-[26px] sm:w-[36px] sm:min-w-[36px] tabular-nums ${stickyBg} ${isPromo ? 'text-emerald-400' : isRelegation ? 'text-red-400' : 'text-slate-300'}`}>
+                                {i + 1}
+                              </td>
+                              <td className={`px-1 sm:px-2.5 py-1.5 sm:py-2 sticky left-[26px] sm:left-[36px] z-40 w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[184px] sm:max-w-none border-r border-white/10 ${stickyBg}`}>
+                                <div className='flex items-center gap-1 sm:gap-2 min-w-0'>
+                                  <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
+                                  <span className={`text-[9.5px] sm:text-[10.5px] font-bold uppercase italic leading-[1.1] break-words sm:whitespace-nowrap ${isUser ? 'text-amber-300' : 'text-white'}`}>
+                                    {t?.name}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className='px-0.5 sm:px-2 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold tabular-nums text-slate-200'>{t.p}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold tabular-nums text-emerald-300'>{t.w}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold tabular-nums text-slate-300'>{t.d}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold tabular-nums text-rose-300'>{t.l}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold tabular-nums text-slate-300'>{t.gf}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold tabular-nums text-slate-400'>{t.ga}</td>
+                              <td className={`px-0.5 sm:px-2 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold tabular-nums ${gd > 0 ? 'text-emerald-300' : gd < 0 ? 'text-rose-300' : 'text-slate-400'}`}>{gd > 0 ? `+${gd}` : gd}</td>
+                              <td className='px-1 sm:px-2.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-black text-emerald-400 tabular-nums'>{t.pts}</td>
+                              <td className='px-1.5 sm:px-2.5 py-1.5 sm:py-2'><FormBadges form={standingsView === 'previous' ? [] : getLast5(t.id, currentHistory)} /></td>
+                            </tr>
+                          );
+                        });
+                      })()}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             ) : activeCompId === 'C3' ? (
               /* VISTA EXCLUSIVA DE PARTICIPANTES UEFA EUROPA LEAGUE */
@@ -611,13 +633,20 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                 {(activeComp.groups || []).map((group: any, gi: number) => (
                   <div key={gi} className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 overflow-x-auto custom-scrollbar relative shadow-lg'>
                     <div className='bg-[#092214] px-2.5 py-1.5 border-b border-white/10 sticky left-0 z-50'><h3 className='text-[10px] font-black uppercase text-blue-400 flex items-center gap-1.5'><ShieldIcon size={11} /> {group.name}</h3></div>
-                    <table className='w-full text-left border-collapse min-w-[680px]'>
+                    <table className='w-full text-left border-collapse min-w-[404px] sm:min-w-[620px]'>
                       <thead className='bg-[#092214] sticky top-0 z-50'>
-                        <tr className='text-[8px] font-black uppercase italic text-slate-400'>
-                          <th className='px-2 py-1.5 sticky z-50 bg-[#092214]' style={{ left: 0, minWidth: '36px' }}>Pos</th>
-                          <th className='px-2 py-1.5 sticky z-50 bg-[#092214]' style={{ left: '36px', minWidth: '170px' }}>Equipo</th>
-                          <th className='px-2 py-1.5 sticky z-50 bg-[#092214] text-center border-r border-white/10' style={{ left: '206px', minWidth: '36px' }}>PJ</th>
-                          <th className='px-2 py-1.5 text-center'>G</th><th className='px-2 py-1.5 text-center'>E</th><th className='px-2 py-1.5 text-center'>P</th><th className='px-2 py-1.5 text-center'>GF</th><th className='px-2 py-1.5 text-center'>GC</th><th className='px-2 py-1.5 text-center'>DG</th><th className='px-2 py-1.5 text-center text-emerald-400'>Pts</th><th className='px-2 py-1.5 text-center' style={{ minWidth: '110px' }}>Últ. 5</th>
+                        <tr className='text-[8.5px] sm:text-[9px] font-black uppercase italic text-slate-300 border-b border-emerald-400/20'>
+                          <th className='px-1 sm:px-2 py-1.5 sticky left-0 z-50 bg-[#092214] text-center w-[26px] min-w-[26px] sm:w-[34px] sm:min-w-[34px]'>#</th>
+                          <th className='px-1.5 sm:px-2 py-1.5 sticky left-[26px] sm:left-[34px] z-50 bg-[#092214] w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[170px] sm:max-w-none border-r border-white/10'>Equipo</th>
+                          <th className='px-0.5 sm:px-2 py-1.5 text-center w-[22px] sm:w-[34px]'>PJ</th>
+                          <th className='px-0.5 sm:px-2 py-1.5 text-center w-[21px] sm:w-[30px] text-emerald-300'>G</th>
+                          <th className='px-0.5 sm:px-2 py-1.5 text-center w-[21px] sm:w-[30px]'>E</th>
+                          <th className='px-0.5 sm:px-2 py-1.5 text-center w-[21px] sm:w-[30px] text-rose-300'>P</th>
+                          <th className='px-0.5 sm:px-2 py-1.5 text-center w-[24px] sm:w-[32px]'>GF</th>
+                          <th className='px-0.5 sm:px-2 py-1.5 text-center w-[24px] sm:w-[32px]'>GC</th>
+                          <th className='px-0.5 sm:px-2 py-1.5 text-center w-[26px] sm:w-[34px]'>DG</th>
+                          <th className='px-1 sm:px-2 py-1.5 text-center w-[29px] sm:w-[38px] text-emerald-400'>Pts</th>
+                          <th className='px-1.5 sm:px-2 py-1.5 text-center min-w-[88px] sm:min-w-[110px]'>Últ. 5</th>
                         </tr>
                       </thead>
                       <tbody className='divide-y divide-white/5'>
@@ -626,29 +655,41 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                           const isUEL = activeCompId === 'C3';
                           const isFirstTwo = i < 2;
                           const isThirdCL = isCL && i === 2;
+                          const isUser = t.id === activeComp.userTeamId;
+                          const stickyBg = isUser ? 'bg-[#123354]' : i % 2 === 1 ? 'bg-[#0b1f14]' : 'bg-[#07190f]';
+                          const gd = (t.gf || 0) - (t.ga || 0);
                           return (
-                            <tr key={t.id} className={t.id === activeComp.userTeamId ? 'bg-blue-600/30' : ''}>
-                              <td className='px-2 py-1.5 text-[9.5px] font-black italic sticky z-40 bg-[#092214]' style={{ left: 0 }}>
+                            <tr key={t.id} className={isUser ? 'bg-blue-600/30' : ''}>
+                              <td className={`px-1 sm:px-2 py-1.5 text-[9.5px] font-black italic text-center sticky left-0 z-40 w-[26px] min-w-[26px] sm:w-[34px] sm:min-w-[34px] tabular-nums ${stickyBg}`}>
                                 <span className={isFirstTwo ? 'text-emerald-400' : isThirdCL ? 'text-amber-400' : 'text-slate-500'}>{i+1}</span>
                               </td>
-                              <td className='px-2 py-1.5 flex items-center gap-1.5 sticky z-40 bg-[#092214]' style={{ left: '36px', minWidth: '170px' }}>
-                                <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                                <div className='flex items-center gap-1 min-w-0'>
-                                  <span className='text-[9.5px] font-bold uppercase italic whitespace-nowrap leading-tight'>{t?.name}</span>
-                                  {isThirdCL && (
-                                    <span className='text-[6px] font-black uppercase px-1 py-0.2 rounded-xs bg-amber-500/25 text-amber-300 border border-amber-400/30 shrink-0'>
-                                      Repesca
-                                    </span>
-                                  )}
-                                  {isFirstTwo && (
-                                    <span className={`text-[6px] font-black uppercase px-1 py-0.2 rounded-xs shrink-0 ${isCL ? 'bg-blue-500/25 text-blue-300 border border-blue-400/30' : isUEL ? 'bg-amber-500/25 text-amber-300 border border-amber-400/30' : 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'}`}>
-                                      {(activeComp.groups || []).length === 2 ? 'Semis' : (activeComp.groups || []).length === 4 ? 'Cuartos' : 'Octavos'}
-                                    </span>
-                                  )}
+                              <td className={`px-1 sm:px-2 py-1.5 sticky left-[26px] sm:left-[34px] z-40 w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[170px] sm:max-w-none border-r border-white/10 ${stickyBg}`}>
+                                <div className='flex items-center gap-1 sm:gap-1.5 min-w-0'>
+                                  <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
+                                  <div className='flex items-center gap-1 min-w-0 flex-wrap'>
+                                    <span className={`text-[9px] sm:text-[9.5px] font-bold uppercase italic leading-[1.1] break-words sm:whitespace-nowrap ${isUser ? 'text-amber-300' : 'text-white'}`}>{t?.name}</span>
+                                    {isThirdCL && (
+                                      <span className='text-[6px] font-black uppercase px-1 py-0.2 rounded-xs bg-amber-500/25 text-amber-300 border border-amber-400/30 shrink-0'>
+                                        Repesca
+                                      </span>
+                                    )}
+                                    {isFirstTwo && (
+                                      <span className={`text-[6px] font-black uppercase px-1 py-0.2 rounded-xs shrink-0 ${isCL ? 'bg-blue-500/25 text-blue-300 border border-blue-400/30' : isUEL ? 'bg-amber-500/25 text-amber-300 border border-amber-400/30' : 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'}`}>
+                                        {(activeComp.groups || []).length === 2 ? 'Semis' : (activeComp.groups || []).length === 4 ? 'Cuartos' : 'Octavos'}
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               </td>
-                              <td className='px-2 py-1.5 text-center text-[9.5px] font-bold sticky z-40 bg-[#092214] border-r border-white/10' style={{ left: '206px' }}>{t.p}</td>
-                              <td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.w}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.d}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.l}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.gf}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.ga}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-bold'>{t.gf - t.ga}</td><td className='px-2 py-1.5 text-center text-[9.5px] font-black text-emerald-400'>{t.pts}</td><td className='px-2 py-1.5'><FormBadges form={getLast5(t.id, currentHistory)} /></td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] font-bold tabular-nums text-slate-200'>{t.p}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] font-bold tabular-nums text-emerald-300'>{t.w}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] font-bold tabular-nums text-slate-300'>{t.d}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] font-bold tabular-nums text-rose-300'>{t.l}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] font-bold tabular-nums text-slate-300'>{t.gf}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] font-bold tabular-nums text-slate-400'>{t.ga}</td>
+                              <td className={`px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] font-bold tabular-nums ${gd > 0 ? 'text-emerald-300' : gd < 0 ? 'text-rose-300' : 'text-slate-400'}`}>{gd > 0 ? `+${gd}` : gd}</td>
+                              <td className='px-1 sm:px-2 py-1.5 text-center text-[9.5px] font-black text-emerald-400 tabular-nums'>{t.pts}</td>
+                              <td className='px-1.5 sm:px-2 py-1.5'><FormBadges form={getLast5(t.id, currentHistory)} /></td>
                             </tr>
                           );
                         })}

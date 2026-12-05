@@ -355,20 +355,20 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                   </div>
 
                   <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner'>
-                    <table className='w-full text-left border-collapse min-w-[590px]'>
+                    <table className='w-full text-left border-collapse min-w-[404px] sm:min-w-[590px]'>
                       <thead>
                         <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>
-                          <th className='sticky left-0 z-30 bg-[#092214] px-1.5 py-2 text-center w-[34px] min-w-[34px]'>#</th>
-                          <th className='sticky left-[34px] z-30 bg-[#092214] px-2 py-2 min-w-[164px] sm:min-w-[204px] border-r border-emerald-400/15'>Club</th>
-                          <th className='sticky left-[198px] sm:left-[238px] z-30 bg-[#092214] px-1.5 py-2 text-center w-[34px] min-w-[34px] border-r border-emerald-400/15'>PJ</th>
-                          <th className='px-1.5 py-2 text-center w-[32px] text-emerald-300'>G</th>
-                          <th className='px-1.5 py-2 text-center w-[32px]'>E</th>
-                          <th className='px-1.5 py-2 text-center w-[32px] text-rose-300'>P</th>
-                          <th className='px-1.5 py-2 text-center w-[40px] text-amber-300'>PTS</th>
-                          <th className='px-1.5 py-2 text-center w-[38px]'>DG</th>
-                          <th className='px-1.5 py-2 text-center w-[34px]'>GF</th>
-                          <th className='px-1.5 py-2 text-center w-[34px]'>GC</th>
-                          <th className='px-2 py-2 text-center min-w-[100px]'>Últ. 5</th>
+                          <th className='sticky left-0 z-30 bg-[#092214] px-1 py-2 text-center w-[28px] min-w-[28px] sm:w-[34px] sm:min-w-[34px]'>#</th>
+                          <th className='sticky left-[28px] sm:left-[34px] z-30 bg-[#092214] px-1.5 sm:px-2 py-2 w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[204px] sm:max-w-none border-r border-emerald-400/15'>Club</th>
+                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[22px] sm:w-[34px]'>PJ</th>
+                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[21px] sm:w-[32px] text-emerald-300'>G</th>
+                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[21px] sm:w-[32px]'>E</th>
+                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[21px] sm:w-[32px] text-rose-300'>P</th>
+                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[28px] sm:w-[40px] text-amber-300'>PTS</th>
+                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[26px] sm:w-[38px]'>DG</th>
+                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[23px] sm:w-[34px]'>GF</th>
+                          <th className='px-0.5 sm:px-1.5 py-2 text-center w-[23px] sm:w-[34px]'>GC</th>
+                          <th className='px-1.5 sm:px-2 py-2 text-center min-w-[88px] sm:min-w-[100px]'>Últ. 5</th>
                         </tr>
                       </thead>
                       <tbody className='divide-y divide-white/[0.06]'>
@@ -397,53 +397,53 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
 
                           return (
                             <tr key={t.id} className={`${rowBg} transition-colors`}>
-                              <td className={`sticky left-0 z-20 ${stickyBg} px-1 py-1.5 sm:py-2 text-center w-[34px] min-w-[34px]`}>
-                                <div className='flex items-center justify-center gap-1'>
-                                  <span className={`w-[2.5px] h-3.5 rounded-xs shrink-0 ${zoneMeta.markerClass}`} />
-                                  <span className={`text-[10px] font-black tabular-nums ${zoneMeta.rankClass}`}>
+                              <td className={`sticky left-0 z-20 ${stickyBg} px-0.5 sm:px-1 py-1.5 sm:py-2 text-center w-[28px] min-w-[28px] sm:w-[34px] sm:min-w-[34px]`}>
+                                <div className='flex items-center justify-center gap-0.5 sm:gap-1'>
+                                  <span className={`w-[2px] sm:w-[2.5px] h-3.5 rounded-xs shrink-0 ${zoneMeta.markerClass}`} />
+                                  <span className={`text-[9.5px] sm:text-[10px] font-black tabular-nums ${zoneMeta.rankClass}`}>
                                     {rank}
                                   </span>
                                 </div>
                               </td>
-                              <td className={`sticky left-[34px] z-20 ${stickyBg} px-2 py-1.5 sm:py-2 min-w-[164px] sm:min-w-[204px] border-r border-white/10`}>
-                                <div className='flex items-center gap-1.5 min-w-0'>
+                              <td className={`sticky left-[28px] sm:left-[34px] z-20 ${stickyBg} px-1 sm:px-2 py-1.5 sm:py-2 w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[204px] sm:max-w-none border-r border-white/10`}>
+                                <div className='flex items-center gap-1 sm:gap-1.5 min-w-0'>
                                   <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
-                                  <span className={`text-[10px] sm:text-[10.5px] font-black uppercase italic whitespace-nowrap leading-tight ${
+                                  <span className={`text-[9.5px] sm:text-[10.5px] font-black uppercase italic break-words sm:whitespace-nowrap leading-[1.1] ${
                                     isUser ? 'text-amber-300' : rank === 1 ? 'text-yellow-200' : 'text-white'
                                   }`}>
                                     {t.name}
                                   </span>
-                                  {rank === 1 && <Trophy size={10} className='text-amber-400 shrink-0' aria-label='Campeón' />}
+                                  {rank === 1 && <Trophy size={9} className='text-amber-400 shrink-0 hidden sm:inline' aria-label='Campeón' />}
                                   {isUser && <span className='text-[7.5px] font-black uppercase text-sky-300 shrink-0'>TÚ</span>}
                                 </div>
                               </td>
-                              <td className={`sticky left-[198px] sm:left-[238px] z-20 ${stickyBg} px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-slate-200 tabular-nums border-r border-white/10`}>
+                              <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold text-slate-200 tabular-nums'>
                                 {stats.played}
                               </td>
-                              <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-emerald-300 tabular-nums'>
+                              <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold text-emerald-300 tabular-nums'>
                                 {stats.won}
                               </td>
-                              <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-slate-300 tabular-nums'>
+                              <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold text-slate-300 tabular-nums'>
                                 {stats.drawn}
                               </td>
-                              <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold text-rose-300 tabular-nums'>
+                              <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold text-rose-300 tabular-nums'>
                                 {stats.lost}
                               </td>
-                              <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10.5px] sm:text-[11px] font-black text-amber-300 tabular-nums'>
+                              <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[11px] font-black text-amber-300 tabular-nums'>
                                 {stats.pts}
                               </td>
-                              <td className={`px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-bold tabular-nums ${
+                              <td className={`px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-bold tabular-nums ${
                                 stats.gd > 0 ? 'text-emerald-300' : stats.gd < 0 ? 'text-rose-300' : 'text-slate-400'
                               }`}>
                                 {stats.gdText}
                               </td>
-                              <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-semibold text-slate-300 tabular-nums'>
+                              <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-semibold text-slate-300 tabular-nums'>
                                 {stats.gf}
                               </td>
-                              <td className='px-1.5 py-1.5 sm:py-2 text-center text-[10px] sm:text-[10.5px] font-semibold text-slate-400 tabular-nums'>
+                              <td className='px-0.5 sm:px-1.5 py-1.5 sm:py-2 text-center text-[9.5px] sm:text-[10.5px] font-semibold text-slate-400 tabular-nums'>
                                 {stats.ga}
                               </td>
-                              <td className='px-2 py-1.5 sm:py-2'>
+                              <td className='px-1.5 sm:px-2 py-1.5 sm:py-2'>
                                 <FormBadges form={form} />
                               </td>
                             </tr>
