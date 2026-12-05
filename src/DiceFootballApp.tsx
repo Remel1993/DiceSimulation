@@ -12944,7 +12944,7 @@ function DiceFootballApp() {
   }, [isCareerActive]);
 
   return (
-    <div className='relative h-dvh w-full bg-[#0B1511] font-sans text-white overflow-hidden flex flex-col'>
+    <div className='relative h-full w-full bg-[#0B1511] font-sans text-white overflow-hidden flex flex-col'>
       {view === 'welcome' ? (
         <WelcomeScreen
           slotSummaries={slotSummaries}

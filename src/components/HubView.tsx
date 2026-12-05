@@ -694,9 +694,9 @@ export const HubView = ({
         </aside>
 
         {/* ÁREA CENTRAL / DERECHA */}
-        <div className='flex-1 min-h-0 grid grid-cols-1 land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5 overflow-hidden'>
+        <div className='flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pb-3 land:pb-0 land:overflow-hidden land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] gap-1.5'>
           {/* EN VERTICAL: MODO CARRERA + CENTRO DE JORNADA; EN HORIZONTAL: CENTRO DE JORNADA (5/12) */}
-          <div className='land:col-span-5 land:h-full flex flex-col gap-1.5 min-h-0 overflow-hidden'>
+          <div className='shrink-0 land:shrink land:col-span-5 land:h-full flex flex-col gap-1.5 land:min-h-0 land:overflow-hidden'>
             <button
               onClick={onOpenCareer}
               className='land:hidden shrink-0 w-full px-3 py-2.5 cn-match-hero rounded-xl flex items-center justify-between hover:border-amber-400/50 active:scale-[0.99] transition-all group text-left cursor-pointer'
@@ -746,7 +746,7 @@ export const HubView = ({
                     {42 - Math.min(42, currentWeek)} sem. rest.
                   </span>
                 </div>
-                <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 space-y-1'>
+                <div className='max-h-[156px] land:max-h-none flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 space-y-1'>
                   {weekData?.fixtures?.map((fix, idx) => (
                     <div
                       key={fix.id || idx}
@@ -842,7 +842,7 @@ export const HubView = ({
           </div>
 
           {/* COLUMNA DERECHA: COPAS INTERNACIONALES + PANORAMA EUROPEO + RIEL DE 8 LIGAS */}
-          <div className='land:col-span-7 land:h-full flex flex-col gap-1.5 min-h-0 overflow-hidden'>
+          <div className='shrink-0 land:shrink land:col-span-7 land:h-full flex flex-col gap-1.5 land:min-h-0 land:overflow-hidden'>
             {/* 4 COPAS INTERNACIONALES: EN MÓVIL HORIZONTAL (SHORTLAND) SE MUESTRA SOLO LOGO GRANDE + ETIQUETA CORTA PARA CERO TEXTO CORTADO */}
             <div className='shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5'>
               <button
@@ -972,7 +972,7 @@ export const HubView = ({
 
             {/* PANORAMA EN VIVO: LÍDERES / CLAVES DE LA SEMANA EN LAS 8 LIGAS */}
             {topLeagueSnapshots.length > 0 && (
-              <section className='shrink-0 land:flex-1 land:min-h-0 fm-panel rounded-lg p-1.5 land:p-2.5 flex flex-col gap-1 land:gap-2 overflow-hidden'>
+              <section className='shrink-0 land:flex-1 land:min-h-0 fm-panel rounded-lg p-1.5 land:p-2.5 flex flex-col gap-1 land:gap-2 land:overflow-hidden'>
                 <div className='shrink-0 flex items-center justify-between gap-2 px-0.5'>
                   <div className='flex items-center gap-1 min-w-0'>
                     <button
@@ -1028,13 +1028,13 @@ export const HubView = ({
                 </div>
 
                 {panoramaTab === 'leaders' ? (
-                  <div className='land:flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar grid grid-cols-2 land:grid-rows-4 gap-1.5 land:gap-2'>
+                  <div className='land:flex-1 land:min-h-0 land:overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar grid grid-cols-2 land:auto-rows-fr shortland:auto-rows-min gap-1.5 land:gap-2 pb-0.5'>
                     {topLeagueSnapshots.map(({ id, tag, leagueName, leader, played }) => (
                       <button
                         key={id}
                         type='button'
                         onClick={() => { setActiveCompId(id); setCompView('main'); setView('competition'); }}
-                        className='px-2 py-1.5 land:px-3 land:py-2 rounded-md bg-[#0b1511]/85 hover:bg-[#1d2924] border border-white/10 hover:border-[#22c55e]/50 flex flex-col justify-center gap-1 land:gap-1.5 text-left transition-colors duration-150 cursor-pointer min-w-0'
+                        className='px-2 py-1.5 shortland:py-1 land:px-3 land:py-2 rounded-md bg-[#0b1511]/85 hover:bg-[#1d2924] border border-white/10 hover:border-[#22c55e]/50 flex flex-col justify-center gap-1 shortland:gap-0.5 land:gap-1.5 text-left transition-colors duration-150 cursor-pointer min-w-0'
                       >
                         <div className='flex items-center justify-between gap-1.5 w-full min-w-0'>
                           <span className='text-[9px] land:text-[9.5px] font-bold uppercase tracking-wider text-cyan-300 leading-none min-w-0 break-words'>
