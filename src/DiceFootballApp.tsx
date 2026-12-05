@@ -12944,6 +12944,57 @@ function DiceFootballApp() {
     };
   }, [isCareerActive]);
 
+  // Mantener la pantalla activa mientras el usuario juega (evita atenuación/apagado automático por inactividad)
+  useEffect(() => {
+    let sentinel: any = null;
+    let disposed = false;
+
+    const requestWakeLock = async () => {
+      if (disposed || document.visibilityState !== 'visible') return;
+      const wl = (navigator as any)?.wakeLock;
+      if (!wl || typeof wl.request !== 'function' || sentinel) return;
+      try {
+        const lock = await wl.request('screen');
+        if (disposed) {
+          lock?.release?.().catch(() => {});
+          return;
+        }
+        sentinel = lock;
+        lock?.addEventListener?.('release', () => {
+          if (sentinel === lock) sentinel = null;
+        });
+      } catch {
+        // Silencioso si el navegador/iframe no permite Wake Lock o requiere gesto previo
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void requestWakeLock();
+      }
+    };
+
+    const handleFirstGesture = () => {
+      void requestWakeLock();
+    };
+
+    void requestWakeLock();
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+    window.addEventListener('keydown', handleFirstGesture, { passive: true });
+
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+      if (sentinel) {
+        sentinel.release?.().catch(() => {});
+        sentinel = null;
+      }
+    };
+  }, []);
+
   return (
     <div className='relative h-full w-full bg-[#0B1511] font-sans text-white overflow-hidden flex flex-col'>
       {view === 'welcome' ? (

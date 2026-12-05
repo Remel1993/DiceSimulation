@@ -792,7 +792,7 @@ export const HubView = ({
                   setActiveCompId('C1'); setCompView('main'); setView('competition');
                 }}
                 aria-label={`Champions League · ${clBadge.label}`}
-                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-blue-950/60 to-[#061426]/65 backdrop-blur-sm border-blue-400/35 hover:border-blue-300/75 active:scale-[0.97] cursor-pointer min-w-0'
+                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-blue-950/60 to-[#061426]/65 backdrop-blur-none border-blue-400/35 hover:border-blue-300/75 active:scale-[0.97] cursor-pointer min-w-0'
                 title={`Champions League · ${clBadge.label}`}
               >
                 <div className='w-7 h-7 land:w-8 land:h-8 shortland:w-9 shortland:h-9 rounded-lg bg-white flex items-center justify-center shadow-md p-0.5 land:p-1 shrink-0 group-hover:scale-105 transition-transform'>
@@ -824,7 +824,7 @@ export const HubView = ({
                   setActiveCompId('C3'); setCompView('main'); setView('competition');
                 }}
                 aria-label={`Europa League · ${uelBadge.label}`}
-                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-amber-950/60 to-[#1a1005]/65 backdrop-blur-sm border-amber-400/35 hover:border-amber-300/75 active:scale-[0.97] cursor-pointer min-w-0'
+                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-amber-950/60 to-[#1a1005]/65 backdrop-blur-none border-amber-400/35 hover:border-amber-300/75 active:scale-[0.97] cursor-pointer min-w-0'
                 title={`Europa League · ${uelBadge.label}`}
               >
                 <div className='w-7 h-7 land:w-8 land:h-8 shortland:w-9 shortland:h-9 rounded-lg bg-white flex items-center justify-center shadow-md p-0.5 land:p-1 shrink-0 group-hover:scale-105 transition-transform'>
@@ -854,7 +854,7 @@ export const HubView = ({
               <button
                 onClick={() => { setActiveCompId('C2'); setCompView('main'); setView('competition'); }}
                 aria-label={`Copa Mundial · ${wcBadge.label}`}
-                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-cyan-950/60 to-[#051821]/65 backdrop-blur-sm border-cyan-400/35 hover:border-cyan-300/75 active:scale-[0.97] cursor-pointer min-w-0'
+                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-cyan-950/60 to-[#051821]/65 backdrop-blur-none border-cyan-400/35 hover:border-cyan-300/75 active:scale-[0.97] cursor-pointer min-w-0'
                 title={isWcSeason ? `Copa Mundial · ${wcBadge.label}` : `Copa Mundial cada 4 temp. (Próxima: Temporada ${nextWcEditionSeason})`}
               >
                 <div className='w-7 h-7 land:w-8 land:h-8 shortland:w-9 shortland:h-9 rounded-lg bg-white flex items-center justify-center shadow-md p-0.5 land:p-1 shrink-0 group-hover:scale-105 transition-transform'>
@@ -884,7 +884,7 @@ export const HubView = ({
                 data-testid='hub-copas-button'
                 onClick={() => onOpenNationalCups?.()}
                 aria-label={`Copas Nacionales · ${ncOverview.badgeLabel}`}
-                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-teal-950/60 to-[#041a18]/65 backdrop-blur-sm border-teal-400/35 hover:border-teal-300/75 active:scale-[0.97] cursor-pointer min-w-0'
+                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-teal-950/60 to-[#041a18]/65 backdrop-blur-none border-teal-400/35 hover:border-teal-300/75 active:scale-[0.97] cursor-pointer min-w-0'
                 title={`8 Copas Nacionales · ${ncOverview.badgeLabel}`}
               >
                 <div className='w-7 h-7 land:w-8 land:h-8 shortland:w-9 shortland:h-9 rounded-lg bg-teal-500/22 flex items-center justify-center shadow-md shrink-0 text-teal-200 group-hover:scale-105 transition-transform'>

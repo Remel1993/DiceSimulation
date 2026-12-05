@@ -159,7 +159,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
     return (
       <div
         data-testid='career-live-ticker-top'
-        className={`w-full bg-[#06180d]/52 backdrop-blur-sm border ${style.accentBorder} rounded-md px-2 py-1 shortland:py-0.5 shadow-lg select-none transition-colors flex flex-col land:flex-row land:items-center land:gap-2`}
+        className={`w-full bg-[#06180d]/58 border ${style.accentBorder} rounded-md px-2 py-1 shortland:py-0.5 shadow-lg select-none transition-colors flex flex-col land:flex-row land:items-center land:gap-2`}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={() => setIsPaused(true)}
@@ -169,8 +169,7 @@ export const CareerLiveTicker: React.FC<CareerLiveTickerProps> = ({
           <div className='flex items-center gap-1.5 min-w-0 flex-wrap land:flex-nowrap land:shrink-0 land:order-1'>
             <div className='flex items-center gap-1 shrink-0'>
               <span className='relative flex h-2 w-2'>
-                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${style.ping} opacity-75`} />
-                <span className={`relative inline-flex rounded-full h-2 w-2 ${style.dot}`} />
+                <span className={`relative inline-flex rounded-full h-2 w-2 ${style.dot} shadow-[0_0_6px_currentColor]`} />
               </span>
               <span className='text-[8px] font-black tracking-wider uppercase text-slate-200'>
                 {style.headerLabel}

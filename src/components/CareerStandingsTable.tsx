@@ -234,22 +234,22 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
         </span>
       </div>
 
-      {/* Tabla completa: columnas fijas en móvil con nombres completos sin puntos suspensivos */}
-      <div className='bg-[#0b1511]/95 rounded-lg border border-white/10 overflow-x-auto overscroll-x-contain custom-scrollbar relative'>
+      {/* Tabla completa: encabezados fijos arriba y # / Club fijos a la izquierda */}
+      <div className='bg-[#0b1511]/88 rounded-lg border border-emerald-400/22 overflow-auto max-h-[60dvh] land:max-h-[64dvh] shortland:max-h-[58dvh] overscroll-contain custom-scrollbar relative'>
         <table className='w-full text-left border-collapse min-w-[515px] sm:min-w-[580px]'>
-          <thead>
-            <tr className='bg-[#17211d] border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-[#c6d0ca]'>
-              <th className='sticky left-0 z-30 bg-[#17211d] px-1 py-2 shortland:py-1.5 text-center w-[34px] min-w-[34px] sm:w-[40px] sm:min-w-[40px]'>#</th>
-              <th className='sticky left-[34px] sm:left-[40px] z-30 bg-[#17211d] px-2 py-2 shortland:py-1.5 w-[142px] min-w-[142px] sm:w-auto sm:min-w-[205px] border-r border-white/10'>Club</th>
-              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[30px] sm:w-[32px]'>PJ</th>
-              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px] text-[#22c55e]'>G</th>
-              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px]'>E</th>
-              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px] text-rose-300'>P</th>
-              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[36px] sm:w-[38px] text-amber-300'>PTS</th>
-              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[34px] sm:w-[36px]'>DG</th>
-              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[32px] sm:w-[34px]'>GF</th>
-              <th className='px-1.5 py-2 shortland:py-1.5 text-center w-[32px] sm:w-[34px]'>GC</th>
-              <th className='px-2 py-2 shortland:py-1.5 text-center min-w-[100px]'>Últ. 5</th>
+          <thead className='sticky top-0 z-30 shadow-[0_2px_8px_rgba(0,0,0,0.6)]'>
+            <tr className='bg-[#0a2215] border-b border-emerald-400/25 text-[10px] font-bold uppercase tracking-wider text-[#d9e4dd]'>
+              <th className='sticky top-0 left-0 z-40 bg-[#0a2215] px-1 py-2 shortland:py-1.5 text-center w-[34px] min-w-[34px] sm:w-[40px] sm:min-w-[40px]'>#</th>
+              <th className='sticky top-0 left-[34px] sm:left-[40px] z-40 bg-[#0a2215] px-2 py-2 shortland:py-1.5 w-[142px] min-w-[142px] sm:w-auto sm:min-w-[205px] border-r border-white/10'>Club</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[30px] sm:w-[32px]'>PJ</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px] text-[#22c55e]'>G</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px]'>E</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[30px] text-rose-300'>P</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[36px] sm:w-[38px] text-amber-300'>PTS</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[34px] sm:w-[36px]'>DG</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[32px] sm:w-[34px]'>GF</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 shortland:py-1.5 text-center w-[32px] sm:w-[34px]'>GC</th>
+              <th className='sticky top-0 z-30 bg-[#0a2215] px-2 py-2 shortland:py-1.5 text-center min-w-[100px]'>Últ. 5</th>
             </tr>
           </thead>
           <tbody className='divide-y divide-white/[0.06]'>

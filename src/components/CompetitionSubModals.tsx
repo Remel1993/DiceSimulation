@@ -475,15 +475,22 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
 
             {isLeague ? (
               (standingsView === 'previous' && !((currentDiv === 3 ? activeComp.previousStandings3 : currentDiv === 2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length) ? null :
-              <div className='bg-[#06180d]/56 rounded-md border border-emerald-400/20 overflow-x-auto custom-scrollbar relative shadow-lg'>
+              <div className='bg-[#06180d]/62 rounded-md border border-emerald-400/20 overflow-auto max-h-[68dvh] shortland:max-h-[62dvh] overscroll-contain custom-scrollbar relative shadow-lg'>
 
                 <table className='w-full text-left border-collapse min-w-[680px]'>
-                  <thead className='bg-[#092214] sticky top-0 z-50 shadow-md'>
-                    <tr className='text-[9.5px] font-black uppercase italic text-slate-400'>
-                      <th className='px-2.5 py-2 sticky z-50 bg-[#092214]' style={{ left: 0, minWidth: '36px' }}>Pos</th>
-                      <th className='px-2.5 py-2 sticky z-50 bg-[#092214]' style={{ left: '36px', minWidth: '184px' }}>Equipo</th>
-                      <th className='px-2.5 py-2 sticky z-50 bg-[#092214] text-center border-r border-white/10' style={{ left: '220px', minWidth: '38px' }}>PJ</th>
-                      <th className='px-2 py-2 text-center'>G</th><th className='px-2 py-2 text-center'>E</th><th className='px-2 py-2 text-center'>P</th><th className='px-2 py-2 text-center'>GF</th><th className='px-2 py-2 text-center'>GC</th><th className='px-2 py-2 text-center'>DG</th><th className='px-2.5 py-2 text-center text-emerald-400'>Pts</th><th className='px-2.5 py-2 text-center' style={{ minWidth: '110px' }}>Últ. 5</th>
+                  <thead className='bg-[#092214] sticky top-0 z-50 shadow-[0_2px_8px_rgba(0,0,0,0.65)]'>
+                    <tr className='text-[9.5px] font-black uppercase italic text-slate-300 border-b border-emerald-400/25'>
+                      <th className='px-2.5 py-2 sticky top-0 z-[60] bg-[#092214]' style={{ left: 0, minWidth: '36px' }}>Pos</th>
+                      <th className='px-2.5 py-2 sticky top-0 z-[60] bg-[#092214]' style={{ left: '36px', minWidth: '184px' }}>Equipo</th>
+                      <th className='px-2.5 py-2 sticky top-0 z-[60] bg-[#092214] text-center border-r border-white/10' style={{ left: '220px', minWidth: '38px' }}>PJ</th>
+                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>G</th>
+                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>E</th>
+                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>P</th>
+                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>GF</th>
+                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>GC</th>
+                      <th className='px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center'>DG</th>
+                      <th className='px-2.5 py-2 sticky top-0 z-50 bg-[#092214] text-center text-emerald-400'>Pts</th>
+                      <th className='px-2.5 py-2 sticky top-0 z-50 bg-[#092214] text-center' style={{ minWidth: '110px' }}>Últ. 5</th>
                     </tr>
                   </thead>
                   <tbody className='divide-y divide-white/5'>

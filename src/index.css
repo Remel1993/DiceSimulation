@@ -236,37 +236,29 @@ select,
    ========================================================================== */
 
 .cn-stadium-panel {
-  background: rgba(6, 20, 12, 0.5);
-  -webkit-backdrop-filter: blur(8px) saturate(120%);
-  backdrop-filter: blur(8px) saturate(120%);
+  background: rgba(6, 20, 12, 0.56);
   border: 1px solid rgba(52, 211, 153, 0.24);
   box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.11);
 }
 
 .fm-panel {
-  background: rgba(6, 20, 12, 0.48);
-  -webkit-backdrop-filter: blur(8px) saturate(120%);
-  backdrop-filter: blur(8px) saturate(120%);
+  background: rgba(6, 20, 12, 0.54);
   border: 1px solid rgba(52, 211, 153, 0.22);
   box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .fm-subpanel {
-  background: rgba(4, 14, 9, 0.42);
+  background: rgba(4, 14, 9, 0.46);
   border: 1px solid rgba(255, 255, 255, 0.11);
 }
 
 .ds-surface {
-  background-color: rgba(7, 22, 14, 0.54);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background-color: rgba(7, 22, 14, 0.6);
   border: 1px solid rgba(52, 211, 153, 0.2);
 }
 
 .ds-surface-elevated {
-  background-color: rgba(10, 29, 19, 0.62);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background-color: rgba(10, 29, 19, 0.68);
   border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
@@ -278,9 +270,7 @@ select,
 .cn-match-hero {
   background:
     radial-gradient(110% 70% at 50% 0%, rgba(22, 163, 74, 0.24) 0%, rgba(6, 78, 59, 0.06) 58%, transparent 100%),
-    linear-gradient(180deg, rgba(7, 24, 15, 0.58) 0%, rgba(4, 15, 9, 0.66) 100%);
-  -webkit-backdrop-filter: blur(9px) saturate(125%);
-  backdrop-filter: blur(9px) saturate(125%);
+    linear-gradient(180deg, rgba(7, 24, 15, 0.62) 0%, rgba(4, 15, 9, 0.72) 100%);
   border: 1px solid rgba(34, 197, 94, 0.45);
   box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(134, 239, 172, 0.22);
 }
@@ -288,9 +278,7 @@ select,
 .cn-match-hero-ucl {
   background:
     radial-gradient(110% 70% at 50% 0%, rgba(59, 130, 246, 0.26) 0%, rgba(30, 58, 138, 0.06) 58%, transparent 100%),
-    linear-gradient(180deg, rgba(10, 20, 38, 0.58) 0%, rgba(5, 12, 24, 0.68) 100%);
-  -webkit-backdrop-filter: blur(9px) saturate(125%);
-  backdrop-filter: blur(9px) saturate(125%);
+    linear-gradient(180deg, rgba(10, 20, 38, 0.64) 0%, rgba(5, 12, 24, 0.74) 100%);
   border: 1px solid rgba(96, 165, 250, 0.45);
   box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(191, 219, 254, 0.22);
 }
@@ -298,9 +286,7 @@ select,
 .cn-match-hero-uel {
   background:
     radial-gradient(110% 70% at 50% 0%, rgba(245, 158, 11, 0.24) 0%, rgba(146, 64, 14, 0.06) 58%, transparent 100%),
-    linear-gradient(180deg, rgba(28, 20, 10, 0.58) 0%, rgba(14, 10, 6, 0.68) 100%);
-  -webkit-backdrop-filter: blur(9px) saturate(125%);
-  backdrop-filter: blur(9px) saturate(125%);
+    linear-gradient(180deg, rgba(28, 20, 10, 0.64) 0%, rgba(14, 10, 6, 0.74) 100%);
   border: 1px solid rgba(251, 191, 36, 0.42);
   box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(254, 243, 199, 0.2);
 }
@@ -308,9 +294,7 @@ select,
 .cn-match-hero-cup {
   background:
     radial-gradient(110% 70% at 50% 0%, rgba(20, 184, 166, 0.24) 0%, rgba(15, 118, 110, 0.06) 58%, transparent 100%),
-    linear-gradient(180deg, rgba(8, 25, 24, 0.58) 0%, rgba(5, 15, 14, 0.68) 100%);
-  -webkit-backdrop-filter: blur(9px) saturate(125%);
-  backdrop-filter: blur(9px) saturate(125%);
+    linear-gradient(180deg, rgba(8, 25, 24, 0.64) 0%, rgba(5, 15, 14, 0.74) 100%);
   border: 1px solid rgba(45, 212, 191, 0.42);
   box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(204, 251, 241, 0.2);
 }
@@ -318,9 +302,7 @@ select,
 .cn-match-hero-wc {
   background:
     radial-gradient(110% 70% at 50% 0%, rgba(6, 182, 212, 0.26) 0%, rgba(14, 116, 144, 0.06) 58%, transparent 100%),
-    linear-gradient(180deg, rgba(8, 23, 30, 0.58) 0%, rgba(4, 14, 18, 0.68) 100%);
-  -webkit-backdrop-filter: blur(9px) saturate(125%);
-  backdrop-filter: blur(9px) saturate(125%);
+    linear-gradient(180deg, rgba(8, 23, 30, 0.64) 0%, rgba(4, 14, 18, 0.74) 100%);
   border: 1px solid rgba(34, 211, 238, 0.45);
   box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(207, 250, 254, 0.2);
 }
@@ -359,11 +341,9 @@ select,
 
 /* Secondary CTA — Crisp Translucent Glass Surface */
 .cn-secondary-cta {
-  background: rgba(6, 20, 12, 0.52);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(6, 20, 12, 0.58);
   color: #f1f5f9;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
@@ -436,47 +416,39 @@ select,
    ========================================================================== */
 
 .career-glass-ui .cn-stadium-panel {
-  background: rgba(6, 20, 12, 0.48);
-  -webkit-backdrop-filter: blur(8px) saturate(120%);
-  backdrop-filter: blur(8px) saturate(120%);
+  background: rgba(6, 20, 12, 0.54);
   border: 1px solid rgba(52, 211, 153, 0.24);
   box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.11);
 }
 
 .career-glass-ui .fm-panel {
-  background: rgba(6, 20, 12, 0.46);
-  -webkit-backdrop-filter: blur(8px) saturate(120%);
-  backdrop-filter: blur(8px) saturate(120%);
+  background: rgba(6, 20, 12, 0.52);
   border: 1px solid rgba(52, 211, 153, 0.22);
   box-shadow: 0 8px 20px -14px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .career-glass-ui .fm-subpanel {
-  background: rgba(4, 14, 9, 0.4);
+  background: rgba(4, 14, 9, 0.44);
   border: 1px solid rgba(255, 255, 255, 0.11);
 }
 
 /* Modal backdrops */
 .career-glass-ui .fixed.inset-0,
 body[data-career-active="true"] .career-music-modal {
-  background-color: rgba(3, 10, 6, 0.58);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  background-color: rgba(3, 10, 6, 0.66);
 }
 
 /* Modal dialog shells — crisp translucent dark glass with subtle stadium texture */
 .career-glass-ui [role="dialog"]:not(.fixed.inset-0):not(:has(> [data-modal-bg="true"])),
 .career-glass-ui .fixed.inset-0 .sim-modal-shell:not(:has(> [data-modal-bg="true"])),
 body[data-career-active="true"] .career-music-modal [role="dialog"]:not(:has(> [data-modal-bg="true"])) {
-  background-color: rgba(6, 20, 12, 0.78);
+  background-color: rgba(6, 20, 12, 0.84);
   background-image:
-    linear-gradient(170deg, rgba(6, 22, 13, 0.78) 0%, rgba(4, 14, 8, 0.86) 100%),
+    linear-gradient(170deg, rgba(6, 22, 13, 0.82) 0%, rgba(4, 14, 8, 0.9) 100%),
     url('/assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border-color: rgba(52, 211, 153, 0.32);
   box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
@@ -518,9 +490,7 @@ body[data-career-active="true"] .career-music-modal [class*="bg-slate-9"] {
 
 .career-glass-ui [class*="bg-[#092214]/"],
 .career-glass-ui .sticky {
-  background-color: rgba(6, 22, 13, 0.84);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background-color: rgba(6, 22, 13, 0.9);
 }
 
 .career-glass-ui [class*="bg-[#2e7d32]/"] {
@@ -531,27 +501,25 @@ body[data-career-active="true"] .career-music-modal [class*="bg-slate-9"] {
 .career-glass-ui [class*="from-[#06180d]"],
 .career-glass-ui [class*="from-[#092418]"],
 body[data-career-active="true"] .career-music-modal [class*="from-[#092418]"] {
-  background: linear-gradient(180deg, rgba(8, 28, 17, 0.62) 0%, rgba(4, 15, 9, 0.68) 100%);
+  background: linear-gradient(180deg, rgba(8, 28, 17, 0.64) 0%, rgba(4, 15, 9, 0.72) 100%);
 }
 
 .career-glass-ui input,
 .career-glass-ui select {
-  background-color: rgba(4, 15, 9, 0.68);
+  background-color: rgba(4, 15, 9, 0.72);
   border-color: rgba(52, 211, 153, 0.28);
 }
 
 /* Global Modal Dedicated Surface */
 [role="dialog"]:not(.fixed.inset-0):not(:has(> [data-modal-bg="true"])),
 .fixed.inset-0 .sim-modal-shell:not(:has(> [data-modal-bg="true"])) {
-  background-color: rgba(6, 20, 12, 0.78);
+  background-color: rgba(6, 20, 12, 0.84);
   background-image:
-    linear-gradient(170deg, rgba(6, 22, 13, 0.78) 0%, rgba(4, 14, 8, 0.86) 100%),
+    linear-gradient(170deg, rgba(6, 22, 13, 0.82) 0%, rgba(4, 14, 8, 0.9) 100%),
     url('/assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
