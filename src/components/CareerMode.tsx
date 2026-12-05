@@ -2752,7 +2752,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
         <div className='flex-1 min-h-0 min-w-0 flex flex-col gap-1.5 overflow-hidden'>
           {/* COCKPIT EN 3 ESCALAS VERTICALES EN HORIZONTAL (2 COLUMNAS DE SCROLL INDEPENDIENTE + RAIL LATERAL) */}
-          <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex flex-col gap-1.5 pr-0.5 pb-2 land:pb-0 land:overflow-hidden land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] land:pr-0'>
+          <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar flex flex-col gap-1.5 pr-0.5 pb-4 land:pb-0 land:overflow-hidden land:grid land:grid-cols-12 land:grid-rows-[minmax(0,1fr)] land:pr-0'>
             <div className='shrink-0 land:shrink land:h-full land:min-h-0 land:col-span-7 shortland:col-span-6 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar space-y-1.5 land:pr-0.5'>
               {/* BANNER COMPACTO DEL CLUB SOLO EN MÓVIL HORIZONTAL (SCROLLEABLE CON EL COCKPIT) */}
               <Panel className='hidden shortland:block px-2 py-1'>
@@ -4267,7 +4267,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                       </div>
 
                       {/* CUERPO ÚNICO SCROLLEABLE EN HORIZONTAL (EN PORTRAIT FLUYE CON EL SCROLL GENERAL SIN PATINAR) */}
-                      <div className='flex-1 min-h-0 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar pt-1.5 pr-0.5'>
+                      <div className='flex-1 min-h-0 land:overflow-y-auto land:overscroll-y-contain land:touch-pan-y custom-scrollbar pt-1.5 pb-2 pr-0.5'>
                         {rightPanelTab === 'table' && (
                           <div className='space-y-1'>
                             <div className='flex items-center justify-between gap-1.5 px-0.5 pb-1'>

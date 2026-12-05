@@ -480,21 +480,21 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                   <span>Tabla completa</span>
                   <span className='text-sky-300'>Desliza → Racha (Últ. 5)</span>
                 </div>
-                <div className='bg-[#06180d]/62 rounded-md border border-emerald-400/20 overflow-auto max-h-[68dvh] shortland:max-h-[62dvh] overscroll-contain custom-scrollbar relative shadow-lg'>
+                <div className='bg-[#06180d]/62 rounded-md border border-emerald-400/20 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar relative shadow-lg'>
                   <table className='w-full text-left border-collapse min-w-[404px] sm:min-w-[640px]'>
-                    <thead className='bg-[#092214] sticky top-0 z-50 shadow-[0_2px_8px_rgba(0,0,0,0.65)]'>
+                    <thead className='bg-[#092214]'>
                       <tr className='text-[9px] sm:text-[9.5px] font-black uppercase italic text-slate-300 border-b border-emerald-400/25'>
-                        <th className='px-1 sm:px-2 py-2 sticky top-0 left-0 z-[60] bg-[#092214] text-center w-[26px] min-w-[26px] sm:w-[36px] sm:min-w-[36px]'>#</th>
-                        <th className='px-1.5 sm:px-2.5 py-2 sticky top-0 left-[26px] sm:left-[36px] z-[60] bg-[#092214] w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[184px] sm:max-w-none border-r border-white/10'>Club</th>
-                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[22px] sm:w-[36px]'>PJ</th>
-                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[21px] sm:w-[32px] text-emerald-300'>G</th>
-                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[21px] sm:w-[32px]'>E</th>
-                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[21px] sm:w-[32px] text-rose-300'>P</th>
-                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[24px] sm:w-[34px]'>GF</th>
-                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[24px] sm:w-[34px]'>GC</th>
-                        <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[26px] sm:w-[36px]'>DG</th>
-                        <th className='px-1 sm:px-2.5 py-2 sticky top-0 z-50 bg-[#092214] text-center w-[29px] sm:w-[40px] text-emerald-400'>Pts</th>
-                        <th className='px-1.5 sm:px-2.5 py-2 sticky top-0 z-50 bg-[#092214] text-center min-w-[88px] sm:min-w-[110px]'>Últ. 5</th>
+                        <th className='px-1 sm:px-2 py-2 sticky left-0 z-30 bg-[#092214] text-center w-[26px] min-w-[26px] sm:w-[36px] sm:min-w-[36px]'>#</th>
+                        <th className='px-1.5 sm:px-2.5 py-2 sticky left-[26px] sm:left-[36px] z-30 bg-[#092214] w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[184px] sm:max-w-none border-r border-white/10'>Club</th>
+                        <th className='px-0.5 sm:px-2 py-2 text-center w-[22px] sm:w-[36px]'>PJ</th>
+                        <th className='px-0.5 sm:px-2 py-2 text-center w-[21px] sm:w-[32px] text-emerald-300'>G</th>
+                        <th className='px-0.5 sm:px-2 py-2 text-center w-[21px] sm:w-[32px]'>E</th>
+                        <th className='px-0.5 sm:px-2 py-2 text-center w-[21px] sm:w-[32px] text-rose-300'>P</th>
+                        <th className='px-0.5 sm:px-2 py-2 text-center w-[24px] sm:w-[34px]'>GF</th>
+                        <th className='px-0.5 sm:px-2 py-2 text-center w-[24px] sm:w-[34px]'>GC</th>
+                        <th className='px-0.5 sm:px-2 py-2 text-center w-[26px] sm:w-[36px]'>DG</th>
+                        <th className='px-1 sm:px-2.5 py-2 text-center w-[29px] sm:w-[40px] text-emerald-400'>Pts</th>
+                        <th className='px-1.5 sm:px-2.5 py-2 text-center min-w-[88px] sm:min-w-[110px]'>Últ. 5</th>
                       </tr>
                     </thead>
                     <tbody className='divide-y divide-white/5'>

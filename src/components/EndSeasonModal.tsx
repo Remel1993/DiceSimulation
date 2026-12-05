@@ -206,7 +206,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
         </div>
 
         {/* Contenido scrolleable */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3.5 shortland:p-2">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] custom-scrollbar p-2.5 pb-4 sm:p-3.5 sm:pb-4 shortland:p-2 shortland:pb-3">
           {activeTab === 'summary' ? (
             <div className="grid grid-cols-1 land:grid-cols-12 gap-2.5">
               {/* Columna Izquierda: Resumen y Aviso */}
@@ -407,7 +407,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                 </span>
               </div>
 
-              <div className="bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain custom-scrollbar">
+              <div className="bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar">
                 <table className="w-full text-left border-collapse min-w-[316px] sm:min-w-[470px]">
                   <thead>
                     <tr className="bg-[#092214] border-b border-emerald-400/20 text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider text-slate-300">

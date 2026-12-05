@@ -339,7 +339,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
         </div>
 
         {/* CONTENIDO PRINCIPAL SCROLLEABLE (SIN TOPES DE ALTURA QUE CORTEN LA TABLA) */}
-        <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3.5 shortland:p-2'>
+        <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] custom-scrollbar p-2.5 pb-4 sm:p-3.5 sm:pb-4 shortland:p-2 shortland:pb-3'>
           {/* TAB: CLASIFICACIÓN */}
           {championModalTab === 'stats' && (
             <div className='space-y-2.5'>
@@ -354,7 +354,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                     </span>
                   </div>
 
-                  <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain custom-scrollbar shadow-inner'>
+                  <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar shadow-inner'>
                     <table className='w-full text-left border-collapse min-w-[404px] sm:min-w-[590px]'>
                       <thead>
                         <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>

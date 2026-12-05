@@ -221,7 +221,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
         </div>
 
         {/* CUERPO SCROLLEABLE */}
-        <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3.5 shortland:p-2 space-y-2.5'>
+        <div className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] custom-scrollbar p-2.5 pb-4 sm:p-3.5 sm:pb-4 shortland:p-2 shortland:pb-3 space-y-2.5'>
           {reviewTab === 'summary' ? (
             <>
               <div className={`grid gap-2 ${displayStats && displayStats.played > 0 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
@@ -383,7 +383,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                 </span>
               </div>
 
-              <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain custom-scrollbar'>
+              <div className='bg-[#05140b] rounded-md border border-emerald-400/25 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar'>
                 <table className='w-full text-left border-collapse min-w-[316px] sm:min-w-[490px]'>
                   <thead>
                     <tr className='bg-[#092214] border-b border-emerald-400/20 text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider text-slate-300'>

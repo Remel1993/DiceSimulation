@@ -1398,14 +1398,15 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                   </button>
                 </div>
 
-                <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
-                  <div className='grid grid-cols-[20px_1fr_28px_32px_36px] gap-1.5 px-2 pb-1 text-[8.5px] font-black uppercase text-slate-300 border-b border-white/10 sticky top-0 bg-[#062212]/90 z-10'>
-                    <span>#</span>
-                    <span>Club</span>
-                    <span className='text-center'>PJ</span>
-                    <span className='text-center'>DG</span>
-                    <span className='text-right text-emerald-400'>PTS</span>
-                  </div>
+                <div className='grid grid-cols-[20px_1fr_28px_32px_36px] gap-1.5 px-2 pb-1 mb-1 text-[8.5px] font-black uppercase text-slate-300 border-b border-white/10 shrink-0'>
+                  <span>#</span>
+                  <span>Club</span>
+                  <span className='text-center'>PJ</span>
+                  <span className='text-center'>DG</span>
+                  <span className='text-right text-emerald-400'>PTS</span>
+                </div>
+
+                <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 pb-2'>
                   {sortedTeams.map((t, i) => {
                     const isPromoZone = !isCustomTournament && (currentDiv === 2 || currentDiv === 3) && i < 3;
                     const isRelegZone = !isCustomTournament && (currentDiv === 1 || (currentDiv === 2 && hasDiv3)) && i >= sortedTeams.length - 3;

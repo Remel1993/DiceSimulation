@@ -390,7 +390,6 @@ select,
 
 .custom-scrollbar {
   -webkit-overflow-scrolling: touch;
-  contain: layout style;
 }
 
 .custom-scrollbar::-webkit-scrollbar {

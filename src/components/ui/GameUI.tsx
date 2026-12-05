@@ -515,7 +515,7 @@ export const GameModal = ({
           </button>
         </div>
       </div>
-      <div className='relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar p-2.5 sm:p-3 shortland:p-2'>
+      <div className='relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-y-contain [touch-action:pan-x_pan-y] custom-scrollbar p-2.5 pb-4 sm:p-3 sm:pb-4 shortland:p-2'>
         {children}
       </div>
     </div>

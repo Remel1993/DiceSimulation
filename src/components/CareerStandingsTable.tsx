@@ -234,22 +234,22 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
         </span>
       </div>
 
-      {/* Tabla completa: encabezados fijos arriba y # / Club fijos a la izquierda */}
-      <div className='bg-[#0b1511]/88 rounded-lg border border-emerald-400/22 overflow-auto max-h-[60dvh] land:max-h-[64dvh] shortland:max-h-[58dvh] overscroll-contain custom-scrollbar relative'>
+      {/* Tabla completa: # / Club fijos a la izquierda y scroll vertical unificado */}
+      <div className='bg-[#0b1511]/88 rounded-lg border border-emerald-400/22 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar relative'>
         <table className='w-full text-left border-collapse min-w-[401px] sm:min-w-[580px]'>
-          <thead className='sticky top-0 z-30 shadow-[0_2px_8px_rgba(0,0,0,0.6)]'>
+          <thead>
             <tr className='bg-[#0a2215] border-b border-emerald-400/25 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#d9e4dd]'>
-              <th className='sticky top-0 left-0 z-40 bg-[#0a2215] px-0.5 sm:px-1 py-2 shortland:py-1.5 text-center w-[28px] min-w-[28px] sm:w-[40px] sm:min-w-[40px]'>#</th>
-              <th className='sticky top-0 left-[28px] sm:left-[40px] z-40 bg-[#0a2215] px-1.5 sm:px-2 py-2 shortland:py-1.5 w-[100px] min-w-[100px] max-w-[100px] sm:w-auto sm:min-w-[205px] sm:max-w-none border-r border-white/10'>Club</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[22px] sm:w-[32px]'>PJ</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[21px] sm:w-[30px] text-[#22c55e]'>G</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[21px] sm:w-[30px]'>E</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[21px] sm:w-[30px] text-rose-300'>P</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[38px] text-amber-300'>PTS</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[26px] sm:w-[36px]'>DG</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[23px] sm:w-[34px]'>GF</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[23px] sm:w-[34px]'>GC</th>
-              <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 sm:px-2 py-2 shortland:py-1.5 text-center min-w-[88px] sm:min-w-[100px]'>Últ. 5</th>
+              <th className='sticky left-0 z-30 bg-[#0a2215] px-0.5 sm:px-1 py-2 shortland:py-1.5 text-center w-[28px] min-w-[28px] sm:w-[40px] sm:min-w-[40px]'>#</th>
+              <th className='sticky left-[28px] sm:left-[40px] z-30 bg-[#0a2215] px-1.5 sm:px-2 py-2 shortland:py-1.5 w-[100px] min-w-[100px] max-w-[100px] sm:w-auto sm:min-w-[205px] sm:max-w-none border-r border-white/10'>Club</th>
+              <th className='px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[22px] sm:w-[32px]'>PJ</th>
+              <th className='px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[21px] sm:w-[30px] text-[#22c55e]'>G</th>
+              <th className='px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[21px] sm:w-[30px]'>E</th>
+              <th className='px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[21px] sm:w-[30px] text-rose-300'>P</th>
+              <th className='px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[28px] sm:w-[38px] text-amber-300'>PTS</th>
+              <th className='px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[26px] sm:w-[36px]'>DG</th>
+              <th className='px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[23px] sm:w-[34px]'>GF</th>
+              <th className='px-0.5 sm:px-1.5 py-2 shortland:py-1.5 text-center w-[23px] sm:w-[34px]'>GC</th>
+              <th className='px-1.5 sm:px-2 py-2 shortland:py-1.5 text-center min-w-[88px] sm:min-w-[100px]'>Últ. 5</th>
             </tr>
           </thead>
           <tbody className='divide-y divide-white/[0.06]'>
