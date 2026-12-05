@@ -2233,12 +2233,12 @@ export const CareerView: React.FC<CareerViewProps> = ({
       <header className='flex items-center justify-between gap-2 px-2.5 py-1.5 shortland:py-1 cn-stadium-panel rounded-lg shrink-0'>
         <div className='flex items-center gap-2 min-w-0'>
           <button data-sfx='back' onClick={onBack} aria-label='Volver al hub' className='p-1.5 bg-[#082012]/60 hover:bg-[#0d311c]/80 rounded-md active:scale-95 transition-transform border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
-          <div className='min-w-0 flex items-center gap-2 flex-wrap'>
-            <div className='flex items-center gap-1.5'>
-              <FmManagerIcon size={16} className='text-amber-300 shrink-0' />
-              <h1 className='text-sm sm:text-base font-black uppercase italic tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-none'>Modo Carrera</h1>
-              <span className='text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-300 border border-amber-500/30'>
-                T{season} · Sem {displayCareerWeek}/42
+          <div className='min-w-0 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2'>
+            <div className='flex items-center gap-1.5 flex-wrap'>
+              <FmManagerIcon size={14} className='text-amber-300 shrink-0' />
+              <h1 className='text-xs sm:text-base font-black uppercase italic tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-none whitespace-nowrap'>Carrera DT</h1>
+              <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap shrink-0 tabular-nums'>
+                T.{season} · S.{displayCareerWeek}/42
               </span>
             </div>
             {editingName ? (
@@ -2330,8 +2330,134 @@ export const CareerView: React.FC<CareerViewProps> = ({
         />
       </div>
 
-      {/* HUD SUPERIOR HORIZONTAL COMPACTO: CLUB + PROGRESO DE LEYENDA (EN SHORTLAND VIVE DENTRO DEL SCROLL PARA NO COMER ALTURA FIJA) */}
-      <div className='grid grid-cols-1 lg:grid-cols-12 gap-1.5 shrink-0 shortland:hidden'>
+      {/* HUD COMPACTO MÓVIL (< lg): 2 FILAS ULTRA-LIMPIAS PARA QUE EL PARTIDO QUEPA SIN SCROLL */}
+      <Panel className='lg:hidden shortland:hidden shrink-0 px-2 py-1.5 space-y-1'>
+        <div className='flex items-center justify-between gap-1.5 min-w-0'>
+          <div className='flex items-center gap-1.5 min-w-0 flex-1'>
+            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='xs' isFlag={team?.isFlag} />
+            <div className='min-w-0 flex-1'>
+              <div className='flex items-baseline gap-1.5 flex-wrap leading-none'>
+                <h2 className='text-xs font-black uppercase italic text-white leading-tight break-words'>{team?.name}</h2>
+                <span className='text-[9.5px] font-bold text-slate-300 tabular-nums shrink-0'>
+                  {team?.att}/{team?.opp}/{team?.def}
+                  {hasMatchStatPenalty && (
+                    <span className='text-rose-400 font-black ml-0.5'>
+                      →{effectiveBase.att}/{effectiveBase.opp}/{effectiveBase.def}
+                    </span>
+                  )}
+                </span>
+              </div>
+              <p className='text-[9px] font-semibold text-amber-300/90 leading-tight break-words'>
+                {isNationalCareer ? `Mundial · Cl.${cls}` : `${comp?.name} · ${career.div || 1}ª Div`}
+                <span className='text-slate-400'> · {seasonsLeft === 0 ? 'Últ. año' : `${seasonsLeft}t`}</span>
+                {activeInjury && <span className='text-rose-300 font-bold ml-1'>· -1 {activeInjury.label}</span>}
+              </p>
+            </div>
+          </div>
+
+          <div className='flex items-center gap-1 shrink-0 tabular-nums'>
+            <button
+              type='button'
+              onClick={() => setShowLegendModal(true)}
+              title={`Reputación ${career.reputation}/100 · ${band.label}`}
+              className='px-1.5 py-0.5 rounded-sm bg-black/40 border border-amber-400/30 text-center cursor-pointer active:scale-95'
+            >
+              <span className='block text-[7.5px] font-bold uppercase text-amber-300/90 leading-none'>Rep</span>
+              <span className='block text-[10px] font-black text-white leading-tight'>{career.reputation}</span>
+            </button>
+            <button
+              type='button'
+              onClick={() => setTab('squad')}
+              title='Puntos de entrenamiento'
+              className='px-1.5 py-0.5 rounded-sm bg-black/40 border border-emerald-400/30 text-center cursor-pointer active:scale-95'
+            >
+              <span className='block text-[7.5px] font-bold uppercase text-emerald-300/90 leading-none'>PE</span>
+              <span className='block text-[10px] font-black text-white leading-tight'>{maxed ? 'Max' : career.pe}</span>
+            </button>
+            <button
+              type='button'
+              onClick={() => setTab('competitions')}
+              title={isNationalCareer ? 'Posición en grupo' : `Esperado: ${expected}º`}
+              className='px-1.5 py-0.5 rounded-sm bg-black/40 border border-sky-400/30 text-center cursor-pointer active:scale-95'
+            >
+              <span className='block text-[7.5px] font-bold uppercase text-sky-300/90 leading-none'>{isNationalCareer ? 'Grp' : 'Pos'}</span>
+              <span className='block text-[10px] font-black text-white leading-tight'>
+                {isNationalCareer ? (position ? `${position}º` : '—') : (hasLeagueStarted && position ? `${position}º` : '—')}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div className='grid grid-cols-2 gap-1.5 items-center'>
+          <button
+            type='button'
+            onClick={() => setTab('career')}
+            title={moraleStatus.description}
+            className='px-2 py-0.5 rounded-sm bg-black/35 border border-white/10 cursor-pointer flex items-center gap-1.5 min-w-0'
+          >
+            <img src={moraleArrow.src} alt={moraleArrow.label} className='w-3 h-3 rounded-full object-contain shrink-0 select-none' />
+            <span className='text-[9px] font-bold text-slate-200 shrink-0'>Moral</span>
+            <div className='flex-1 h-1 bg-white/10 rounded-full overflow-hidden min-w-[24px]'>
+              <div
+                className={`h-full rounded-full ${
+                  moraleStatus.tier === 'euphoric' ? 'bg-amber-400'
+                  : moraleStatus.tier === 'high' ? 'bg-emerald-400'
+                  : moraleStatus.tier === 'tense' ? 'bg-orange-400'
+                  : moraleStatus.tier === 'crisis' ? 'bg-rose-500'
+                  : 'bg-sky-300'
+                }`}
+                style={{ width: `${Math.min(100, Math.max(4, moraleStatus.score))}%` }}
+              />
+            </div>
+            <span className={`text-[9px] font-black tabular-nums shrink-0 ${
+              moraleStatus.tier === 'euphoric' ? 'text-amber-300'
+              : moraleStatus.tier === 'high' ? 'text-emerald-300'
+              : moraleStatus.tier === 'tense' ? 'text-orange-300'
+              : moraleStatus.tier === 'crisis' ? 'text-rose-300'
+              : 'text-white'
+            }`}>{moraleStatus.score}%</span>
+          </button>
+
+          <button
+            type='button'
+            onClick={() => setTab('squad')}
+            title={fatigueStatus.description}
+            className='px-2 py-0.5 rounded-sm bg-black/35 border border-white/10 cursor-pointer flex items-center gap-1.5 min-w-0'
+          >
+            <img src={fatigueArrow.src} alt={fatigueArrow.label} className='w-3 h-3 rounded-full object-contain shrink-0 select-none' />
+            <span className='text-[9px] font-bold text-slate-200 shrink-0'>Fatiga</span>
+            <div className='flex-1 h-1 bg-white/10 rounded-full overflow-hidden min-w-[24px]'>
+              <div
+                className={`h-full rounded-full ${
+                  fatigueStatus.tier === 'critical' ? 'bg-rose-500'
+                  : fatigueStatus.tier === 'loaded' ? 'bg-amber-400'
+                  : fatigueStatus.tier === 'normal' ? 'bg-sky-400'
+                  : 'bg-emerald-400'
+                }`}
+                style={{ width: `${Math.min(100, Math.max(4, fatigueStatus.score))}%` }}
+              />
+            </div>
+            <span className={`text-[9px] font-black tabular-nums shrink-0 ${
+              fatigueStatus.tier === 'critical' ? 'text-rose-300'
+              : fatigueStatus.tier === 'loaded' ? 'text-amber-300'
+              : fatigueStatus.tier === 'normal' ? 'text-sky-200'
+              : 'text-emerald-300'
+            }`}>{fatigueStatus.score}%</span>
+          </button>
+        </div>
+
+        {divisionFinished && (
+          <button
+            onClick={() => setShowEndSeasonModal(true)}
+            className={`w-full py-1 rounded-sm ${isNationalCareer ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/45' : 'bg-amber-500/20 text-amber-200 border border-amber-400/45'} text-[9.5px] font-black uppercase tracking-wider active:scale-95 transition-all cursor-pointer`}
+          >
+            {isNationalCareer ? (wcFinished ? 'Mundial Finalizado · Ver Resumen' : 'Mundial Concluido · Ver Resumen') : 'Liga Finalizada · Ver Resumen'}
+          </button>
+        )}
+      </Panel>
+
+      {/* HUD SUPERIOR HORIZONTAL COMPLETO (SOLO DESKTOP/TABLET ANCHA >= lg) */}
+      <div className='hidden lg:grid lg:grid-cols-12 gap-1.5 shrink-0 shortland:hidden'>
         <Panel className='lg:col-span-8 p-2 sm:p-2.5'>
           <div className='flex flex-col sm:flex-row sm:items-center gap-2'>
             <div className='flex items-center gap-2.5 min-w-0 flex-1'>
@@ -2368,7 +2494,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     data-testid='career-morale-pill'
                     onClick={() => setTab('career')}
                     title={moraleStatus.description}
-                    className='min-w-0 sm:w-[152px] px-2.5 py-1.5 rounded-lg bg-[#0b1511]/85 hover:bg-[#111f19] border border-white/[0.07] transition-colors cursor-pointer text-left space-y-1'
+                    className='min-w-0 sm:w-[152px] px-2.5 py-1 rounded-lg bg-[#0b1511]/60 hover:bg-[#111f19]/80 border border-white/[0.1] transition-colors cursor-pointer text-left space-y-0.5'
                   >
                     <div className='flex items-center justify-between gap-1'>
                       <span className='flex items-center gap-1 text-[10px] font-bold text-[#e5ebe8] whitespace-nowrap'>
@@ -2410,7 +2536,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     data-testid='career-fatigue-pill'
                     onClick={() => setTab('squad')}
                     title={fatigueStatus.description}
-                    className='min-w-0 sm:w-[152px] px-2.5 py-1.5 rounded-lg bg-[#0b1511]/85 hover:bg-[#111f19] border border-white/[0.07] transition-colors cursor-pointer text-left space-y-1'
+                    className='min-w-0 sm:w-[152px] px-2.5 py-1 rounded-lg bg-[#0b1511]/60 hover:bg-[#111f19]/80 border border-white/[0.1] transition-colors cursor-pointer text-left space-y-0.5'
                   >
                     <div className='flex items-center justify-between gap-1'>
                       <span className='flex items-center gap-1 text-[10px] font-bold text-[#e5ebe8] whitespace-nowrap'>

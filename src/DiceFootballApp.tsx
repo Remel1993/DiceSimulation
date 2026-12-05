@@ -4105,6 +4105,7 @@ function DiceFootballApp() {
 
     // Si confluyen compromisos europeos, de copa nacional, mundialistas o la semana no corresponde a liga pendiente, delegar a simulateSeasonWeek
     if (userPendingCl || userPendingUel || userPendingNc || userPendingWc || !isLeaguePlayableNow) {
+      lastSimActionAtRef.current = 0;
       simulateSeasonWeek();
       return;
     }
