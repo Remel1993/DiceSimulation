@@ -15,6 +15,8 @@ import { SeasonCalendarModal } from './SeasonCalendarModal';
 import { NationalCupsModal } from './NationalCupsModal';
 import { NationalCupId } from '@/lib/nationalCups';
 import { isDetachedFromCurrentClub } from '@/lib/seasonSync';
+import { applyCareerDilemmaChoice } from '@/lib/careerDilemmas';
+import { CareerDilemmaModal } from './career/CareerDilemmaModal';
 
 export interface AppGlobalModalsProps {
   view: string;
@@ -211,6 +213,37 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
             ui={careerUi}
           />
         )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {career?.active &&
+          career?.activeDilemma &&
+          !career?.pendingDismissalModal &&
+          !career?.pendingUltimatumModal &&
+          !career?.pendingWcPlayoff &&
+          !careerReview &&
+          !simulationInjuryAlert &&
+          (view === 'career' || view === 'hub') && (
+            <CareerDilemmaModal
+              isOpen={true}
+              dilemma={career.activeDilemma}
+              onSelectChoice={(choice) =>
+                setCareer((c: any) => applyCareerDilemmaChoice(c, choice))
+              }
+              onDismissResolved={() =>
+                setCareer((c: any) => ({ ...c, activeDilemma: null }))
+              }
+              onSkipDilemma={() =>
+                setCareer((c: any) => ({
+                  ...c,
+                  activeDilemma: null,
+                  nextDilemmaWeek: Math.max(
+                    typeof c?.nextDilemmaWeek === 'number' ? c.nextDilemmaWeek : 5,
+                    (seasonState?.currentWeek || 1) + 2
+                  )
+                }))
+              }
+            />
+          )}
       </AnimatePresence>
       <AnimatePresence>
         {isSeasonCalendarOpen && (

@@ -1,6 +1,7 @@
 export const FATIGUE_DEFAULT = 0;
 export const FATIGUE_LOADED_THRESHOLD = 66;
 export const FATIGUE_CRITICAL_THRESHOLD = 85;
+export const FATIGUE_EXTREME_THRESHOLD = 90;
 export const FATIGUE_REST_RECOVERY = 25;
 export const FATIGUE_IDLE_WEEK_RECOVERY = 25;
 export const FATIGUE_ROTATION_RELIEF = 22;
@@ -306,3 +307,87 @@ export function recoverFatigueForIdleWeeks(
 export function resetFatigueForNewSeason(): number {
   return FATIGUE_DEFAULT;
 }
+
+export interface ExtremeFatiguePunishmentResult {
+  triggered: boolean;
+  riskChance: number;
+  injury: {
+    attr: 'att' | 'opp' | 'def';
+    label: string;
+    scope: 'next';
+    penalty: 1;
+    fromExtremeFatigue: true;
+  } | null;
+  moralePenalty: number;
+  notice: string | null;
+}
+
+export function getExtremeFatigueInjuryChance(rawFatigue: unknown): number {
+  const score = clampFatigue(rawFatigue);
+  if (score < FATIGUE_EXTREME_THRESHOLD) return 0;
+  if (score >= 100) return 0.85;
+  if (score >= 95) return 0.65;
+  return 0.4;
+}
+
+export function resolvePostMatchExtremeFatiguePunishment(params: {
+  preMatchFatigue: unknown;
+  rotationApplied?: boolean | null;
+  medicalImmunityWeeks?: number | null;
+  hasExistingInjury?: boolean;
+  isFired?: boolean;
+  rollFn?: () => number;
+  attrRollFn?: () => number;
+}): ExtremeFatiguePunishmentResult {
+  const score = clampFatigue(params.preMatchFatigue);
+  if (params.isFired || params.rotationApplied || score < FATIGUE_EXTREME_THRESHOLD) {
+    return {
+      triggered: false,
+      riskChance: 0,
+      injury: null,
+      moralePenalty: 0,
+      notice: null
+    };
+  }
+
+  const riskChance = getExtremeFatigueInjuryChance(score);
+  const moralePenalty = 3;
+  const immunity = Math.max(0, Math.round(params.medicalImmunityWeeks || 0));
+
+  if (immunity <= 0 && !params.hasExistingInjury) {
+    const roll = (params.rollFn || Math.random)();
+    if (roll < riskChance) {
+      const attrs: Array<{ attr: 'att' | 'opp' | 'def'; label: string }> = [
+        { attr: 'att', label: 'Ataque' },
+        { attr: 'opp', label: 'Ocasiones' },
+        { attr: 'def', label: 'Defensa' }
+      ];
+      const pickIdx = Math.min(2, Math.max(0, Math.floor((params.attrRollFn || Math.random)() * attrs.length)));
+      const picked = attrs[pickIdx];
+      return {
+        triggered: true,
+        riskChance,
+        injury: {
+          attr: picked.attr,
+          label: picked.label,
+          scope: 'next',
+          penalty: 1,
+          fromExtremeFatigue: true
+        },
+        moralePenalty,
+        notice: `Castigo por fatiga extrema (${score}%): lesión muscular (-1 ${picked.label} el próximo partido) y -${moralePenalty}% moral.`
+      };
+    }
+  }
+
+  return {
+    triggered: true,
+    riskChance,
+    injury: null,
+    moralePenalty,
+    notice: immunity > 0
+      ? `Sobreesfuerzo extremo (${score}% sin rotar): la inmunidad médica evitó la lesión, pero el vestuario pierde -${moralePenalty}% moral.`
+      : `Sobreesfuerzo extremo (${score}% sin rotar): el desgaste cuesta -${moralePenalty}% moral en el vestuario.`
+  };
+}
+

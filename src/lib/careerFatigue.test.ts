@@ -3,15 +3,18 @@ import assert from 'node:assert/strict';
 import {
   FATIGUE_ARROW_ICONS,
   FATIGUE_DEFAULT,
+  FATIGUE_EXTREME_THRESHOLD,
   FATIGUE_REST_RECOVERY,
   applyRestRecovery,
   computePostMatchFatigueUpdate,
   computeTrainingFatigueDelta,
+  getExtremeFatigueInjuryChance,
   getFatigueArrow,
   getFatigueStatus,
   recoverFatigueForIdleWeeks,
   resetFatigueForNewSeason,
-  resolveCareerFatigueMatchModifiers
+  resolveCareerFatigueMatchModifiers,
+  resolvePostMatchExtremeFatiguePunishment
 } from './careerFatigue';
 
 test('getFatigueStatus classifies all 4 tiers and defaults legacy saves to 0 Fresco', () => {
@@ -112,4 +115,44 @@ test('getFatigueArrow maps all 9 fatigue levels inverted from fresh to exhausted
   for (const [level, meta] of Object.entries(FATIGUE_ARROW_ICONS)) {
     assert.equal(meta.src, `/assets/fatigue/${level}.png`);
   }
+});
+
+test('resolvePostMatchExtremeFatiguePunishment triggers overload injury & morale penalty at >=90% without rotation', () => {
+  assert.equal(FATIGUE_EXTREME_THRESHOLD, 90);
+  assert.equal(getExtremeFatigueInjuryChance(89), 0);
+  assert.equal(getExtremeFatigueInjuryChance(90), 0.4);
+  assert.equal(getExtremeFatigueInjuryChance(96), 0.65);
+  assert.equal(getExtremeFatigueInjuryChance(100), 0.85);
+
+  const safeRotated = resolvePostMatchExtremeFatiguePunishment({
+    preMatchFatigue: 100,
+    rotationApplied: true,
+    rollFn: () => 0
+  });
+  assert.equal(safeRotated.triggered, false);
+  assert.equal(safeRotated.injury, null);
+  assert.equal(safeRotated.moralePenalty, 0);
+
+  const punished = resolvePostMatchExtremeFatiguePunishment({
+    preMatchFatigue: 100,
+    rotationApplied: false,
+    medicalImmunityWeeks: 0,
+    rollFn: () => 0.1,
+    attrRollFn: () => 0.99
+  });
+  assert.equal(punished.triggered, true);
+  assert.equal(punished.moralePenalty, 3);
+  assert.equal(punished.injury?.attr, 'def');
+  assert.equal(punished.injury?.scope, 'next');
+  assert.equal(punished.injury?.fromExtremeFatigue, true);
+
+  const immune = resolvePostMatchExtremeFatiguePunishment({
+    preMatchFatigue: 100,
+    rotationApplied: false,
+    medicalImmunityWeeks: 2,
+    rollFn: () => 0.01
+  });
+  assert.equal(immune.triggered, true);
+  assert.equal(immune.injury, null);
+  assert.equal(immune.moralePenalty, 3);
 });

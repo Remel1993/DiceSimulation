@@ -3494,6 +3494,10 @@ export const DEFAULT_CAREER = {
   fatigue: 0,
   fatigueRotationActive: false,
   lastFatigueEvent: null as { delta: number; reason: string; scoreAfter?: number } | null,
+  activeDilemma: null as any,
+  nextDilemmaWeek: 5,
+  lastDilemmaCheckedWeek: 0,
+  recentDilemmaIds: [] as string[],
   // Registro de estadísticas originales para restaurar el club si el DT cambia de equipo
   originalTeamStats: null,
   // Estadísticas agregadas de por vida e Historial de Leyenda
@@ -3541,7 +3545,7 @@ export const getNationalCupMatchKey = (season: number = 1, cupId: string = 'NC1'
   return `nc-${season}-${cupId}-${phase}-${matchday}`;
 };
 
-export type InjuryScope = 'league' | 'C1' | 'C3' | 'C2' | 'NC';
+export type InjuryScope = 'league' | 'C1' | 'C3' | 'C2' | 'NC' | 'next';
 
 export interface ActiveInjuryLike {
   attr?: 'att' | 'opp' | 'def' | string;
@@ -3550,11 +3554,19 @@ export interface ActiveInjuryLike {
   matchKey?: string | null;
   scope?: InjuryScope;
   penalty?: number;
+  fromExtremeFatigue?: boolean;
 }
 
 export const inferInjuryScope = (injury?: ActiveInjuryLike | null): InjuryScope => {
   if (!injury) return 'league';
-  if (injury.scope === 'C1' || injury.scope === 'C3' || injury.scope === 'C2' || injury.scope === 'NC' || injury.scope === 'league') {
+  if (
+    injury.scope === 'C1' ||
+    injury.scope === 'C3' ||
+    injury.scope === 'C2' ||
+    injury.scope === 'NC' ||
+    injury.scope === 'league' ||
+    injury.scope === 'next'
+  ) {
     return injury.scope;
   }
   const key = injury.matchKey || '';
@@ -3578,7 +3590,9 @@ export const isInjuryValidForScope = (
   }
 ): boolean => {
   if (!injury || !injury.attr) return false;
-  if (inferInjuryScope(injury) !== scope) return false;
+  const injScope = inferInjuryScope(injury);
+  if (injScope === 'next') return true;
+  if (injScope !== scope) return false;
   if (injury.matchKey) {
     return Boolean(matchKey && injury.matchKey === matchKey);
   }
@@ -3601,6 +3615,7 @@ export const shouldKeepActiveInjury = (
 ): boolean => {
   if (!injury) return false;
   const injScope = inferInjuryScope(injury);
+  if (injScope === 'next') return Boolean(injury.attr);
   const scopeMatchKey =
     injScope === 'C1'
       ? keys.clMatchKey
@@ -3623,7 +3638,8 @@ export const clearActiveInjuryForScope = <T extends ActiveInjuryLike>(
   scope: InjuryScope
 ): T | null => {
   if (!injury) return null;
-  return inferInjuryScope(injury) === scope ? null : injury;
+  const injScope = inferInjuryScope(injury);
+  return injScope === scope || injScope === 'next' ? null : injury;
 };
 
 /**

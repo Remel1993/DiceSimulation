@@ -143,8 +143,10 @@ import {
   computeTrainingFatigueDelta,
   applyRestRecovery,
   recoverFatigueForIdleWeeks,
-  resetFatigueForNewSeason
+  resetFatigueForNewSeason,
+  resolvePostMatchExtremeFatiguePunishment
 } from '@/lib/careerFatigue';
+import { attachWeeklyDilemmaIfEligible } from '@/lib/careerDilemmas';
 import { recordH2HMatch } from '@/lib/h2h';
 import {
   loadClubBank,
@@ -1299,6 +1301,9 @@ function DiceFootballApp() {
           fatigueRotationActive: false,
           lastFatigueEvent: null,
           lastMatchWeek: null,
+          activeDilemma: null,
+          nextDilemmaWeek: 5,
+          lastDilemmaCheckedWeek: 0,
           seasonPeEarned: 0,
           seasonLog: []
         };
@@ -3770,7 +3775,23 @@ function DiceFootballApp() {
         ? Math.min(4, (c.boardMoraleMomentum || 0) + freshMorale.talkBoardWinBonus)
         : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
-      return {
+      const clearedLeagueInjury = clearActiveInjuryForScope(c.activeInjury, 'league');
+      const extremePunishment = resolvePostMatchExtremeFatiguePunishment({
+        preMatchFatigue: preMatchFatigueBase,
+        rotationApplied: Boolean(c.fatigueRotationActive),
+        medicalImmunityWeeks: finalImmunity,
+        hasExistingInjury: Boolean(clearedLeagueInjury) || injuryHappened,
+        isFired: isFiredNow
+      });
+      const resolvedLeagueMorale = isFiredNow
+        ? MORALE_DEFAULT
+        : Math.max(0, freshMorale.nextMorale - extremePunishment.moralePenalty);
+      const resolvedLeagueMoraleDelta = freshMorale.delta - extremePunishment.moralePenalty;
+      const resolvedLeagueMoraleReason = extremePunishment.moralePenalty > 0
+        ? `${freshMorale.reason} (-${extremePunishment.moralePenalty}% fatiga extrema)`
+        : freshMorale.reason;
+
+      return attachWeeklyDilemmaIfEligible({
         ...c,
         pe: isFiredNow ? 0 : Math.max(0, (c.pe || 0) + totalPeGained),
         seasonPeEarned: isFiredNow ? 0 : (c.seasonPeEarned || 0) + Math.max(0, matchPe + Math.max(0, extraTrainingPe || 0)),
@@ -3780,14 +3801,14 @@ function DiceFootballApp() {
           ? (midSeasonDismissal.dismissalModal?.boardConfidenceScore ?? midSeasonDismissal.boardConfidence?.score ?? null)
           : (c.dismissalBoardConfidence ?? null),
         badStreak: isFiredNow ? (c.badStreak || 0) + 1 : c.badStreak,
-        medicalImmunityWeeks: finalImmunity,
+        medicalImmunityWeeks: extremePunishment.injury ? 3 : finalImmunity,
         ...markTrainedForMatchKey(c, leagueMatchKey, careerMd),
         lastTrainingResult: effectiveTraining || c.lastTrainingResult,
         // ALTA MÉDICA AUTOMÁTICA: El equipo se recupera totalmente para el próximo partido de liga
-        activeInjury: clearActiveInjuryForScope(c.activeInjury, 'league'),
+        activeInjury: extremePunishment.injury || clearedLeagueInjury,
         baseDist: cleanBase,
         tactic: cleanBase,
-        morale: isFiredNow ? MORALE_DEFAULT : freshMorale.nextMorale,
+        morale: resolvedLeagueMorale,
         moraleTalkCooldown: isFiredNow ? 0 : Math.max(0, (c.moraleTalkCooldown || 0) - 1),
         ultimoAlientoCooldown: isFiredNow
           ? 0
@@ -3803,24 +3824,25 @@ function DiceFootballApp() {
           ? null
           : {
               delta: fatigueUpdate.delta,
-              reason: fatigueUpdate.reason,
+              reason: extremePunishment.notice || fatigueUpdate.reason,
               scoreAfter: fatigueUpdate.nextFatigue
             },
         lastMoraleEvent: isFiredNow
           ? null
           : {
-              delta: freshMorale.delta,
-              reason: freshMorale.reason,
+              delta: resolvedLeagueMoraleDelta,
+              reason: resolvedLeagueMoraleReason,
               source: 'match'
             },
         lastSimulationFeedback: {
           ...simFeedback,
-          moraleDelta: freshMorale.delta,
-          moraleAfter: freshMorale.nextMorale,
-          moraleReason: freshMorale.reason,
+          moraleDelta: resolvedLeagueMoraleDelta,
+          moraleAfter: resolvedLeagueMorale,
+          moraleReason: resolvedLeagueMoraleReason,
           fatigueDelta: fatigueUpdate.delta,
           fatigueAfter: fatigueUpdate.nextFatigue,
           fatigueReason: fatigueUpdate.reason,
+          fatiguePunishmentNotice: extremePunishment.notice,
           rotationUsed: Boolean(c.fatigueRotationActive)
         },
         stats: newStats,
@@ -3857,7 +3879,7 @@ function DiceFootballApp() {
           newMatchdayLogEntry,
           ...(c.seasonLog || [])
         ].slice(0, 60)
-      };
+      }, currentWk, careerTeam?.name || c.teamName || '');
     });
 
     setMatchState(null);
@@ -5547,7 +5569,48 @@ function DiceFootballApp() {
           ? Math.min(4, (c.boardMoraleMomentum || 0) + freshWeekMorale.talkBoardWinBonus)
           : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
-        return {
+        const weekDecImmunity = Math.max(0, (c.medicalImmunityWeeks || 0) - 1);
+        const clearedWeekInjury = (() => {
+          let nextInj = c.activeInjury;
+          if (userPendingLeague) nextInj = clearActiveInjuryForScope(nextInj, 'league');
+          if (userPendingCl) nextInj = clearActiveInjuryForScope(nextInj, 'C1');
+          if (userPendingUel) nextInj = clearActiveInjuryForScope(nextInj, 'C3');
+          if (userPendingNc) nextInj = clearActiveInjuryForScope(nextInj, 'NC');
+          if (userPendingWc) nextInj = clearActiveInjuryForScope(nextInj, 'C2');
+          return shouldKeepActiveInjury(nextInj, {
+            leagueMatchKey,
+            clMatchKey,
+            uelMatchKey,
+            ncMatchKey,
+            wcMatchKey,
+            careerMd
+          }) ? nextInj : null;
+        })();
+        const weekExtremePunishment = resolvePostMatchExtremeFatiguePunishment({
+          preMatchFatigue: c.fatigue ?? FATIGUE_DEFAULT,
+          rotationApplied: Boolean(weekUsedRotation),
+          medicalImmunityWeeks: weekDecImmunity,
+          hasExistingInjury: Boolean(clearedWeekInjury),
+          isFired: isFiredNow
+        });
+        const resolvedWeekMorale = isFiredNow
+          ? MORALE_DEFAULT
+          : Math.max(0, freshWeekMorale.nextMorale - weekExtremePunishment.moralePenalty);
+        const resolvedWeekMoraleDelta = freshWeekMorale.delta - weekExtremePunishment.moralePenalty;
+        const resolvedWeekMoraleReason = weekExtremePunishment.moralePenalty > 0
+          ? `${freshWeekMorale.reason} (-${weekExtremePunishment.moralePenalty}% fatiga extrema)`
+          : freshWeekMorale.reason;
+        const finalSimFeedback = weekExtremePunishment.triggered
+          ? {
+              ...simFeedback,
+              moraleDelta: resolvedWeekMoraleDelta,
+              moraleAfter: resolvedWeekMorale,
+              moraleReason: resolvedWeekMoraleReason,
+              fatiguePunishmentNotice: weekExtremePunishment.notice
+            }
+          : simFeedback;
+
+        return attachWeeklyDilemmaIfEligible({
           ...c,
           pe: isFiredNow ? 0 : Math.max(0, (c.pe || 0) + totalSimPe),
           seasonPeEarned: isFiredNow ? 0 : (c.seasonPeEarned || 0) + Math.max(0, totalSimPe),
@@ -5557,23 +5620,8 @@ function DiceFootballApp() {
             ? (midSeasonDismissal.dismissalModal?.boardConfidenceScore ?? midSeasonDismissal.boardConfidence?.score ?? null)
             : (c.dismissalBoardConfidence ?? null),
           badStreak: isFiredNow ? (c.badStreak || 0) + 1 : c.badStreak,
-          medicalImmunityWeeks: Math.max(0, (c.medicalImmunityWeeks || 0) - 1),
-          activeInjury: (() => {
-            let nextInj = c.activeInjury;
-            if (userPendingLeague) nextInj = clearActiveInjuryForScope(nextInj, 'league');
-            if (userPendingCl) nextInj = clearActiveInjuryForScope(nextInj, 'C1');
-            if (userPendingUel) nextInj = clearActiveInjuryForScope(nextInj, 'C3');
-            if (userPendingNc) nextInj = clearActiveInjuryForScope(nextInj, 'NC');
-            if (userPendingWc) nextInj = clearActiveInjuryForScope(nextInj, 'C2');
-            return shouldKeepActiveInjury(nextInj, {
-              leagueMatchKey,
-              clMatchKey,
-              uelMatchKey,
-              ncMatchKey,
-              wcMatchKey,
-              careerMd
-            }) ? nextInj : null;
-          })(),
+          medicalImmunityWeeks: weekExtremePunishment.injury ? 3 : weekDecImmunity,
+          activeInjury: weekExtremePunishment.injury || clearedWeekInjury,
           ...(() => {
             let nextTrained = markTrainedForMatchKey(c, currentMatchKey, userPendingLeague ? careerMd : c.trainedMatchday);
             if (userPendingLeague && leagueMatchKey) {
@@ -5595,7 +5643,7 @@ function DiceFootballApp() {
           })(),
           baseDist: c.baseDist || (careerTeam ? { att: careerTeam.att, opp: careerTeam.opp, def: careerTeam.def } : c.baseDist),
           tactic: c.baseDist || c.tactic,
-          morale: isFiredNow ? MORALE_DEFAULT : freshWeekMorale.nextMorale,
+          morale: resolvedWeekMorale,
           moraleTalkCooldown: isFiredNow ? 0 : Math.max(0, (c.moraleTalkCooldown || 0) - matchesCount),
           ultimoAlientoCooldown: isFiredNow
             ? 0
@@ -5616,14 +5664,14 @@ function DiceFootballApp() {
             ? null
             : {
                 delta: freshWeekFatigue.delta,
-                reason: freshWeekFatigue.reason,
+                reason: weekExtremePunishment.notice || freshWeekFatigue.reason,
                 scoreAfter: freshWeekFatigue.nextFatigue
               },
           lastMoraleEvent: isFiredNow
             ? null
             : {
-                delta: freshWeekMorale.delta,
-                reason: freshWeekMorale.reason,
+                delta: resolvedWeekMoraleDelta,
+                reason: resolvedWeekMoraleReason,
                 source: 'match'
               },
           stats: newStats,
@@ -5644,7 +5692,7 @@ function DiceFootballApp() {
           seasonHistory: isFiredNow && midSeasonDismissal.seasonHistoryEntry
             ? [midSeasonDismissal.seasonHistoryEntry, ...(c.seasonHistory || [])]
             : c.seasonHistory,
-          lastSimulationFeedback: simFeedback,
+          lastSimulationFeedback: finalSimFeedback,
           h2h: (() => {
             let nextH2h = c.h2h || {};
             const sNum = seasonState.season || 1;
@@ -5720,7 +5768,7 @@ function DiceFootballApp() {
             return nextH2h;
           })(),
           seasonLog: nextSeasonLogForCheck
-        };
+        }, currentWk, careerTeam?.name || c.teamName || '');
       });
     } else if (career?.active) {
       setCareer(c => {
@@ -5743,7 +5791,7 @@ function DiceFootballApp() {
           completed.push(currentWk);
         }
         const idleRecovery = recoverFatigueForIdleWeeks(c.fatigue, 1);
-        return {
+        return attachWeeklyDilemmaIfEligible({
           ...c,
           medicalImmunityWeeks: Math.max(0, (c.medicalImmunityWeeks || 0) - 1),
           fatigue: idleRecovery.nextFatigue,
@@ -5761,7 +5809,7 @@ function DiceFootballApp() {
             applicationHistory: resolvedAppState.applicationHistory,
             pendingAppResolutionModal: resolvedAppState.appResolutionModal || c.pendingAppResolutionModal
           } : {})
-        };
+        }, currentWk, careerTeam?.name || c.teamName || '');
       });
     }
 
@@ -6986,18 +7034,31 @@ function DiceFootballApp() {
         ? Math.min(4, (c.boardMoraleMomentum || 0) + moraleUpdate.talkBoardWinBonus)
         : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
-      return {
+      const clearedClInjury = clearActiveInjuryForScope(c.activeInjury, 'C1');
+      const extremeClPunishment = resolvePostMatchExtremeFatiguePunishment({
+        preMatchFatigue: preMatchFatigueBase,
+        rotationApplied: Boolean(c.fatigueRotationActive),
+        medicalImmunityWeeks: resolvedImmunity,
+        hasExistingInjury: Boolean(clearedClInjury)
+      });
+      const resolvedClMorale = Math.max(0, moraleUpdate.nextMorale - extremeClPunishment.moralePenalty);
+      const resolvedClMoraleDelta = moraleUpdate.delta - extremeClPunishment.moralePenalty;
+      const resolvedClMoraleReason = extremeClPunishment.moralePenalty > 0
+        ? `${moraleUpdate.reason} (-${extremeClPunishment.moralePenalty}% fatiga extrema)`
+        : moraleUpdate.reason;
+
+      return attachWeeklyDilemmaIfEligible({
         ...c,
         pe: Math.max(0, (c.pe || 0) + totalPeGained),
         seasonPeEarned: (c.seasonPeEarned || 0) + Math.max(0, matchPeGained + Math.max(0, extraTrainingPe || 0)),
         reputation: newRep,
-        activeInjury: clearActiveInjuryForScope(c.activeInjury, 'C1'),
-        medicalImmunityWeeks: resolvedImmunity,
+        activeInjury: extremeClPunishment.injury || clearedClInjury,
+        medicalImmunityWeeks: extremeClPunishment.injury ? 3 : resolvedImmunity,
         ...markTrainedForMatchKey(c, clMatchKey || currentMatchKey, careerMd),
         clChampion: isChampionsWinner ? true : c.clChampion,
         baseDist: cleanBase,
         tactic: cleanBase,
-        morale: moraleUpdate.nextMorale,
+        morale: resolvedClMorale,
         moraleTalkCooldown: Math.max(0, (c.moraleTalkCooldown || 0) - 1),
         ultimoAlientoCooldown: clRerollUsedFlag
           ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
@@ -7008,12 +7069,12 @@ function DiceFootballApp() {
         lastMatchWeek: activeWeek,
         lastFatigueEvent: {
           delta: fatigueUpdate.delta,
-          reason: fatigueUpdate.reason,
+          reason: extremeClPunishment.notice || fatigueUpdate.reason,
           scoreAfter: fatigueUpdate.nextFatigue
         },
         lastMoraleEvent: {
-          delta: moraleUpdate.delta,
-          reason: moraleUpdate.reason,
+          delta: resolvedClMoraleDelta,
+          reason: resolvedClMoraleReason,
           source: 'match'
         },
         stats: newStats,
@@ -7051,14 +7112,15 @@ function DiceFootballApp() {
           trainingPeGained: extraTrainingPe,
           trainingFeedback,
           repGained,
-          moraleDelta: moraleUpdate.delta,
-          moraleAfter: moraleUpdate.nextMorale,
-          moraleReason: moraleUpdate.reason,
+          moraleDelta: resolvedClMoraleDelta,
+          moraleAfter: resolvedClMorale,
+          moraleReason: resolvedClMoraleReason,
           moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
           moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
           fatigueDelta: fatigueUpdate.delta,
           fatigueAfter: fatigueUpdate.nextFatigue,
           fatigueReason: fatigueUpdate.reason,
+          fatiguePunishmentNotice: extremeClPunishment.notice,
           rotationUsed: Boolean(c.fatigueRotationActive),
           headline: `⭐ UEFA Champions League · ${clPhaseLabel(currentPhase)}`,
           clMatch: {
@@ -7112,7 +7174,7 @@ function DiceFootballApp() {
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)
-      };
+      }, activeWeek, careerTeam?.name || c.teamName || '');
     });
 
     const currentWk = seasonState.currentWeek || 1;
@@ -7919,17 +7981,30 @@ function DiceFootballApp() {
         ? Math.min(4, (c.boardMoraleMomentum || 0) + moraleUpdate.talkBoardWinBonus)
         : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
-      return {
+      const clearedWcInjury = clearActiveInjuryForScope(c.activeInjury, 'C2');
+      const extremeWcPunishment = resolvePostMatchExtremeFatiguePunishment({
+        preMatchFatigue: preMatchFatigueBase,
+        rotationApplied: Boolean(c.fatigueRotationActive),
+        medicalImmunityWeeks: resolvedImmunity,
+        hasExistingInjury: Boolean(clearedWcInjury)
+      });
+      const resolvedWcMorale = Math.max(0, moraleUpdate.nextMorale - extremeWcPunishment.moralePenalty);
+      const resolvedWcMoraleDelta = moraleUpdate.delta - extremeWcPunishment.moralePenalty;
+      const resolvedWcMoraleReason = extremeWcPunishment.moralePenalty > 0
+        ? `${moraleUpdate.reason} (-${extremeWcPunishment.moralePenalty}% fatiga extrema)`
+        : moraleUpdate.reason;
+
+      return attachWeeklyDilemmaIfEligible({
         ...c,
         pe: Math.max(0, (c.pe || 0) + totalPeGained),
         seasonPeEarned: (c.seasonPeEarned || 0) + Math.max(0, matchPeGained + Math.max(0, extraTrainingPe || 0)),
         reputation: newRep,
-        activeInjury: clearActiveInjuryForScope(c.activeInjury, 'C2'),
-        medicalImmunityWeeks: resolvedImmunity,
+        activeInjury: extremeWcPunishment.injury || clearedWcInjury,
+        medicalImmunityWeeks: extremeWcPunishment.injury ? 3 : resolvedImmunity,
         ...markTrainedForMatchKey(c, wcMatchKey || currentMatchKey, careerMd),
         baseDist: cleanBase,
         tactic: cleanBase,
-        morale: moraleUpdate.nextMorale,
+        morale: resolvedWcMorale,
         moraleTalkCooldown: Math.max(0, (c.moraleTalkCooldown || 0) - 1),
         ultimoAlientoCooldown: wcRerollUsedFlag
           ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
@@ -7940,12 +8015,12 @@ function DiceFootballApp() {
         lastMatchWeek: currentWk,
         lastFatigueEvent: {
           delta: fatigueUpdate.delta,
-          reason: fatigueUpdate.reason,
+          reason: extremeWcPunishment.notice || fatigueUpdate.reason,
           scoreAfter: fatigueUpdate.nextFatigue
         },
         lastMoraleEvent: {
-          delta: moraleUpdate.delta,
-          reason: moraleUpdate.reason,
+          delta: resolvedWcMoraleDelta,
+          reason: resolvedWcMoraleReason,
           source: 'match'
         },
         stats: newStats,
@@ -7989,14 +8064,15 @@ function DiceFootballApp() {
           trainingPeGained: extraTrainingPe,
           trainingFeedback,
           repGained,
-          moraleDelta: moraleUpdate.delta,
-          moraleAfter: moraleUpdate.nextMorale,
-          moraleReason: moraleUpdate.reason,
+          moraleDelta: resolvedWcMoraleDelta,
+          moraleAfter: resolvedWcMorale,
+          moraleReason: resolvedWcMoraleReason,
           moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
           moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
           fatigueDelta: fatigueUpdate.delta,
           fatigueAfter: fatigueUpdate.nextFatigue,
           fatigueReason: fatigueUpdate.reason,
+          fatiguePunishmentNotice: extremeWcPunishment.notice,
           rotationUsed: Boolean(c.fatigueRotationActive),
           headline: `🌍 Copa del Mundo · ${wcPhaseLabel(currentPhase)}`,
           summary: isWcWinner
@@ -8030,7 +8106,7 @@ function DiceFootballApp() {
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)
-      };
+      }, currentWk, careerTeam?.name || c.teamName || '');
     });
 
     // Sincronizar ligas, copas europeas y resolución de Gran Final tras Tercer Puesto en C2
@@ -8598,18 +8674,31 @@ function DiceFootballApp() {
         ? Math.min(4, (c.boardMoraleMomentum || 0) + moraleUpdate.talkBoardWinBonus)
         : Math.trunc((c.boardMoraleMomentum || 0) * 0.5);
 
-      return {
+      const clearedUelInjury = clearActiveInjuryForScope(c.activeInjury, 'C3');
+      const extremeUelPunishment = resolvePostMatchExtremeFatiguePunishment({
+        preMatchFatigue: preMatchFatigueBase,
+        rotationApplied: Boolean(c.fatigueRotationActive),
+        medicalImmunityWeeks: resolvedImmunity,
+        hasExistingInjury: Boolean(clearedUelInjury)
+      });
+      const resolvedUelMorale = Math.max(0, moraleUpdate.nextMorale - extremeUelPunishment.moralePenalty);
+      const resolvedUelMoraleDelta = moraleUpdate.delta - extremeUelPunishment.moralePenalty;
+      const resolvedUelMoraleReason = extremeUelPunishment.moralePenalty > 0
+        ? `${moraleUpdate.reason} (-${extremeUelPunishment.moralePenalty}% fatiga extrema)`
+        : moraleUpdate.reason;
+
+      return attachWeeklyDilemmaIfEligible({
         ...c,
         pe: Math.max(0, (c.pe || 0) + totalPeGained),
         seasonPeEarned: (c.seasonPeEarned || 0) + Math.max(0, matchPeGained + Math.max(0, extraTrainingPe || 0)),
         reputation: newRep,
-        activeInjury: clearActiveInjuryForScope(c.activeInjury, 'C3'),
-        medicalImmunityWeeks: resolvedImmunity,
+        activeInjury: extremeUelPunishment.injury || clearedUelInjury,
+        medicalImmunityWeeks: extremeUelPunishment.injury ? 3 : resolvedImmunity,
         ...markTrainedForMatchKey(c, uelMatchKey || currentMatchKey, careerMd),
         uelChampion: isUelWinner ? true : c.uelChampion,
         baseDist: cleanBase,
         tactic: cleanBase,
-        morale: moraleUpdate.nextMorale,
+        morale: resolvedUelMorale,
         moraleTalkCooldown: Math.max(0, (c.moraleTalkCooldown || 0) - 1),
         ultimoAlientoCooldown: uelRerollUsedFlag
           ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
@@ -8620,12 +8709,12 @@ function DiceFootballApp() {
         lastMatchWeek: activeWeek,
         lastFatigueEvent: {
           delta: fatigueUpdate.delta,
-          reason: fatigueUpdate.reason,
+          reason: extremeUelPunishment.notice || fatigueUpdate.reason,
           scoreAfter: fatigueUpdate.nextFatigue
         },
         lastMoraleEvent: {
-          delta: moraleUpdate.delta,
-          reason: moraleUpdate.reason,
+          delta: resolvedUelMoraleDelta,
+          reason: resolvedUelMoraleReason,
           source: 'match'
         },
         stats: newStats,
@@ -8663,14 +8752,15 @@ function DiceFootballApp() {
           trainingPeGained: extraTrainingPe,
           trainingFeedback,
           repGained,
-          moraleDelta: moraleUpdate.delta,
-          moraleAfter: moraleUpdate.nextMorale,
-          moraleReason: moraleUpdate.reason,
+          moraleDelta: resolvedUelMoraleDelta,
+          moraleAfter: resolvedUelMorale,
+          moraleReason: resolvedUelMoraleReason,
           moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
           moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
           fatigueDelta: fatigueUpdate.delta,
           fatigueAfter: fatigueUpdate.nextFatigue,
           fatigueReason: fatigueUpdate.reason,
+          fatiguePunishmentNotice: extremeUelPunishment.notice,
           rotationUsed: Boolean(c.fatigueRotationActive),
           headline: `🟠 UEFA Europa League · ${uelPhaseLabel(currentPhase)}`,
           uelMatch: {
@@ -8725,7 +8815,7 @@ function DiceFootballApp() {
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)
-      };
+      }, activeWeek, careerTeam?.name || c.teamName || '');
     });
 
     const currentWk = seasonState.currentWeek || 1;
@@ -9381,17 +9471,30 @@ function DiceFootballApp() {
       const cupTitle = ncCompNow.name || 'Copa Nacional';
       const cupShort = ncCompNow.shortName || 'Copa';
 
-      return {
+      const clearedNcInjury = clearActiveInjuryForScope(c.activeInjury, 'NC');
+      const extremeNcPunishment = resolvePostMatchExtremeFatiguePunishment({
+        preMatchFatigue: preMatchFatigueBase,
+        rotationApplied: Boolean(c.fatigueRotationActive),
+        medicalImmunityWeeks: resolvedImmunity,
+        hasExistingInjury: Boolean(clearedNcInjury)
+      });
+      const resolvedNcMorale = Math.max(0, moraleUpdate.nextMorale - extremeNcPunishment.moralePenalty);
+      const resolvedNcMoraleDelta = moraleUpdate.delta - extremeNcPunishment.moralePenalty;
+      const resolvedNcMoraleReason = extremeNcPunishment.moralePenalty > 0
+        ? `${moraleUpdate.reason} (-${extremeNcPunishment.moralePenalty}% fatiga extrema)`
+        : moraleUpdate.reason;
+
+      return attachWeeklyDilemmaIfEligible({
         ...c,
         pe: Math.max(0, (c.pe || 0) + totalPeGained),
         seasonPeEarned: (c.seasonPeEarned || 0) + Math.max(0, matchPeGained + Math.max(0, extraTrainingPe || 0)),
         reputation: newRep,
-        activeInjury: clearActiveInjuryForScope(c.activeInjury, 'NC'),
-        medicalImmunityWeeks: resolvedImmunity,
+        activeInjury: extremeNcPunishment.injury || clearedNcInjury,
+        medicalImmunityWeeks: extremeNcPunishment.injury ? 3 : resolvedImmunity,
         ...markTrainedForMatchKey(c, ncMatchKey || currentMatchKey, careerMd),
         baseDist: cleanBase,
         tactic: cleanBase,
-        morale: moraleUpdate.nextMorale,
+        morale: resolvedNcMorale,
         moraleTalkCooldown: Math.max(0, (c.moraleTalkCooldown || 0) - 1),
         ultimoAlientoCooldown: ncRerollUsedFlag
           ? getUltimoAlientoCooldown(c.tier || 1, myStrength)
@@ -9402,12 +9505,12 @@ function DiceFootballApp() {
         lastMatchWeek: activeWeek,
         lastFatigueEvent: {
           delta: fatigueUpdate.delta,
-          reason: fatigueUpdate.reason,
+          reason: extremeNcPunishment.notice || fatigueUpdate.reason,
           scoreAfter: fatigueUpdate.nextFatigue
         },
         lastMoraleEvent: {
-          delta: moraleUpdate.delta,
-          reason: moraleUpdate.reason,
+          delta: resolvedNcMoraleDelta,
+          reason: resolvedNcMoraleReason,
           source: 'match'
         },
         stats: newStats,
@@ -9447,14 +9550,15 @@ function DiceFootballApp() {
           trainingPeGained: extraTrainingPe,
           trainingFeedback,
           repGained,
-          moraleDelta: moraleUpdate.delta,
-          moraleAfter: moraleUpdate.nextMorale,
-          moraleReason: moraleUpdate.reason,
+          moraleDelta: resolvedNcMoraleDelta,
+          moraleAfter: resolvedNcMorale,
+          moraleReason: resolvedNcMoraleReason,
           moraleRerollUsed: Boolean(moraleSimInfo?.moraleRerollUsed ?? matchState?.careerMoraleRerollUsed),
           moraleRerollSavedGoal: Boolean(moraleSimInfo?.moraleRerollSavedGoal),
           fatigueDelta: fatigueUpdate.delta,
           fatigueAfter: fatigueUpdate.nextFatigue,
           fatigueReason: fatigueUpdate.reason,
+          fatiguePunishmentNotice: extremeNcPunishment.notice,
           rotationUsed: Boolean(c.fatigueRotationActive),
           headline: `🏆 ${cupTitle} · ${ncPhaseLabel(currentPhase)}`,
           ncMatch: {
@@ -9512,7 +9616,7 @@ function DiceFootballApp() {
           },
           ...(c.seasonLog || [])
         ].slice(0, 60)
-      };
+      }, activeWeek, careerTeam?.name || c.teamName || '');
     });
 
     const currentWk = seasonState.currentWeek || 1;
@@ -10396,6 +10500,9 @@ function DiceFootballApp() {
       fatigueRotationActive: false,
       lastFatigueEvent: null,
       lastMatchWeek: null,
+      activeDilemma: null,
+      nextDilemmaWeek: 5,
+      lastDilemmaCheckedWeek: 0,
       originalTeamStats: team ? {
         teamId: team.id,
         compId: offer.compId,
@@ -10457,6 +10564,9 @@ function DiceFootballApp() {
       fatigueRotationActive: Boolean(c.fatigueRotationActive),
       lastFatigueEvent: null,
       lastMatchWeek: null,
+      activeDilemma: null,
+      nextDilemmaWeek: 5,
+      lastDilemmaCheckedWeek: 0,
       seasonLog: []
     }));
     setPendingNewSeasonAfterReview(false);

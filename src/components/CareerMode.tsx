@@ -96,7 +96,9 @@ import {
   getFatigueArrow,
   resolveCareerFatigueMatchModifiers,
   FATIGUE_REST_RECOVERY,
-  FATIGUE_ROTATION_RELIEF
+  FATIGUE_ROTATION_RELIEF,
+  FATIGUE_EXTREME_THRESHOLD,
+  getExtremeFatigueInjuryChance
 } from '../lib/careerFatigue';
 import { MusicTriggerButton } from './MusicPlayer';
 import { computeWcBracketViewData, buildWorldCupCalendarMonths, computeWcPendingMatchesCount, resolveWcActiveUserTie } from '../lib/worldCup';
@@ -217,7 +219,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const [rightPanelTab, setRightPanelTab] = useState<'table' | 'board' | 'news'>('table');
   const [compSubTab, setCompSubTab] = useState<'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'wc' | 'wcBracket'>('table');
   const [internalMarketSubTab, setInternalMarketSubTab] = useState<'jobs' | 'inbox'>('jobs');
-  const [careerSubTab, setCareerSubTab] = useState<'objectives' | 'legend'>('objectives');
+  const [careerSubTab, setCareerSubTab] = useState<'objectives' | 'club' | 'legend'>('objectives');
   const marketSubTab = externalMarketSubTab !== undefined ? externalMarketSubTab : internalMarketSubTab;
   const setMarketSubTab = (sub: 'jobs' | 'inbox') => {
     setInternalMarketSubTab(sub);
@@ -240,6 +242,11 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const [newsFilter, setNewsFilter] = useState<CareerNewsFilter>('ALL');
   const [pendingSigningOffer, setPendingSigningOffer] = useState<any>(null);
   const [submissionModal, setSubmissionModal] = useState<any>(null);
+  const [pendingExtremeFatigueAction, setPendingExtremeFatigueAction] = useState<{
+    mode: 'play' | 'sim';
+    label: string;
+    proceed: () => void;
+  } | null>(null);
   const [h2hModalContext, setH2HModalContext] = useState<{
     rival: any;
     competitionLabel: string;
@@ -250,6 +257,15 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const calendarScrollRef = useRef<HTMLDivElement | null>(null);
   const calendarItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const pendingPostRotateRunRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (career?.fatigueRotationActive && pendingPostRotateRunRef.current) {
+      const fn = pendingPostRotateRunRef.current;
+      pendingPostRotateRunRef.current = null;
+      fn();
+    }
+  }, [career?.fatigueRotationActive]);
 
   useBackHandler(editingName, () => { setNameDraft(career.manager || ''); setEditingName(false); });
   useBackHandler(showLegendModal, () => setShowLegendModal(false));
@@ -261,6 +277,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   useBackHandler(showDeleteCareerModal, () => setShowDeleteCareerModal(false));
   useBackHandler(!!submissionModal, () => setSubmissionModal(null));
   useBackHandler(!!pendingSigningOffer, () => setPendingSigningOffer(null));
+  useBackHandler(!!pendingExtremeFatigueAction, () => setPendingExtremeFatigueAction(null));
   useBackHandler(!!career.pendingAppResolutionModal, () => { if (onDismissAppResolutionModal) onDismissAppResolutionModal(); });
 
   const tier = career.tier || 1;
@@ -689,6 +706,9 @@ export const CareerView: React.FC<CareerViewProps> = ({
               : moraleMods.blockedByFatigue
               ? `Plantilla cargada (${fatigueStatus.score}%): Último Aliento bloqueado hasta bajar de 66%.`
               : ''}
+            {fatigueStatus.score >= FATIGUE_EXTREME_THRESHOLD && !fatigueMods.rotationApplied
+              ? ` Riesgo de sobrecarga (${Math.round(getExtremeFatigueInjuryChance(fatigueStatus.score) * 100)}% lesión próximo duelo y -3% moral sin rotar ni descansar).`
+              : ''}
             {fatigueMods.rotationApplied
               ? `${fatigueMods.fatiguePenaltyAmount > 0 || moraleMods.blockedByFatigue ? ' ' : ''}Rotación activa (se mantiene hasta desactivar): -1 ${fatigueMods.rotationPenaltyAttr?.toUpperCase()} para recuperar -${FATIGUE_ROTATION_RELIEF}% fatiga tras cada partido.`
               : ''}
@@ -697,6 +717,15 @@ export const CareerView: React.FC<CareerViewProps> = ({
       )}
     </>
   );
+
+  const guardExtremeFatigueMatch = (mode: 'play' | 'sim', label: string, proceed?: (() => void) | null) => {
+    if (!proceed) return;
+    if (fatigueStatus.score >= FATIGUE_EXTREME_THRESHOLD && !career?.fatigueRotationActive) {
+      setPendingExtremeFatigueAction({ mode, label, proceed });
+      return;
+    }
+    proceed();
+  };
 
   const renderTrainingAndFatigueBar = () => (
     <div className='bg-gradient-to-r from-cyan-950/35 via-[#082012]/90 to-amber-950/25 rounded-md px-2 py-1.5 shortland:py-1 border border-emerald-400/20 flex flex-wrap items-center justify-between gap-1.5'>
@@ -960,6 +989,17 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     {match.moraleRerollSavedGoal
                       ? 'Último Aliento: ¡Gol de rescate!'
                       : 'Dado Último Aliento lanzado (sin gol)'}
+                  </span>
+                </div>
+              )}
+              {idx === 0 && career.lastSimulationFeedback?.fatiguePunishmentNotice && (
+                <div
+                  data-testid='career-extreme-fatigue-punishment-badge'
+                  className='flex items-center gap-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded-sm border bg-rose-950/55 text-rose-200 border-rose-500/45'
+                >
+                  <AlertTriangle size={11} className='shrink-0 text-rose-400' />
+                  <span className='leading-tight break-words'>
+                    {career.lastSimulationFeedback.fatiguePunishmentNotice}
                   </span>
                 </div>
               )}
@@ -2777,14 +2817,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                       <div className='grid grid-cols-3 gap-1.5'>
                         <button
-                          onClick={onPlayWcMatch || onPlayMatch}
+                          onClick={() => guardExtremeFatigueMatch('play', `Mundial · ${wcInfo?.phaseLabel || 'Copa del Mundo'}`, onPlayWcMatch || onPlayMatch)}
                           className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
                           <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar Mundial
                         </button>
                         <button
                           data-sfx='action'
-                          onClick={onSimulateWcMatch || onSimulateMatch}
+                          onClick={() => guardExtremeFatigueMatch('sim', `Mundial · ${wcInfo?.phaseLabel || 'Copa del Mundo'}`, onSimulateWcMatch || onSimulateMatch)}
                           className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
                           <FastForward size={12} className='text-cyan-400' /> Simular
@@ -2880,14 +2920,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                       <div className='grid grid-cols-3 gap-1.5'>
                         <button
-                          onClick={onPlayChampionsMatch}
+                          onClick={() => guardExtremeFatigueMatch('play', 'UEFA Champions League', onPlayChampionsMatch)}
                           className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
                           <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar UCL
                         </button>
                         <button
                           data-sfx='action'
-                          onClick={onSimulateChampionsMatch}
+                          onClick={() => guardExtremeFatigueMatch('sim', 'UEFA Champions League', onSimulateChampionsMatch)}
                           className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
                           <FastForward size={12} className='text-blue-400' /> Simular
@@ -2983,14 +3023,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                       <div className='grid grid-cols-3 gap-1.5'>
                         <button
-                          onClick={onPlayUelMatch || onOpenUel}
+                          onClick={() => guardExtremeFatigueMatch('play', 'UEFA Europa League', onPlayUelMatch || onOpenUel)}
                           className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
                           <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar UEL
                         </button>
                         <button
                           data-sfx='action'
-                          onClick={onSimulateUelMatch}
+                          onClick={() => guardExtremeFatigueMatch('sim', 'UEFA Europa League', onSimulateUelMatch)}
                           className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
                           <FastForward size={12} className='text-amber-400' /> Simular
@@ -3086,14 +3126,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                       <div className='grid grid-cols-3 gap-1.5'>
                         <button
-                          onClick={onPlayNcMatch || (() => { setCompSubTab('nc'); setTab('competitions'); })}
+                          onClick={() => guardExtremeFatigueMatch('play', ncComp?.shortName || ncInfo?.compName || 'Copa Nacional', onPlayNcMatch || (() => { setCompSubTab('nc'); setTab('competitions'); }))}
                           className='cn-primary-cta py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer'
                         >
                           <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar Copa
                         </button>
                         <button
                           data-sfx='action'
-                          onClick={onSimulateNcMatch || undefined}
+                          onClick={() => guardExtremeFatigueMatch('sim', ncComp?.shortName || ncInfo?.compName || 'Copa Nacional', onSimulateNcMatch)}
                           className='bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white py-2 px-1.5 rounded-md text-[9px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1 border border-white/10 cursor-pointer'
                         >
                           <FastForward size={12} className='text-teal-300' /> Simular
@@ -3246,14 +3286,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
                       ) : (
                         <div className='grid grid-cols-2 gap-1.5'>
                           <button
-                            onClick={onPlayMatch}
+                            onClick={() => guardExtremeFatigueMatch('play', `${comp?.name || 'Liga'} · J.${currentMatchday + 1}`, onPlayMatch)}
                             className='cn-primary-cta py-2 shortland:py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
                             <FmMatchBallIcon size={15} className='text-emerald-300' /> Jugar Partido
                           </button>
                           <button
                             data-sfx='action'
-                            onClick={onSimulateMatch}
+                            onClick={() => guardExtremeFatigueMatch('sim', `${comp?.name || 'Liga'} · J.${currentMatchday + 1}`, onSimulateMatch)}
                             className='bg-slate-800/85 hover:bg-slate-700 text-slate-100 py-2 shortland:py-1.5 rounded-md text-[9.5px] font-black uppercase italic tracking-widest shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5 border border-sky-400/25 cursor-pointer'
                           >
                             <FastForward size={13} className='text-sky-400' /> Simular Partido
@@ -4218,10 +4258,17 @@ export const CareerView: React.FC<CareerViewProps> = ({
               coreObjectives={coreObjectives}
               boardConfidence={boardConfidence}
               isNationalCareer={isNationalCareer}
+              divisionLabel={`${comp?.name || 'Liga'} · ${career.div || 1}ª Div`}
+              base={base}
+              effectiveTactic={effectiveTactic}
+              activeInjury={activeInjury}
               onSetBoardStrictness={onSetBoardStrictness}
               moraleStatus={moraleStatus}
               moraleArrow={moraleArrow}
               moraleMods={moraleMods}
+              fatigueStatus={fatigueStatus}
+              fatigueArrow={fatigueArrow}
+              fatigueMods={fatigueMods}
               onMoraleTalk={onMoraleTalk}
               objectives={objectives}
               position={position}
@@ -4278,8 +4325,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
               ncPhaseText={ncPhaseText}
               allComps={allComps}
               onOpenNc={onOpenNc}
-              onPlayNcMatch={onPlayNcMatch}
-              onSimulateNcMatch={onSimulateNcMatch}
+              onPlayNcMatch={onPlayNcMatch ? () => guardExtremeFatigueMatch('play', ncComp?.shortName || ncInfo?.compName || 'Copa Nacional', onPlayNcMatch) : null}
+              onSimulateNcMatch={onSimulateNcMatch ? () => guardExtremeFatigueMatch('sim', ncComp?.shortName || ncInfo?.compName || 'Copa Nacional', onSimulateNcMatch) : null}
               isNcDate={isNcDate}
               nextNcWeek={nextNcWeek}
               comp={comp}
@@ -4608,6 +4655,112 @@ export const CareerView: React.FC<CareerViewProps> = ({
         record={getH2HSummary(career.h2h, team?.name, h2hModalContext?.rival?.name, allComps, season)}
         Shield={Shield}
       />
+
+      {/* MODAL CONFIRMACIÓN POR FATIGA EXTREMA */}
+      <AnimatePresence>
+        {pendingExtremeFatigueAction && (
+          <div className='fixed inset-0 z-[85] bg-[#030c06]/75 flex items-center justify-center p-2.5 sm:p-4 overflow-hidden'>
+            <motion.div
+              data-testid='extreme-fatigue-confirm-modal'
+              initial={{ scale: 0.96, y: 8, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.12 }}
+              className='relative w-full max-w-md bg-[#0b130e]/95 sim-modal-shell rounded-lg border border-rose-500/50 p-3.5 sm:p-4 shadow-2xl space-y-3'
+            >
+              <div className='flex items-start gap-2.5 pb-2 border-b border-white/10'>
+                <div className='w-9 h-9 rounded-md bg-rose-500/20 border border-rose-500/45 flex items-center justify-center shrink-0'>
+                  <img
+                    src={fatigueArrow.src}
+                    alt={fatigueArrow.label}
+                    className='w-5 h-5 rounded-full object-contain select-none'
+                  />
+                </div>
+                <div className='min-w-0'>
+                  <p className='text-[9.5px] font-black uppercase tracking-widest text-rose-300'>
+                    Alerta de Sobrecarga · {pendingExtremeFatigueAction.label}
+                  </p>
+                  <h4 className='text-sm font-black uppercase italic text-white leading-tight mt-0.5'>
+                    Fatiga Extrema al {fatigueStatus.score}%
+                  </h4>
+                </div>
+              </div>
+
+              <div className='bg-rose-950/40 rounded-md p-2.5 border border-rose-500/35 space-y-1.5 text-[10.5px] font-semibold text-rose-100 leading-snug'>
+                <p>
+                  Tu plantilla está al límite físico y no tiene la <strong>Rotación activa</strong>. Si disputas este partido así:
+                </p>
+                <ul className='space-y-0.5 text-[10px] text-rose-200 list-disc pl-4'>
+                  <li><strong>-1 {fatigueMods.fatiguePenaltyAttr?.toUpperCase() || 'DEF'}</strong> temporal y <strong>Último Aliento bloqueado</strong> en este duelo.</li>
+                  <li>
+                    <strong>{Math.round(getExtremeFatigueInjuryChance(fatigueStatus.score) * 100)}% de probabilidad de lesión muscular</strong> (-1 atributo para el próximo partido{career.medicalImmunityWeeks > 0 ? ', aunque hoy te cubre tu inmunidad médica' : ''}).
+                  </li>
+                  <li><strong>-3% de moral</strong> adicional por forzar al vestuario exhausto.</li>
+                </ul>
+              </div>
+
+              <div className='space-y-1.5'>
+                {!hasTrainedThisMatchday && onRestSquad && (
+                  <button
+                    type='button'
+                    data-testid='extreme-fatigue-rest-btn'
+                    onClick={() => {
+                      onRestSquad();
+                      setPendingExtremeFatigueAction(null);
+                    }}
+                    className='w-full py-2 px-3 rounded-md bg-emerald-950/85 hover:bg-emerald-900 text-emerald-200 border border-emerald-400/50 text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
+                  >
+                    <BatteryCharging size={14} /> Descansar Hoy (-{FATIGUE_REST_RECOVERY}% Fatiga) y Posponer
+                  </button>
+                )}
+
+                {onToggleRotation && (
+                  <button
+                    type='button'
+                    data-testid='extreme-fatigue-rotate-btn'
+                    onClick={() => {
+                      const run = pendingExtremeFatigueAction.proceed;
+                      setPendingExtremeFatigueAction(null);
+                      if (career?.fatigueRotationActive) {
+                        run();
+                      } else {
+                        pendingPostRotateRunRef.current = run;
+                        onToggleRotation();
+                      }
+                    }}
+                    className='w-full py-2 px-3 rounded-md bg-sky-600/35 hover:bg-sky-600/50 text-white border border-sky-400/60 text-[10px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer'
+                  >
+                    <RefreshCw size={13} /> Activar Rotación (-1 ATT · -{FATIGUE_ROTATION_RELIEF}% Fat.) y {pendingExtremeFatigueAction.mode === 'play' ? 'Jugar' : 'Simular'}
+                  </button>
+                )}
+
+                <div className='grid grid-cols-2 gap-1.5 pt-0.5'>
+                  <button
+                    type='button'
+                    data-testid='extreme-fatigue-cancel-btn'
+                    onClick={() => setPendingExtremeFatigueAction(null)}
+                    className='py-2 px-2.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/15 text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type='button'
+                    data-testid='extreme-fatigue-proceed-btn'
+                    onClick={() => {
+                      const run = pendingExtremeFatigueAction.proceed;
+                      setPendingExtremeFatigueAction(null);
+                      run();
+                    }}
+                    className='py-2 px-2.5 rounded-md bg-rose-700/85 hover:bg-rose-600 text-white border border-rose-400/50 text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all cursor-pointer'
+                  >
+                    {pendingExtremeFatigueAction.mode === 'play' ? 'Jugar así' : 'Simular así'}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

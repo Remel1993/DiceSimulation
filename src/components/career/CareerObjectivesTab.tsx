@@ -8,7 +8,8 @@ import {
   Dumbbell,
   Zap,
   BarChart3,
-  MessageCircle
+  MessageCircle,
+  Activity
 } from 'lucide-react';
 import { BOARD_STRICTNESS_OPTIONS, type BoardStrictness } from '@/lib/career';
 import {
@@ -26,21 +27,29 @@ import {
   FmBriefcaseIcon
 } from '@/components/ui/FmIcons';
 import { CareerLegendProfile } from '@/components/CareerLegendProfile';
+import { CareerClubXray } from './CareerClubXray';
 import { Panel } from './CareerSharedUI';
 
 export interface CareerObjectivesTabProps {
   career: any;
   team: any;
-  careerSubTab: 'objectives' | 'legend';
-  setCareerSubTab: (sub: 'objectives' | 'legend') => void;
+  careerSubTab: 'objectives' | 'club' | 'legend';
+  setCareerSubTab: (sub: 'objectives' | 'club' | 'legend') => void;
   coreMet: number;
   coreObjectives: any[];
   boardConfidence: { score: number; badge: string };
   isNationalCareer: boolean;
+  divisionLabel?: string;
+  base?: { att: number; opp: number; def: number };
+  effectiveTactic?: { att: number; opp: number; def: number };
+  activeInjury?: { label?: string; penalty?: number; fromExtremeFatigue?: boolean } | null;
   onSetBoardStrictness?: (strictness: BoardStrictness) => void;
   moraleStatus: any;
   moraleArrow: { src: string; label: string };
   moraleMods: any;
+  fatigueStatus?: any;
+  fatigueArrow?: { src: string; label: string };
+  fatigueMods?: any;
   onMoraleTalk?: ((tone?: LockerRoomTalkTone) => void) | null;
   objectives: any[];
   position: number;
@@ -64,10 +73,17 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
   coreObjectives,
   boardConfidence,
   isNationalCareer,
+  divisionLabel = 'Liga',
+  base,
+  effectiveTactic,
+  activeInjury = null,
   onSetBoardStrictness,
   moraleStatus,
   moraleArrow,
   moraleMods,
+  fatigueStatus,
+  fatigueArrow,
+  fatigueMods,
   onMoraleTalk,
   objectives,
   position,
@@ -82,26 +98,38 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
   ui
 }) => (
   <div className='space-y-2.5 shortland:space-y-1.5'>
-    <div className='grid grid-cols-2 gap-1 p-1 shortland:p-0.5 bg-[#041109]/90 rounded-md border border-emerald-400/20'>
+    <div className='grid grid-cols-3 gap-1 p-1 shortland:p-0.5 bg-[#041109]/90 rounded-md border border-emerald-400/20'>
       <button
         onClick={() => setCareerSubTab('objectives')}
-        className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer border ${
+        className={`py-1.5 shortland:py-1 px-1.5 rounded-sm text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer border ${
           careerSubTab === 'objectives'
             ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
             : 'text-slate-300 border-transparent hover:bg-white/5'
         }`}
       >
-        <Target size={12} /> Objetivos ({coreMet}/{coreObjectives.length})
+        <Target size={11} className='shrink-0' /> <span className='truncate'>Objetivos ({coreMet}/{coreObjectives.length})</span>
+      </button>
+      <button
+        type='button'
+        data-testid='career-subtab-club-xray'
+        onClick={() => setCareerSubTab('club')}
+        className={`py-1.5 shortland:py-1 px-1.5 rounded-sm text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer border ${
+          careerSubTab === 'club'
+            ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
+            : 'text-slate-300 border-transparent hover:bg-white/5'
+        }`}
+      >
+        <Activity size={11} className='shrink-0' /> <span className='truncate'>Gestión</span>
       </button>
       <button
         onClick={() => setCareerSubTab('legend')}
-        className={`py-1.5 shortland:py-1 px-2.5 rounded-sm text-[10px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer border ${
+        className={`py-1.5 shortland:py-1 px-1.5 rounded-sm text-[9.5px] sm:text-[10px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer border ${
           careerSubTab === 'legend'
             ? 'bg-[#241c09] text-amber-200 border-amber-400/45 shadow-sm'
             : 'text-slate-300 border-transparent hover:bg-white/5'
         }`}
       >
-        <Award size={12} /> Perfil de Leyenda
+        <Award size={11} className='shrink-0' /> <span className='truncate'>Leyenda</span>
       </button>
     </div>
 
@@ -531,6 +559,28 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
           </div>
         </Panel>
       </div>
+    )}
+
+    {careerSubTab === 'club' && fatigueStatus && fatigueArrow && fatigueMods && base && effectiveTactic && (
+      <CareerClubXray
+        career={career}
+        team={team}
+        base={base}
+        effectiveTactic={effectiveTactic}
+        standings={standings}
+        divisionLabel={divisionLabel}
+        isNationalCareer={isNationalCareer}
+        boardConfidence={boardConfidence}
+        moraleStatus={moraleStatus}
+        moraleArrow={moraleArrow}
+        moraleMods={moraleMods}
+        fatigueStatus={fatigueStatus}
+        fatigueArrow={fatigueArrow}
+        fatigueMods={fatigueMods}
+        activeInjury={activeInjury}
+        onOpenSquadTab={onOpenSquadTab}
+        onOpenTrainingModal={onOpenTrainingModal}
+      />
     )}
 
     {careerSubTab === 'legend' && (
