@@ -147,6 +147,9 @@ import {
   resolvePostMatchExtremeFatiguePunishment
 } from '@/lib/careerFatigue';
 import { attachWeeklyDilemmaIfEligible } from '@/lib/careerDilemmas';
+import { autoResolveGeneralSimDecisions } from '@/lib/careerAutoDecisions';
+import { startCareerPromise, type PromiseKind } from '@/lib/careerPromises';
+import { toggleManagerTrait, type ManagerTraitId } from '@/lib/careerTraits';
 import { recordH2HMatch } from '@/lib/h2h';
 import {
   loadClubBank,
@@ -411,6 +414,7 @@ function DiceFootballApp() {
     } catch (e) {}
     return { ...DEFAULT_SEASON_STATE };
   });
+  const lastSimActionAtRef = useRef<number>(0);
   const gameMode: GameMode =
     seasonState?.gameMode === 'worldcup' || seasonState?.gameMode === 'custom'
       ? seasonState.gameMode
@@ -1302,11 +1306,16 @@ function DiceFootballApp() {
           lastFatigueEvent: null,
           lastMatchWeek: null,
           activeDilemma: null,
-          nextDilemmaWeek: 5,
+          nextDilemmaWeek: 8,
           lastDilemmaCheckedWeek: 0,
+          pendingDilemmaFollowups: [],
+          activePromise: null,
+          lastResolvedPromise: null,
+          lastTraitProcessedLogCount: 0,
+          lastTraitBonusNote: null,
           pendingBoardEvent: null,
           activeBoardChallenge: null,
-          nextBoardEventWeek: 10,
+          nextBoardEventWeek: 14,
           lastBoardEventCheckedWeek: 0,
           boardEventsThisSeason: 0,
           boardEventTypesUsed: [],
@@ -1417,11 +1426,16 @@ function DiceFootballApp() {
         lastFatigueEvent: null,
         lastMatchWeek: null,
         activeDilemma: null,
-        nextDilemmaWeek: 5,
+        nextDilemmaWeek: 8,
         lastDilemmaCheckedWeek: 0,
+        pendingDilemmaFollowups: [],
+        activePromise: null,
+        lastResolvedPromise: null,
+        lastTraitProcessedLogCount: 0,
+        lastTraitBonusNote: null,
         pendingBoardEvent: null,
         activeBoardChallenge: null,
-        nextBoardEventWeek: 10,
+        nextBoardEventWeek: 14,
         lastBoardEventCheckedWeek: 0,
         boardEventsThisSeason: 0,
         boardEventTypesUsed: [],
@@ -4056,6 +4070,9 @@ function DiceFootballApp() {
 
   // Simula tu propio partido con la táctica elegida y resuelve la jornada
   const simulateCareerMatchday = (advanceSeasonWeek: boolean = true) => {
+    const nowTs = Date.now();
+    if (nowTs - lastSimActionAtRef.current < 220) return;
+    lastSimActionAtRef.current = nowTs;
     const currentWk = seasonState.currentWeek || 1;
     const currentSeasonNum = seasonState.season || 1;
     const weekData = getSemanaCalendario(currentWk, currentSeasonNum);
@@ -4245,7 +4262,11 @@ function DiceFootballApp() {
   // Botón "Simular Semana": resuelve la jornada y fixtures correspondientes a la semana en TODAS las competiciones y ligas.
   // Si hay una carrera activa con partido pendiente en esta jornada, se juega asistido por la IA para el entrenador.
   const simulateSeasonWeek = () => {
+    const nowTs = Date.now();
+    if (nowTs - lastSimActionAtRef.current < 220) return;
+    lastSimActionAtRef.current = nowTs;
     const currentWk = seasonState.currentWeek || 1;
+    const isGeneralInterfaceSim = view !== 'career';
     const currentSeasonNum = seasonState.season || 1;
     const wcAllowedThisSeason = gameMode === 'worldcup' || isWorldCupSeason(currentSeasonNum);
     const weekData = getSemanaCalendario(currentWk, currentSeasonNum);
@@ -5626,7 +5647,7 @@ function DiceFootballApp() {
             }
           : simFeedback;
 
-        return attachWeeklyDilemmaIfEligible({
+        const nextCareerAfterEvents = attachWeeklyDilemmaIfEligible({
           ...c,
           pe: isFiredNow ? 0 : Math.max(0, (c.pe || 0) + totalSimPe),
           seasonPeEarned: isFiredNow ? 0 : (c.seasonPeEarned || 0) + Math.max(0, totalSimPe),
@@ -5785,6 +5806,9 @@ function DiceFootballApp() {
           })(),
           seasonLog: nextSeasonLogForCheck
         }, currentWk, careerTeam?.name || c.teamName || '');
+        return isGeneralInterfaceSim
+          ? autoResolveGeneralSimDecisions(nextCareerAfterEvents, currentWk)
+          : nextCareerAfterEvents;
       });
     } else if (career?.active) {
       setCareer(c => {
@@ -5807,7 +5831,7 @@ function DiceFootballApp() {
           completed.push(currentWk);
         }
         const idleRecovery = recoverFatigueForIdleWeeks(c.fatigue, 1);
-        return attachWeeklyDilemmaIfEligible({
+        const nextIdleCareerAfterEvents = attachWeeklyDilemmaIfEligible({
           ...c,
           medicalImmunityWeeks: Math.max(0, (c.medicalImmunityWeeks || 0) - 1),
           fatigue: idleRecovery.nextFatigue,
@@ -5826,6 +5850,9 @@ function DiceFootballApp() {
             pendingAppResolutionModal: resolvedAppState.appResolutionModal || c.pendingAppResolutionModal
           } : {})
         }, currentWk, careerTeam?.name || c.teamName || '');
+        return isGeneralInterfaceSim
+          ? autoResolveGeneralSimDecisions(nextIdleCareerAfterEvents, currentWk)
+          : nextIdleCareerAfterEvents;
       });
     }
 
@@ -5938,7 +5965,7 @@ function DiceFootballApp() {
               };
             }
             const idleRecovery = recoverFatigueForIdleWeeks(nextState.fatigue, skippedWeeks);
-            return {
+            const skippedCareerState = {
               ...nextState,
               medicalImmunityWeeks: Math.max(0, (nextState.medicalImmunityWeeks || 0) - skippedWeeks),
               fatigue: idleRecovery.nextFatigue,
@@ -5951,6 +5978,9 @@ function DiceFootballApp() {
               } : {}),
               completedOfficeWeeks: completed
             };
+            return view !== 'career'
+              ? autoResolveGeneralSimDecisions(skippedCareerState, targetWk)
+              : skippedCareerState;
           });
         }
         const targetSem = getSemanaCalendario(targetWk, currentSeasonNum);
@@ -10517,11 +10547,16 @@ function DiceFootballApp() {
       lastFatigueEvent: null,
       lastMatchWeek: null,
       activeDilemma: null,
-      nextDilemmaWeek: 5,
+      nextDilemmaWeek: 8,
       lastDilemmaCheckedWeek: 0,
+      pendingDilemmaFollowups: [],
+      activePromise: null,
+      lastResolvedPromise: null,
+      lastTraitProcessedLogCount: 0,
+      lastTraitBonusNote: null,
       pendingBoardEvent: null,
       activeBoardChallenge: null,
-      nextBoardEventWeek: 10,
+      nextBoardEventWeek: 14,
       lastBoardEventCheckedWeek: 0,
       boardEventsThisSeason: 0,
       boardEventTypesUsed: [],
@@ -10588,11 +10623,16 @@ function DiceFootballApp() {
       lastFatigueEvent: null,
       lastMatchWeek: null,
       activeDilemma: null,
-      nextDilemmaWeek: 5,
+      nextDilemmaWeek: 8,
       lastDilemmaCheckedWeek: 0,
+      pendingDilemmaFollowups: [],
+      activePromise: null,
+      lastResolvedPromise: null,
+      lastTraitProcessedLogCount: 0,
+      lastTraitBonusNote: null,
       pendingBoardEvent: null,
       activeBoardChallenge: null,
-      nextBoardEventWeek: 10,
+      nextBoardEventWeek: 14,
       lastBoardEventCheckedWeek: 0,
       boardEventsThisSeason: 0,
       boardEventTypesUsed: [],
@@ -13214,6 +13254,9 @@ function DiceFootballApp() {
                   onMoraleTalk={handleLockerRoomTalk}
                   onToggleRotation={handleToggleFatigueRotation}
                   onRestSquad={handleRestSquad}
+                  onStartPromise={(kind: PromiseKind) => setCareer((c: any) => startCareerPromise(c, kind, seasonState?.currentWeek || 1))}
+                  onDismissResolvedPromise={() => setCareer((c: any) => ({ ...c, lastResolvedPromise: null }))}
+                  onToggleTrait={(traitId: ManagerTraitId) => setCareer((c: any) => toggleManagerTrait(c, traitId))}
                   pastCareers={pastCareers}
                   onDeletePastCareer={handleDeletePastCareer}
                   allComps={comps}

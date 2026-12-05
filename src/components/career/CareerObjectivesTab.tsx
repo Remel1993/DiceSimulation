@@ -28,7 +28,11 @@ import {
 } from '@/components/ui/FmIcons';
 import { CareerLegendProfile } from '@/components/CareerLegendProfile';
 import { CareerClubXray } from './CareerClubXray';
+import { CareerPromisesCard } from './CareerPromisesCard';
+import { CareerTraitsPanel } from './CareerTraitsPanel';
 import { Panel } from './CareerSharedUI';
+import type { PromiseKind } from '@/lib/careerPromises';
+import type { ManagerTraitId } from '@/lib/careerTraits';
 
 export interface CareerObjectivesTabProps {
   career: any;
@@ -60,6 +64,9 @@ export interface CareerObjectivesTabProps {
   onOpenJobsTab: () => void;
   onOpenArchiveModal: () => void;
   onOpenDeleteCareerModal: () => void;
+  onStartPromise?: (kind: PromiseKind) => void;
+  onDismissResolvedPromise?: () => void;
+  onToggleTrait?: (traitId: ManagerTraitId) => void;
   pastCareersCount: number;
   ui: any;
 }
@@ -94,6 +101,9 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
   onOpenJobsTab,
   onOpenArchiveModal,
   onOpenDeleteCareerModal,
+  onStartPromise,
+  onDismissResolvedPromise,
+  onToggleTrait,
   pastCareersCount,
   ui
 }) => (
@@ -529,6 +539,13 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
           })}
         </div>
 
+        {/* RETOS CORTOS / PROMESAS */}
+        <CareerPromisesCard
+          career={career}
+          onStartPromise={onStartPromise}
+          onDismissResolvedPromise={onDismissResolvedPromise}
+        />
+
         {/* ACCIONES RÁPIDAS DEL MÁNAGER */}
         <Panel className='p-2.5 shortland:p-2 space-y-1.5'>
           <p className='text-[9.5px] font-black uppercase tracking-widest text-slate-300'>
@@ -584,15 +601,21 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
     )}
 
     {careerSubTab === 'legend' && (
-      <CareerLegendProfile
-        career={career}
-        team={team}
-        ui={ui}
-        isModal={false}
-        onOpenArchiveModal={onOpenArchiveModal}
-        onOpenDeleteCareerModal={onOpenDeleteCareerModal}
-        pastCareersCount={pastCareersCount}
-      />
+      <div className='space-y-2.5 shortland:space-y-1.5'>
+        <CareerTraitsPanel
+          career={career}
+          onToggleTrait={onToggleTrait}
+        />
+        <CareerLegendProfile
+          career={career}
+          team={team}
+          ui={ui}
+          isModal={false}
+          onOpenArchiveModal={onOpenArchiveModal}
+          onOpenDeleteCareerModal={onOpenDeleteCareerModal}
+          pastCareersCount={pastCareersCount}
+        />
+      </div>
     )}
   </div>
 );

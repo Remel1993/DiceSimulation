@@ -6,6 +6,8 @@ import {
   computeStandingsPositionDeltas,
   type StandingsMovementDirection
 } from './careerStandingsView';
+import { applyPostMatchTraitBonuses, hasEquippedTrait } from './careerTraits';
+import { evaluateCareerPromiseStep } from './careerPromises';
 
 export type DilemmaCategory = 'locker' | 'press' | 'training' | 'board' | 'tunnel';
 
@@ -49,6 +51,15 @@ export interface CareerDilemmaTemplate {
   optionB: DilemmaOption;
 }
 
+export interface PendingDilemmaFollowup {
+  followupId: string;
+  dueWeek: number;
+  originDilemmaId: string;
+  originTitle: string;
+  originChoiceLabel: string;
+  originWeek: number;
+}
+
 export interface ActiveCareerDilemma {
   id: string;
   category: DilemmaCategory;
@@ -62,10 +73,13 @@ export interface ActiveCareerDilemma {
   resolvedChoice?: 'A' | 'B' | null;
   resolvedText?: string | null;
   resolvedDeltas?: string[];
+  isFollowup?: boolean;
+  originLabel?: string;
+  followupScheduledHint?: string | null;
 }
 
-export const DILEMMA_COOLDOWN_WEEKS = 4;
-export const DILEMMA_FIRST_ELIGIBLE_WEEK = 5;
+export const DILEMMA_COOLDOWN_WEEKS = 8;
+export const DILEMMA_FIRST_ELIGIBLE_WEEK = 8;
 
 export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
   {
@@ -479,6 +493,189 @@ export const CAREER_DILEMMA_CATALOG: CareerDilemmaTemplate[] = [
   }
 ];
 
+export const CHAINED_FOLLOWUP_DILEMMAS: Record<string, CareerDilemmaTemplate> = {
+  followup_youth_breakout: {
+    id: 'followup_youth_breakout',
+    category: 'locker',
+    tag: 'Seguimiento · Vestuario',
+    title: 'La promesa que respaldaste explota',
+    prompt: 'El joven talento que apoyaste ante el grupo de {teamName} está volando en los entrenamientos y el vestuario pide darle más protagonismo.',
+    optionA: {
+      id: 'A',
+      label: 'Darle galones y continuidad',
+      hint: '+10% moral · +4 PE · -1 directiva',
+      effects: { moraleDelta: 10, peDelta: 4, boardMomentumDelta: -1 },
+      outcomeText: 'Tu apuesta consolida una energía tremenda en el grupo y acelera la evolución del plantel.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Llevar su progresión con calma',
+      hint: '+2 apoyo directiva · -6% fatiga · -3% moral',
+      effects: { boardMomentumDelta: 2, fatigueDelta: -6, moraleDelta: -3 },
+      outcomeText: 'La directiva valora tu madurez gestionando tiempos, aunque el vestuario quería verlo ya en el once.'
+    }
+  },
+  followup_youth_frustrated: {
+    id: 'followup_youth_frustrated',
+    category: 'locker',
+    tag: 'Seguimiento · Vestuario',
+    title: 'El canterano pide una salida',
+    prompt: 'Tras blindar la jerarquía anterior, el joven talento de {teamName} siente que no tiene espacio y su agente toca la puerta.',
+    optionA: {
+      id: 'A',
+      label: 'Reintegrarlo con plan de minutos',
+      hint: '+6% moral · +3 PE · -1 directiva',
+      effects: { moraleDelta: 6, peDelta: 3, boardMomentumDelta: -1 },
+      outcomeText: 'Desactivas el conflicto interno y recuperas una pieza útil para el crecimiento del club.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Mantener la postura y cerrar filas',
+      hint: '+2 apoyo directiva · -8% fatiga · -5% moral',
+      effects: { boardMomentumDelta: 2, fatigueDelta: -8, moraleDelta: -5 },
+      outcomeText: 'El palco respalda tu autoridad sin concesiones, aunque el ambiente se enfría un poco.'
+    }
+  },
+  followup_press_backlash: {
+    id: 'followup_press_backlash',
+    category: 'press',
+    tag: 'Seguimiento · Prensa',
+    title: 'La prensa reaviva tus declaraciones',
+    prompt: 'Los periodistas vuelven a sacar aquel cruce picante de hace unas semanas y te presionan para evaluar cómo responde {teamName}.',
+    optionA: {
+      id: 'A',
+      label: 'Sostener tu discurso sin ceder',
+      hint: '+1.4 rep · +8% moral · -2 directiva',
+      effects: { repDelta: 1.4, moraleDelta: 8, boardMomentumDelta: -2 },
+      outcomeText: 'Proyectas personalidad arrolladora y el plantel te sigue a muerte, pero en el palco se tensan.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Bajar el tono y pasar página',
+      hint: '+2 apoyo directiva · -0.6 rep · -4% moral',
+      effects: { boardMomentumDelta: 2, repDelta: -0.6, moraleDelta: -4 },
+      outcomeText: 'Calmas las aguas institucionales y apagas el ruido mediático a costa de algo de épica.'
+    }
+  },
+  followup_rain_payoff: {
+    id: 'followup_rain_payoff',
+    category: 'training',
+    tag: 'Seguimiento · Entrenamiento',
+    title: 'Se nota el ensayo bajo lluvia',
+    prompt: 'Aquella sesión durísima de definición dejó huella: el cuerpo técnico de {teamName} nota al equipo mucho más afilado frente al arco.',
+    optionA: {
+      id: 'A',
+      label: 'Mantener el nivel de exigencia',
+      hint: '+4 PE · +7% moral · +9% fatiga',
+      effects: { peDelta: 4, moraleDelta: 7, fatigueDelta: 9 },
+      outcomeText: 'Exprimes la buena inercia competitiva con un salto claro de calidad, cargando un poco más las piernas.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Premiar al grupo con descarga',
+      hint: '-12% fatiga · +5% moral',
+      effects: { fatigueDelta: -12, moraleDelta: 5 },
+      outcomeText: 'El plantel disfruta la recompensa y llega fresco y motivado al próximo choque.'
+    }
+  },
+  followup_board_audit: {
+    id: 'followup_board_audit',
+    category: 'board',
+    tag: 'Seguimiento · Directiva',
+    title: 'El palco evalúa los recursos extra',
+    prompt: 'La junta de {teamName} pide cuentas tras los recursos que solicitaste hace unas semanas para potenciar la plantilla.',
+    optionA: {
+      id: 'A',
+      label: 'Mostrar ambición y apretar cargas',
+      hint: '+2 apoyo directiva · +3 PE · +10% fatiga',
+      effects: { boardMomentumDelta: 2, peDelta: 3, fatigueDelta: 10 },
+      outcomeText: 'Convences a la dirigencia con hechos y trabajo extra, exigiendo un esfuerzo físico fuerte al grupo.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Defender los tiempos del proyecto',
+      hint: '+8% moral · -6% fatiga · -2 directiva',
+      effects: { moraleDelta: 8, fatigueDelta: -6, boardMomentumDelta: -2 },
+      outcomeText: 'Quitas presión al vestuario y cuidas al plantel, aunque la directiva reduce su margen de paciencia.'
+    }
+  },
+  followup_crisis_unity: {
+    id: 'followup_crisis_unity',
+    category: 'locker',
+    tag: 'Seguimiento · Vestuario',
+    title: 'El vestuario responde a tu escudo',
+    prompt: 'Los referentes de {teamName} no olvidan que absorbiste toda la crítica en plena crisis y hoy el grupo se muestra más unido que nunca.',
+    optionA: {
+      id: 'A',
+      label: 'Encender la épica colectiva',
+      hint: '+11% moral · +1.0 rep · +6% fatiga',
+      effects: { moraleDelta: 11, repDelta: 1.0, fatigueDelta: 6 },
+      outcomeText: 'El liderazgo humano dispara la convicción del vestuario y refuerza tu prestigio en la liga.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Convertir la unión en orden táctico',
+      hint: '+4 PE · +1 apoyo directiva · -6% fatiga',
+      effects: { peDelta: 4, boardMomentumDelta: 1, fatigueDelta: -6 },
+      outcomeText: 'Transformas la paz interna en trabajo ordenado y recuperación física limpia.'
+    }
+  },
+  followup_crisis_revolt: {
+    id: 'followup_crisis_revolt',
+    category: 'locker',
+    tag: 'Seguimiento · Vestuario',
+    title: 'Los capitanes piden hablar en privado',
+    prompt: 'Tu mano dura en plena crisis dejó secuelas en {teamName}. Los referentes solicitan una reunión a puerta cerrada para descomprimir.',
+    optionA: {
+      id: 'A',
+      label: 'Escuchar y rebajar la tensión',
+      hint: '+9% moral · -8% fatiga · -1 directiva',
+      effects: { moraleDelta: 9, fatigueDelta: -8, boardMomentumDelta: -1 },
+      outcomeText: 'Reconstruyes puentes con los líderes del grupo y el equipo vuelve a respirar.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Reafirmar tu autoridad total',
+      hint: '+2 apoyo directiva · +3 PE · -8% moral',
+      effects: { boardMomentumDelta: 2, peDelta: 3, moraleDelta: -8 },
+      outcomeText: 'El palco aplaude tu firmeza y sube la disciplina, pero la convivencia queda al límite.'
+    }
+  },
+  followup_sponsor_bonus: {
+    id: 'followup_sponsor_bonus',
+    category: 'board',
+    tag: 'Seguimiento · Directiva',
+    title: 'El patrocinador propone renovar prima',
+    prompt: 'Tras el buen impacto del acto promocional de {teamName}, el socio comercial ofrece una ampliación con recursos adicionales.',
+    clubsOnly: true,
+    optionA: {
+      id: 'A',
+      label: 'Firmar la ampliación y acto breve',
+      hint: '+5 PE · +1.2 rep · +10% fatiga',
+      effects: { peDelta: 5, repDelta: 1.2, fatigueDelta: 10 },
+      outcomeText: 'Inyección deportiva y de imagen de primer nivel, a cambio de una semana más cargada.'
+    },
+    optionB: {
+      id: 'B',
+      label: 'Agradecer y priorizar lo deportivo',
+      hint: '-10% fatiga · +1 apoyo directiva',
+      effects: { fatigueDelta: -10, boardMomentumDelta: 1 },
+      outcomeText: 'Mantienes una relación cordial mientras cuidas las piernas de tu plantel.'
+    }
+  }
+};
+
+export const DILEMMA_FOLLOWUP_LINKS: Record<string, { followupId: string; delayWeeks: number }> = {
+  'locker_youth_minutes:A': { followupId: 'followup_youth_breakout', delayWeeks: 5 },
+  'locker_youth_minutes:B': { followupId: 'followup_youth_frustrated', delayWeeks: 5 },
+  'press_rival_provocation:A': { followupId: 'followup_press_backlash', delayWeeks: 5 },
+  'training_rain_finishing:A': { followupId: 'followup_rain_payoff', delayWeeks: 4 },
+  'board_project_review:A': { followupId: 'followup_board_audit', delayWeeks: 6 },
+  'locker_crisis_tension:A': { followupId: 'followup_crisis_unity', delayWeeks: 4 },
+  'locker_crisis_tension:B': { followupId: 'followup_crisis_revolt', delayWeeks: 4 },
+  'board_sponsor_event:A': { followupId: 'followup_sponsor_bonus', delayWeeks: 5 }
+};
+
 function formatPrompt(text: string, teamName: string): string {
   return text.replace(/\{teamName\}/g, teamName || 'tu equipo');
 }
@@ -768,6 +965,7 @@ export function maybeGenerateCareerDilemma(params: {
   dilemma: ActiveCareerDilemma | null;
   nextDilemmaWeek: number;
   lastDilemmaCheckedWeek: number;
+  remainingFollowups?: PendingDilemmaFollowup[];
 } {
   const {
     career,
@@ -780,6 +978,9 @@ export function maybeGenerateCareerDilemma(params: {
 
   const prevNextWeek = typeof career?.nextDilemmaWeek === 'number' ? career.nextDilemmaWeek : DILEMMA_FIRST_ELIGIBLE_WEEK;
   const prevCheckedWeek = typeof career?.lastDilemmaCheckedWeek === 'number' ? career.lastDilemmaCheckedWeek : 0;
+  const pendingFollowups: PendingDilemmaFollowup[] = Array.isArray(career?.pendingDilemmaFollowups)
+    ? career.pendingDilemmaFollowups
+    : [];
 
   if (
     !career?.active ||
@@ -793,8 +994,47 @@ export function maybeGenerateCareerDilemma(params: {
     return {
       dilemma: career?.activeDilemma || null,
       nextDilemmaWeek: prevNextWeek,
-      lastDilemmaCheckedWeek: prevCheckedWeek
+      lastDilemmaCheckedWeek: prevCheckedWeek,
+      remainingFollowups: pendingFollowups
     };
+  }
+
+  // Priorizar un dilema de seguimiento encadenado si ya llegó su semana
+  if (currentWeek > prevCheckedWeek && currentWeek < 41 && pendingFollowups.length > 0) {
+    const dueIndex = pendingFollowups.findIndex((item) => {
+      if (!item || currentWeek < item.dueWeek) return false;
+      const tpl = CHAINED_FOLLOWUP_DILEMMAS[item.followupId];
+      if (!tpl) return false;
+      if (tpl.clubsOnly && isNationalCareer) return false;
+      if (tpl.nationalOnly && !isNationalCareer) return false;
+      return true;
+    });
+    if (dueIndex >= 0) {
+      const due = pendingFollowups[dueIndex];
+      const tpl = CHAINED_FOLLOWUP_DILEMMAS[due.followupId];
+      const rest = pendingFollowups.filter((_, idx) => idx !== dueIndex);
+      return {
+        dilemma: {
+          id: tpl.id,
+          category: tpl.category,
+          tag: tpl.tag,
+          title: tpl.title,
+          prompt: formatPrompt(tpl.prompt, teamName),
+          week: currentWeek,
+          teamName: teamName || 'Tu Club',
+          optionA: tpl.optionA,
+          optionB: tpl.optionB,
+          resolvedChoice: null,
+          resolvedText: null,
+          resolvedDeltas: [],
+          isFollowup: true,
+          originLabel: `Consecuencia de "${due.originChoiceLabel}" (Sem. ${due.originWeek})`
+        },
+        nextDilemmaWeek: Math.max(prevNextWeek, currentWeek + DILEMMA_COOLDOWN_WEEKS),
+        lastDilemmaCheckedWeek: currentWeek,
+        remainingFollowups: rest
+      };
+    }
   }
 
   // Esperar al menos 2 partidos jugados en temporada y no evaluar dos veces en la misma semana
@@ -803,17 +1043,19 @@ export function maybeGenerateCareerDilemma(params: {
     return {
       dilemma: null,
       nextDilemmaWeek: prevNextWeek,
-      lastDilemmaCheckedWeek: Math.max(prevCheckedWeek, currentWeek)
+      lastDilemmaCheckedWeek: Math.max(prevCheckedWeek, currentWeek),
+      remainingFollowups: pendingFollowups
     };
   }
 
   const overdueWeeks = currentWeek - prevNextWeek;
-  const triggerChance = overdueWeeks >= 2 ? 1 : overdueWeeks === 1 ? 0.8 : 0.55;
+  const triggerChance = overdueWeeks >= 2 ? 1 : overdueWeeks === 1 ? 0.6 : 0.35;
   if (rng() > triggerChance) {
     return {
       dilemma: null,
       nextDilemmaWeek: prevNextWeek,
-      lastDilemmaCheckedWeek: currentWeek
+      lastDilemmaCheckedWeek: currentWeek,
+      remainingFollowups: pendingFollowups
     };
   }
 
@@ -902,13 +1144,41 @@ export function applyCareerDilemmaChoice(
   const nextMomentum = Math.max(-4, Math.min(4, prevMomentum + (fx.boardMomentumDelta || 0)));
 
   const prevImmunity = typeof career?.medicalImmunityWeeks === 'number' ? career.medicalImmunityWeeks : 0;
-  const nextImmunity = fx.medicalImmunityWeeks
-    ? Math.max(prevImmunity, prevImmunity + fx.medicalImmunityWeeks)
+  const ironExtraImmunity = fx.medicalImmunityWeeks && fx.medicalImmunityWeeks > 0 && hasEquippedTrait(career, 'iron_manager') ? 1 : 0;
+  const effectiveImmunityGain = (fx.medicalImmunityWeeks || 0) + ironExtraImmunity;
+  const nextImmunity = effectiveImmunityGain > 0
+    ? Math.max(prevImmunity, prevImmunity + effectiveImmunityGain)
     : prevImmunity;
 
-  const resolvedDeltas = formatDilemmaDeltaBadges(fx);
+  const resolvedDeltas = formatDilemmaDeltaBadges(
+    ironExtraImmunity > 0
+      ? { ...fx, medicalImmunityWeeks: effectiveImmunityGain }
+      : fx
+  );
   const prevRecent: string[] = Array.isArray(career?.recentDilemmaIds) ? career.recentDilemmaIds : [];
   const nextRecent = [active.id, ...prevRecent.filter(id => id !== active.id)].slice(0, 8);
+
+  // Encolar posible dilema de seguimiento encadenado
+  const link = DILEMMA_FOLLOWUP_LINKS[`${active.id}:${choice}`];
+  const prevFollowups: PendingDilemmaFollowup[] = Array.isArray(career?.pendingDilemmaFollowups)
+    ? career.pendingDilemmaFollowups
+    : [];
+  let nextFollowups = prevFollowups;
+  let followupScheduledHint: string | null = null;
+  if (link && active.week + link.delayWeeks < 41 && !prevFollowups.some(f => f.followupId === link.followupId)) {
+    nextFollowups = [
+      ...prevFollowups,
+      {
+        followupId: link.followupId,
+        dueWeek: active.week + link.delayWeeks,
+        originDilemmaId: active.id,
+        originTitle: active.title,
+        originChoiceLabel: pickedOption.label,
+        originWeek: active.week
+      }
+    ].slice(-3);
+    followupScheduledHint = `Esta decisión puede tener seguimiento en ~${link.delayWeeks} semanas.`;
+  }
 
   return {
     ...career,
@@ -920,6 +1190,7 @@ export function applyCareerDilemmaChoice(
     boardMoraleMomentum: nextMomentum,
     medicalImmunityWeeks: nextImmunity,
     recentDilemmaIds: nextRecent,
+    pendingDilemmaFollowups: nextFollowups,
     lastMoraleEvent: fx.moraleDelta
       ? {
           delta: nextMorale - prevMorale,
@@ -938,7 +1209,8 @@ export function applyCareerDilemmaChoice(
       ...active,
       resolvedChoice: choice,
       resolvedText: pickedOption.outcomeText,
-      resolvedDeltas
+      resolvedDeltas,
+      followupScheduledHint
     }
   };
 }
@@ -950,27 +1222,54 @@ export function attachWeeklyDilemmaIfEligible(
   hasBlockingModal: boolean = false
 ): any {
   if (!nextCareer?.active || nextCareer?.fired) return nextCareer;
-  const resolvedTeamName = nextCareer.teamName || fallbackTeamName || 'Tu Club';
-  const isNationalCareer = nextCareer.compId === 'C2';
+
+  // 1. Aplicar bonos pasivos idempotentes de rasgos DT equipados
+  const withTraits = applyPostMatchTraitBonuses(nextCareer);
+  // 2. Actualizar / resolver promesa corta activa si hubo partidos nuevos
+  const withPromises = evaluateCareerPromiseStep(withTraits, currentWeek);
+
+  const resolvedTeamName = withPromises.teamName || fallbackTeamName || 'Tu Club';
+  const isNationalCareer = withPromises.compId === 'C2';
   const res = maybeGenerateCareerDilemma({
-    career: nextCareer,
+    career: withPromises,
     currentWeek,
     teamName: resolvedTeamName,
     isNationalCareer,
-    hasBlockingModal: hasBlockingModal || Boolean(nextCareer?.pendingBoardEvent)
+    hasBlockingModal: hasBlockingModal || Boolean(withPromises?.pendingBoardEvent)
   });
+  const firedNewDilemma = Boolean(res.dilemma && !withPromises.activeDilemma);
   const withDilemma = {
-    ...nextCareer,
-    activeDilemma: res.dilemma ?? nextCareer.activeDilemma ?? null,
+    ...withPromises,
+    activeDilemma: res.dilemma ?? withPromises.activeDilemma ?? null,
     nextDilemmaWeek: res.nextDilemmaWeek,
-    lastDilemmaCheckedWeek: res.lastDilemmaCheckedWeek
+    lastDilemmaCheckedWeek: res.lastDilemmaCheckedWeek,
+    pendingDilemmaFollowups: res.remainingFollowups ?? withPromises.pendingDilemmaFollowups ?? [],
+    ...(firedNewDilemma
+      ? {
+          nextBoardEventWeek: Math.max(
+            typeof withPromises.nextBoardEventWeek === 'number' ? withPromises.nextBoardEventWeek : 14,
+            currentWeek + 4
+          )
+        }
+      : {})
   };
-  return evaluateCareerBoardEventStep({
+  const afterBoard = evaluateCareerBoardEventStep({
     career: withDilemma,
     currentWeek,
     teamName: resolvedTeamName,
     isNationalCareer,
     hasBlockingModal: hasBlockingModal || Boolean(withDilemma.activeDilemma)
   });
+  const firedNewBoardEvent = Boolean(afterBoard?.pendingBoardEvent && !withDilemma.pendingBoardEvent);
+  if (firedNewBoardEvent) {
+    return {
+      ...afterBoard,
+      nextDilemmaWeek: Math.max(
+        typeof afterBoard.nextDilemmaWeek === 'number' ? afterBoard.nextDilemmaWeek : DILEMMA_FIRST_ELIGIBLE_WEEK,
+        currentWeek + 4
+      )
+    };
+  }
+  return afterBoard;
 }
 

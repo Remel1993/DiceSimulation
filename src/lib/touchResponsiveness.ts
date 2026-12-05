@@ -130,9 +130,13 @@ export function setupTouchResponsiveness(): () => void {
   }
 
   let activeTap: ActiveTouchTap | null = null;
+  let pendingTapSnapshot: ActiveTouchTap | null = null;
   let pendingTimer: number | null = null;
   let lastClickTarget: HTMLElement | null = null;
   let lastClickTime = 0;
+  let lastSyntheticTarget: HTMLElement | null = null;
+  let lastSyntheticTime = 0;
+  const SYNTHETIC_CLICK_DEDUP_MS = 380;
 
   const clearPressVisual = (target: HTMLElement | null | undefined) => {
     if (target && target.dataset?.touchPressing === 'true') {
@@ -145,6 +149,7 @@ export function setupTouchResponsiveness(): () => void {
       window.clearTimeout(pendingTimer);
       pendingTimer = null;
     }
+    pendingTapSnapshot = null;
   };
 
   const findTouchById = (list: TouchList, id: number): Touch | null => {
@@ -204,23 +209,41 @@ export function setupTouchResponsiveness(): () => void {
     }
   };
 
+  const matchesTapTarget = (clicked: HTMLElement | null, tapTarget: HTMLElement) =>
+    !clicked ||
+    clicked === tapTarget ||
+    tapTarget.contains(clicked) ||
+    clicked.contains(tapTarget);
+
   const handleCaptureClick = (e: MouseEvent) => {
     const now = Date.now();
     const clickedInteractive = resolveDirectInteractiveTarget(e.target);
+
+    // If our fallback timer already synthesized a click on this target, swallow a delayed native click
+    if (
+      e.isTrusted &&
+      lastSyntheticTarget &&
+      now - lastSyntheticTime < SYNTHETIC_CLICK_DEDUP_MS &&
+      matchesTapTarget(clickedInteractive, lastSyntheticTarget)
+    ) {
+      lastSyntheticTarget = null;
+      lastSyntheticTime = 0;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+
     if (clickedInteractive) {
       lastClickTarget = clickedInteractive;
       lastClickTime = now;
     }
-    if (activeTap) {
-      if (
-        !clickedInteractive ||
-        clickedInteractive === activeTap.target ||
-        activeTap.target.contains(clickedInteractive) ||
-        clickedInteractive.contains(activeTap.target)
-      ) {
-        activeTap.nativeClicked = true;
-        clearPendingTimer();
-      }
+    if (activeTap && matchesTapTarget(clickedInteractive, activeTap.target)) {
+      activeTap.nativeClicked = true;
+      clearPendingTimer();
+    }
+    if (pendingTapSnapshot && matchesTapTarget(clickedInteractive, pendingTapSnapshot.target)) {
+      pendingTapSnapshot.nativeClicked = true;
+      clearPendingTimer();
     }
   };
 
@@ -258,11 +281,13 @@ export function setupTouchResponsiveness(): () => void {
     const targetRef = tapSnapshot.target;
 
     clearPendingTimer();
+    pendingTapSnapshot = tapSnapshot;
     pendingTimer = window.setTimeout(() => {
       pendingTimer = null;
+      pendingTapSnapshot = null;
       if (tapSnapshot.nativeClicked) return;
       if (!targetRef.isConnected || isDisabledControl(targetRef) || !isElementVisibleForTap(targetRef)) return;
-      if (lastClickTarget === targetRef && Date.now() - lastClickTime < 140) return;
+      if (lastClickTarget === targetRef && Date.now() - lastClickTime < 450) return;
 
       // Ensure a modal or higher layer did not cover the target between touchstart and touchend
       if (typeof document.elementFromPoint === 'function') {
@@ -292,6 +317,8 @@ export function setupTouchResponsiveness(): () => void {
 
       lastClickTarget = targetRef;
       lastClickTime = Date.now();
+      lastSyntheticTarget = targetRef;
+      lastSyntheticTime = lastClickTime;
       targetRef.click();
     }, NATIVE_CLICK_GRACE_MS);
   };
@@ -307,7 +334,7 @@ export function setupTouchResponsiveness(): () => void {
   document.addEventListener('touchmove', handleTouchMove, { capture: true, passive: true });
   document.addEventListener('touchend', handleTouchEnd, { capture: true, passive: true });
   document.addEventListener('touchcancel', handleTouchCancel, { capture: true, passive: true });
-  document.addEventListener('click', handleCaptureClick, { capture: true, passive: true });
+  document.addEventListener('click', handleCaptureClick, { capture: true });
 
   return () => {
     clearPendingTimer();

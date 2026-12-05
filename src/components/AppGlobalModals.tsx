@@ -286,7 +286,7 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
           !career?.pendingWcPlayoff &&
           !careerReview &&
           !simulationInjuryAlert &&
-          (view === 'career' || view === 'hub') && (
+          view === 'career' && (
             <CareerDilemmaModal
               isOpen={true}
               dilemma={career.activeDilemma}
@@ -305,8 +305,8 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
                   ...c,
                   activeDilemma: null,
                   nextDilemmaWeek: Math.max(
-                    typeof c?.nextDilemmaWeek === 'number' ? c.nextDilemmaWeek : 5,
-                    (seasonState?.currentWeek || 1) + 2
+                    typeof c?.nextDilemmaWeek === 'number' ? c.nextDilemmaWeek : 8,
+                    (seasonState?.currentWeek || 1) + 5
                   )
                 }))
               }
@@ -322,7 +322,7 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
           !career?.pendingWcPlayoff &&
           !careerReview &&
           !simulationInjuryAlert &&
-          (view === 'career' || view === 'hub') && (
+          view === 'career' && (
             <CareerBoardEventModal
               isOpen={true}
               event={career.pendingBoardEvent}

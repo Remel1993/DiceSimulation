@@ -73,8 +73,8 @@ export interface ActiveBoardEvent {
   resolvedDeltas?: string[];
 }
 
-export const BOARD_EVENT_FIRST_ELIGIBLE_WEEK = 10;
-export const BOARD_EVENT_COOLDOWN_WEEKS = 9;
+export const BOARD_EVENT_FIRST_ELIGIBLE_WEEK = 14;
+export const BOARD_EVENT_COOLDOWN_WEEKS = 13;
 export const BOARD_EVENT_MAX_PER_SEASON = 2;
 
 function estimateBoardScoreFromCareer(career: any): number {
@@ -601,7 +601,7 @@ export function evaluateCareerBoardEventStep(params: {
   }
 
   const overdueWeeks = currentWeek - prevNextWeek;
-  const triggerChance = overdueWeeks >= 4 ? 0.85 : overdueWeeks >= 2 ? 0.55 : 0.35;
+  const triggerChance = overdueWeeks >= 4 ? 0.75 : overdueWeeks >= 2 ? 0.45 : 0.25;
   if (rng() > triggerChance) {
     return {
       ...workingCareer,

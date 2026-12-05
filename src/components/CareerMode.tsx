@@ -182,6 +182,9 @@ export interface CareerViewProps {
   onMoraleTalk?: ((tone?: LockerRoomTalkTone) => void) | null;
   onToggleRotation?: (() => void) | null;
   onRestSquad?: (() => void) | null;
+  onStartPromise?: (kind: any) => void;
+  onDismissResolvedPromise?: () => void;
+  onToggleTrait?: (traitId: any) => void;
   pastCareers?: any[];
   onDeletePastCareer?: (idOrIndex: string | number) => void;
   tab?: 'main' | 'squad' | 'competitions' | 'market' | 'career';
@@ -209,6 +212,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   onFinishWorldCup = null, onContinueWorldCup = null,
   onDeleteCareer, onArchiveAndResetCareer,
   onSetBoardStrictness, onMoraleTalk = null, onToggleRotation = null, onRestSquad = null,
+  onStartPromise, onDismissResolvedPromise, onToggleTrait,
   pastCareers = [], onDeletePastCareer, tab: externalTab, onTabChange: onExternalTabChange,
   marketSubTab: externalMarketSubTab, onMarketSubTabChange: onExternalMarketSubTabChange,
   currentMatchKey = '', ui
@@ -4280,6 +4284,9 @@ export const CareerView: React.FC<CareerViewProps> = ({
               onOpenJobsTab={() => { setMarketSubTab('jobs'); setTab('market'); }}
               onOpenArchiveModal={() => setShowArchiveModal(true)}
               onOpenDeleteCareerModal={() => setShowDeleteCareerModal(true)}
+              onStartPromise={onStartPromise}
+              onDismissResolvedPromise={onDismissResolvedPromise}
+              onToggleTrait={onToggleTrait}
               pastCareersCount={pastCareers?.length || 0}
               ui={ui}
             />

@@ -220,6 +220,14 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
             <h2 className='text-base sm:text-lg font-black italic text-white leading-tight mt-0.5 [text-wrap:balance] drop-shadow-sm'>
               {dilemma.title}
             </h2>
+            {dilemma.isFollowup && dilemma.originLabel && (
+              <p
+                data-testid='dilemma-followup-origin'
+                className='text-[10.5px] font-semibold text-emerald-300/95 mt-0.5 leading-snug drop-shadow-sm'
+              >
+                {dilemma.originLabel}
+              </p>
+            )}
             {(lastMatch || tablePosition) && (
               <div className='mt-1.5 flex flex-wrap items-center gap-1.5 max-w-full'>
                 {lastMatch && (
@@ -441,6 +449,15 @@ export const CareerDilemmaModal: React.FC<CareerDilemmaModalProps> = ({
                       </div>
                     )}
                   </div>
+                )}
+
+                {dilemma.followupScheduledHint && (
+                  <p
+                    data-testid='dilemma-followup-hint'
+                    className='text-[11px] font-semibold text-emerald-300/90 bg-emerald-950/45 border border-emerald-400/25 rounded px-2.5 py-1.5'
+                  >
+                    {dilemma.followupScheduledHint}
+                  </p>
                 )}
 
                 <button
