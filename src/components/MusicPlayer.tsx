@@ -146,9 +146,9 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [currentTrack, prefs.enabled, prefs.volume, prefs.muted, tryPlayAudio, ensureCurrentTrackLoaded]);
 
-  // Unlock autoplay on the first user interaction when music is enabled
+  // Unlock autoplay on the first user interaction whenever music is enabled and not yet playing
   useEffect(() => {
-    if (!prefs.enabled || !awaitingGesture) return;
+    if (!prefs.enabled || (isPlaying && !awaitingGesture)) return;
 
     const unlock = (e: Event) => {
       const target = e.target as Element | null;
@@ -170,7 +170,7 @@ export const MusicProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       window.removeEventListener('click', unlock, { capture: true });
       window.removeEventListener('keydown', unlock, { capture: true });
     };
-  }, [prefs.enabled, awaitingGesture, tryPlayAudio]);
+  }, [prefs.enabled, isPlaying, awaitingGesture, tryPlayAudio]);
 
   // Pause when tab/app goes to background and resume reliably when returning
   useEffect(() => {

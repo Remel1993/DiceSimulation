@@ -311,8 +311,8 @@ function DiceFootballApp() {
 
   useEffect(() => {
     const cleanupAudioLifecycle = initAudioLifecycle();
-    const handlePointerDown = () => {
-      // Only wake AudioContext silently on touch/pointerdown; SFX plays only on actual click activation
+    const handleUnlockGesture = () => {
+      // Only wake AudioContext silently on touch/pointer/keyboard gesture; SFX plays only on click activations
       resumeAudioEngine();
     };
     const handleClick = (e: MouseEvent) => {
@@ -330,10 +330,14 @@ function DiceFootballApp() {
         resumeAudioEngine();
       }
     };
-    window.addEventListener('pointerdown', handlePointerDown, { capture: true, passive: true });
+    window.addEventListener('pointerdown', handleUnlockGesture, { capture: true, passive: true });
+    window.addEventListener('touchend', handleUnlockGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', handleUnlockGesture, { capture: true, passive: true });
     window.addEventListener('click', handleClick, { capture: true, passive: true });
     return () => {
-      window.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      window.removeEventListener('pointerdown', handleUnlockGesture, { capture: true });
+      window.removeEventListener('touchend', handleUnlockGesture, { capture: true });
+      window.removeEventListener('keydown', handleUnlockGesture, { capture: true });
       window.removeEventListener('click', handleClick, { capture: true });
       cleanupAudioLifecycle();
     };

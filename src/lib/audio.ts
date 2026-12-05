@@ -4,31 +4,31 @@ import { App as CapacitorApp } from '@capacitor/app';
 
 export const BUTTON_CLICK_SFX_SRC = '/sfx/tap-button-ui.mp3';
 export const BUTTON_CLICK_START_OFFSET_SEC = 0;
-export const BUTTON_CLICK_GAIN = 0.72;
+export const BUTTON_CLICK_GAIN = 0.92;
 
 export const BACK_CLICK_SFX_SRC = '/sfx/select-button-ui.mp3';
-export const BACK_CLICK_START_OFFSET_SEC = 0.02;
+export const BACK_CLICK_START_OFFSET_SEC = 0;
 export const BACK_CLICK_GAIN = 0.80;
 
 export const ACTION_CLICK_SFX_SRC = '/sfx/action-button-ui.mp3';
 export const ACTION_CLICK_START_OFFSET_SEC = 0;
-export const ACTION_CLICK_GAIN = 1.55;
+export const ACTION_CLICK_GAIN = 2.2;
 
 export const BOARD_DECISION_SFX_SRC = '/sfx/board-decision-alert.mp3';
-export const BOARD_DECISION_START_OFFSET_SEC = 0.08;
-export const BOARD_DECISION_GAIN = 0.95;
+export const BOARD_DECISION_START_OFFSET_SEC = 0.04;
+export const BOARD_DECISION_GAIN = 1.2;
 
 export const INJURY_ALERT_SFX_SRC = '/sfx/injury-alert.mp3';
-export const INJURY_ALERT_START_OFFSET_SEC = 0.06;
-export const INJURY_ALERT_GAIN = 1.45;
+export const INJURY_ALERT_START_OFFSET_SEC = 0.04;
+export const INJURY_ALERT_GAIN = 1.8;
 
 export const SIGNING_SFX_SRC = '/sfx/signing-contract.mp3';
-export const SIGNING_SFX_START_OFFSET_SEC = 0.015;
-export const SIGNING_SFX_GAIN = 0.90;
+export const SIGNING_SFX_START_OFFSET_SEC = 0.01;
+export const SIGNING_SFX_GAIN = 1.2;
 
 export const GOAL_CHEERS_SFX_SRC = '/assets/aistudio/goal_cheers_f8f409f5.mp3';
 export const GOAL_CHEERS_START_OFFSET_SEC = 0;
-export const GOAL_CHEERS_GAIN = 0.30;
+export const GOAL_CHEERS_GAIN = 0.45;
 
 export type SfxKey = 'click' | 'back' | 'action' | 'board' | 'injury' | 'signing' | 'goal';
 
@@ -93,43 +93,43 @@ const SFX_CONFIGS: Record<SfxKey, SfxConfig> = {
     src: BUTTON_CLICK_SFX_SRC,
     startOffsetSec: BUTTON_CLICK_START_OFFSET_SEC,
     gain: BUTTON_CLICK_GAIN,
-    fallbackVolume: 0.42
+    fallbackVolume: 0.85
   },
   back: {
     src: BACK_CLICK_SFX_SRC,
     startOffsetSec: BACK_CLICK_START_OFFSET_SEC,
     gain: BACK_CLICK_GAIN,
-    fallbackVolume: 0.45
+    fallbackVolume: 0.95
   },
   action: {
     src: ACTION_CLICK_SFX_SRC,
     startOffsetSec: ACTION_CLICK_START_OFFSET_SEC,
     gain: ACTION_CLICK_GAIN,
-    fallbackVolume: 0.9
+    fallbackVolume: 1.0
   },
   board: {
     src: BOARD_DECISION_SFX_SRC,
     startOffsetSec: BOARD_DECISION_START_OFFSET_SEC,
     gain: BOARD_DECISION_GAIN,
-    fallbackVolume: 0.55
+    fallbackVolume: 0.95
   },
   injury: {
     src: INJURY_ALERT_SFX_SRC,
     startOffsetSec: INJURY_ALERT_START_OFFSET_SEC,
     gain: INJURY_ALERT_GAIN,
-    fallbackVolume: 0.8
+    fallbackVolume: 1.0
   },
   signing: {
     src: SIGNING_SFX_SRC,
     startOffsetSec: SIGNING_SFX_START_OFFSET_SEC,
     gain: SIGNING_SFX_GAIN,
-    fallbackVolume: 0.55
+    fallbackVolume: 0.95
   },
   goal: {
     src: GOAL_CHEERS_SFX_SRC,
     startOffsetSec: GOAL_CHEERS_START_OFFSET_SEC,
     gain: GOAL_CHEERS_GAIN,
-    fallbackVolume: 0.18
+    fallbackVolume: 0.42
   }
 };
 
@@ -164,8 +164,9 @@ const sfxSlots: Record<SfxKey, SfxSlotState> = {
 };
 
 let globalAudioCtx: AudioContext | null = null;
+const ctxCompressorMap = new WeakMap<AudioContext, AudioNode>();
 let lifecycleInitialized = false;
-let lastPlayTimestamp = 0;
+const lastUiTimestamps: Partial<Record<SfxKey, number>> = {};
 const lastNotificationTimestamps: Record<string, number> = {};
 const activeGoalStoppers = new Set<() => void>();
 const FALLBACK_POOL_SIZE = 3;
@@ -252,8 +253,8 @@ function getFallbackAudio(key: SfxKey): HTMLAudioElement | null {
   if (slot.fallbackPool.length === 0) {
     for (let i = 0; i < FALLBACK_POOL_SIZE; i++) {
       const el = new Audio(cfg.src);
-      el.preload = 'none';
-      el.volume = cfg.fallbackVolume;
+      el.preload = 'auto';
+      el.volume = Math.min(1, Math.max(0, cfg.fallbackVolume));
       slot.fallbackPool.push(el);
     }
   }
@@ -337,6 +338,24 @@ async function ensureDecodedBuffer(key: SfxKey, ctx: AudioContext): Promise<Audi
   return result;
 }
 
+function getCtxMasterSink(ctx: AudioContext): AudioNode {
+  const existing = ctxCompressorMap.get(ctx);
+  if (existing) return existing;
+  try {
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.setValueAtTime(-3, ctx.currentTime);
+    compressor.knee.setValueAtTime(6, ctx.currentTime);
+    compressor.ratio.setValueAtTime(8, ctx.currentTime);
+    compressor.attack.setValueAtTime(0.001, ctx.currentTime);
+    compressor.release.setValueAtTime(0.05, ctx.currentTime);
+    compressor.connect(ctx.destination);
+    ctxCompressorMap.set(ctx, compressor);
+    return compressor;
+  } catch {
+    return ctx.destination;
+  }
+}
+
 function playBufferOnContext(key: SfxKey, ctx: AudioContext, buffer: AudioBuffer): void {
   const cfg = SFX_CONFIGS[key];
   const sfxPrefs = getSfxPrefs();
@@ -346,17 +365,9 @@ function playBufferOnContext(key: SfxKey, ctx: AudioContext, buffer: AudioBuffer
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(cfg.gain * sfxPrefs.volume, ctx.currentTime);
 
-  // Soft peak limiter prevents clipping when boosting gain over background music
-  const compressor = ctx.createDynamicsCompressor();
-  compressor.threshold.setValueAtTime(-3, ctx.currentTime);
-  compressor.knee.setValueAtTime(6, ctx.currentTime);
-  compressor.ratio.setValueAtTime(8, ctx.currentTime);
-  compressor.attack.setValueAtTime(0.001, ctx.currentTime);
-  compressor.release.setValueAtTime(0.05, ctx.currentTime);
-
+  const sink = getCtxMasterSink(ctx);
   source.connect(gain);
-  gain.connect(compressor);
-  compressor.connect(ctx.destination);
+  gain.connect(sink);
 
   const offset =
     cfg.startOffsetSec > 0 && buffer.duration > cfg.startOffsetSec + 0.05
@@ -381,7 +392,6 @@ function playBufferOnContext(key: SfxKey, ctx: AudioContext, buffer: AudioBuffer
     try {
       source.disconnect();
       gain.disconnect();
-      compressor.disconnect();
     } catch {
       // Ignore disconnect errors on already disposed nodes
     }
@@ -394,7 +404,14 @@ function playViaFallbackElement(key: SfxKey): void {
     const sfxPrefs = getSfxPrefs();
     const audio = getFallbackAudio(key);
     if (!audio) return;
-    audio.currentTime = cfg.startOffsetSec;
+    if (!audio.paused) {
+      audio.pause();
+    }
+    try {
+      audio.currentTime = audio.readyState >= 1 ? cfg.startOffsetSec : 0;
+    } catch {
+      // Ignore seek errors while media metadata is still loading
+    }
     audio.volume = Math.min(1, Math.max(0, cfg.fallbackVolume * sfxPrefs.volume));
     if (key === 'goal') {
       const stopGoalAudio = () => {
@@ -420,6 +437,16 @@ function playViaFallbackElement(key: SfxKey): void {
   }
 }
 
+function decodeAllFetchedBuffers(ctx: AudioContext): void {
+  const keys: SfxKey[] = ['click', 'back', 'action', 'board', 'injury', 'signing', 'goal'];
+  for (const key of keys) {
+    const slot = sfxSlots[key];
+    if (!slot.decodedBuffer || slot.decodedForCtx !== ctx) {
+      void ensureDecodedBuffer(key, ctx);
+    }
+  }
+}
+
 function playSfx(key: SfxKey, options?: { isNotification?: boolean }): void {
   try {
     const sfxPrefs = getSfxPrefs();
@@ -430,8 +457,9 @@ function playSfx(key: SfxKey, options?: { isNotification?: boolean }): void {
       if (shouldThrottleClick(now, prev, 150)) return;
       lastNotificationTimestamps[key] = now;
     } else {
-      if (shouldThrottleClick(now, lastPlayTimestamp)) return;
-      lastPlayTimestamp = now;
+      const prev = lastUiTimestamps[key] || 0;
+      if (shouldThrottleClick(now, prev)) return;
+      lastUiTimestamps[key] = now;
     }
 
     const ctx = ensureAudioContext();
@@ -440,39 +468,54 @@ function playSfx(key: SfxKey, options?: { isNotification?: boolean }): void {
       return;
     }
 
-    const playNowOrAfterResume = (buffer: AudioBuffer) => {
-      if ((ctx.state as string) === 'running') {
-        playBufferOnContext(key, ctx, buffer);
-        return;
-      }
-      const requestedAt = Date.now();
+    if ((ctx.state as string) !== 'running') {
       ctx
         .resume()
         .then(() => {
-          if ((ctx.state as string) === 'running' && Date.now() - requestedAt < 1000) {
-            playBufferOnContext(key, ctx, buffer);
+          if ((ctx.state as string) === 'running') {
+            decodeAllFetchedBuffers(ctx);
           }
         })
-        .catch(() => {
-          playViaFallbackElement(key);
-        });
-    };
+        .catch(() => {});
+    }
 
     const slot = sfxSlots[key];
-    if (slot.decodedBuffer && slot.decodedForCtx === ctx) {
-      playNowOrAfterResume(slot.decodedBuffer);
-    } else {
-      if ((ctx.state as string) !== 'running') {
-        ctx.resume().catch(() => {});
-      }
-      void ensureDecodedBuffer(key, ctx).then((buf) => {
-        if (buf) {
-          playNowOrAfterResume(buf);
-        } else {
-          playViaFallbackElement(key);
-        }
-      });
+    if ((ctx.state as string) === 'running' && slot.decodedBuffer && slot.decodedForCtx === ctx) {
+      playBufferOnContext(key, ctx, slot.decodedBuffer);
+      return;
     }
+
+    if (!options?.isNotification) {
+      // User-gesture path: play synchronously via HTMLAudio fallback while gesture token is valid,
+      // and prepare Web Audio decoded buffer for subsequent low-latency playback.
+      playViaFallbackElement(key);
+      void ensureDecodedBuffer(key, ctx);
+      return;
+    }
+
+    void ensureDecodedBuffer(key, ctx).then((buf) => {
+      if (buf && (ctx.state as string) === 'running') {
+        playBufferOnContext(key, ctx, buf);
+        return;
+      }
+      if (buf) {
+        const requestedAt = Date.now();
+        ctx
+          .resume()
+          .then(() => {
+            if ((ctx.state as string) === 'running' && Date.now() - requestedAt < 1000) {
+              playBufferOnContext(key, ctx, buf);
+            } else {
+              playViaFallbackElement(key);
+            }
+          })
+          .catch(() => {
+            playViaFallbackElement(key);
+          });
+      } else {
+        playViaFallbackElement(key);
+      }
+    });
   } catch {
     // Ignore audio context errors in restricted environments
   }
@@ -484,7 +527,16 @@ export function resumeAudioEngine(): void {
     if (!ctx) return;
     const state = ctx.state as string;
     if (state === 'suspended' || state === 'interrupted') {
-      ctx.resume().catch(() => {});
+      ctx
+        .resume()
+        .then(() => {
+          if ((ctx.state as string) === 'running') {
+            decodeAllFetchedBuffers(ctx);
+          }
+        })
+        .catch(() => {});
+    } else if (state === 'running') {
+      decodeAllFetchedBuffers(ctx);
     }
   } catch {
     // Ignore resume errors when called outside user gesture
@@ -501,31 +553,30 @@ export function preloadClickSound(): void {
     window.setTimeout(fn, delayMs);
   };
 
-  // Prioritize immediate UI tap/back/action sounds after initial render paints
+  // Pre-fetch raw audio bytes and warm fallback HTMLAudio elements without creating a suspended AudioContext before user gesture
   schedule(() => {
-    const ctx = ensureAudioContext();
     const coreKeys: SfxKey[] = ['click', 'back', 'action'];
     for (const key of coreKeys) {
-      if (ctx) {
-        void ensureDecodedBuffer(key, ctx);
+      getFallbackAudio(key);
+      if (globalAudioCtx && (globalAudioCtx.state as string) === 'running') {
+        void ensureDecodedBuffer(key, globalAudioCtx);
       } else {
         void fetchRawBytes(key);
       }
     }
-  }, 400);
+  }, 250);
 
-  // Defer match/notification SFX slightly longer so Welcome/Modals stay responsive
   schedule(() => {
-    const ctx = ensureAudioContext();
     const secondaryKeys: SfxKey[] = ['board', 'injury', 'signing', 'goal'];
     for (const key of secondaryKeys) {
-      if (ctx) {
-        void ensureDecodedBuffer(key, ctx);
+      getFallbackAudio(key);
+      if (globalAudioCtx && (globalAudioCtx.state as string) === 'running') {
+        void ensureDecodedBuffer(key, globalAudioCtx);
       } else {
         void fetchRawBytes(key);
       }
     }
-  }, 1500);
+  }, 900);
 }
 
 export function initAudioLifecycle(): () => void {

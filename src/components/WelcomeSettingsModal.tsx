@@ -517,6 +517,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                 </span>
                 <button
                   type='button'
+                  data-sfx='action'
                   onClick={() => playActionClick()}
                   disabled={!sfxPrefs.enabled || sfxPrefs.volume <= 0}
                   className='px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-white/15 text-[9px] font-black uppercase text-amber-300 disabled:opacity-40 cursor-pointer shrink-0'

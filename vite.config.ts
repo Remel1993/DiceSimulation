@@ -103,6 +103,7 @@ export default defineConfig(() => {
               '5b8ac8479cd6b16c5388bd24b00f9c27_1f6bc110.jpg',
               'fd5f3797bf182f5e8d2a737e665f1dd7_a665820d.jpg',
               '8c5e47c440884443067d135f11fd3a9f_fd0d10fe.jpg',
+              'goal_cheers_f8f409f5.mp3',
             ]);
             for (const entry of fs.readdirSync(distAiStudioAssets)) {
               if (!keepAiStudioIcons.has(entry)) {
@@ -142,6 +143,7 @@ export default defineConfig(() => {
           'assets/aistudio/5b8ac8479cd6b16c5388bd24b00f9c27_1f6bc110.jpg',
           'assets/aistudio/fd5f3797bf182f5e8d2a737e665f1dd7_a665820d.jpg',
           'assets/aistudio/8c5e47c440884443067d135f11fd3a9f_fd0d10fe.jpg',
+          'assets/aistudio/goal_cheers_f8f409f5.mp3',
           'music/*.mp3',
           'sfx/*.mp3',
         ],
@@ -186,7 +188,14 @@ export default defineConfig(() => {
             '**/*.zip',
             '**/logos/B',
             '**/assets/aistudio/Screenshot_*',
-            '**/assets/aistudio/*.mp3',
+            '**/assets/aistudio/alba_mac-*',
+            '**/assets/aistudio/dannymurillo_*',
+            '**/assets/aistudio/denielcz-*',
+            '**/assets/aistudio/dragon-studio-*',
+            '**/assets/aistudio/emilianodleon-*',
+            '**/assets/aistudio/juniorsoundays-*',
+            '**/assets/aistudio/soulfuljamtracks-*',
+            '**/assets/aistudio/universfield-*',
             '**/assets/aistudio/*.jpg',
             '**/assets/aistudio/*.webp',
             '**/assets/aistudio/file_*',
