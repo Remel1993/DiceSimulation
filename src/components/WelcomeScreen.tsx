@@ -12,6 +12,7 @@ import { WelcomeRulesModal } from '@/components/WelcomeRulesModal';
 import { CustomTournamentModal } from '@/components/CustomTournamentModal';
 import { useBackHandler } from '@/lib/backNavigation';
 import { getMoraleArrow } from '@/lib/careerMorale';
+import { getFatigueArrow } from '@/lib/careerFatigue';
 import type { CustomTournamentConfig } from '@/lib/customTournament';
 import {
   type CustomTeamOverridesMap,
@@ -671,18 +672,34 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                                 logoUrl={slot.careerLogoUrl || null}
                                 crestStyle={slot.careerCrestStyle || null}
                               />
-                              {slot.careerMorale !== null && (() => {
-                                const arrow = getMoraleArrow(slot.careerMorale);
-                                return (
-                                  <img
-                                    src={arrow.src}
-                                    alt={`Moral ${slot.careerMorale}% (${arrow.label})`}
-                                    title={`Moral ${slot.careerMorale}% · ${arrow.label}`}
-                                    data-testid={`save-slot-morale-arrow-${slot.slotId}`}
-                                    className='w-3.5 h-3.5 rounded-full object-contain shrink-0 select-none'
-                                  />
-                                );
-                              })()}
+                              {(slot.careerMorale !== null || slot.careerFatigue !== null) && (
+                                <div className='flex flex-col items-center gap-0.5 shrink-0'>
+                                  {slot.careerMorale !== null && (() => {
+                                    const arrow = getMoraleArrow(slot.careerMorale);
+                                    return (
+                                      <img
+                                        src={arrow.src}
+                                        alt={`Moral ${slot.careerMorale}% (${arrow.label})`}
+                                        title={`Moral ${slot.careerMorale}% · ${arrow.label}`}
+                                        data-testid={`save-slot-morale-arrow-${slot.slotId}`}
+                                        className='w-3.5 h-3.5 rounded-full object-contain shrink-0 select-none'
+                                      />
+                                    );
+                                  })()}
+                                  {slot.careerFatigue !== null && (() => {
+                                    const fArrow = getFatigueArrow(slot.careerFatigue);
+                                    return (
+                                      <img
+                                        src={fArrow.src}
+                                        alt={`Fatiga ${slot.careerFatigue}% (${fArrow.label})`}
+                                        title={`Fatiga ${slot.careerFatigue}% · ${fArrow.label}`}
+                                        data-testid={`save-slot-fatigue-arrow-${slot.slotId}`}
+                                        className='w-3.5 h-3.5 rounded-full object-contain shrink-0 select-none'
+                                      />
+                                    );
+                                  })()}
+                                </div>
+                              )}
                             </div>
                           ) : (
                             <div className='w-8 h-8 shortland:w-7 shortland:h-7 rounded-md bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-black text-[11px] shrink-0'>

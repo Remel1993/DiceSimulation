@@ -98,6 +98,84 @@ export function getFatigueStatus(rawFatigue: unknown): FatigueStatus {
   };
 }
 
+export type FatigueArrowLevel =
+  | 'superb'
+  | 'very_good'
+  | 'good'
+  | 'fairly_good'
+  | 'okay'
+  | 'fairly_poor'
+  | 'poor'
+  | 'very_poor'
+  | 'abysmal';
+
+export interface FatigueArrowMeta {
+  level: FatigueArrowLevel;
+  src: string;
+  label: string;
+}
+
+export const FATIGUE_ARROW_ICONS: Record<FatigueArrowLevel, FatigueArrowMeta> = {
+  superb: {
+    level: 'superb',
+    src: '/assets/fatigue/superb.png',
+    label: 'Fresco al máximo'
+  },
+  very_good: {
+    level: 'very_good',
+    src: '/assets/fatigue/very_good.png',
+    label: 'Muy fresco'
+  },
+  good: {
+    level: 'good',
+    src: '/assets/fatigue/good.png',
+    label: 'Fresco'
+  },
+  fairly_good: {
+    level: 'fairly_good',
+    src: '/assets/fatigue/fairly_good.png',
+    label: 'Buen estado físico'
+  },
+  okay: {
+    level: 'okay',
+    src: '/assets/fatigue/okay.png',
+    label: 'En ritmo'
+  },
+  fairly_poor: {
+    level: 'fairly_poor',
+    src: '/assets/fatigue/fairly_poor.png',
+    label: 'Algo cargado'
+  },
+  poor: {
+    level: 'poor',
+    src: '/assets/fatigue/poor.png',
+    label: 'Cargado'
+  },
+  very_poor: {
+    level: 'very_poor',
+    src: '/assets/fatigue/very_poor.png',
+    label: 'Fatiga crítica'
+  },
+  abysmal: {
+    level: 'abysmal',
+    src: '/assets/fatigue/abysmal.png',
+    label: 'Plantel exhausto'
+  }
+};
+
+export function getFatigueArrow(rawFatigue: unknown): FatigueArrowMeta {
+  const score = clampFatigue(rawFatigue);
+  if (score <= 14) return FATIGUE_ARROW_ICONS.superb;
+  if (score <= 25) return FATIGUE_ARROW_ICONS.very_good;
+  if (score <= 35) return FATIGUE_ARROW_ICONS.good;
+  if (score <= 49) return FATIGUE_ARROW_ICONS.fairly_good;
+  if (score <= 65) return FATIGUE_ARROW_ICONS.okay;
+  if (score <= 74) return FATIGUE_ARROW_ICONS.fairly_poor;
+  if (score <= 84) return FATIGUE_ARROW_ICONS.poor;
+  if (score <= 92) return FATIGUE_ARROW_ICONS.very_poor;
+  return FATIGUE_ARROW_ICONS.abysmal;
+}
+
 export function resolveCareerFatigueMatchModifiers(params: {
   fatigue?: number | null;
   rotationActive?: boolean | null;

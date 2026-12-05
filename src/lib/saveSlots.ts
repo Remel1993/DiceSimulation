@@ -2,6 +2,7 @@
 import { APP_ID, DEFAULT_SEASON_STATE, LEAGUE_IDS, pruneCompsForStorage } from './leagueEngine';
 import { PALMARES_STORAGE_KEY } from './palmares';
 import { clampMorale } from './careerMorale';
+import { clampFatigue } from './careerFatigue';
 
 export type SlotId = 1 | 2 | 3;
 export type GameMode = 'technical' | 'worldcup' | 'custom';
@@ -50,6 +51,7 @@ export interface SaveSlotSummary {
   careerLogoUrl?: string | null;
   careerCrestStyle?: any;
   careerMorale: number | null;
+  careerFatigue: number | null;
   updatedAt: number | null;
 }
 
@@ -369,6 +371,7 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
         careerLogoUrl: null,
         careerCrestStyle: null,
         careerMorale: null,
+        careerFatigue: null,
         updatedAt: null
       };
     }
@@ -410,6 +413,7 @@ export function buildSlotSummaries(registry: SaveSlotsRegistry): SaveSlotSummary
       careerLogoUrl: teamInfo.logoUrl,
       careerCrestStyle: teamInfo.crestStyle,
       careerMorale: slot.career?.active ? clampMorale(slot.career.morale) : null,
+      careerFatigue: slot.career?.active ? clampFatigue(slot.career.fatigue) : null,
       updatedAt: slot.updatedAt || null
     };
   });

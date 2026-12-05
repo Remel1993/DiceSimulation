@@ -3,6 +3,7 @@ import { Dumbbell, Zap, Dices, BatteryCharging, RefreshCw } from 'lucide-react';
 import { peCostFor, sameDist } from '@/lib/career';
 import {
   getFatigueStatus,
+  getFatigueArrow,
   FATIGUE_REST_RECOVERY,
   FATIGUE_ROTATION_RELIEF
 } from '@/lib/careerFatigue';
@@ -49,6 +50,7 @@ export const CareerSquadTab: React.FC<CareerSquadTabProps> = ({
   onRestSquad = null
 }) => {
   const fatigueStatus = getFatigueStatus(career?.fatigue);
+  const fatigueArrow = getFatigueArrow(fatigueStatus.score);
   const rotationActive = Boolean(career?.fatigueRotationActive);
   const fatigueBarClass =
     fatigueStatus.tier === 'critical'
@@ -167,6 +169,13 @@ export const CareerSquadTab: React.FC<CareerSquadTabProps> = ({
               >
                 {fatigueStatus.score}% · {fatigueStatus.label}
               </span>
+              <img
+                src={fatigueArrow.src}
+                alt={fatigueArrow.label}
+                title={`${fatigueStatus.score}% · ${fatigueArrow.label}`}
+                data-testid='career-fatigue-arrow'
+                className='w-4 h-4 sm:w-[18px] sm:h-[18px] rounded-full object-contain shrink-0 select-none'
+              />
             </div>
             {career?.lastFatigueEvent?.reason && (
               <span className='text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-black/45 text-slate-300 border border-white/10'>

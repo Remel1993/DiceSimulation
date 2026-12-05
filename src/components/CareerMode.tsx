@@ -93,6 +93,7 @@ import {
 } from '../lib/careerMorale';
 import {
   getFatigueStatus,
+  getFatigueArrow,
   resolveCareerFatigueMatchModifiers,
   FATIGUE_REST_RECOVERY,
   FATIGUE_ROTATION_RELIEF
@@ -290,6 +291,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const moraleStatus = useMemo(() => getMoraleStatus(career.morale), [career.morale]);
   const moraleArrow = useMemo(() => getMoraleArrow(moraleStatus.score), [moraleStatus.score]);
   const fatigueStatus = useMemo(() => getFatigueStatus(career.fatigue), [career.fatigue]);
+  const fatigueArrow = useMemo(() => getFatigueArrow(fatigueStatus.score), [fatigueStatus.score]);
   const totalTeamStrength = (base?.att || 0) + (base?.opp || 0) + (base?.def || 0);
 
   const maxLeagueStrength = useMemo(() => {
@@ -708,13 +710,19 @@ export const CareerView: React.FC<CareerViewProps> = ({
                 <ShieldCheck size={8} /> {career.medicalImmunityWeeks}s
               </span>
             )}
-            <span className={`text-[7px] font-black uppercase px-1 rounded-sm border ${
+            <span className={`inline-flex items-center gap-1 text-[7px] font-black uppercase px-1 rounded-sm border ${
               fatigueStatus.tier === 'critical'
                 ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
                 : fatigueStatus.tier === 'loaded'
                 ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
                 : 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30'
             }`}>
+              <img
+                src={fatigueArrow.src}
+                alt={fatigueArrow.label}
+                title={`Fatiga ${fatigueStatus.score}% · ${fatigueArrow.label}`}
+                className='w-2.5 h-2.5 rounded-full object-contain shrink-0 select-none'
+              />
               Fat. {fatigueStatus.score}%
             </span>
           </div>
@@ -2095,12 +2103,17 @@ export const CareerView: React.FC<CareerViewProps> = ({
                       Baja: -1 {activeInjury.label}
                     </span>
                   )}
+                </div>
+                <div
+                  data-testid='career-status-strip'
+                  className='grid grid-cols-2 sm:flex sm:items-center gap-1.5 mt-1'
+                >
                   <button
                     type='button'
                     data-testid='career-morale-pill'
                     onClick={() => setTab('career')}
                     title={moraleStatus.description}
-                    className={`px-1.5 py-0.5 rounded-sm border text-[8.5px] font-black uppercase flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
+                    className={`min-w-0 px-1.5 py-0.5 rounded-sm border text-[8.5px] font-black uppercase flex items-center justify-center sm:justify-start gap-1 transition-all active:scale-95 cursor-pointer ${
                       moraleStatus.tier === 'euphoric'
                         ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
                         : moraleStatus.tier === 'high'
@@ -2112,16 +2125,22 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         : 'bg-rose-500/20 text-rose-200 border-rose-400/50'
                     }`}
                   >
-                    {moraleStatus.hasUltimoAliento && <FmFlameIcon size={11} className='text-amber-300' />}
-                    {moraleStatus.isCrisis && <AlertTriangle size={9} className='text-rose-300' />}
-                    <span>Moral {moraleStatus.score}% · {moraleStatus.shortLabel}</span>
+                    <img
+                      src={moraleArrow.src}
+                      alt={moraleArrow.label}
+                      data-testid='career-header-morale-arrow'
+                      className='w-3.5 h-3.5 rounded-full object-contain shrink-0 select-none'
+                    />
+                    {moraleStatus.hasUltimoAliento && <FmFlameIcon size={11} className='text-amber-300 shrink-0' />}
+                    {moraleStatus.isCrisis && <AlertTriangle size={9} className='text-rose-300 shrink-0' />}
+                    <span className='truncate'>Moral {moraleStatus.score}% · {moraleStatus.shortLabel}</span>
                   </button>
                   <button
                     type='button'
                     data-testid='career-fatigue-pill'
                     onClick={() => setTab('squad')}
                     title={fatigueStatus.description}
-                    className={`px-1.5 py-0.5 rounded-sm border text-[8.5px] font-black uppercase flex items-center gap-1 transition-all active:scale-95 cursor-pointer ${
+                    className={`min-w-0 px-1.5 py-0.5 rounded-sm border text-[8.5px] font-black uppercase flex items-center justify-center sm:justify-start gap-1 transition-all active:scale-95 cursor-pointer ${
                       fatigueStatus.tier === 'critical'
                         ? 'bg-rose-500/20 text-rose-200 border-rose-400/50'
                         : fatigueStatus.tier === 'loaded'
@@ -2131,8 +2150,12 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
                     }`}
                   >
-                    <BatteryCharging size={11} className='shrink-0' />
-                    <span>Fatiga {fatigueStatus.score}%{fatigueMods.rotationApplied ? ' · Rot.' : ''}</span>
+                    <img
+                      src={fatigueArrow.src}
+                      alt={fatigueArrow.label}
+                      className='w-3.5 h-3.5 rounded-full object-contain shrink-0 select-none'
+                    />
+                    <span className='truncate'>Fatiga {fatigueStatus.score}%{fatigueMods.rotationApplied ? ' · Rot.' : ''}</span>
                   </button>
                 </div>
                 <div className='flex items-baseline gap-2 flex-wrap'>
@@ -2358,32 +2381,46 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     </div>
                   </div>
                   <div className='flex items-center gap-1.5 flex-wrap shrink-0'>
-                    <button
-                      type='button'
-                      onClick={() => setTab('career')}
-                      className={`px-1.5 py-0.5 rounded border text-[9px] font-black tabular-nums cursor-pointer ${
-                        moraleStatus.hasUltimoAliento
-                          ? 'bg-amber-950/85 border-amber-400/45 text-amber-200'
-                          : moraleStatus.isCrisis
-                          ? 'bg-rose-950/85 border-rose-400/45 text-rose-200'
-                          : 'bg-[#041109]/85 border-emerald-400/25 text-emerald-200'
-                      }`}
-                    >
-                      Moral {moraleStatus.score}%
-                    </button>
-                    <button
-                      type='button'
-                      onClick={() => setTab('squad')}
-                      className={`px-1.5 py-0.5 rounded border text-[9px] font-black tabular-nums cursor-pointer ${
-                        fatigueStatus.tier === 'critical'
-                          ? 'bg-rose-950/85 border-rose-400/45 text-rose-200'
-                          : fatigueStatus.tier === 'loaded'
-                          ? 'bg-amber-950/85 border-amber-400/45 text-amber-200'
-                          : 'bg-[#041109]/85 border-emerald-400/25 text-emerald-200'
-                      }`}
-                    >
-                      Fat {fatigueStatus.score}%
-                    </button>
+                    <div className='inline-flex items-center gap-1.5 flex-nowrap shrink-0'>
+                      <button
+                        type='button'
+                        onClick={() => setTab('career')}
+                        title={`Moral ${moraleStatus.score}% · ${moraleArrow.label}`}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9px] font-black tabular-nums whitespace-nowrap cursor-pointer ${
+                          moraleStatus.hasUltimoAliento
+                            ? 'bg-amber-950/85 border-amber-400/45 text-amber-200'
+                            : moraleStatus.isCrisis
+                            ? 'bg-rose-950/85 border-rose-400/45 text-rose-200'
+                            : 'bg-[#041109]/85 border-emerald-400/25 text-emerald-200'
+                        }`}
+                      >
+                        <img
+                          src={moraleArrow.src}
+                          alt={moraleArrow.label}
+                          className='w-3 h-3 rounded-full object-contain shrink-0 select-none'
+                        />
+                        Moral {moraleStatus.score}%
+                      </button>
+                      <button
+                        type='button'
+                        onClick={() => setTab('squad')}
+                        title={`Fatiga ${fatigueStatus.score}% · ${fatigueArrow.label}`}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9px] font-black tabular-nums whitespace-nowrap cursor-pointer ${
+                          fatigueStatus.tier === 'critical'
+                            ? 'bg-rose-950/85 border-rose-400/45 text-rose-200'
+                            : fatigueStatus.tier === 'loaded'
+                            ? 'bg-amber-950/85 border-amber-400/45 text-amber-200'
+                            : 'bg-[#041109]/85 border-emerald-400/25 text-emerald-200'
+                        }`}
+                      >
+                        <img
+                          src={fatigueArrow.src}
+                          alt={fatigueArrow.label}
+                          className='w-3 h-3 rounded-full object-contain shrink-0 select-none'
+                        />
+                        Fat {fatigueStatus.score}%
+                      </button>
+                    </div>
                     <span className='px-1.5 py-0.5 rounded bg-[#041109]/85 border border-amber-400/30 text-[9px] font-black text-amber-300 tabular-nums'>Rep {career.reputation}</span>
                     <span className='px-1.5 py-0.5 rounded bg-[#041109]/85 border border-cyan-400/30 text-[9px] font-black text-cyan-300 tabular-nums'>{maxed ? 'PE Max' : `${career.pe} PE`}</span>
                     <span className='px-1.5 py-0.5 rounded bg-[#041109]/85 border border-blue-400/30 text-[9px] font-black text-blue-300 tabular-nums'>{hasLeagueStarted && position ? `${position}º` : '—'}</span>

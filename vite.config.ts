@@ -132,6 +132,7 @@ export default defineConfig(() => {
           'backgrounds/*.jpg',
           'backgrounds/*.webp',
           'flags/*.svg',
+          'assets/fatigue/*.png',
           'assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg',
           'assets/aistudio/4349f35f1581b58f8d16f3ccb4612e84_a134e6df.jpg',
           'assets/aistudio/cc38667d76f9082774ba264a90a4b464_cad816dc.jpg',

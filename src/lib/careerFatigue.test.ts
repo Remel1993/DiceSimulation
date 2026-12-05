@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  FATIGUE_ARROW_ICONS,
   FATIGUE_DEFAULT,
   FATIGUE_REST_RECOVERY,
   applyRestRecovery,
   computePostMatchFatigueUpdate,
   computeTrainingFatigueDelta,
+  getFatigueArrow,
   getFatigueStatus,
   recoverFatigueForIdleWeeks,
   resetFatigueForNewSeason,
@@ -94,4 +96,20 @@ test('post-match fatigue spikes on congested double weeks and drops cleanly with
   assert.equal(computeTrainingFatigueDelta({ die: 4 }).delta, 4);
   assert.equal(computeTrainingFatigueDelta({ die: 6, injuryOccurred: true }).delta, 8);
   assert.equal(resetFatigueForNewSeason(), 0);
+});
+
+test('getFatigueArrow maps all 9 fatigue levels inverted from fresh to exhausted', () => {
+  assert.equal(getFatigueArrow(undefined).level, 'superb');
+  assert.equal(getFatigueArrow(0).level, 'superb');
+  assert.equal(getFatigueArrow(20).level, 'very_good');
+  assert.equal(getFatigueArrow(30).level, 'good');
+  assert.equal(getFatigueArrow(42).level, 'fairly_good');
+  assert.equal(getFatigueArrow(60).level, 'okay');
+  assert.equal(getFatigueArrow(70).level, 'fairly_poor');
+  assert.equal(getFatigueArrow(80).level, 'poor');
+  assert.equal(getFatigueArrow(88).level, 'very_poor');
+  assert.equal(getFatigueArrow(96).level, 'abysmal');
+  for (const [level, meta] of Object.entries(FATIGUE_ARROW_ICONS)) {
+    assert.equal(meta.src, `/assets/fatigue/${level}.png`);
+  }
 });
