@@ -14,7 +14,11 @@ import { CareerUltimatumModal } from './CareerUltimatumModal';
 import { CareerDismissalModal } from './CareerDismissalModal';
 import { SeasonCalendarModal } from './SeasonCalendarModal';
 import { NationalCupsModal } from './NationalCupsModal';
-import { NationalCupId } from '@/lib/nationalCups';
+import {
+  NationalCupId,
+  getNationalCupIdForLeague,
+  resolveNationalCupMatchForTeam
+} from '@/lib/nationalCups';
 import { isDetachedFromCurrentClub } from '@/lib/seasonSync';
 import { applyCareerDilemmaChoice, extractDilemmaTablePosition } from '@/lib/careerDilemmas';
 import { applyCareerBoardEventChoice, dismissCareerBoardEvent } from '@/lib/careerBoardEvents';
@@ -145,6 +149,10 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
     const teamName = team?.name || career.teamName;
     const clInfo = !isNational && comps?.C1 ? resolveCupSummaryForTeam(comps.C1, teamName, 'C1') : null;
     const uelInfo = !isNational && comps?.C3 ? resolveCupSummaryForTeam(comps.C3, teamName, 'C3') : null;
+    const ncId = !isNational && career.compId ? getNationalCupIdForLeague(career.compId) : null;
+    const ncInfo = !isNational && ncId && comps?.[ncId]
+      ? resolveNationalCupMatchForTeam(comps[ncId], teamName, career.teamId)
+      : null;
     const wcInfo = isNational && comps?.C2 ? resolveCupSummaryForTeam(comps.C2, teamName, 'C2') : null;
     const boardState = resolveCareerBoardState({
       career,
@@ -160,6 +168,7 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
       season: seasonState?.season,
       clInfo,
       uelInfo,
+      ncInfo,
       wcInfo,
       respectFrozenDismissal: true
     });

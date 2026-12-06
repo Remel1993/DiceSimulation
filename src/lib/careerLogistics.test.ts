@@ -36,7 +36,9 @@ import {
   peForResult,
   trainingDrillPeForStrength,
   scaleSeasonPeByStrength,
-  scaleCupPeByStrength
+  scaleCupPeByStrength,
+  getNationalCupObjectiveTarget,
+  getContractObjectivesForTeam
 } from './career';
 import {
   getLeagueMatchdayForWeek,
@@ -2500,6 +2502,133 @@ test('Board objectives do not auto-complete from banked PE or 96+ ceiling rep on
     boardStrictness: 'exigente'
   });
   assert.ok(tier4At2nd.score - tier4At8th.score >= 20, 'Tier 4 slipping to 8th should sharply drop board confidence');
+});
+
+test('National Cup objectives track target rounds, bye exemptions, early exits, and champion wins', () => {
+  // Target scaling by tier & division
+  assert.equal(getNationalCupObjectiveTarget({ tier: 4, div: 1, ncId: 'NC1' }).targetPhase, 'Final');
+  assert.equal(getNationalCupObjectiveTarget({ tier: 3, div: 1, ncId: 'NC1' }).targetPhase, 'Semis');
+  assert.equal(getNationalCupObjectiveTarget({ tier: 2, div: 1, ncId: 'NC1' }).targetPhase, 'Cuartos');
+  assert.equal(getNationalCupObjectiveTarget({ tier: 1, div: 1, ncId: 'NC1' }).targetPhase, 'Octavos');
+  assert.equal(getNationalCupObjectiveTarget({ tier: 1, div: 2, ncId: 'NC1' }).targetPhase, 'Dieciseisavos');
+  assert.equal(getNationalCupObjectiveTarget({ tier: 1, div: 3, ncId: 'NC1' }).targetPhase, 'Dieciseisavos');
+  assert.equal(getNationalCupObjectiveTarget({ tier: 1, div: 3, ncId: 'NC2' }).targetPhase, 'PrimeraRonda');
+
+  // Contract preview includes nationalCup for club leagues
+  const contractObjs = getContractObjectivesForTeam({ tier: 3, div: 1, compId: 'L1' });
+  assert.ok(contractObjs.some((o: any) => o.key === 'nationalCup' && /Semifinales/i.test(o.targetValue)));
+
+  // 1. User has PrimeraRonda bye -> on_track without early fail or false completion
+  const withBye = seasonObjectives({
+    tier: 3,
+    div: 1,
+    compId: 'L1',
+    position: 3,
+    expected: 4,
+    wins: 6,
+    draws: 2,
+    played: 8,
+    totalRounds: 38,
+    reputation: 68,
+    pe: 5,
+    total: 20,
+    ncInfo: {
+      cupName: 'Copa del Rey',
+      alive: true,
+      hasByeThisRound: true,
+      exemptUntilPhase: 'Dieciseisavos',
+      phase: 'PrimeraRonda',
+      phaseLabel: '1.ª Ronda',
+      eliminated: false,
+      champion: false
+    }
+  });
+  const byeObj = withBye.find((o: any) => o.key === 'nationalCup');
+  assert.ok(byeObj);
+  assert.equal(byeObj!.status, 'on_track');
+  assert.equal(byeObj!.done, false);
+
+  // 2. Tier 2 club reaches Cuartos (target Cuartos) -> completed
+  const reachedTarget = seasonObjectives({
+    tier: 2,
+    div: 1,
+    compId: 'L1',
+    position: 8,
+    expected: 9,
+    wins: 10,
+    draws: 5,
+    played: 20,
+    totalRounds: 38,
+    reputation: 45,
+    pe: 10,
+    total: 20,
+    ncInfo: {
+      cupName: 'Copa del Rey',
+      alive: true,
+      phase: 'Cuartos',
+      phaseLabel: 'Cuartos de final',
+      eliminated: false,
+      champion: false
+    }
+  });
+  const reachedObj = reachedTarget.find((o: any) => o.key === 'nationalCup');
+  assert.equal(reachedObj?.done, true);
+  assert.equal(reachedObj?.status, 'completed');
+
+  // 3. Tier 2 club knocked out in Dieciseisavos when target was Cuartos -> failed
+  const earlyExit = seasonObjectives({
+    tier: 2,
+    div: 1,
+    compId: 'L1',
+    position: 8,
+    expected: 9,
+    wins: 10,
+    draws: 5,
+    played: 25,
+    totalRounds: 38,
+    reputation: 45,
+    pe: 10,
+    total: 20,
+    ncInfo: {
+      cupName: 'Copa del Rey',
+      alive: false,
+      eliminated: true,
+      eliminatedPhaseKey: 'Dieciseisavos',
+      phase: 'Terminado',
+      phaseLabel: 'Dieciseisavos de final',
+      champion: false
+    }
+  });
+  const exitObj = earlyExit.find((o: any) => o.key === 'nationalCup');
+  assert.equal(exitObj?.done, false);
+  assert.equal(exitObj?.status, 'failed');
+
+  // 4. Tier 4 champion wins Final -> completed
+  const championRes = seasonObjectives({
+    tier: 4,
+    div: 1,
+    compId: 'L1',
+    position: 1,
+    expected: 2,
+    wins: 28,
+    draws: 6,
+    played: 38,
+    totalRounds: 38,
+    reputation: 90,
+    pe: 20,
+    total: 20,
+    ncInfo: {
+      cupName: 'Copa del Rey',
+      alive: true,
+      champion: true,
+      phase: 'Terminado',
+      phaseLabel: 'Campeón',
+      eliminated: false
+    }
+  });
+  const champObj = championRes.find((o: any) => o.key === 'nationalCup');
+  assert.equal(champObj?.done, true);
+  assert.equal(champObj?.status, 'completed');
 });
 
 

@@ -173,7 +173,8 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
       tier: 1,
       totalTeams: selectedLeagueEntry.totalTeams || 20,
       coachRep: 10,
-      totalRounds: selectedLeagueEntry.totalRounds || 38
+      totalRounds: selectedLeagueEntry.totalRounds || 38,
+      compId: selectedLeagueEntry.id
     });
   }, [previewCustomTeam, selectedLeagueEntry]);
 
@@ -219,7 +220,8 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
       tier: 1,
       totalTeams: drawnCandidate.totalTeams || 20,
       coachRep: 10,
-      totalRounds: drawnCandidate.totalRounds || 38
+      totalRounds: drawnCandidate.totalRounds || 38,
+      compId: drawnCandidate.compId
     });
   }, [drawnCandidate]);
 

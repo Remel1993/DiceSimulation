@@ -2,6 +2,7 @@ import {
   CHAMPIONS_MATCH_WEEKS,
   EUROPA_LEAGUE_MATCH_WEEKS,
   getCompetitionWeekStatus,
+  getExpectedCupMatchdayForWeek,
   getLatestExpectedCupMatchdayUpToWeek,
   getLeagueMatchdayForWeek,
   isChampionsMatchWeek,
@@ -11,7 +12,7 @@ import {
   isWorldCupSeason,
   getNextWorldCupSeason
 } from './seasonCalendar';
-import { getNationalCupMatchWeeks } from './nationalCups';
+import { getNationalCupMatchWeeks, resolveNationalCupMatchForTeam } from './nationalCups';
 
 export const isCupTournamentFinished = (comp: any): boolean => {
   if (!comp || !Array.isArray(comp.teams) || comp.teams.length === 0) return false;
@@ -891,6 +892,126 @@ export const resolveOfferDivisionStatus = ({
     effectiveDivisionFinished: isActiveLeagueClubTransition ? false : targetDivisionFinished,
     effectiveIsEndOfSeasonOffer: isActiveLeagueClubTransition ? false : Boolean(hasActiveCareerReview || offerIsEndOfSeason)
   };
+};
+
+export const hasPlayableUserMatchInNationalCup = (
+  cup: any,
+  teamName?: string | null,
+  teamId?: string | number | null
+): boolean => {
+  if (!cup || !Array.isArray(cup.teams) || cup.teams.length === 0 || isCupTournamentFinished(cup)) {
+    return false;
+  }
+  if (!teamName && (teamId === null || teamId === undefined)) return false;
+  const numericTeamId = typeof teamId === 'number'
+    ? teamId
+    : (teamId !== null && teamId !== undefined && teamId !== '' && Number.isFinite(Number(teamId))
+        ? Number(teamId)
+        : undefined);
+  const summary = resolveNationalCupMatchForTeam(cup, teamName || '', numericTeamId);
+  return Boolean(
+    summary?.alive &&
+    !summary?.champion &&
+    !summary?.eliminated &&
+    !summary?.hasByeThisRound &&
+    summary?.roundMatch
+  );
+};
+
+export const isUserPendingNationalCupInWeek = ({
+  ncComp,
+  ncId,
+  currentWeek,
+  careerActive = true,
+  detached = false,
+  teamName,
+  teamId
+}: {
+  ncComp: any;
+  ncId?: string | null;
+  currentWeek: number;
+  careerActive?: boolean;
+  detached?: boolean;
+  teamName?: string | null;
+  teamId?: string | number | null;
+}): boolean => {
+  if (!careerActive || detached || !ncId || currentWeek > 42) return false;
+  if (!hasPlayableUserMatchInNationalCup(ncComp, teamName, teamId)) return false;
+  const expNcMd = getExpectedCupMatchdayForWeek(ncId, currentWeek);
+  const latestExpNc = getLatestExpectedCupMatchdayUpToWeek(ncId, currentWeek);
+  const md = ncComp?.matchday || 0;
+  return (expNcMd !== null && md < expNcMd) || md < latestExpNc;
+};
+
+export const isUserAliveInCupComp = (
+  cup: any,
+  teamName?: string | null,
+  teamId?: string | number | null
+): boolean => {
+  if (!cup || !Array.isArray(cup.teams) || cup.teams.length === 0 || isCupTournamentFinished(cup)) {
+    return false;
+  }
+  const member = cup.teams.find(
+    (t: any) => (teamName && t?.name === teamName) || (teamId !== null && teamId !== undefined && t?.id === teamId)
+  );
+  if (!member) return false;
+  const phase = cup.phase;
+  if (!phase || phase === 'Terminado') return false;
+  if (phase === 'groups') return true;
+  const rawMatches = cup.bracket?.[phase];
+  const matches = Array.isArray(rawMatches) ? rawMatches : [rawMatches].filter(Boolean);
+  return matches.some((m: any) => m && (m.hId === member.id || m.aId === member.id));
+};
+
+export const syncNationalCupToWeekSafe = <T = any>({
+  cup,
+  ncId,
+  targetMatchday,
+  simulateStage,
+  userTeamName = null,
+  userTeamId = null,
+  initialUserMatchOverride = null,
+  maxSteps = 10
+}: {
+  cup: T;
+  ncId: string;
+  targetMatchday: number;
+  simulateStage: (cupState: T, cupId: string, userMatchOverride: any) => T;
+  userTeamName?: string | null;
+  userTeamId?: string | number | null;
+  initialUserMatchOverride?: any;
+  maxSteps?: number;
+}): { cup: T; changed: boolean; stoppedForUserMatch: boolean } => {
+  let current: any = cup;
+  let override = initialUserMatchOverride;
+  let changed = false;
+  let stoppedForUserMatch = false;
+  let guard = 0;
+
+  while (
+    current &&
+    Array.isArray(current.teams) &&
+    current.teams.length > 0 &&
+    !isCupTournamentFinished(current) &&
+    (current.matchday || 0) < targetMatchday &&
+    guard++ < maxSteps
+  ) {
+    if (
+      (userTeamName || (userTeamId !== null && userTeamId !== undefined)) &&
+      !override &&
+      hasPlayableUserMatchInNationalCup(current, userTeamName, userTeamId)
+    ) {
+      stoppedForUserMatch = true;
+      break;
+    }
+    const prevMd = current.matchday;
+    current = simulateStage(current, ncId, override);
+    override = null;
+    if (current?.matchday === prevMd) break;
+    changed = true;
+  }
+
+  return { cup: current as T, changed, stoppedForUserMatch };
 };
 
 

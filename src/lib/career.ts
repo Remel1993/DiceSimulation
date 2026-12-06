@@ -7,7 +7,12 @@
 import { isTransferMarketOpen, isWorldCupSeason } from './seasonCalendar';
 import { LEAGUE_IDS, sortStandings } from './leagueEngine';
 import { ALL_WORLD_CUP_TEAMS, type WorldCupPlayoffState } from './worldCup';
-import { ncPhaseLabel } from './nationalCups';
+import {
+  NATIONAL_CUP_CONFIGS,
+  getNationalCupIdForLeague,
+  hasNationalCupPrelimRound,
+  ncPhaseLabel
+} from './nationalCups';
 import type { H2HRecord } from './h2h';
 export { generateLeagueSchedule } from './leagueEngine';
 
@@ -366,7 +371,7 @@ export const readPerformance = (position, expected) => {
 
 export interface SeasonObjectiveItem {
   key: string;
-  category: 'Éxito Nacional' | 'Rendimiento' | 'Desarrollo' | 'Prestigio' | 'Continental';
+  category: 'Éxito Nacional' | 'Copa Nacional' | 'Rendimiento' | 'Desarrollo' | 'Prestigio' | 'Continental';
   priority: 'Crítica' | 'Muy Alta' | 'Alta' | 'Media';
   label: string;
   detail: string;
@@ -381,14 +386,23 @@ export interface SeasonObjectiveItem {
   rewardRep?: number;
 }
 
-/** Calcula los 3 a 4 objetivos exigidos por un club al firmar contrato */
+/** Calcula los 3 a 5 objetivos exigidos por un club al firmar contrato */
 export const getContractObjectivesForTeam = ({
   team,
   div = 1,
   tier = 1,
   totalTeams = 20,
   coachRep = 10,
-  totalRounds = 38
+  totalRounds = 38,
+  compId = null
+}: {
+  team?: any;
+  div?: number;
+  tier?: number;
+  totalTeams?: number;
+  coachRep?: number;
+  totalRounds?: number;
+  compId?: string | null;
 }) => {
   const size = totalTeams || 20;
   const tTier = tier || (team ? tierOf(team) : 1);
@@ -443,6 +457,22 @@ export const getContractObjectivesForTeam = ({
     ? 95
     : clampRep(Math.min(100, Math.max((coachRep || 10) + (tTier >= 3 ? 4 : 6), tTier * 20)));
 
+  const resolvedNcId = compId && compId !== 'C2' ? getNationalCupIdForLeague(compId) : null;
+  const ncContractObj = resolvedNcId
+    ? (() => {
+        const ncTarget = getNationalCupObjectiveTarget({ tier: tTier, div, ncId: resolvedNcId });
+        return {
+          key: 'nationalCup',
+          category: 'Copa Nacional',
+          priority: ncTarget.priority,
+          label: ncTarget.label,
+          detail: ncTarget.detail,
+          targetValue: ncTarget.targetValue,
+          done: false
+        };
+      })()
+    : null;
+
   return [
     {
       key: 'position',
@@ -453,6 +483,7 @@ export const getContractObjectivesForTeam = ({
       targetValue: `${leagueTargetPos}º`,
       done: false
     },
+    ...(ncContractObj ? [ncContractObj] : []),
     {
       key: 'wins',
       category: 'Rendimiento',
@@ -492,6 +523,7 @@ export const seasonObjectives = ({
   reputation = 10, pe = 0, total = 20,
   clQualified = false, clPhase = null, clChampion = false, clEliminated = false,
   droppedToUel = false, uelQualified = false, uelPhase = null, uelChampion = false, uelEliminated = false,
+  ncInfo = null,
   career = null, compId = null
 }: any = {}) => {
   const size = total || 20;
@@ -874,6 +906,115 @@ export const seasonObjectives = ({
     });
   }
 
+  // 6) Objetivo de Copa Nacional (si el club participa en la copa doméstica de su país)
+  const effectiveCompId = compId || career?.compId || null;
+  if (effectiveCompId !== 'C2' && ncInfo && !ncInfo.notQualified) {
+    const resolvedNcId = getNationalCupIdForLeague(effectiveCompId);
+    const ncTarget = getNationalCupObjectiveTarget({
+      tier,
+      div,
+      compName: ncInfo.compName,
+      ncId: resolvedNcId
+    });
+    const targetRank = NC_PHASE_ORDER.indexOf(ncTarget.targetPhase);
+    const resolveNcPhaseKey = (phaseOrLabel?: string | null): string => {
+      if (!phaseOrLabel) return 'PrimeraRonda';
+      if (NC_PHASE_ORDER.includes(phaseOrLabel)) return phaseOrLabel;
+      const normalized = phaseOrLabel.toLowerCase();
+      if (normalized.includes('prelim')) return 'RondaPreliminar';
+      if (normalized.includes('primera')) return 'PrimeraRonda';
+      if (normalized.includes('dieciseis')) return 'Dieciseisavos';
+      if (normalized.includes('octav')) return 'Octavos';
+      if (normalized.includes('cuart')) return 'Cuartos';
+      if (normalized.includes('semi')) return 'Semis';
+      if (normalized.includes('final')) return 'Final';
+      return 'PrimeraRonda';
+    };
+    const isChamp = Boolean(ncInfo.champion);
+    const isRunnerUp = Boolean(ncInfo.runnerUp);
+    const isElim = Boolean(ncInfo.eliminated) && !isChamp;
+    const hasBye = Boolean(ncInfo.hasByeThisRound);
+    const activePhaseKey = isElim
+      ? (ncInfo.eliminatedPhaseKey || (ncInfo.eliminatedPhase ? resolveNcPhaseKey(ncInfo.eliminatedPhase) : (ncInfo.phase === 'Terminado' ? 'PrimeraRonda' : (ncInfo.phase || 'PrimeraRonda'))))
+      : hasBye
+        ? (ncInfo.phase || 'PrimeraRonda')
+        : (ncInfo.phase || ncInfo.exemptUntilPhase || 'PrimeraRonda');
+    const currentRank = Math.max(0, NC_PHASE_ORDER.indexOf(activePhaseKey));
+    const phaseText = ncInfo.phaseLabel || ncPhaseLabel(activePhaseKey);
+    const elimPhaseText = ncInfo.eliminatedPhase || phaseText;
+
+    let ncDone = false;
+    let ncProgress = 25;
+    let ncStatus: 'completed' | 'on_track' | 'at_risk' | 'failed' = 'on_track';
+    let ncStatusLabel = 'En Carrera';
+
+    if (isChamp) {
+      ncDone = true;
+      ncProgress = 100;
+      ncStatus = 'completed';
+      ncStatusLabel = '🏆 ¡Campeón!';
+    } else if (isElim) {
+      if (!ncTarget.requireTitle && currentRank >= targetRank) {
+        ncDone = true;
+        ncProgress = 100;
+        ncStatus = 'completed';
+        ncStatusLabel = 'Objetivo Cumplido';
+      } else {
+        ncDone = false;
+        ncProgress = isRunnerUp
+          ? 85
+          : Math.max(10, Math.round((currentRank / Math.max(1, targetRank)) * 80));
+        ncStatus = 'failed';
+        ncStatusLabel = isRunnerUp ? '🥈 Subcampeón' : '❌ Eliminado';
+      }
+    } else if (!ncTarget.requireTitle && !hasBye && currentRank >= targetRank) {
+      ncDone = true;
+      ncProgress = 100;
+      ncStatus = 'completed';
+      ncStatusLabel = 'Objetivo Alcanzado';
+    } else {
+      ncDone = false;
+      ncProgress = hasBye
+        ? 30
+        : Math.max(20, Math.min(90, Math.round(((currentRank + 1) / Math.max(1, targetRank + 1)) * 90)));
+      ncStatus = 'on_track';
+      ncStatusLabel = hasBye
+        ? `Exento → ${ncPhaseLabel(ncInfo.exemptUntilPhase || 'Dieciseisavos')}`
+        : `En ${phaseText}`;
+    }
+
+    items.push({
+      key: 'nationalCup',
+      category: 'Copa Nacional',
+      priority: ncTarget.priority,
+      extra: false,
+      label: ncTarget.label,
+      detail: isChamp
+        ? `🏆 ¡Hito histórico: Campeón de ${ncTarget.cupName}!`
+        : isElim
+          ? `${isRunnerUp ? 'Subcampeón en la Gran Final' : `Eliminado en ${elimPhaseText}`} (Meta: ${ncTarget.targetValue})`
+          : hasBye
+            ? `${ncTarget.detail} · Debutas en ${ncPhaseLabel(ncInfo.exemptUntilPhase || 'Dieciseisavos')}`
+            : `${ncTarget.detail} · Ronda actual: ${phaseText}`,
+      done: ncDone,
+      progress: ncProgress,
+      currentValue: isChamp
+        ? 'Campeón'
+        : isRunnerUp
+          ? 'Subcampeón'
+          : isElim
+            ? `Eliminado (${elimPhaseText})`
+            : hasBye
+              ? `Exento (${ncPhaseLabel(ncInfo.exemptUntilPhase || 'Dieciseisavos')})`
+              : phaseText,
+      targetValue: ncTarget.targetValue,
+      status: ncStatus,
+      statusLabel: ncStatusLabel,
+      rewardPe: ncTarget.pe,
+      rewardRep: ncTarget.rep
+    });
+  }
+
   return items;
 };
 
@@ -1236,6 +1377,7 @@ export const resolveCareerBoardState = ({
   season,
   clInfo = null,
   uelInfo = null,
+  ncInfo = null,
   wcInfo = null,
   clQualified,
   uelQualified,
@@ -1255,6 +1397,7 @@ export const resolveCareerBoardState = ({
   season?: number;
   clInfo?: any;
   uelInfo?: any;
+  ncInfo?: any;
   wcInfo?: any;
   clQualified?: boolean;
   uelQualified?: boolean;
@@ -1481,7 +1624,8 @@ export const resolveCareerBoardState = ({
     uelPhase: uelInfo?.phase,
     uelChampion: Boolean(uelInfo?.champion),
     uelEliminated: Boolean(uelInfo?.eliminated),
-    droppedToUel: isDroppedToUel
+    droppedToUel: isDroppedToUel,
+    ncInfo
   });
 
   const coreObjectives = objectives.filter((o: any) => !o.extra);
@@ -1676,6 +1820,141 @@ export const uelProgressRep = ({ champion = false, phaseReached = null, played =
   if (idx === 2) return 2; // Cuartos
   if (idx === 1) return 1; // Octavos
   return 0.5; // sólo Dieciseisavos
+};
+
+/* ============================= COPA NACIONAL ===============================
+ * Objetivos y evaluación de la copa doméstica (Copa del Rey, FA Cup, etc.).
+ */
+export const NC_PHASE_ORDER = [
+  'RondaPreliminar',
+  'PrimeraRonda',
+  'Dieciseisavos',
+  'Octavos',
+  'Cuartos',
+  'Semis',
+  'Final',
+  'Terminado'
+];
+
+export const getNationalCupObjectiveTarget = ({
+  tier = 1,
+  div = 1,
+  compName = null,
+  ncId = null
+}: {
+  tier?: number;
+  div?: number;
+  compName?: string | null;
+  ncId?: string | null;
+} = {}) => {
+  const cupName = compName || (ncId ? NATIONAL_CUP_CONFIGS[ncId]?.name : null) || 'Copa Nacional';
+  const hasPrelim = ncId ? hasNationalCupPrelimRound(ncId) : false;
+
+  if (div === 1 && tier >= 4) {
+    return {
+      cupName,
+      targetPhase: 'Final',
+      requireTitle: true,
+      priority: 'Muy Alta' as const,
+      label: `Conquistar la ${cupName}`,
+      detail: `Exigencia copera: levantar el trofeo de ${cupName}`,
+      targetValue: '🏆 Campeón',
+      pe: 5,
+      rep: 4.0
+    };
+  }
+  if (div === 1 && tier === 3) {
+    return {
+      cupName,
+      targetPhase: 'Semis',
+      requireTitle: false,
+      priority: 'Alta' as const,
+      label: `Alcanzar Semifinales de ${cupName}`,
+      detail: `Objetivo doméstico: llegar como mínimo a Semifinales de ${cupName}`,
+      targetValue: 'Semifinales',
+      pe: 4,
+      rep: 2.5
+    };
+  }
+  if (div === 1 && tier === 2) {
+    return {
+      cupName,
+      targetPhase: 'Cuartos',
+      requireTitle: false,
+      priority: 'Alta' as const,
+      label: `Alcanzar Cuartos de Final de ${cupName}`,
+      detail: `Objetivo copero: superar los Octavos y plantarse en Cuartos`,
+      targetValue: 'Cuartos',
+      pe: 3,
+      rep: 1.5
+    };
+  }
+  if (div === 1) {
+    return {
+      cupName,
+      targetPhase: 'Octavos',
+      requireTitle: false,
+      priority: 'Media' as const,
+      label: `Alcanzar Octavos de Final de ${cupName}`,
+      detail: `Competición copera: clasificar a Octavos de Final`,
+      targetValue: 'Octavos',
+      pe: 2,
+      rep: 1.0
+    };
+  }
+  if (div === 2 && tier >= 2) {
+    return {
+      cupName,
+      targetPhase: 'Octavos',
+      requireTitle: false,
+      priority: 'Media' as const,
+      label: `Alcanzar Octavos de Final de ${cupName}`,
+      detail: `Objetivo copero: superar Dieciseisavos y llegar a Octavos`,
+      targetValue: 'Octavos',
+      pe: 3,
+      rep: 1.5
+    };
+  }
+  if (div === 2) {
+    return {
+      cupName,
+      targetPhase: 'Dieciseisavos',
+      requireTitle: false,
+      priority: 'Media' as const,
+      label: `Alcanzar Dieciseisavos de ${cupName}`,
+      detail: `Superar la ronda inicial y avanzar a 1/16 de final`,
+      targetValue: '1/16 Final',
+      pe: 2,
+      rep: 1.0
+    };
+  }
+  if (tier >= 2) {
+    return {
+      cupName,
+      targetPhase: 'Dieciseisavos',
+      requireTitle: false,
+      priority: 'Media' as const,
+      label: `Alcanzar Dieciseisavos de ${cupName}`,
+      detail: `Hazaña copera: avanzar hasta Dieciseisavos de final`,
+      targetValue: '1/16 Final',
+      pe: 2,
+      rep: 1.0
+    };
+  }
+  const firstStepPhase = hasPrelim ? 'PrimeraRonda' : 'Dieciseisavos';
+  return {
+    cupName,
+    targetPhase: firstStepPhase,
+    requireTitle: false,
+    priority: 'Media' as const,
+    label: `Superar la 1ª eliminatoria de ${cupName}`,
+    detail: hasPrelim
+      ? 'Superar la Ronda Preliminar y acceder a 1ª Ronda'
+      : 'Ganar el debut copero y avanzar a Dieciseisavos',
+    targetValue: hasPrelim ? '1ª Ronda' : '1/16 Final',
+    pe: 2,
+    rep: 1.0
+  };
 };
 
 /* ======================== MERCADO DE ENTRENADORES ==========================
@@ -2339,7 +2618,8 @@ export const buildOffers = ({
       tier: c.tier,
       totalTeams,
       coachRep: reputation,
-      totalRounds: (totalTeams - 1) * 2
+      totalRounds: (totalTeams - 1) * 2,
+      compId: c.compId
     });
 
     const isRescue = kind === 'fired';
@@ -2570,7 +2850,8 @@ export const getMarketVacancies = (comps: Record<string, any> = {}, career: any 
           tier,
           totalTeams: total,
           coachRep: career.reputation || 10,
-          totalRounds: (total - 1) * 2
+          totalRounds: (total - 1) * 2,
+          compId
         });
 
         candidates.push({
@@ -2809,6 +3090,7 @@ export const evaluateMidSeasonDismissal = ({
   leagueNames = {},
   clInfo = null,
   uelInfo = null,
+  ncInfo = null,
   clQualified = false,
   uelQualified = false,
   previousBoardConfidenceScore,
@@ -2827,6 +3109,7 @@ export const evaluateMidSeasonDismissal = ({
   leagueNames?: Record<string, string>;
   clInfo?: any;
   uelInfo?: any;
+  ncInfo?: any;
   clQualified?: boolean;
   uelQualified?: boolean;
   previousBoardConfidenceScore?: number;
@@ -2857,6 +3140,7 @@ export const evaluateMidSeasonDismissal = ({
     season,
     clInfo,
     uelInfo,
+    ncInfo,
     clQualified,
     uelQualified
   });
@@ -2989,6 +3273,7 @@ export const evaluateMidSeasonDismissal = ({
         season,
         clInfo,
         uelInfo,
+        ncInfo,
         clQualified,
         uelQualified,
         ultimatumCooldownUntilMatchday: cooldownUntilMatchday
@@ -4327,6 +4612,7 @@ export const computeCareerSeasonEndSummary = ({
     season,
     clInfo,
     uelInfo,
+    ncInfo,
     respectFrozenDismissal: false
   });
   const objectiveItems = boardState.objectives;

@@ -457,7 +457,7 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
                       {obj.extra && (
                         <>
                           <span className='text-slate-500'>·</span>
-                          <span className='text-cyan-300'>Continental</span>
+                          <span className='text-cyan-300'>{obj.category === 'Continental' ? 'Continental' : 'Meta Extra'}</span>
                         </>
                       )}
                     </p>

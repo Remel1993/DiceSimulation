@@ -692,6 +692,7 @@ export interface NationalCupTeamSummary {
   alive: boolean;
   eliminated: boolean;
   eliminatedPhase: string | null;
+  eliminatedPhaseKey?: NationalCupPhase | null;
   roundMatch: any | null;
   isHome: boolean;
   rivalTeam: any | null;
@@ -753,11 +754,13 @@ export const resolveNationalCupMatchForTeam = (
       (finalMatch.hId === myTeam.id || finalMatch.aId === myTeam.id)
     );
     let elimPhase: string | null = isRunnerUp ? ncPhaseLabel('Final') : null;
+    let elimPhaseKey: NationalCupPhase | null = isRunnerUp ? 'Final' : null;
     if (!isChamp && !elimPhase) {
       for (const p of ['Semis', 'Cuartos', 'Octavos', 'Dieciseisavos', 'PrimeraRonda', 'RondaPreliminar'] as const) {
         const list = Array.isArray(cup.bracket?.[p]) ? cup.bracket[p] : [];
         if (list.some((m: any) => m && (m.hId === myTeam.id || m.aId === myTeam.id))) {
           elimPhase = ncPhaseLabel(p);
+          elimPhaseKey = p;
           break;
         }
       }
@@ -776,6 +779,7 @@ export const resolveNationalCupMatchForTeam = (
       alive: false,
       eliminated: !isChamp,
       eliminatedPhase: elimPhase,
+      eliminatedPhaseKey: elimPhaseKey,
       roundMatch: null,
       isHome: true,
       rivalTeam: null,
@@ -860,10 +864,12 @@ export const resolveNationalCupMatchForTeam = (
   }
 
   let elimPhase: string | null = null;
+  let elimPhaseKey: NationalCupPhase | null = null;
   for (const p of ['Semis', 'Cuartos', 'Octavos', 'Dieciseisavos', 'PrimeraRonda', 'RondaPreliminar'] as const) {
     const list = Array.isArray(cup.bracket?.[p]) ? cup.bracket[p] : [];
     if (list.some((m: any) => m && (m.hId === myTeam.id || m.aId === myTeam.id))) {
       elimPhase = ncPhaseLabel(p);
+      elimPhaseKey = p;
       break;
     }
   }
@@ -882,6 +888,7 @@ export const resolveNationalCupMatchForTeam = (
     alive: false,
     eliminated: true,
     eliminatedPhase: elimPhase,
+    eliminatedPhaseKey: elimPhaseKey,
     roundMatch: null,
     isHome: true,
     rivalTeam: null,

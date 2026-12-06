@@ -575,6 +575,12 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const nextNcWeek = getNextNationalCupMatchWeek(careerCurrentWeek, ncId) || getNextNationalCupWeek(careerCurrentWeek, ncId);
 
   const hasPendingEuropeanMatch = isClPending || isUelPending;
+  const hasPendingPriorityCupMatch = isClPending || isUelPending || isNcPending;
+  const priorityCupLabel = isClPending
+    ? 'Champions League'
+    : isUelPending
+      ? 'Europa League'
+      : (ncComp?.shortName || ncInfo?.compName || 'Copa Nacional');
 
   const expLeagueMd = getLeagueMatchdayForWeek(careerCurrentWeek);
   const careerLeagueMd = (career.div === 3 ? comp?.matchday3 : career.div === 2 ? comp?.matchday2 : comp?.matchday) || 0;
@@ -2047,6 +2053,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
   const isClActiveForMe = Boolean(isClQualified && !clTournamentFinished && clInfo?.alive);
   const isUelActiveForMe = Boolean(isUelQualified && !uelFinished && uelInfo?.alive);
+  const isNcActiveForMe = !isNationalCareer && !ncFinished && Boolean(ncInfo?.alive);
   const hasPendingEuropeanMatches = isClActiveForMe || isUelActiveForMe;
   const careerGameMode = seasonState?.gameMode === 'worldcup' ? 'worldcup' : 'technical';
   const isGlobalSeasonOver = isGlobalSeasonComplete({
@@ -2093,7 +2100,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
       careerDivisionFinished: divisionFinished,
       allLeaguesFinished,
       currentWeek: careerCurrentWeek,
-      hasPendingUserEuropeanMatches: hasPendingEuropeanMatches,
+      hasPendingUserEuropeanMatches: hasPendingEuropeanMatches || isNcActiveForMe,
       comps: allComps || { C1: clComp, C3: uelComp },
       reviewDone,
       contractSigned: effectiveContractSigned,
@@ -2102,7 +2109,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
     })) {
       setShowEndSeasonModal(true);
     }
-  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, allComps, clComp, uelComp, reviewDone, effectiveContractSigned, isWcEliminated, careerGameMode]);
+  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, isNcActiveForMe, allComps, clComp, uelComp, reviewDone, effectiveContractSigned, isWcEliminated, careerGameMode]);
 
   const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isNationalCup && !l.isNc && !l.isWorldCup), [log]);
   const wcOnlyLog = useMemo(() => log.filter((l: any) => l.isWorldCup), [log]);
@@ -2129,9 +2136,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
     season: seasonState?.season,
     clInfo: cl,
     uelInfo,
+    ncInfo,
     wcInfo,
     respectFrozenDismissal: true
-  }), [career, standings, team, position, expected, log, leaguePlayed, seasonState?.season, cl, uelInfo, wcInfo]);
+  }), [career, standings, team, position, expected, log, leaguePlayed, seasonState?.season, cl, uelInfo, ncInfo, wcInfo]);
 
   const objectives = boardState.objectives;
   const coreObjectives = boardState.coreObjectives;
@@ -3060,6 +3068,17 @@ export const CareerView: React.FC<CareerViewProps> = ({
                       </div>
                     </div>
                   )}
+                  {/* AVISO MULTI-PARTIDO EN LA MISMA SEMANA */}
+                  {totalPendingMatchesThisWeek > 1 && (
+                    <div className='rounded-md px-2.5 py-1.5 border border-teal-400/35 bg-gradient-to-r from-teal-950/60 via-[#082012]/90 to-emerald-950/60 flex items-center justify-between gap-2'>
+                      <div className='flex items-center gap-2 min-w-0'>
+                        <Calendar size={13} className='text-teal-300 shrink-0' />
+                        <p className='text-[9px] font-black uppercase tracking-wider text-teal-100 leading-tight break-words'>
+                          Semana {displayCareerWeek} · {totalPendingMatchesThisWeek} partidos pendientes (resuélvelos todos antes de avanzar)
+                        </p>
+                      </div>
+                    </div>
+                  )}
                   {/* BANDA COMPACTA POST-LIGA CUANDO HAY FINAL / COPA PENDIENTE TRAS FINALIZAR LA LIGA */}
                   {divisionFinished && (
                     <div className='rounded-md px-2.5 py-1.5 border border-amber-400/40 bg-gradient-to-r from-amber-950/60 via-[#082012]/90 to-emerald-950/60 flex items-center justify-between gap-2'>
@@ -3549,14 +3568,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
                         </div>
                       </div>
 
-                      {hasPendingEuropeanMatch && (
+                      {hasPendingPriorityCupMatch && (
                         <div className='bg-amber-500/10 border border-amber-500/30 rounded-md p-1.5 flex items-center gap-2'>
                           <div className='w-5 h-5 rounded-sm bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0'>
                             <Lock size={11} />
                           </div>
                           <div className='text-left min-w-0'>
                             <p className='text-[9px] font-black uppercase tracking-wider text-amber-300 leading-tight break-words'>
-                              Liga en espera · Resuelve {isClPending ? 'Champions League' : 'Europa League'}
+                              Liga en espera · Resuelve {priorityCupLabel}
                             </p>
                           </div>
                         </div>
@@ -3621,18 +3640,31 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
                       {renderConditionAlerts()}
 
-                      {hasPendingEuropeanMatch ? (
+                      {hasPendingPriorityCupMatch ? (
                         <div className='space-y-1'>
                           <div className='w-full py-1.5 px-2 rounded-md bg-[#041109]/85 border border-cyan-400/35 text-cyan-200 text-center flex items-center justify-center gap-1.5 text-[8px] font-black uppercase tracking-wider'>
                             <FmLockClosedIcon size={12} className='text-sky-400 shrink-0' />
-                            <span className='leading-tight break-words'>Liga en pausa · Resuelve partido continental</span>
+                            <span className='leading-tight break-words'>
+                              {hasPendingEuropeanMatch ? 'Liga en pausa · Resuelve partido continental' : `Liga en pausa · Resuelve ${priorityCupLabel}`}
+                            </span>
                           </div>
                           <button
-                            onClick={isClPending ? onPlayChampionsMatch : (onPlayUelMatch || onOpenUel)}
+                            onClick={() => {
+                              if (isClPending) {
+                                onPlayChampionsMatch && onPlayChampionsMatch();
+                              } else if (isUelPending) {
+                                (onPlayUelMatch || onOpenUel)?.();
+                              } else if (onPlayNcMatch) {
+                                guardExtremeFatigueMatch('play', priorityCupLabel, onPlayNcMatch);
+                              } else {
+                                setCompSubTab('nc');
+                                setTab('competitions');
+                              }
+                            }}
                             className='cn-primary-cta w-full py-2 rounded-md text-[9.5px] font-black uppercase italic tracking-widest active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer'
                           >
                             <FmMatchBallIcon size={15} className='text-emerald-300' />
-                            <span>Ir al Partido de {isClPending ? 'Champions League' : 'Europa League'}</span>
+                            <span>Ir al Partido de {priorityCupLabel}</span>
                           </button>
                         </div>
                       ) : (
@@ -4457,15 +4489,19 @@ export const CareerView: React.FC<CareerViewProps> = ({
                                 const isOnTrack = obj.status === 'on_track';
                                 const isAtRisk = obj.status === 'at_risk';
                                 const CategoryIcon =
-                                  obj.key === 'position' ? Trophy :
+                                  obj.key === 'position' || obj.key === 'nationalCup' ? Trophy :
                                   obj.key === 'wins' ? Flame :
                                   obj.key === 'development' ? Dumbbell :
-                                  obj.key === 'continental' ? Globe :
+                                  obj.key === 'continental' || obj.key === 'champions' || obj.key === 'europaLeague' || obj.key === 'europaLeagueRepescado' || obj.key === 'championsSpot' || obj.key === 'wc_phase' ? Globe :
                                   Star;
                                 const shortTitle =
                                   obj.key === 'position' ? 'Liga' :
+                                  obj.key === 'nationalCup' ? 'Copa' :
                                   obj.key === 'wins' ? 'Victorias' :
                                   obj.key === 'development' ? 'Plantilla' :
+                                  obj.key === 'champions' || obj.key === 'championsSpot' ? 'Champions' :
+                                  obj.key === 'europaLeague' || obj.key === 'europaLeagueRepescado' ? 'Europa L.' :
+                                  obj.key === 'wc_phase' ? 'Mundial' :
                                   obj.key === 'continental' ? 'Europa' :
                                   'Prestigio';
                                 const StatusIcon = isDone

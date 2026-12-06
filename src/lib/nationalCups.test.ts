@@ -27,7 +27,10 @@ import {
 import {
   computePostRemainingLeaguesPlan,
   isCupDateActiveForWeek,
-  isGlobalSeasonComplete
+  isGlobalSeasonComplete,
+  hasPlayableUserMatchInNationalCup,
+  isUserPendingNationalCupInWeek,
+  syncNationalCupToWeekSafe
 } from './seasonSync';
 
 test('all 8 domestic cups replicate authentic entry rounds, tie counts, and zero early Div1 vs Div1 clashes', () => {
@@ -426,3 +429,97 @@ test('Europa League Dieciseisavos separates same-league clubs across halves and 
   const repIds = new Set(syncedC3.bracket.Octavos.map((m: any) => m.aId));
   assert.equal(repIds.size, 8, 'All 8 UCL 3rd-place clubs occupy distinct Octavos aId slots');
 });
+
+test('syncNationalCupToWeekSafe advances through user byes and stops before user live ties without auto-simulation', () => {
+  const comps = getDefaultComps();
+  const nc1 = buildNationalCupFromLeague(comps.L1, 'NC1', null, 1);
+  assert.ok(nc1);
+
+  const byeId = nc1.bracket.byeTeamIds[0];
+  const byeTeam = nc1.teams.find((t: any) => t.id === byeId);
+  assert.ok(byeTeam);
+
+  // On Week 6 (targetMatchday = 1), Supercopa team has bye in PrimeraRonda -> not pending on W6
+  assert.equal(
+    isUserPendingNationalCupInWeek({
+      ncComp: nc1,
+      ncId: 'NC1',
+      currentWeek: 6,
+      careerActive: true,
+      detached: false,
+      teamName: byeTeam.name,
+      teamId: byeTeam.id
+    }),
+    false
+  );
+
+  // If simulation reaches Week 12 (targetMatchday = 2) while cup is still at matchday 0,
+  // syncNationalCupToWeekSafe simulates PrimeraRonda (bye) and STOPS at Dieciseisavos (matchday 1)!
+  const syncedW12 = syncNationalCupToWeekSafe({
+    cup: nc1,
+    ncId: 'NC1',
+    targetMatchday: 2,
+    userTeamName: byeTeam.name,
+    userTeamId: byeTeam.id,
+    simulateStage: (cupState, id, override) => simulateSingleCupStage(cupState, id, null, override)
+  });
+  assert.equal(syncedW12.changed, true);
+  assert.equal(syncedW12.stoppedForUserMatch, true);
+  assert.equal(syncedW12.cup.matchday, 1);
+  assert.equal(syncedW12.cup.phase, 'Dieciseisavos');
+  assert.equal(
+    hasPlayableUserMatchInNationalCup(syncedW12.cup, byeTeam.name, byeTeam.id),
+    true
+  );
+  assert.equal(
+    isUserPendingNationalCupInWeek({
+      ncComp: syncedW12.cup,
+      ncId: 'NC1',
+      currentWeek: 12,
+      careerActive: true,
+      detached: false,
+      teamName: byeTeam.name,
+      teamId: byeTeam.id
+    }),
+    true
+  );
+
+  // Calling again at W12 must NOT auto-simulate the user's Dieciseisavos tie
+  const syncedAgain = syncNationalCupToWeekSafe({
+    cup: syncedW12.cup,
+    ncId: 'NC1',
+    targetMatchday: 2,
+    userTeamName: byeTeam.name,
+    userTeamId: byeTeam.id,
+    simulateStage: (cupState, id, override) => simulateSingleCupStage(cupState, id, null, override)
+  });
+  assert.equal(syncedAgain.changed, false);
+  assert.equal(syncedAgain.stoppedForUserMatch, true);
+  assert.equal(syncedAgain.cup.matchday, 1);
+
+  // Eliminated user preserves exact eliminatedPhaseKey even after tournament finishes
+  const round1Match = nc1.bracket.PrimeraRonda[0];
+  const r1Home = nc1.teams.find((t: any) => t.id === round1Match.hId);
+  const r1Away = nc1.teams.find((t: any) => t.id === round1Match.aId);
+  assert.ok(r1Home && r1Away);
+  assert.equal(
+    isUserPendingNationalCupInWeek({
+      ncComp: nc1,
+      ncId: 'NC1',
+      currentWeek: 6,
+      careerActive: true,
+      detached: false,
+      teamName: r1Home.name,
+      teamId: r1Home.id
+    }),
+    true
+  );
+
+  const finishedCup = simulateEntireCupToFinish(nc1, 'NC1');
+  const sumHome = resolveNationalCupMatchForTeam(finishedCup, r1Home.name, r1Home.id);
+  const sumAway = resolveNationalCupMatchForTeam(finishedCup, r1Away.name, r1Away.id);
+  const loserSummary = sumHome?.eliminatedPhaseKey === 'PrimeraRonda' ? sumHome : sumAway;
+  assert.equal(loserSummary?.eliminated, true);
+  assert.equal(loserSummary?.eliminatedPhaseKey, 'PrimeraRonda');
+});
+
