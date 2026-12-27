@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Check, Trophy, X } from 'lucide-react';
+import { ArrowUpRight, Check, X } from 'lucide-react';
 import { Shield } from './ui/GameUI';
+import { NationalCupsLogo } from './CompetitionLogo';
 import { NATIONAL_CUP_MATCH_WEEKS } from '../lib/seasonCalendar';
 import { NationalCupId, ncPhaseLabel } from '../lib/nationalCups';
 import { resolveKnockoutMatchWinnerId } from '../lib/cupProgression';
@@ -135,8 +136,8 @@ export const NationalCupsModal: React.FC<NationalCupsModalProps> = ({
         {/* HEADER */}
         <div className='p-3 sm:p-4 shortland:p-2 border-b border-teal-400/20 flex items-center justify-between gap-2 bg-[#0b2817]/75 shrink-0'>
           <div className='flex items-center gap-2.5 min-w-0'>
-            <div className='w-8 h-8 shortland:w-7 shortland:h-7 rounded-sm bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300 shrink-0'>
-              <Trophy size={17} />
+            <div className='w-8 h-8 shortland:w-7 shortland:h-7 rounded-sm bg-[#041412] border border-teal-400/40 p-0.5 flex items-center justify-center text-white shrink-0'>
+              <NationalCupsLogo size={24} className='w-full h-full' />
             </div>
             <div className='min-w-0'>
               <div className='flex items-center gap-1.5 text-[8.5px] font-black uppercase tracking-wider flex-wrap'>

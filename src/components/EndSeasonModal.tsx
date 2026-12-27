@@ -1,5 +1,5 @@
 // End Season Modal
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Trophy,
@@ -104,6 +104,14 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'summary' | 'table'>('summary');
   const resolvedDiv: 1 | 2 | 3 = div ?? (isDiv2 ? 2 : 1);
+  const endTableScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (endTableScrollRef.current) {
+      endTableScrollRef.current.scrollTop = 0;
+      endTableScrollRef.current.scrollLeft = 0;
+    }
+  }, [isOpen, activeTab, resolvedDiv, season]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -138,44 +146,55 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
           activeTab === 'table' ? 'max-w-3xl' : 'max-w-lg land:max-w-2xl'
         } max-h-[95dvh] shortland:max-h-[97dvh] sim-modal-shell ${isWorldCup ? 'bg-[#051820]/84 border-cyan-400/45 shadow-[0_0_40px_rgba(34,211,238,0.16)]' : 'bg-[#06180d]/82 border-amber-500/45 shadow-[0_0_40px_rgba(245,158,11,0.18)]'} rounded-md border flex flex-col overflow-hidden transition-[max-width] duration-150`}
       >
-        {/* Header compacto */}
-        <div className={`shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:py-1.5 ${isWorldCup ? 'bg-[#072633]/72 border-b border-cyan-400/25' : 'bg-[#0b2817]/72 border-b border-amber-500/25'}`}>
-          <div className="flex items-center gap-2 min-w-0">
-            <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-sm flex items-center justify-center shrink-0 ${isWorldCup ? 'bg-cyan-500/20 border border-cyan-400/40' : 'bg-amber-500/20 border border-amber-400/40'}`}>
-              {isChampion ? (
-                <FmTrophyLaurelIcon size={18} className={isWorldCup ? 'text-cyan-300' : 'text-amber-300'} />
-              ) : (
-                <FmManagerIcon size={17} className={isWorldCup ? 'text-cyan-300' : 'text-amber-300'} />
-              )}
+        {/* Header compacto responsive */}
+        <div className={`shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 px-3 py-2 shortland:py-1.5 ${isWorldCup ? 'bg-[#072633]/72 border-b border-cyan-400/25' : 'bg-[#0b2817]/72 border-b border-amber-500/25'}`}>
+          <div className="flex items-center justify-between gap-2 min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-sm flex items-center justify-center shrink-0 ${isWorldCup ? 'bg-cyan-500/20 border border-cyan-400/40' : 'bg-amber-500/20 border border-amber-400/40'}`}>
+                {isChampion ? (
+                  <FmTrophyLaurelIcon size={18} className={isWorldCup ? 'text-cyan-300' : 'text-amber-300'} />
+                ) : (
+                  <FmManagerIcon size={17} className={isWorldCup ? 'text-cyan-300' : 'text-amber-300'} />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className={`text-[9px] sm:text-[9.5px] font-black uppercase tracking-widest leading-tight break-words ${isWorldCup ? 'text-cyan-300' : 'text-amber-400'}`}>
+                  Temporada {season}{compName ? ` · ${compName}` : ''}{!isGlobalSeasonOver && !isWorldCup ? ' · Cierre Parcial' : ''}
+                </p>
+                <h2 className="text-xs sm:text-sm font-black uppercase italic text-white tracking-tight leading-tight break-words mt-0.5">
+                  {isWorldCup
+                    ? (isEliminatedEarly ? '¡Participación Concluida!' : '¡Mundial Terminado!')
+                    : isGlobalSeasonOver
+                      ? `¡Temporada ${season} Terminada!`
+                      : '¡Liga Terminada!'}
+                </h2>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className={`text-[9.5px] font-black uppercase tracking-widest leading-tight break-words ${isWorldCup ? 'text-cyan-300' : 'text-amber-400'}`}>
-                Temporada {season}{compName ? ` · ${compName}` : ''}{!isGlobalSeasonOver && !isWorldCup ? ' · Cierre Parcial' : ''}
-              </p>
-              <h2 className="text-xs sm:text-sm font-black uppercase italic text-white tracking-tight leading-tight break-words mt-0.5">
-                {isWorldCup
-                  ? (isEliminatedEarly ? '¡Participación Concluida!' : '¡Mundial Terminado!')
-                  : isGlobalSeasonOver
-                    ? `¡Temporada ${season} Terminada!`
-                    : '¡Liga Terminada!'}
-              </h2>
-            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="sm:hidden p-1.5 rounded-sm bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/10 shrink-0 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className={`items-center gap-1.5 shrink-0 ${hasStandings ? 'flex' : 'hidden sm:flex'}`}>
             {hasStandings && (
               <div
                 role="tablist"
                 aria-label="Vista fin de liga"
-                className="flex bg-[#041109] p-0.5 rounded-sm border border-emerald-400/25"
+                className="grid grid-cols-2 sm:flex w-full sm:w-auto bg-[#041109] p-0.5 rounded-sm border border-emerald-400/25 gap-0.5"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={activeTab === 'summary'}
                   onClick={() => setActiveTab('summary')}
-                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
-                    activeTab === 'summary' ? 'bg-[#241c09] text-amber-200 border border-amber-400/50 shadow-sm' : 'text-slate-300 hover:text-white'
+                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer text-center ${
+                    activeTab === 'summary' ? 'bg-[#241c09] text-amber-200 border border-amber-400/50 shadow-sm' : 'text-slate-300 hover:text-white border border-transparent'
                   }`}
                 >
                   Resumen
@@ -185,8 +204,8 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                   role="tab"
                   aria-selected={activeTab === 'table'}
                   onClick={() => setActiveTab('table')}
-                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer ${
-                    activeTab === 'table' ? 'bg-[#241c09] text-amber-200 border border-amber-400/50 shadow-sm' : 'text-slate-300 hover:text-white'
+                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer text-center ${
+                    activeTab === 'table' ? 'bg-[#241c09] text-amber-200 border border-amber-400/50 shadow-sm' : 'text-slate-300 hover:text-white border border-transparent'
                   }`}
                 >
                   Clasificación
@@ -198,7 +217,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
-              className="p-1.5 rounded-sm bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/10 shrink-0 cursor-pointer"
+              className="hidden sm:flex p-1.5 rounded-sm bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/10 shrink-0 cursor-pointer"
             >
               <X size={14} />
             </button>
@@ -413,7 +432,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                 </span>
               </div>
 
-              <div className="flex-1 min-h-0 bg-[#05140b] rounded-md border border-emerald-400/25 overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar pb-1">
+              <div ref={endTableScrollRef} className="flex-1 min-h-0 bg-[#05140b] rounded-md border border-emerald-400/25 overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar pb-1">
                 <table className="w-full text-left border-collapse min-w-[316px] sm:min-w-[470px]">
                   <thead className="sticky top-0 z-30 bg-[#092214]">
                     <tr className="bg-[#092214] border-b border-emerald-400/20 text-[8.5px] sm:text-[9px] font-black uppercase tracking-wider text-slate-300">

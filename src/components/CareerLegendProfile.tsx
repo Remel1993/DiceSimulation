@@ -1,7 +1,7 @@
 // Career Legend Profile
 import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Trophy, Award, TrendingUp, CheckCircle, Flame, ChevronRight, X, Star, Calendar, Shield as ShieldIcon, Sparkles, Target, Trash2, Archive, ShieldAlert } from 'lucide-react';
+import { Trophy, Award, TrendingUp, CheckCircle, Flame, ChevronRight, X, Star, Calendar, Shield as ShieldIcon, Sparkles, Target, Trash2, Archive, ShieldAlert, Globe } from 'lucide-react';
 import { repBand, REPUTATION_BANDS, normalizeCareerStats } from '../lib/career';
 import {
   FmLeagueTrophyIcon,
@@ -18,6 +18,7 @@ interface CareerLegendProfileProps {
   isModal?: boolean;
   onOpenArchiveModal?: () => void;
   onOpenDeleteCareerModal?: () => void;
+  onOpenWcPalmares?: () => void;
   pastCareersCount?: number;
 }
 
@@ -29,6 +30,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
   isModal = false,
   onOpenArchiveModal,
   onOpenDeleteCareerModal,
+  onOpenWcPalmares,
   pastCareersCount = 0
 }) => {
   const { Shield } = ui || {};
@@ -79,7 +81,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
   const winRate = matches > 0 ? ((wins / matches) * 100).toFixed(1) : '0.0';
 
   // Trofeos
-  const trophies = career.trophies || { leagues: 0, champions: 0, uel: 0, nationalCups: 0, promotions: 0 };
+  const trophies = career.trophies || { leagues: 0, champions: 0, uel: 0, nationalCups: 0, worldCup: 0, promotions: 0 };
 
   // Historial cronológico de temporadas (más reciente arriba)
   const history = career.seasonHistory || [];
@@ -196,7 +198,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         </div>
 
         {/* VITRINA DE TROFEOS */}
-        <div className="mt-2 pt-2 border-t border-white/10 grid grid-cols-5 gap-1.5 text-center">
+        <div className="mt-2 pt-2 border-t border-white/10 grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
           <div className="bg-black/35 rounded-sm p-1.5 border border-white/10">
             <FmLeagueTrophyIcon size={15} className="text-amber-300 mx-auto mb-0.5" />
             <p className="text-sm font-black italic text-white tabular-nums leading-none">{trophies.leagues || 0}</p>
@@ -217,6 +219,24 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
             <p className="text-sm font-black italic text-white tabular-nums leading-none">{trophies.uel || 0}</p>
             <p className="text-[7.5px] font-black uppercase tracking-wider text-slate-400 mt-0.5">UEL</p>
           </div>
+          {onOpenWcPalmares ? (
+            <button
+              type="button"
+              onClick={onOpenWcPalmares}
+              title="Ver historial y palmarés de la Copa del Mundo"
+              className="bg-cyan-950/45 hover:bg-cyan-900/50 rounded-sm p-1.5 border border-cyan-400/35 hover:border-cyan-300/60 transition-all active:scale-95 cursor-pointer"
+            >
+              <Globe size={13} className="text-cyan-300 mx-auto mb-0.5" />
+              <p className="text-sm font-black italic text-cyan-200 tabular-nums leading-none">{trophies.worldCup || 0}</p>
+              <p className="text-[7.5px] font-black uppercase tracking-wider text-cyan-300/90 mt-0.5">Mundial</p>
+            </button>
+          ) : (
+            <div className="bg-cyan-950/35 rounded-sm p-1.5 border border-cyan-400/25">
+              <Globe size={13} className="text-cyan-300 mx-auto mb-0.5" />
+              <p className="text-sm font-black italic text-cyan-200 tabular-nums leading-none">{trophies.worldCup || 0}</p>
+              <p className="text-[7.5px] font-black uppercase tracking-wider text-cyan-300/80 mt-0.5">Mundial</p>
+            </div>
+          )}
           <div className="bg-black/35 rounded-sm p-1.5 border border-white/10">
             <FmPromotionArrowIcon size={14} className="text-emerald-400 mx-auto mb-0.5" />
             <p className="text-sm font-black italic text-white tabular-nums leading-none">{trophies.promotions || 0}</p>
@@ -256,13 +276,17 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         {history.length > 0 ? (
           <div className="space-y-2 max-h-[56vh] overflow-y-auto custom-scrollbar pr-0.5">
             {history.map((h: any, i: number) => {
-              const isChamp = h.position === 1;
-              const isPromo = h.promoted || (h.position <= 3 && h.div === 2);
+              const isWc = h.compId === 'C2' || Boolean(h.isWcChampion);
+              const isWcChamp = Boolean(h.isWcChampion);
+              const isChamp = h.position === 1 || isWcChamp;
+              const isPromo = !isWc && (h.promoted || (h.position <= 3 && h.div === 2));
               return (
                 <div
                   key={i}
                   className={`rounded-sm p-2 border transition-all ${
-                    isChamp
+                    isWcChamp
+                      ? 'bg-cyan-500/10 border-cyan-400/45'
+                      : isChamp
                       ? 'bg-yellow-500/10 border-yellow-500/35'
                       : isPromo
                       ? 'bg-emerald-500/10 border-emerald-500/35'
@@ -278,23 +302,30 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
                         {h.teamName}
                       </h4>
                       <p className="text-[8.5px] font-bold text-slate-400 leading-tight break-words">
-                        {h.compName || 'Liga'} · {h.div === 3 ? '3ª División' : h.div === 2 ? '2ª División' : '1ª División'}
+                        {isWc
+                          ? 'Copa del Mundo · Selección'
+                          : `${h.compName || 'Liga'} · ${h.div === 3 ? '3ª División' : h.div === 2 ? '2ª División' : '1ª División'}`}
                       </p>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <span className={`text-xs font-black italic tabular-nums ${isChamp ? 'text-yellow-400' : 'text-emerald-400'}`}>
-                        {h.position ? `${h.position}º` : '—'}
+                      <span className={`text-xs font-black italic tabular-nums ${isWcChamp ? 'text-cyan-300' : isChamp ? 'text-yellow-400' : 'text-emerald-400'}`}>
+                        {isWcChamp ? '1º' : (h.position ? `${h.position}º` : '—')}
                       </span>
                       <p className="text-[8px] font-bold text-slate-400">
-                        {h.pts ? `${h.pts} pts` : ''} · Rep {h.repAfter || '—'}
+                        {h.pts ? `${h.pts} pts · ` : ''}Rep {h.repAfter || '—'}
                       </p>
                     </div>
                   </div>
 
                   {/* Logros destacados de la temporada */}
                   <div className="mt-1.5 pt-1.5 border-t border-white/10 flex flex-wrap gap-1">
-                    {isChamp && (
+                    {isWcChamp && (
+                      <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 flex items-center gap-1">
+                        <Globe size={9} /> Campeón del Mundo
+                      </span>
+                    )}
+                    {isChamp && !isWc && (
                       <span className="text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 flex items-center gap-1">
                         <Trophy size={9} /> Campeón
                       </span>

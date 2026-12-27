@@ -1,9 +1,10 @@
 // Salón de la Fama / Archive View (offline-ready)
 import React, { useState, useMemo } from 'react';
-import { ChevronLeft, Trophy, History, ArrowRight, BarChart3, Swords } from 'lucide-react';
+import { ChevronLeft, Trophy, History, ArrowRight, BarChart3, Maximize2 } from 'lucide-react';
 import { Shield } from '@/components/ui/GameUI';
 import { CompetitionLogo } from '@/components/CompetitionLogo';
 import { ChampionsHistoryModal } from '@/components/ChampionsHistoryModal';
+import { TournamentEditionContent, TournamentEditionDetailModal, hasDetailedEditionData } from '@/components/TournamentEditionDetailModal';
 import { resolveTeamVisuals, sanitizeArchive } from '@/lib/palmaresHelper';
 import { sortStandings } from '@/lib/leagueEngine';
 import { useBackHandler } from '@/lib/backNavigation';
@@ -18,8 +19,10 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
 }) => {
   const [palmaresModal, setPalmaresModal] = useState<null | { title: string; compId: string; div: number }>(null);
   const [archiveLeagueDiv, setArchiveLeagueDiv] = useState<1 | 2 | 3>(1);
+  const [expandEditionModal, setExpandEditionModal] = useState(false);
 
   useBackHandler(!!palmaresModal, () => setPalmaresModal(null));
+  useBackHandler(expandEditionModal, () => setExpandEditionModal(false));
 
   // Asegurar que en el historial scroleable solo aparezca la última edición registrada de cada competición
   const latestArchive = useMemo(() => sanitizeArchive(archive), [archive]);
@@ -223,34 +226,24 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
                 </div>
               )}
 
-              {selectedArchiveEntry.type !== 'league' && selectedArchiveEntry.bracket?.Final && (
-                 <div className="bg-[#041109]/85 rounded-sm p-2.5 border border-white/10">
-                   <h4 className='text-[9.5px] font-black uppercase text-slate-200 mb-1.5 flex items-center gap-1.5'><Swords size={12}/> La Gran Final</h4>
-                   {(() => {
-                     const finalMatch = Array.isArray(selectedArchiveEntry.bracket.Final) ? selectedArchiveEntry.bracket.Final[0] : selectedArchiveEntry.bracket.Final;
-                     if (!finalMatch) return null;
-                     const home = selectedArchiveEntry.teams?.find((t: any) => t.id === finalMatch.hId);
-                     const away = selectedArchiveEntry.teams?.find((t: any) => t.id === finalMatch.aId);
-                     return (
-                       <div className="flex items-center justify-between gap-2 bg-black/40 p-2 rounded-sm border border-white/10">
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                             <Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' isFlag={home?.isFlag}/>
-                             <span className="text-[10px] font-bold uppercase leading-tight break-words">{home?.name || 'Local'}</span>
-                          </div>
-                          <div className="flex flex-col items-center px-1.5 shrink-0">
-                             <span className="bg-slate-900/80 px-2.5 py-0.5 rounded-xs text-[11px] font-black tabular-nums">{finalMatch.sh ?? '-'} - {finalMatch.sa ?? '-'}</span>
-                             {finalMatch.penH !== null && finalMatch.penH !== undefined && (
-                               <span className="text-[8px] text-amber-300 font-bold mt-0.5">(pen {finalMatch.penH}-{finalMatch.penA})</span>
-                             )}
-                          </div>
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
-                             <span className="text-[10px] font-bold uppercase leading-tight break-words text-right">{away?.name || 'Visitante'}</span>
-                             <Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' isFlag={away?.isFlag}/>
-                          </div>
-                       </div>
-                     );
-                   })()}
-                 </div>
+              {selectedArchiveEntry.type !== 'league' && (
+                <div className='space-y-2'>
+                  {hasDetailedEditionData(selectedArchiveEntry) && (
+                    <div className='flex items-center justify-between gap-2'>
+                      <p className='text-[9px] font-black uppercase tracking-wider text-cyan-300'>
+                        Recorrido completo del torneo
+                      </p>
+                      <button
+                        type='button'
+                        onClick={() => setExpandEditionModal(true)}
+                        className='inline-flex items-center gap-1 px-2 py-1 rounded-xs bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-[8.5px] font-black uppercase tracking-wider text-cyan-200 cursor-pointer active:scale-95 transition-all'
+                      >
+                        <Maximize2 size={10} /> Ver en grande
+                      </button>
+                    </div>
+                  )}
+                  <TournamentEditionContent entry={selectedArchiveEntry} compact />
+                </div>
               )}
             </div>
           </div>
@@ -268,6 +261,13 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
         comps={comps}
         showTopWinners={true} 
         onClose={() => setPalmaresModal(null)} 
+      />
+    )}
+
+    {expandEditionModal && selectedArchiveEntry && (
+      <TournamentEditionDetailModal
+        entry={selectedArchiveEntry}
+        onClose={() => setExpandEditionModal(false)}
       />
     )}
   </div>

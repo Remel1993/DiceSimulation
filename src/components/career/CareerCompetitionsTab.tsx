@@ -105,6 +105,7 @@ export interface CareerCompetitionsTabProps {
   nextUelWeek: number | null;
   standings: any[];
   currentMatchday: number;
+  onOpenWcHistory?: (() => void) | null;
   ui: any;
 }
 
@@ -167,6 +168,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
   nextUelWeek,
   standings,
   currentMatchday,
+  onOpenWcHistory = null,
   ui
 }) => {
   const [selectedNcBrowserId, setSelectedNcBrowserId] = React.useState<string>(() => ncId || 'NC1');
@@ -220,6 +222,16 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
           >
             <Swords size={12} /> Llaves {wcBracketData?.isProjected ? '· Octavos' : wcComp?.phase ? `· ${wcComp.phase}` : ''}
           </button>
+          {onOpenWcHistory && (
+            <button
+              type='button'
+              onClick={onOpenWcHistory}
+              className='py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border border-amber-400/35 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200'
+              title='Ver historial de campeones, grupos y llaves de ediciones anteriores'
+            >
+              <Trophy size={12} className='text-amber-300' /> Palmarés
+            </button>
+          )}
         </>
       ) : (
         <button
@@ -1130,9 +1142,20 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                 {wcGroup?.name || 'Tu Grupo'} y Cuadro Final
               </h3>
             </div>
-            <span className='px-2 py-0.5 rounded-sm bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-[9px] font-black uppercase'>
-              32 Selecciones
-            </span>
+            <div className='flex items-center gap-1.5 shrink-0'>
+              {onOpenWcHistory && (
+                <button
+                  type='button'
+                  onClick={onOpenWcHistory}
+                  className='px-2 py-0.5 rounded-sm bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-[8.5px] font-black uppercase flex items-center gap-1 cursor-pointer active:scale-95 transition-all'
+                >
+                  <Trophy size={10} className='text-amber-300' /> Palmarés
+                </button>
+              )}
+              <span className='px-2 py-0.5 rounded-sm bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-[9px] font-black uppercase'>
+                32 Selecciones
+              </span>
+            </div>
           </div>
 
           {wcGroupStandings.length > 0 && (

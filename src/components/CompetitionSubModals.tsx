@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   RotateCcw, AlertTriangle, X, Shield as ShieldIcon, Trophy, ArrowRight, Check
@@ -135,6 +135,15 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
   const currentDiv: 1 | 2 | 3 = isLeague ? (viewDiv ?? (isDiv2 ? 2 : 1)) : 1;
   const isCustomTournament = Boolean(activeComp?.isCustomTournament || activeCompId === 'CUSTOM');
   const hasDiv3 = !isCustomTournament && isLeague && Array.isArray(activeComp?.teams3) && activeComp.teams3.length > 0;
+  const statsTableScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (statsTableScrollRef.current) {
+      statsTableScrollRef.current.scrollTop = 0;
+      statsTableScrollRef.current.scrollLeft = 0;
+    }
+  }, [compView, activeCompId, currentDiv, standingsView]);
+
   return (
     <>
       {/* ELIMINATED & REPESCA MODAL - Switch team or jump to Europa League */}
@@ -481,7 +490,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                   <span>Tabla completa</span>
                   <span className='text-sky-300'>Desliza → Racha (Últ. 5)</span>
                 </div>
-                <div className='flex-1 min-h-0 bg-[#06180d]/62 rounded-md border border-emerald-400/20 overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar relative shadow-lg pb-1'>
+                <div ref={statsTableScrollRef} className='flex-1 min-h-0 bg-[#06180d]/62 rounded-md border border-emerald-400/20 overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar relative shadow-lg pb-1'>
                   <table className='w-full text-left border-collapse min-w-[404px] sm:min-w-[640px]'>
                     <thead className='bg-[#092214] sticky top-0 z-30'>
                       <tr className='text-[9px] sm:text-[9.5px] font-black uppercase italic text-slate-300 border-b border-emerald-400/25'>

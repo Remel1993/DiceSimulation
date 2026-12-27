@@ -11,8 +11,10 @@ import {
   normalizeCustomClubKey,
   resetCustomCompetitionPreservingTeams,
   resolveCustomTournamentParticipants,
+  resolveCustomTournamentResetPlan,
   resolveMatchOutcomeForTeam
 } from './customTournament';
+import { pushRecord, sanitizeArchive } from './palmaresHelper';
 import { generateLeagueSchedule } from './leagueEngine';
 import { getCompetitionWeekStatus } from './seasonCalendar';
 import { simulateEntireCupToFinish, resolveCupFinalWinnerTeam } from './cupProgression';
@@ -372,4 +374,92 @@ test('inline round result summary resolves user outcome, penalties, labels, and 
   assert.equal(noUserView.userOutcome, null);
   assert.equal(noUserView.otherMatches.length, 3);
 });
+
+test('custom league reset plan increments season even after closing champion modal and preserves all editions', () => {
+  const catalog = buildCustomClubCatalog({ clubBank: createDefaultClubBank() });
+  const clubs = resolveCustomTournamentParticipants({
+    catalog,
+    targetCount: 10,
+    selectionMode: 'autofill',
+    randomize: false
+  });
+  const baseComp = buildCustomCompetitionState({
+    name: 'Liga Custom Test',
+    format: 'league10',
+    selectionMode: 'autofill',
+    selectedClubs: clubs
+  });
+
+  // Unfinished mid-season reset keeps current season
+  const midSeasonPlan = resolveCustomTournamentResetPlan({ ...baseComp, matchday: 5, showWinner: false });
+  assert.equal(midSeasonPlan.isCompleted, false);
+  assert.equal(midSeasonPlan.nextSeason, 1);
+
+  // Finished league with showWinner=false (user closed modal before clicking Nueva Edición) MUST advance season
+  const finishedClosedModal = {
+    ...baseComp,
+    season: 1,
+    matchday: 18,
+    showWinner: false,
+    championsHistory: [{ season: 1, champion: { id: 1, name: clubs[0].name, pts: 45, gf: 30, ga: 10 }, runnerUp: null, records: { topScoring: { name: clubs[0].name, value: 30 }, bestDefense: { name: clubs[0].name, value: 10 }, bestGoalDiff: { name: clubs[0].name, value: 20 }, mostWins: { name: clubs[0].name, value: 14 } } }]
+  };
+  const closedPlan = resolveCustomTournamentResetPlan(finishedClosedModal);
+  assert.equal(closedPlan.isCompleted, true);
+  assert.equal(closedPlan.nextSeason, 2);
+
+  // Resetting preserves championsHistory and stores previousStandings
+  const season2 = resetCustomCompetitionPreservingTeams(finishedClosedModal, closedPlan.nextSeason);
+  assert.equal(season2.season, 2);
+  assert.equal(season2.matchday, 0);
+  assert.equal(season2.championsHistory.length, 1);
+  assert.ok(Array.isArray(season2.previousStandings) && season2.previousStandings.length === 10);
+
+  // Even if season counter lagged behind history, maxHistorySeason + 1 guarantees no overwrite
+  const laggingComp = {
+    ...baseComp,
+    season: 1,
+    matchday: 0,
+    showWinner: false,
+    championsHistory: [
+      { season: 3, champion: { id: 3, name: clubs[2].name } },
+      { season: 2, champion: { id: 2, name: clubs[1].name } },
+      { season: 1, champion: { id: 1, name: clubs[0].name } }
+    ]
+  };
+  assert.equal(resolveCustomTournamentResetPlan(laggingComp).nextSeason, 4);
+
+  // pushRecord deduplicates by season and keeps descending order up to 10
+  let hist: any[] = [];
+  for (let s = 1; s <= 5; s++) {
+    hist = pushRecord({
+      season: s,
+      type: 'league',
+      champion: { id: s, name: clubs[s - 1].name, pts: 40 + s, gf: 30, ga: 10 },
+      runnerUp: null,
+      records: {
+        topScoring: { name: clubs[s - 1].name, value: 30 },
+        bestDefense: { name: clubs[s - 1].name, value: 10 },
+        bestGoalDiff: { name: clubs[s - 1].name, value: 20 },
+        mostWins: { name: clubs[s - 1].name, value: 13 }
+      }
+    }, hist);
+  }
+  assert.equal(hist.length, 5);
+  assert.deepEqual(hist.map((r) => r.season), [5, 4, 3, 2, 1]);
+  // Re-recording season 5 replaces rather than duplicating
+  hist = pushRecord({ ...hist[0], champion: { ...hist[0].champion, pts: 55 } }, hist);
+  assert.equal(hist.length, 5);
+  assert.equal(hist[0].champion.pts, 55);
+
+  // sanitizeArchive preserves every season for CUSTOM leagues (same as C1/C2/C3)
+  const sanitized = sanitizeArchive([
+    { id: 'cust-s1', compId: 'CUSTOM', name: 'Liga Custom', type: 'league', div: 1, season: 1, winner: { name: 'Equipo A' } },
+    { id: 'cust-s2', compId: 'CUSTOM', name: 'Liga Custom', type: 'league', div: 1, season: 2, winner: { name: 'Equipo B' } },
+    { id: 'cust-s3', compId: 'CUSTOM', name: 'Liga Custom', type: 'league', div: 1, season: 3, winner: { name: 'Equipo C' } }
+  ]);
+  assert.equal(sanitized.length, 3);
+  assert.deepEqual(sanitized.map((e) => e.season), [3, 2, 1]);
+});
+
+
 

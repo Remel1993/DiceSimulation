@@ -133,53 +133,64 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
             : 'bg-[#06180d]/82 border-amber-500/40 shadow-2xl'
         } rounded-md border max-h-[95dvh] shortland:max-h-[97dvh] flex flex-col overflow-hidden transition-[max-width] duration-150`}
       >
-        {/* CABECERA FIJA */}
-        <div className={`shrink-0 px-3 py-2 shortland:py-1.5 flex items-center justify-between gap-2 ${
+        {/* CABECERA FIJA RESPONSIVE */}
+        <div className={`shrink-0 px-3 py-2 shortland:py-1.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 ${
           isWc
             ? 'bg-[#072633]/72 border-b border-cyan-400/30'
             : 'bg-[#0b2817]/72 border-b border-emerald-400/20'
         }`}>
-          <div className='flex items-center gap-2 min-w-0'>
-            {isWc && (
-              <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-sm flex items-center justify-center shrink-0 border ${
-                isWcChampion
-                  ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
-                  : 'bg-cyan-500/20 border-cyan-400/40 text-cyan-300'
-              }`}>
-                {isWcChampion ? <Trophy size={15} /> : <Globe size={15} />}
+          <div className='flex items-center justify-between gap-2 min-w-0 flex-1'>
+            <div className='flex items-center gap-2 min-w-0 flex-1'>
+              {isWc && (
+                <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-sm flex items-center justify-center shrink-0 border ${
+                  isWcChampion
+                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
+                    : 'bg-cyan-500/20 border-cyan-400/40 text-cyan-300'
+                }`}>
+                  {isWcChampion ? <Trophy size={15} /> : <Globe size={15} />}
+                </div>
+              )}
+              <div className='min-w-0 flex-1'>
+                <p className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${isWc ? (isWcChampion ? 'text-amber-300' : 'text-cyan-300') : 'text-amber-400'}`}>
+                  {isWc
+                    ? `Copa del Mundo · Temporada ${review.season}`
+                    : `Balance Temporada ${review.season}${(compName || review.compName) ? ` · ${compName || review.compName}` : ''}`}
+                </p>
+                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words mt-0.5'>
+                  {isWc
+                    ? `${review.teamName} — ${isWcChampion ? 'Campeón del Mundo' : isWcRunnerUp ? 'Subcampeón del Mundo' : wcPhaseText}`
+                    : `${review.teamName} — ${review.position}º`}
+                </h3>
+                <p className='text-[8.5px] font-bold uppercase text-slate-300 leading-tight break-words shortland:hidden'>
+                  {isWc
+                    ? `${review.performance} · ${review.wcEndedEarly ? 'Eliminación en Copa del Mundo' : 'Copa del Mundo'}`
+                    : `${review.performance} · esperado ${review.expected}º`}
+                </p>
               </div>
-            )}
-            <div className='min-w-0'>
-              <p className={`text-[8.5px] font-black uppercase tracking-widest leading-tight break-words ${isWc ? (isWcChampion ? 'text-amber-300' : 'text-cyan-300') : 'text-amber-400'}`}>
-                {isWc
-                  ? `Copa del Mundo · Temporada ${review.season}`
-                  : `Balance Temporada ${review.season}${(compName || review.compName) ? ` · ${compName || review.compName}` : ''}`}
-              </p>
-              <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words mt-0.5'>
-                {isWc
-                  ? `${review.teamName} — ${isWcChampion ? 'Campeón del Mundo' : isWcRunnerUp ? 'Subcampeón del Mundo' : wcPhaseText}`
-                  : `${review.teamName} — ${review.position}º`}
-              </h3>
-              <p className='text-[8.5px] font-bold uppercase text-slate-300 leading-tight break-words shortland:hidden'>
-                {isWc
-                  ? `${review.performance} · ${review.wcEndedEarly ? 'Eliminación en Copa del Mundo' : 'Copa del Mundo'}`
-                  : `${review.performance} · esperado ${review.expected}º`}
-              </p>
             </div>
+            <button
+              type='button'
+              onClick={review.fired ? (onDeclineFired || onStay) : onStay}
+              aria-label={review.fired ? 'Salir sin aceptar y archivar carrera' : 'Cerrar balance'}
+              className='sm:hidden p-1.5 rounded-sm bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/10 shrink-0 cursor-pointer'
+              title={review.fired ? 'Salir sin aceptar ofertas y archivar carrera' : 'Cerrar balance'}
+            >
+              <X size={14} />
+            </button>
           </div>
-          <div className='flex items-center gap-1.5 shrink-0'>
+          <div className={`items-center gap-1.5 shrink-0 ${hasStandings ? 'flex' : 'hidden sm:flex'}`}>
             {hasStandings && (
               <div
                 role='tablist'
                 aria-label='Vistas de balance'
-                className='flex bg-[#041109] p-0.5 rounded-sm border border-emerald-400/25'
+                className='grid grid-cols-2 sm:flex w-full sm:w-auto bg-[#041109] p-0.5 rounded-sm border border-emerald-400/25 gap-0.5'
               >
                 <button
                   type='button'
                   role='tab'
                   aria-selected={reviewTab === 'summary'}
                   onClick={() => setReviewTab('summary')}
-                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
+                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer border text-center ${
                     reviewTab === 'summary' ? 'bg-[#241c09] text-amber-200 border-amber-400/45' : 'text-slate-300 border-transparent hover:text-white'
                   }`}
                 >
@@ -190,7 +201,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                   role='tab'
                   aria-selected={reviewTab === 'table'}
                   onClick={() => setReviewTab('table')}
-                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
+                  className={`px-2 py-1 text-[9px] font-black uppercase italic rounded-xs transition-all cursor-pointer border text-center ${
                     reviewTab === 'table' ? 'bg-[#241c09] text-amber-200 border-amber-400/45' : 'text-slate-300 border-transparent hover:text-white'
                   }`}
                 >
@@ -212,7 +223,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
               type='button'
               onClick={review.fired ? (onDeclineFired || onStay) : onStay}
               aria-label={review.fired ? 'Salir sin aceptar y archivar carrera' : 'Cerrar balance'}
-              className='p-1.5 shortland:p-1 rounded-sm bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/10 cursor-pointer'
+              className='hidden sm:flex p-1.5 shortland:p-1 rounded-sm bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/10 cursor-pointer'
               title={review.fired ? 'Salir sin aceptar ofertas y archivar carrera' : 'Cerrar balance'}
             >
               <X size={14} />

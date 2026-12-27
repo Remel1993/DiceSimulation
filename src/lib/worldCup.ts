@@ -36,13 +36,13 @@ const RAW_WORLD_CUP_TEAMS: NationalTeam[] = [
   { name: 'España', att: 5, opp: 5, def: 4, color1: '#aa151b', color2: '#f1bf00', isFlag: true, region: 'EU', wcPot: 1 },
   { name: 'Inglaterra', att: 5, opp: 5, def: 4, color1: '#ffffff', color2: '#ce1124', isFlag: true, region: 'EU', wcPot: 1 },
   { name: 'Alemania', att: 4, opp: 4, def: 4, color1: '#000000', color2: '#ffce00', isFlag: true, region: 'EU', wcPot: 1 },
-  { name: 'Portugal', att: 4, opp: 5, def: 4, color1: '#046a38', color2: '#da291c', isFlag: true, region: 'EU', wcPot: 1 },
+  { name: 'Portugal', att: 5, opp: 4, def: 4, color1: '#046a38', color2: '#da291c', isFlag: true, region: 'EU', wcPot: 1 },
   { name: 'Países Bajos', att: 4, opp: 4, def: 4, color1: '#f36c21', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 1 },
-  { name: 'Italia', att: 3, opp: 4, def: 3, color1: '#008c45', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 1 },
+  { name: 'Italia', att: 3, opp: 4, def: 3, color1: '#008c45', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
   
   // Nivel 2 y 3 (Variabilidad alta en clasificaciones y playoffs europeos)
-  { name: 'Croacia', att: 3, opp: 4, def: 4, color1: '#ff0000', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
-  { name: 'Bélgica', att: 4, opp: 4, def: 4, color1: '#e30613', color2: '#000000', isFlag: true, region: 'EU', wcPot: 2 },
+  { name: 'Croacia', att: 3, opp: 4, def: 3, color1: '#ff0000', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
+  { name: 'Bélgica', att: 4, opp: 4, def: 4, color1: '#e30613', color2: '#000000', isFlag: true, region: 'EU', wcPot: 1 },
   { name: 'Dinamarca', att: 3, opp: 4, def: 3, color1: '#c60c30', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
   { name: 'Suiza', att: 3, opp: 4, def: 4, color1: '#d52b1e', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
   { name: 'Austria', att: 3, opp: 4, def: 3, color1: '#ed2939', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 2 },
@@ -51,25 +51,25 @@ const RAW_WORLD_CUP_TEAMS: NationalTeam[] = [
   { name: 'Noruega', att: 4, opp: 4, def: 3, color1: '#ba0c2f', color2: '#00205b', isFlag: true, region: 'EU', wcPot: 3 },
   { name: 'Suecia', att: 3, opp: 3, def: 3, color1: '#006aa7', color2: '#fecc00', isFlag: true, region: 'EU', wcPot: 3 },
   { name: 'Polonia', att: 3, opp: 3, def: 3, color1: '#ffffff', color2: '#dc143c', isFlag: true, region: 'EU', wcPot: 3 },
-  { name: 'Serbia', att: 3, opp: 3, def: 3, color1: '#c6363c', color2: '#0c4076', isFlag: true, region: 'EU', wcPot: 3 },
-  { name: 'Escocia', att: 2, opp: 3, def: 4, color1: '#003366', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Serbia', att: 2, opp: 3, def: 3, color1: '#c6363c', color2: '#0c4076', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Escocia', att: 2, opp: 3, def: 3, color1: '#003366', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 3 },
   { name: 'Ucrania', att: 3, opp: 3, def: 3, color1: '#0057b7', color2: '#ffd700', isFlag: true, region: 'EU', wcPot: 3 },
   { name: 'República Checa', att: 2, opp: 3, def: 3, color1: '#d7141a', color2: '#11457e', isFlag: true, region: 'EU', wcPot: 3 },
-  { name: 'Hungría', att: 2, opp: 3, def: 3, color1: '#ce2939', color2: '#477050', isFlag: true, region: 'EU', wcPot: 3 },
-  { name: 'Grecia', att: 2, opp: 2, def: 4, color1: '#0d5eaf', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Hungría', att: 3, opp: 3, def: 3, color1: '#ce2939', color2: '#477050', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Grecia', att: 2, opp: 3, def: 4, color1: '#0d5eaf', color2: '#ffffff', isFlag: true, region: 'EU', wcPot: 3 },
   { name: 'Rumania', att: 2, opp: 3, def: 3, color1: '#002b7f', color2: '#fcd116', isFlag: true, region: 'EU', wcPot: 3 },
-  { name: 'Gales', att: 2, opp: 3, def: 3, color1: '#d30731', color2: '#00ab39', isFlag: true, region: 'EU', wcPot: 3 },
+  { name: 'Gales', att: 3, opp: 3, def: 3, color1: '#d30731', color2: '#00ab39', isFlag: true, region: 'EU', wcPot: 3 },
 
   // ==========================================
   // CONMEBOL (SUDAMÉRICA) - 10 selecciones
   // ==========================================
   { name: 'Argentina', att: 5, opp: 5, def: 4, color1: '#75aadb', color2: '#ffffff', isFlag: true, region: 'SA', wcPot: 1 },
-  { name: 'Brasil', att: 4, opp: 4, def: 4, color1: '#fedf00', color2: '#009b3a', isFlag: true, region: 'SA', wcPot: 1 },
+  { name: 'Brasil', att: 4, opp: 5, def: 4, color1: '#fedf00', color2: '#009b3a', isFlag: true, region: 'SA', wcPot: 1 },
   { name: 'Uruguay', att: 4, opp: 4, def: 4, color1: '#0081c8', color2: '#ffffff', isFlag: true, region: 'SA', wcPot: 1 },
   { name: 'Colombia', att: 4, opp: 5, def: 3, color1: '#fcd116', color2: '#003893', isFlag: true, region: 'SA', wcPot: 2 },
   { name: 'Ecuador', att: 3, opp: 4, def: 4, color1: '#ffdd00', color2: '#0033a0', isFlag: true, region: 'SA', wcPot: 2 },
   { name: 'Chile', att: 2, opp: 2, def: 3, color1: '#0039a6', color2: '#d52b1e', isFlag: true, region: 'SA', wcPot: 3 },
-  { name: 'Paraguay', att: 2, opp: 3, def: 4, color1: '#d52b1e', color2: '#003893', isFlag: true, region: 'SA', wcPot: 3 },
+  { name: 'Paraguay', att: 3, opp: 3, def: 3, color1: '#d52b1e', color2: '#003893', isFlag: true, region: 'SA', wcPot: 3 },
   { name: 'Perú', att: 2, opp: 2, def: 3, color1: '#ffffff', color2: '#d91023', isFlag: true, region: 'SA', wcPot: 3 },
   { name: 'Venezuela', att: 2, opp: 3, def: 3, color1: '#800000', color2: '#ffffff', isFlag: true, region: 'SA', wcPot: 3 },
   { name: 'Bolivia', att: 1, opp: 2, def: 3, color1: '#007934', color2: '#d52b1e', isFlag: true, region: 'SA', wcPot: 4 },
@@ -84,10 +84,10 @@ const RAW_WORLD_CUP_TEAMS: NationalTeam[] = [
   { name: 'Argelia', att: 3, opp: 4, def: 3, color1: '#006633', color2: '#ffffff', isFlag: true, region: 'AF', wcPot: 2 },
   { name: 'Egipto', att: 3, opp: 3, def: 3, color1: '#ce1126', color2: '#000000', isFlag: true, region: 'AF', wcPot: 2 },
   { name: 'Camerún', att: 3, opp: 3, def: 3, color1: '#007a5e', color2: '#ce1126', isFlag: true, region: 'AF', wcPot: 3 },
-  { name: 'Ghana', att: 3, opp: 3, def: 2, color1: '#ffffff', color2: '#000000', isFlag: true, region: 'AF', wcPot: 3 },
-  { name: 'Túnez', att: 2, opp: 3, def: 3, color1: '#e70013', color2: '#ffffff', isFlag: true, region: 'AF', wcPot: 3 },
+  { name: 'Ghana', att: 2, opp: 3, def: 2, color1: '#ffffff', color2: '#000000', isFlag: true, region: 'AF', wcPot: 4 },
+  { name: 'Túnez', att: 2, opp: 3, def: 2, color1: '#e70013', color2: '#ffffff', isFlag: true, region: 'AF', wcPot: 4 },
   { name: 'Malí', att: 2, opp: 3, def: 3, color1: '#14b53a', color2: '#fcd116', isFlag: true, region: 'AF', wcPot: 3 },
-  { name: 'RD Congo', att: 2, opp: 3, def: 3, color1: '#007fff', color2: '#ce1126', isFlag: true, region: 'AF', wcPot: 3 },
+  { name: 'RD Congo', att: 3, opp: 3, def: 3, color1: '#007fff', color2: '#ce1126', isFlag: true, region: 'AF', wcPot: 3 },
   { name: 'Sudáfrica', att: 2, opp: 3, def: 3, color1: '#007a3d', color2: '#ffb612', isFlag: true, region: 'AF', wcPot: 3 },
 
   // ==========================================
@@ -95,10 +95,10 @@ const RAW_WORLD_CUP_TEAMS: NationalTeam[] = [
   // ==========================================
   { name: 'Japón', att: 4, opp: 4, def: 4, color1: '#ffffff', color2: '#bc002d', isFlag: true, region: 'AS', wcPot: 2 },
   { name: 'Corea del Sur', att: 3, opp: 4, def: 3, color1: '#ffffff', color2: '#cd2e3a', isFlag: true, region: 'AS', wcPot: 2 },
-  { name: 'Australia', att: 2, opp: 3, def: 3, color1: '#00008b', color2: '#ffcd00', isFlag: true, region: 'AS', wcPot: 2 },
-  { name: 'Arabia Saudita', att: 2, opp: 3, def: 3, color1: '#006c35', color2: '#ffffff', isFlag: true, region: 'AS', wcPot: 2 },
-  { name: 'Irán', att: 2, opp: 3, def: 4, color1: '#239f40', color2: '#da0000', isFlag: true, region: 'AS', wcPot: 2 },
-  { name: 'Catar', att: 2, opp: 3, def: 3, color1: '#8a1538', color2: '#ffffff', isFlag: true, region: 'AS', wcPot: 3 },
+  { name: 'Australia', att: 3, opp: 3, def: 3, color1: '#00008b', color2: '#ffcd00', isFlag: true, region: 'AS', wcPot: 2 },
+  { name: 'Arabia Saudita', att: 2, opp: 3, def: 3, color1: '#006c35', color2: '#ffffff', isFlag: true, region: 'AS', wcPot: 3 },
+  { name: 'Irán', att: 3, opp: 3, def: 4, color1: '#239f40', color2: '#da0000', isFlag: true, region: 'AS', wcPot: 2 },
+  { name: 'Catar', att: 2, opp: 3, def: 2, color1: '#8a1538', color2: '#ffffff', isFlag: true, region: 'AS', wcPot: 3 },
   { name: 'Uzbekistán', att: 2, opp: 3, def: 3, color1: '#0099b5', color2: '#1eb53a', isFlag: true, region: 'AS', wcPot: 3 },
   { name: 'Irak', att: 2, opp: 2, def: 3, color1: '#000000', color2: '#ce1126', isFlag: true, region: 'AS', wcPot: 3 },
   { name: 'Emiratos Árabes', att: 2, opp: 2, def: 3, color1: '#00732f', color2: '#ff0000', isFlag: true, region: 'AS', wcPot: 4 },
@@ -107,13 +107,13 @@ const RAW_WORLD_CUP_TEAMS: NationalTeam[] = [
   // ==========================================
   // CONCACAF (NORTE, CENTROAMÉRICA Y CARIBE) - 7 selecciones
   // ==========================================
-  { name: 'USA', att: 3, opp: 4, def: 3, color1: '#b22234', color2: '#3c3b6e', isFlag: true, region: 'NA', wcPot: 2 },
-  { name: 'México', att: 3, opp: 4, def: 3, color1: '#006847', color2: '#ce1126', isFlag: true, region: 'NA', wcPot: 2 },
+  { name: 'USA', att: 3, opp: 4, def: 4, color1: '#b22234', color2: '#3c3b6e', isFlag: true, region: 'NA', wcPot: 2 },
+  { name: 'México', att: 3, opp: 4, def: 4, color1: '#006847', color2: '#ce1126', isFlag: true, region: 'NA', wcPot: 2 },
   { name: 'Canadá', att: 3, opp: 3, def: 3, color1: '#ff0000', color2: '#ffffff', isFlag: true, region: 'NA', wcPot: 2 },
   { name: 'Costa Rica', att: 2, opp: 3, def: 3, color1: '#002b7f', color2: '#ce1126', isFlag: true, region: 'NA', wcPot: 3 },
   { name: 'Panamá', att: 2, opp: 3, def: 3, color1: '#da121a', color2: '#072357', isFlag: true, region: 'NA', wcPot: 3 },
   { name: 'Jamaica', att: 2, opp: 3, def: 2, color1: '#fed100', color2: '#009b3a', isFlag: true, region: 'NA', wcPot: 3 },
-  { name: 'Honduras', att: 2, opp: 2, def: 3, color1: '#0073cf', color2: '#ffffff', isFlag: true, region: 'NA', wcPot: 4 }
+  { name: 'Honduras', att: 2, opp: 2, def: 2, color1: '#0073cf', color2: '#ffffff', isFlag: true, region: 'NA', wcPot: 4 }
 ];
 
 export const ALL_WORLD_CUP_TEAMS: NationalTeam[] = RAW_WORLD_CUP_TEAMS.map(t => ({

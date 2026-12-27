@@ -1,7 +1,7 @@
 // Career History Archive Modal
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Trophy, Award, TrendingUp, Calendar, Trash2, X, Star, ChevronDown, ChevronUp, CheckCircle, Shield as ShieldIcon, Briefcase, Sparkles, Filter } from 'lucide-react';
+import { Trophy, Award, TrendingUp, Calendar, Trash2, X, Star, ChevronDown, ChevronUp, CheckCircle, Shield as ShieldIcon, Briefcase, Sparkles, Filter, Globe } from 'lucide-react';
 import { repBand } from '../lib/career';
 import { useBackHandler } from '@/lib/backNavigation';
 import { filterAndSortBySearch } from '@/lib/textSearch';
@@ -41,6 +41,7 @@ export interface ArchivedCareer {
     champions: number;
     uel?: number;
     nationalCups?: number;
+    worldCup?: number;
     promotions: number;
   };
   seasonHistory: any[];
@@ -97,6 +98,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
   const totalChampions = safePastCareers.reduce((acc, c) => acc + (c.trophies?.champions || 0), 0);
   const totalUel = safePastCareers.reduce((acc, c) => acc + (c.trophies?.uel || 0), 0);
   const totalNationalCups = safePastCareers.reduce((acc, c) => acc + (c.trophies?.nationalCups || 0), 0);
+  const totalWorldCups = safePastCareers.reduce((acc, c) => acc + (c.trophies?.worldCup || 0), 0);
   const totalPromotions = safePastCareers.reduce((acc, c) => acc + (c.trophies?.promotions || 0), 0);
   const totalMatches = safePastCareers.reduce((acc, c) => acc + (c.stats?.matches || 0), 0);
   const totalWins = safePastCareers.reduce((acc, c) => acc + (c.stats?.wins || 0), 0);
@@ -148,7 +150,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
 
         {/* RESUMEN GLOBAL HISTÓRICO */}
         {totalCareers > 0 && (
-          <div className='grid grid-cols-3 sm:grid-cols-7 gap-1.5 shrink-0'>
+          <div className='grid grid-cols-4 sm:grid-cols-8 gap-1.5 shrink-0'>
             <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
               <p className='text-[7.5px] font-black uppercase text-slate-400'>Proyectos</p>
               <p className='text-sm font-black italic text-white tabular-nums'>{totalCareers}</p>
@@ -177,13 +179,19 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
               </p>
               <p className='text-sm font-black italic text-amber-300 tabular-nums'>{totalUel}</p>
             </div>
+            <div className='bg-black/45 rounded-sm p-1.5 border border-cyan-400/25 text-center'>
+              <p className='text-[7.5px] font-black uppercase text-cyan-300 flex items-center justify-center gap-0.5'>
+                <Globe size={10} /> Mundial
+              </p>
+              <p className='text-sm font-black italic text-cyan-200 tabular-nums'>{totalWorldCups}</p>
+            </div>
             <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
               <p className='text-[7.5px] font-black uppercase text-emerald-400 flex items-center justify-center gap-0.5'>
                 <FmPromotionArrowIcon size={11} className='text-emerald-400' /> Ascensos
               </p>
               <p className='text-sm font-black italic text-emerald-300 tabular-nums'>{totalPromotions}</p>
             </div>
-            <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center col-span-3 sm:col-span-1'>
+            <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
               <p className='text-[7.5px] font-black uppercase text-slate-400'>% Vic.</p>
               <p className='text-sm font-black italic text-emerald-400 tabular-nums'>{globalWinRate}%</p>
             </div>
@@ -236,14 +244,14 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
             filteredCareers.map((c, idx) => {
               const band = repBand(c.reputation || 10);
               const isExpanded = expandedId === c.id;
-              const hasTrophies = (c.trophies?.leagues || 0) > 0 || (c.trophies?.nationalCups || 0) > 0 || (c.trophies?.champions || 0) > 0 || (c.trophies?.uel || 0) > 0 || (c.trophies?.promotions || 0) > 0;
+              const hasTrophies = (c.trophies?.leagues || 0) > 0 || (c.trophies?.nationalCups || 0) > 0 || (c.trophies?.champions || 0) > 0 || (c.trophies?.uel || 0) > 0 || (c.trophies?.worldCup || 0) > 0 || (c.trophies?.promotions || 0) > 0;
               const winRate = (c.stats?.matches || 0) > 0 ? (((c.stats?.wins || 0) / c.stats.matches) * 100).toFixed(1) : '0.0';
 
               return (
                 <div
                   key={c.id ? `carch-${c.id}-${idx}` : `carch-${idx}`}
                   className={`rounded-sm border transition-all overflow-hidden ${
-                    (c.trophies?.champions || 0) > 0
+                    (c.trophies?.champions || 0) > 0 || (c.trophies?.worldCup || 0) > 0
                       ? 'bg-gradient-to-br from-blue-950/40 via-slate-900/90 to-yellow-950/20 border-yellow-500/40 shadow-lg'
                       : hasTrophies
                       ? 'bg-slate-900/80 border-amber-500/30'
@@ -309,6 +317,11 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                           {(c.trophies?.uel || 0) > 0 && (
                             <span className='inline-flex items-center gap-0.5 text-orange-300'>
                               <ShieldIcon size={10} className='text-orange-300' /> {c.trophies?.uel || 0}UEL
+                            </span>
+                          )}
+                          {(c.trophies?.worldCup || 0) > 0 && (
+                            <span className='inline-flex items-center gap-0.5 text-cyan-300'>
+                              <Globe size={10} className='text-cyan-300' /> {c.trophies?.worldCup || 0}M
                             </span>
                           )}
                           <span className='inline-flex items-center gap-0.5 text-emerald-300'>
@@ -409,14 +422,18 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                         {c.seasonHistory && c.seasonHistory.length > 0 ? (
                           <div className='space-y-1.5'>
                             {c.seasonHistory.map((s: any, si: number) => {
-                              const isChamp = s.position === 1;
-                              const isPromo = s.promoted || (s.position <= 3 && (s.div === 2 || s.div === 3));
+                              const isWc = s.compId === 'C2' || Boolean(s.isWcChampion);
+                              const isWcChamp = Boolean(s.isWcChampion);
+                              const isChamp = s.position === 1 || isWcChamp;
+                              const isPromo = !isWc && (s.promoted || (s.position <= 3 && (s.div === 2 || s.div === 3)));
 
                               return (
                                 <div
                                   key={si}
                                   className={`rounded-sm p-2 border text-[9px] ${
-                                    isChamp
+                                    isWcChamp
+                                      ? 'bg-cyan-500/10 border-cyan-400/40'
+                                      : isChamp
                                       ? 'bg-yellow-500/10 border-yellow-500/30'
                                       : isPromo
                                       ? 'bg-emerald-500/10 border-emerald-500/30'
@@ -431,20 +448,27 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                                         </span>
                                         <span>·</span>
                                         <span className='font-bold text-white uppercase'>{s.teamName}</span>
-                                        <span className='text-slate-400'>({s.compName || 'Liga'} · {`${s.div || 1}ª Div`})</span>
+                                        <span className='text-slate-400'>
+                                          {isWc ? '(Copa del Mundo · Selección)' : `(${s.compName || 'Liga'} · ${s.div || 1}ª Div)`}
+                                        </span>
                                       </div>
                                     </div>
 
                                     <div className='text-right shrink-0'>
-                                      <span className={`font-black italic ${isChamp ? 'text-yellow-400' : 'text-emerald-400'}`}>
-                                        {s.position ? `${s.position}º` : '—'}
+                                      <span className={`font-black italic ${isWcChamp ? 'text-cyan-300' : isChamp ? 'text-yellow-400' : 'text-emerald-400'}`}>
+                                        {isWcChamp ? '1º' : (s.position ? `${s.position}º` : '—')}
                                       </span>
                                       {s.pts && <span className='text-slate-400 font-bold ml-1'>({s.pts} pts)</span>}
                                     </div>
                                   </div>
 
                                   <div className='flex items-center gap-1.5 mt-1 flex-wrap'>
-                                    {isChamp && (
+                                    {isWcChamp && (
+                                      <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 inline-flex items-center gap-1'>
+                                        <Globe size={10} className='text-cyan-300' /> Campeón del Mundo
+                                      </span>
+                                    )}
+                                    {isChamp && !isWc && (
                                       <span className='text-[7.5px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 inline-flex items-center gap-1'>
                                         <FmTrophyLaurelIcon size={10} className='text-yellow-300' /> Campeón
                                       </span>

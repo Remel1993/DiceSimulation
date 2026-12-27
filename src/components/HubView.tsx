@@ -1,14 +1,14 @@
 // Hub / Home View for tournament selection and season management
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { 
-  Trophy, Settings, Calendar, History, Swords, Globe, Play, RotateCcw,
+  Settings, Calendar, History, Swords, Globe, Play, RotateCcw,
   Sparkles, FastForward, Check, Flame, ChevronLeft, Info, X, Dices, 
   ArrowRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Shield } from '@/components/ui/GameUI';
 import { FmManagerIcon } from '@/components/ui/FmIcons';
-import { CompetitionLogo } from '@/components/CompetitionLogo';
+import { CompetitionLogo, NationalCupsLogo } from '@/components/CompetitionLogo';
 import { PWAInstallButton } from '@/components/PWAControls';
 import { MusicTriggerButton } from '@/components/MusicPlayer';
 import { 
@@ -545,46 +545,97 @@ export const HubView = ({
   return (
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-3 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
       {/* BARRA SUPERIOR COMPACTA CON IDENTIDAD DICE SIMULATION */}
-      <header className='shrink-0 fm-panel rounded-xl px-2.5 sm:px-3 py-1.5 shortland:px-2 shortland:py-1 flex items-center justify-between gap-2'>
-        <div className='flex items-center gap-2 min-w-0'>
-          {onOpenWelcome && (
-            <button
-              type='button'
-              data-sfx='back'
-              onClick={onOpenWelcome}
-              title='Atrás (Volver a la pantalla principal)'
-              aria-label='Atrás'
-              className='p-1.5 shortland:p-1 rounded-lg bg-white/6 hover:bg-white/12 text-slate-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0'
-            >
-              <ChevronLeft size={16} strokeWidth={2.5} />
-            </button>
-          )}
-          <img
-            src='/icon.svg'
-            alt='Logo Dice Simulation'
-            className='w-7 h-7 sm:w-8 sm:h-8 shortland:w-6 shortland:h-6 rounded-lg shadow-md border border-white/15 shrink-0 select-none'
-          />
-          <div className='min-w-0 flex items-baseline gap-2 flex-wrap'>
-            <h1 className='text-sm sm:text-base font-black uppercase italic tracking-tight leading-none whitespace-nowrap'>
-              <span className='text-white'>DICE </span>
-              <span className='text-emerald-400'>SIMULATION</span>
-            </h1>
-            <p className='text-[10.5px] font-bold text-slate-300 leading-none tabular-nums whitespace-nowrap'>
-              <span className='text-amber-300'>T.{seasonState?.season || 1}</span>
-              <span className='mx-1 text-slate-500'>·</span>
-              <span>Sem. {Math.min(42, currentWeek)}/42</span>
-              {marketWindow.isOpen && (
-                <>
-                  <span className='mx-1 text-slate-500'>·</span>
-                  <span className='text-cyan-300'>Mercado</span>
-                </>
-              )}
-            </p>
+      <header className='shrink-0 fm-panel rounded-xl px-2.5 sm:px-3 py-1.5 shortland:px-2 shortland:py-1 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2'>
+        <div className='flex items-center justify-between gap-2 min-w-0 flex-1'>
+          <div className='flex items-center gap-2 min-w-0 flex-1'>
+            {onOpenWelcome && (
+              <button
+                type='button'
+                data-sfx='back'
+                onClick={onOpenWelcome}
+                title='Atrás (Volver a la pantalla principal)'
+                aria-label='Atrás'
+                className='p-1.5 shortland:p-1 rounded-lg bg-white/6 hover:bg-white/12 text-slate-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer shrink-0'
+              >
+                <ChevronLeft size={16} strokeWidth={2.5} />
+              </button>
+            )}
+            <img
+              src='/icon.svg'
+              alt='Logo Dice Simulation'
+              className='w-7 h-7 sm:w-8 sm:h-8 shortland:w-6 shortland:h-6 rounded-lg shadow-md border border-white/15 shrink-0 select-none'
+            />
+            <div className='min-w-0 flex-1 flex flex-col sm:flex-row sm:items-baseline sm:gap-2'>
+              <h1 className='text-[13.5px] sm:text-base font-black uppercase italic tracking-tight leading-tight truncate'>
+                <span className='text-white'>DICE </span>
+                <span className='text-emerald-400'>SIMULATION</span>
+              </h1>
+              <p className='hidden sm:block text-[10.5px] font-bold text-slate-300 leading-tight tabular-nums whitespace-nowrap shrink-0'>
+                <span className='text-amber-300'>T.{seasonState?.season || 1}</span>
+                <span className='mx-1 text-slate-500'>·</span>
+                <span>Sem. {Math.min(42, currentWeek)}/42</span>
+                {marketWindow.isOpen && (
+                  <>
+                    <span className='mx-1 text-slate-500'>·</span>
+                    <span className='text-cyan-300'>Mercado</span>
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className='flex sm:hidden items-center gap-1 shrink-0'>
+            <MusicTriggerButton compact />
+            <PWAInstallButton />
           </div>
         </div>
 
-        {/* Botones iconográficos en vertical; en horizontal pasan al rail lateral izquierdo */}
-        <div className='flex items-center gap-1 shrink-0 land:hidden'>
+        {/* Fila 2 solo móvil vertical: temporada/semana + accesos rápidos sin solapamientos */}
+        <div className='flex sm:hidden items-center justify-between gap-2 pt-1 border-t border-white/[0.08] min-w-0'>
+          <p className='text-[10px] font-bold text-slate-300 leading-tight tabular-nums truncate min-w-0'>
+            <span className='text-amber-300'>T.{seasonState?.season || 1}</span>
+            <span className='mx-1 text-slate-500'>·</span>
+            <span>Sem. {Math.min(42, currentWeek)}/42</span>
+            {marketWindow.isOpen && (
+              <>
+                <span className='mx-1 text-slate-500'>·</span>
+                <span className='text-cyan-300'>Mercado</span>
+              </>
+            )}
+          </p>
+          <div className='flex items-center gap-1 shrink-0'>
+            <button
+              type='button'
+              onClick={onOpenSeasonCalendar}
+              title='Calendario Oficial (42 Semanas)'
+              aria-label='Calendario'
+              className='p-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-slate-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
+            >
+              <Calendar size={14} />
+            </button>
+            <button
+              type='button'
+              onClick={() => setView('archive')}
+              title='Historial y Palmarés'
+              aria-label='Historial'
+              className='p-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-amber-300 hover:text-amber-200 flex items-center justify-center active:scale-95 transition-all cursor-pointer'
+            >
+              <History size={14} />
+            </button>
+            <button
+              type='button'
+              onClick={() => setView('rules')}
+              title='Reglas del Juego'
+              aria-label='Reglas'
+              className='p-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-slate-200 hover:text-white flex items-center justify-center active:scale-95 transition-all cursor-pointer'
+            >
+              <Info size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* Botones iconográficos en tablet vertical (sm..land); en horizontal pasan al rail lateral izquierdo */}
+        <div className='hidden sm:flex land:hidden items-center gap-1 shrink-0'>
           <MusicTriggerButton compact />
           <PWAInstallButton />
           <button
@@ -887,8 +938,8 @@ export const HubView = ({
                 className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-teal-950/60 to-[#041a18]/65 backdrop-blur-none border-teal-400/35 hover:border-teal-300/75 active:scale-[0.97] cursor-pointer min-w-0'
                 title={`8 Copas Nacionales · ${ncOverview.badgeLabel}`}
               >
-                <div className='w-7 h-7 land:w-8 land:h-8 shortland:w-9 shortland:h-9 rounded-lg bg-teal-500/22 flex items-center justify-center shadow-md shrink-0 text-teal-200 group-hover:scale-105 transition-transform'>
-                  <Trophy size={17} />
+                <div className='w-7 h-7 land:w-8 land:h-8 shortland:w-9 shortland:h-9 rounded-lg bg-[#041412] border border-teal-300/35 flex items-center justify-center shadow-md p-0.5 shrink-0 overflow-hidden text-white group-hover:scale-105 transition-transform'>
+                  <NationalCupsLogo size={24} className='w-full h-full' />
                 </div>
                 <div className='min-w-0 flex-1 shortland:hidden land:hidden xl:block'>
                   <h4 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>

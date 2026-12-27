@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import {
   Trophy,
@@ -113,6 +113,19 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
   const champion3 = sorted3[0];
 
   const effectiveDiv: 1 | 2 | 3 = (championModalDiv === 3 && hasDiv3) ? 3 : (championModalDiv === 2 ? 2 : 1);
+  const finalBodyRef = useRef<HTMLDivElement | null>(null);
+  const finalTableScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (finalBodyRef.current) {
+      finalBodyRef.current.scrollTop = 0;
+      finalBodyRef.current.scrollLeft = 0;
+    }
+    if (finalTableScrollRef.current) {
+      finalTableScrollRef.current.scrollTop = 0;
+      finalTableScrollRef.current.scrollLeft = 0;
+    }
+  }, [activeCompId, effectiveDiv, championModalTab]);
 
   const displayTeams = effectiveDiv === 3 ? sorted3 : effectiveDiv === 2 ? sorted2 : sorted1;
   const displayHistory = effectiveDiv === 3
@@ -176,47 +189,69 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
         aria-label={`Finalización ${activeComp?.name || 'Competición'}`}
         className='w-full max-w-5xl h-[96dvh] sm:h-[92dvh] shortland:h-[97dvh] bg-[#06180d]/82 sim-modal-shell border border-amber-400/35 rounded-md shadow-[0_24px_70px_rgba(0,0,0,0.92)] flex flex-col overflow-hidden'
       >
-        {/* HEADER COMPACTO EN UNA SOLA FILA */}
-        <div className='shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-3.5 py-2 shortland:px-2.5 shortland:py-1 bg-[#0b2817]/72 border-b border-emerald-400/20'>
-          <div className='flex items-center gap-2 min-w-0'>
-            <button
-              type='button'
-              data-sfx='back'
-              onClick={() => closeChampionModal()}
-              aria-label='Atrás'
-              className='px-2 py-1.5 shortland:py-1 bg-[#041109]/90 hover:bg-slate-800 text-amber-300 hover:text-white rounded-sm border border-amber-400/35 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase tracking-wider shrink-0 cursor-pointer'
-              title='Cerrar ventana y volver a la competición'
-            >
-              <ChevronLeft size={14} />
-              <span className='hidden sm:inline'>Atrás</span>
-            </button>
-            <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-sm bg-white border border-slate-200/90 p-0.5 flex items-center justify-center shrink-0'>
-              <CompetitionLogo compId={activeCompId} size={20} showBackground={false} />
-            </div>
-            <div className='min-w-0'>
-              <div className='flex items-center gap-1.5 min-w-0'>
-                <Trophy size={13} className='text-amber-400 shrink-0' />
-                <h1 className='text-xs sm:text-sm font-black italic uppercase tracking-tight text-amber-300 leading-tight break-words'>
-                  ¡CAMPEÓN! · {activeComp?.name}
-                </h1>
+        {/* HEADER RESPONSIVE: 2 filas limpias en móvil vertical, 1 fila en sm+ */}
+        <div className='shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 shortland:px-2.5 shortland:py-1 bg-[#0b2817]/72 border-b border-emerald-400/20'>
+          <div className='flex items-center justify-between gap-2 min-w-0 flex-1'>
+            <div className='flex items-center gap-2 min-w-0 flex-1'>
+              <button
+                type='button'
+                data-sfx='back'
+                onClick={() => closeChampionModal()}
+                aria-label='Atrás'
+                className='px-2 py-1.5 shortland:py-1 bg-[#041109]/90 hover:bg-slate-800 text-amber-300 hover:text-white rounded-sm border border-amber-400/35 active:scale-95 transition-all flex items-center gap-1 text-[10px] font-black uppercase tracking-wider shrink-0 cursor-pointer'
+                title='Cerrar ventana y volver a la competición'
+              >
+                <ChevronLeft size={14} />
+                <span className='hidden sm:inline'>Atrás</span>
+              </button>
+              <div className='w-7 h-7 shortland:w-6 shortland:h-6 rounded-sm bg-white border border-slate-200/90 p-0.5 flex items-center justify-center shrink-0'>
+                <CompetitionLogo compId={activeCompId} size={20} showBackground={false} />
               </div>
-              <p className='text-[8.5px] font-bold uppercase tracking-widest text-emerald-300/90 leading-tight break-words shortland:hidden'>
-                {isLeague
-                  ? (isCustomTournament ? 'Cuadro Final · Liga Personalizada' : `Cuadro Final · ${effectiveDiv}ª División`)
-                  : isWorldCup
-                    ? 'Torneo Mundial Finalizado'
-                    : 'Torneo Finalizado'}
-              </p>
+              <div className='min-w-0 flex-1'>
+                <div className='flex items-center gap-1.5 min-w-0'>
+                  <Trophy size={13} className='text-amber-400 shrink-0' />
+                  <h1 className='text-xs sm:text-sm font-black italic uppercase tracking-tight text-amber-300 leading-tight break-words'>
+                    ¡CAMPEÓN! · {activeComp?.name}
+                  </h1>
+                </div>
+                <p className='text-[8.5px] font-bold uppercase tracking-widest text-emerald-300/90 leading-tight break-words shortland:hidden'>
+                  {isLeague
+                    ? (isCustomTournament ? 'Cuadro Final · Liga Personalizada' : `Cuadro Final · ${effectiveDiv}ª División`)
+                    : isWorldCup
+                      ? 'Torneo Mundial Finalizado'
+                      : 'Torneo Finalizado'}
+                </p>
+              </div>
+            </div>
+
+            <div className='flex sm:hidden items-center gap-1 shrink-0'>
+              <button
+                type='button'
+                onClick={() => setShowChampionsHistory(true)}
+                className='p-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 rounded-sm text-amber-300 active:scale-95 transition-all flex items-center justify-center cursor-pointer'
+                title='Ver Historial y Palmarés'
+                aria-label='Ver Historial y Palmarés'
+              >
+                <Trophy size={12} className='text-amber-400 shrink-0' />
+              </button>
+              <button
+                type='button'
+                onClick={() => closeChampionModal()}
+                aria-label='Cerrar modal de finalización'
+                className='p-1.5 bg-white/5 hover:bg-rose-500/20 rounded-sm text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/15 hover:border-rose-400/40 cursor-pointer'
+              >
+                <X size={15} />
+              </button>
             </div>
           </div>
 
-          <div className='flex items-center gap-1.5 shrink-0'>
+          <div className={`items-center gap-1.5 shrink-0 ${isLeague && !isCustomTournament ? 'flex justify-between sm:justify-end' : 'hidden sm:flex'}`}>
             {isLeague && !isCustomTournament && (
-              <div className='flex bg-[#041109] p-0.5 rounded-sm border border-emerald-400/25'>
+              <div className={`grid ${hasDiv3 ? 'grid-cols-3' : 'grid-cols-2'} sm:flex w-full sm:w-auto bg-[#041109] p-0.5 rounded-sm border border-emerald-400/25 gap-0.5`}>
                 <button
                   type='button'
                   onClick={() => setChampionModalDiv(1)}
-                  className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
+                  className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border text-center ${
                     effectiveDiv === 1 ? 'bg-[#0c321c] text-white border-emerald-400/50' : 'text-slate-300 hover:text-white border-transparent'
                   }`}
                 >
@@ -225,7 +260,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 <button
                   type='button'
                   onClick={() => setChampionModalDiv(2)}
-                  className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
+                  className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border text-center ${
                     effectiveDiv === 2 ? 'bg-[#08262e] text-cyan-200 border-cyan-400/50' : 'text-slate-300 hover:text-white border-transparent'
                   }`}
                 >
@@ -235,7 +270,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                   <button
                     type='button'
                     onClick={() => setChampionModalDiv(3)}
-                    className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${
+                    className={`px-2 py-1 text-[9.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border text-center ${
                       effectiveDiv === 3 ? 'bg-[#261a08] text-amber-200 border-amber-400/50' : 'text-slate-300 hover:text-white border-transparent'
                     }`}
                   >
@@ -248,18 +283,18 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
             <button
               type='button'
               onClick={() => setShowChampionsHistory(true)}
-              className='px-2 py-1.5 shortland:py-1 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 rounded-sm text-[9.5px] font-black uppercase tracking-wider text-amber-300 active:scale-95 transition-all flex items-center gap-1 cursor-pointer'
+              className='hidden sm:flex px-2 py-1.5 shortland:py-1 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 rounded-sm text-[9.5px] font-black uppercase tracking-wider text-amber-300 active:scale-95 transition-all items-center gap-1 cursor-pointer'
               title='Ver Historial y Palmarés'
             >
               <Trophy size={12} className='text-amber-400 shrink-0' />
-              <span className='hidden sm:inline'>Palmarés</span>
+              <span>Palmarés</span>
             </button>
 
             <button
               type='button'
               onClick={() => closeChampionModal()}
               aria-label='Cerrar modal de finalización'
-              className='p-1.5 shortland:p-1 bg-white/5 hover:bg-rose-500/20 rounded-sm text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/15 hover:border-rose-400/40 cursor-pointer'
+              className='hidden sm:flex p-1.5 shortland:p-1 bg-white/5 hover:bg-rose-500/20 rounded-sm text-slate-300 hover:text-rose-200 active:scale-95 transition-all border border-white/15 hover:border-rose-400/40 cursor-pointer'
             >
               <X size={15} />
             </button>
@@ -340,6 +375,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
 
         {/* CONTENIDO PRINCIPAL SCROLLEABLE */}
         <div
+          ref={finalBodyRef}
           className={
             championModalTab === 'stats' && isLeague
               ? 'flex-1 min-h-0 flex flex-col overflow-hidden p-2.5 sm:p-3.5 shortland:p-2'
@@ -360,7 +396,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                     </span>
                   </div>
 
-                  <div className='flex-1 min-h-0 bg-[#05140b] rounded-md border border-emerald-400/25 overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar shadow-inner pb-1'>
+                  <div ref={finalTableScrollRef} className='flex-1 min-h-0 bg-[#05140b] rounded-md border border-emerald-400/25 overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar shadow-inner pb-1'>
                     <table className='w-full text-left border-collapse min-w-[404px] sm:min-w-[590px]'>
                       <thead className='sticky top-0 z-30 bg-[#092214]'>
                         <tr className='bg-[#092214] border-b border-emerald-400/20 text-[9px] sm:text-[9.5px] font-black uppercase tracking-wider text-slate-300'>

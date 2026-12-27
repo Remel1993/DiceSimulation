@@ -4,6 +4,7 @@ import { normalizeCountryName } from './countries';
 import { getTeamCode } from './teamCodes';
 import { type ClubBankState } from './clubBank';
 import { getTeamOverrideKey, type CustomTeamOverridesMap } from './saveSlots';
+import { buildStandingsSnapshot, isLeagueFinished } from './leagueEngine';
 
 export type CustomTournamentFormat = 'league10' | 'league20' | 'knockout' | 'groups8';
 export type CustomKnockoutSize = 4 | 8 | 16;
@@ -466,6 +467,40 @@ export function buildCustomCompetitionState(
   };
 }
 
+export function isCustomTournamentCompleted(comp: any): boolean {
+  if (!comp || typeof comp !== 'object') return false;
+  if (comp.showWinner === true || comp.phase === 'Terminado') return true;
+  if (comp.type === 'league') {
+    return isLeagueFinished(comp);
+  }
+  const finalRaw = comp.bracket?.Final;
+  const finalMatch = Array.isArray(finalRaw) ? finalRaw[0] : finalRaw;
+  return Boolean(
+    finalMatch &&
+    finalMatch.sh !== null &&
+    finalMatch.sh !== undefined &&
+    finalMatch.sa !== null &&
+    finalMatch.sa !== undefined
+  );
+}
+
+export function resolveCustomTournamentResetPlan(
+  prevComp: any
+): { currentSeason: number; nextSeason: number; isCompleted: boolean } {
+  const prevHist = Array.isArray(prevComp?.championsHistory) ? prevComp.championsHistory : [];
+  const currentSeason = Math.max(1, Number(prevComp?.season) || 1);
+  const maxHistorySeason = prevHist.reduce(
+    (max: number, r: any) => Math.max(max, Number(r?.season) || 0),
+    0
+  );
+  const hasCurrentSeasonRecorded = prevHist.some(
+    (r: any) => Number(r?.season) === currentSeason
+  );
+  const isCompleted = Boolean(isCustomTournamentCompleted(prevComp) || hasCurrentSeasonRecorded);
+  const nextSeason = isCompleted ? Math.max(currentSeason, maxHistorySeason) + 1 : currentSeason;
+  return { currentSeason, nextSeason, isCompleted };
+}
+
 export function resetCustomCompetitionPreservingTeams(
   prevComp: any,
   nextSeason: number,
@@ -491,6 +526,8 @@ export function resetCustomCompetitionPreservingTeams(
         ? 'groups8'
         : 'knockout');
 
+  const shouldSavePrevStandings = prevComp?.type === 'league' && isLeagueFinished(prevComp);
+
   const baseCommon = {
     ...prevComp,
     id: 'CUSTOM',
@@ -501,7 +538,8 @@ export function resetCustomCompetitionPreservingTeams(
     teams: resetTeams,
     history: [],
     showWinner: false,
-    championsHistory: Array.isArray(prevComp?.championsHistory) ? prevComp.championsHistory : []
+    championsHistory: Array.isArray(prevComp?.championsHistory) ? prevComp.championsHistory : [],
+    ...(shouldSavePrevStandings ? { previousStandings: buildStandingsSnapshot(prevComp.teams) } : {})
   };
 
   if (format === 'league10' || format === 'league20') {

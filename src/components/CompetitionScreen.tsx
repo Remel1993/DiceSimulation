@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Pause, RotateCcw, FastForward, Trophy, Shield as ShieldIcon, Settings,
   ChevronLeft, ChevronRight, Dices, FolderOpen, History, ArrowRight, Globe, Sparkles,
@@ -170,9 +170,23 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
   const hookHistoryLen = Array.isArray(hookHistory) ? hookHistory.length : 0;
   const hookHistoryHeadDay = hookHistoryLen > 0 ? String(hookHistory[0]?.day ?? '') : '';
 
+  const standingsListRef = useRef<HTMLDivElement | null>(null);
+  const groupsScrollRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     setInlineHistoryOffset(0);
   }, [activeCompId, hookDiv, hookMatchday, hookHistoryLen, hookHistoryHeadDay]);
+
+  useEffect(() => {
+    if (standingsListRef.current) {
+      standingsListRef.current.scrollTop = 0;
+      standingsListRef.current.scrollLeft = 0;
+    }
+    if (groupsScrollRef.current) {
+      groupsScrollRef.current.scrollTop = 0;
+      groupsScrollRef.current.scrollLeft = 0;
+    }
+  }, [activeCompId, hookDiv, compView, activeComp?.phase]);
 
   if (!activeComp) {
     return (
@@ -1406,7 +1420,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                   <span className='text-right text-emerald-400'>PTS</span>
                 </div>
 
-                <div className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 pb-2'>
+                <div ref={standingsListRef} className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 pb-2'>
                   {sortedTeams.map((t, i) => {
                     const isPromoZone = !isCustomTournament && (currentDiv === 2 || currentDiv === 3) && i < 3;
                     const isRelegZone = !isCustomTournament && (currentDiv === 1 || (currentDiv === 2 && hasDiv3)) && i >= sortedTeams.length - 3;
@@ -1433,7 +1447,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                   <h3 className='text-[10px] font-black uppercase text-blue-300 flex items-center gap-1.5'><ShieldIcon size={12} /> Grupos en Vivo</h3>
                   <button onClick={() => setCompView('stats')} className='text-[8.5px] font-black uppercase text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-sm border border-sky-400/30'>Detalle</button>
                 </div>
-                <div className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 xl:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
+                <div ref={groupsScrollRef} className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 xl:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
                   {activeComp.groups.map((group: any, gi: number) => {
                     const isCL = activeCompId === 'C1';
                     const sortedGroupTeams = sortStandings((activeComp.teams || []).filter((t: any) => Array.isArray(group?.teamIds) && group.teamIds.includes(t.id)));

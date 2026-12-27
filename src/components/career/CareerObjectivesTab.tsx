@@ -61,6 +61,7 @@ export interface CareerObjectivesTabProps {
   onOpenJobsTab: () => void;
   onOpenArchiveModal: () => void;
   onOpenDeleteCareerModal: () => void;
+  onOpenWcPalmares?: () => void;
   onStartPromise?: (kind: PromiseKind) => void;
   onDismissResolvedPromise?: () => void;
   onToggleTrait?: (traitId: ManagerTraitId) => void;
@@ -98,6 +99,7 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
   onOpenJobsTab,
   onOpenArchiveModal,
   onOpenDeleteCareerModal,
+  onOpenWcPalmares,
   onStartPromise,
   onDismissResolvedPromise,
   onToggleTrait,
@@ -582,6 +584,7 @@ export const CareerObjectivesTab: React.FC<CareerObjectivesTabProps> = ({
           isModal={false}
           onOpenArchiveModal={onOpenArchiveModal}
           onOpenDeleteCareerModal={onOpenDeleteCareerModal}
+          onOpenWcPalmares={onOpenWcPalmares}
           pastCareersCount={pastCareersCount}
         />
       </div>

@@ -459,8 +459,14 @@ export const enrichChampionRecord = (r: any, compId?: string | null, div: number
   };
 };
 
-export const pushRecord = (record: ChampionRecord | null, history?: ChampionRecord[]) =>
-  record ? [record, ...(history || [])].slice(0, 10) : (history || []);
+export const pushRecord = (record: ChampionRecord | null, history?: ChampionRecord[]) => {
+  if (!record) return history || [];
+  const recSeason = Number(record.season) || 0;
+  const filtered = (history || []).filter(r => r && (Number(r.season) || 0) !== recSeason);
+  return [record, ...filtered]
+    .sort((a, b) => (Number(b.season) || 0) - (Number(a.season) || 0))
+    .slice(0, 10);
+};
 
 // Registra el resumen de la temporada de TODAS las divisiones (1ª, 2ª y 3ª) y devuelve la liga actualizada
 export const registerSeasonSummary = (comp: any, currentSeason: number) => {
@@ -492,7 +498,7 @@ export const sanitizeArchive = (entries: any[]): any[] => {
     const compId = String(entry.compId);
     const rawDiv = Number(entry.div);
     const div = rawDiv === 3 ? 3 : rawDiv === 2 ? 2 : 1;
-    const isCup = compId === 'C1' || compId === 'C2' || compId === 'C3' || entry.type === 'cup';
+    const isCup = compId === 'C1' || compId === 'C2' || compId === 'C3' || compId === 'CUSTOM' || entry.type === 'cup';
     const season = Number(entry.season) || 0;
     const key = isCup ? `${compId}_div${div}_s${season}` : `${compId}_div${div}`;
 

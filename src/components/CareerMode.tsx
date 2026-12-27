@@ -77,6 +77,7 @@ import { ModalBackgroundLayer } from './ui/ModalBackgroundLayer';
 import { DeleteCareerModal } from './DeleteCareerModal';
 import { CareerHistoryArchiveModal } from './CareerHistoryArchiveModal';
 import { CareerH2HModal } from './CareerH2HModal';
+import { ChampionsHistoryModal } from './ChampionsHistoryModal';
 import { GameModal, NewsIcon } from './ui/GameUI';
 import { getH2HSummary } from '../lib/h2h';
 import { buildCareerNews, CareerNewsItem } from '../lib/careerNews';
@@ -159,6 +160,7 @@ export interface CareerViewProps {
   onRejectAppResolution?: (offer: any) => void;
   onDismissAppResolutionModal?: () => void;
   allComps?: Record<string, any>;
+  archive?: any[];
   schedule?: any[];
   clComp?: any;
   onPlayChampionsMatch?: () => void;
@@ -205,7 +207,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   onRenameManager, reviewDone, contractSigned, allLeaguesFinished, championsFinished, onNewSeason,
   onApplyTrainingStats, onApplyDrillResult, onAcceptOffer, onRejectOffer, onSubmitApplication,
   onAdvanceOfficeWeek, onDecideLaterAppOffer, onRejectAppResolution, onDismissAppResolutionModal,
-  allComps, schedule, clComp, onPlayChampionsMatch,
+  allComps, archive = [], schedule, clComp, onPlayChampionsMatch,
   onSimulateChampionsMatch,
   ncId = null, ncInfo = null, ncComp = null, onOpenNc = null, onPlayNcMatch = null, onSimulateNcMatch = null,
   wcInfo = null, wcComp = null, onPlayWcMatch = null, onSimulateWcMatch = null, onAdvanceToNextWcMatch = null,
@@ -242,6 +244,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const [showEndSeasonModal, setShowEndSeasonModal] = useState(false);
   const [showDeleteCareerModal, setShowDeleteCareerModal] = useState(false);
   const [showArchiveModal, setShowArchiveModal] = useState(false);
+  const [showWcHistoryModal, setShowWcHistoryModal] = useState(false);
   const [showCareerNewsModal, setShowCareerNewsModal] = useState(false);
   const [newsFilter, setNewsFilter] = useState<CareerNewsFilter>('ALL');
   const [pendingSigningOffer, setPendingSigningOffer] = useState<any>(null);
@@ -277,6 +280,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   useBackHandler(showTrainingModal, () => setShowTrainingModal(false));
   useBackHandler(showDrillModal, () => setShowDrillModal(false));
   useBackHandler(showArchiveModal, () => setShowArchiveModal(false));
+  useBackHandler(showWcHistoryModal, () => setShowWcHistoryModal(false));
   useBackHandler(showCareerNewsModal, () => setShowCareerNewsModal(false));
   useBackHandler(showDeleteCareerModal, () => setShowDeleteCareerModal(false));
   useBackHandler(!!submissionModal, () => setSubmissionModal(null));
@@ -2238,14 +2242,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
   return (
     <div className='h-full min-h-0 flex flex-col px-2 sm:px-4 py-1.5 shortland:py-1 gap-1.5 shortland:gap-1 overflow-hidden'>
-      <header className='flex items-center justify-between gap-2 px-2.5 py-1.5 shortland:py-1 cn-stadium-panel rounded-lg shrink-0'>
-        <div className='flex items-center gap-2 min-w-0'>
+      <header className='flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-1.5 shortland:py-1 cn-stadium-panel rounded-lg shrink-0'>
+        <div className='flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-hidden'>
           <button data-sfx='back' onClick={onBack} aria-label='Volver al hub' className='p-1.5 bg-[#082012]/60 hover:bg-[#0d311c]/80 rounded-md active:scale-95 transition-transform border border-emerald-400/25 text-slate-200 hover:text-amber-200 shrink-0'><ChevronLeft size={15} /></button>
-          <div className='min-w-0 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2'>
-            <div className='flex items-center gap-1.5 flex-wrap'>
+          <div className='min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 overflow-hidden'>
+            <div className='flex items-center gap-x-1.5 gap-y-0.5 flex-wrap min-w-0'>
               <FmManagerIcon size={14} className='text-amber-300 shrink-0' />
-              <h1 className='text-xs sm:text-base font-black uppercase italic tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-none whitespace-nowrap'>Carrera DT</h1>
-              <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap shrink-0 tabular-nums'>
+              <h1 className='text-[12.5px] sm:text-base font-black uppercase italic tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-amber-100 to-amber-300 drop-shadow-md leading-tight whitespace-nowrap'>Carrera DT</h1>
+              <span className='text-[8.5px] sm:text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-300 border border-amber-500/30 whitespace-nowrap shrink-0 tabular-nums leading-none'>
                 T.{season} · S.{displayCareerWeek}/42
               </span>
             </div>
@@ -2294,10 +2298,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
             ) : (
               <button
                 onClick={() => { setNameDraft(career.manager || ''); setEditingName(true); }}
-                className='flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-widest text-slate-300 active:scale-95 transition-all'
+                className='flex items-center gap-1 text-[9px] sm:text-[9.5px] font-bold uppercase tracking-wider sm:tracking-widest text-slate-300 active:scale-95 transition-all min-w-0 max-w-full'
               >
-                {career.manager} · {band.label}
-                <Pencil size={10} className='text-sky-400' />
+                <span className='truncate'>{career.manager} · {band.label}</span>
+                <Pencil size={10} className='text-sky-400 shrink-0' />
               </button>
             )}
           </div>
@@ -4687,6 +4691,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
               onOpenJobsTab={() => { setMarketSubTab('jobs'); setTab('market'); }}
               onOpenArchiveModal={() => setShowArchiveModal(true)}
               onOpenDeleteCareerModal={() => setShowDeleteCareerModal(true)}
+              onOpenWcPalmares={() => setShowWcHistoryModal(true)}
               onStartPromise={onStartPromise}
               onDismissResolvedPromise={onDismissResolvedPromise}
               onToggleTrait={onToggleTrait}
@@ -4774,6 +4779,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
               nextUelWeek={nextUelWeek}
               standings={standings}
               currentMatchday={currentMatchday}
+              onOpenWcHistory={() => setShowWcHistoryModal(true)}
               ui={ui}
             />
           )}
@@ -4821,6 +4827,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
             onOpenDeleteCareerModal={() => {
               setShowLegendModal(false);
               setShowDeleteCareerModal(true);
+            }}
+            onOpenWcPalmares={() => {
+              setShowLegendModal(false);
+              setShowWcHistoryModal(true);
             }}
             pastCareersCount={pastCareers?.length || 0}
           />
@@ -5034,6 +5044,20 @@ export const CareerView: React.FC<CareerViewProps> = ({
         onDeletePastCareer={onDeletePastCareer}
         ui={ui}
       />
+
+      {/* MODAL DE PALMARÉS DE LA COPA DEL MUNDO */}
+      {showWcHistoryModal && (
+        <ChampionsHistoryModal
+          compId='C2'
+          div={1}
+          title='Palmarés · Copa del Mundo'
+          championsHistory={allComps?.C2?.championsHistory || wcComp?.championsHistory || []}
+          archive={archive}
+          comps={allComps || {}}
+          showTopWinners={true}
+          onClose={() => setShowWcHistoryModal(false)}
+        />
+      )}
 
       {/* MODAL DE ELIMINACIÓN / REINICIO DE PROYECTO */}
       <DeleteCareerModal

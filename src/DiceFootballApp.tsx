@@ -230,6 +230,7 @@ import {
   buildCustomCompetitionState,
   resetCustomCompetitionPreservingTeams,
   resolveCustomTournamentParticipants,
+  resolveCustomTournamentResetPlan,
   type CustomTournamentConfig
 } from '@/lib/customTournament';
 
@@ -517,9 +518,10 @@ function DiceFootballApp() {
         div: 1,
         winner: cupWinner,
         teams: cup.teams,
-        history: (cup.history || []).slice(0, 38),
+        history: compId === 'C2' ? (cup.history || []) : (cup.history || []).slice(0, 38),
         bracket: cup.bracket,
         groups: cup.groups,
+        phase: cup.phase,
         type: 'cup',
         season: seasonNow
       });
@@ -1031,16 +1033,23 @@ function DiceFootballApp() {
         };
       }
 
-      // Copa del Mundo (C2): activa solo cada 4 temporadas (o en modo standalone Copa del Mundo)
+      // Copa del Mundo (C2): preservar campeón/récords del Mundial finalizado en championsHistory antes de reiniciar o dormir
+      const c2WinnerForHist = (c2 && !c2.inactiveForSeason && Array.isArray(c2.teams) && c2.teams.length > 0)
+        ? resolveCupFinalWinnerTeam(c2)
+        : null;
+      const c2RecordForHist = c2WinnerForHist ? buildCupSeasonRecord(c2, seasonNow, c2WinnerForHist) : null;
+      const c2NextHist = c2RecordForHist
+        ? pushRecord(c2RecordForHist, prev['C2']?.championsHistory || [])
+        : (prev['C2']?.championsHistory || []);
       if (nextSeasonHasWc && wcNextCompSnapshot) {
         next['C2'] = {
           ...wcNextCompSnapshot,
           inactiveForSeason: false,
           ...(pendingResolved && pendingResolved.compId !== 'C2' ? { careerTeamId: null, careerTeamName: null } : {}),
-          championsHistory: prev['C2']?.championsHistory || []
+          championsHistory: c2NextHist
         };
       } else {
-        next['C2'] = createDormantWorldCupComp(prev['C2'], nextSeasonNum);
+        next['C2'] = createDormantWorldCupComp({ ...(prev['C2'] || {}), championsHistory: c2NextHist }, nextSeasonNum);
       }
 
       // Avanzar las ligas a la nueva temporada (reseteo y ascensos/descensos)
@@ -1491,10 +1500,10 @@ function DiceFootballApp() {
     const uniqueArchId = `arch_${compId}_${divNum}_s${currentSeasonNum}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const entry = { 
       id: uniqueArchId, compId, name: comp.name, date: new Date().toLocaleDateString(), div: divNum, winner, 
-      teams: t, history: divNum === 3 ? comp.history3 : divNum === 2 ? comp.history2 : comp.history, bracket: comp.bracket, groups: comp.groups, type: comp.type,
+      teams: t, history: divNum === 3 ? comp.history3 : divNum === 2 ? comp.history2 : comp.history, bracket: comp.bracket, groups: comp.groups, phase: comp.phase, type: comp.type,
       season: currentSeasonNum
     };
-    const isCupArchive = compId === 'C1' || compId === 'C2' || compId === 'C3' || comp.type !== 'league';
+    const isCupArchive = compId === 'C1' || compId === 'C2' || compId === 'C3' || compId === 'CUSTOM' || comp.type !== 'league';
     setArchive(prev => sanitizeArchive([
       entry,
       ...(prev || []).filter(e => !(
@@ -1535,6 +1544,16 @@ function DiceFootballApp() {
         if (comp.type !== 'league') {
           const cupRecord = activeRecord || buildCupSeasonRecord(comp, currentSeasonNum, winner);
           if (cupRecord) {
+            const refCurrent = compsRef.current?.[compId];
+            if (refCurrent) {
+              compsRef.current = {
+                ...compsRef.current,
+                [compId]: {
+                  ...refCurrent,
+                  championsHistory: pushRecord(cupRecord, refCurrent.championsHistory)
+                }
+              };
+            }
             setComps(prev => {
               const current = prev[compId];
               if (!current) return prev;
@@ -1551,6 +1570,16 @@ function DiceFootballApp() {
           const legRecord = activeRecord || buildSeasonRecord(t, currentSeasonNum);
           const chKey = divNum === 3 ? 'championsHistory3' : divNum === 2 ? 'championsHistory2' : 'championsHistory';
           if (legRecord) {
+            const refCurrent = compsRef.current?.[compId];
+            if (refCurrent) {
+              compsRef.current = {
+                ...compsRef.current,
+                [compId]: {
+                  ...refCurrent,
+                  [chKey]: pushRecord(legRecord, refCurrent[chKey])
+                }
+              };
+            }
             setComps(prev => {
               const current = prev[compId];
               if (!current) return prev;
@@ -10591,19 +10620,24 @@ function DiceFootballApp() {
         });
       }
       if (isWorldCupWinner && resolvedTeam) {
-        registerTitle({
-          compId: 'C2',
-          compName: 'Copa del Mundo',
-          type: 'cup',
-          div: 1,
-          winner: {
-            name: resolvedTeam.name,
-            color1: resolvedTeam.color1,
-            color2: resolvedTeam.color2,
-            isFlag: resolvedTeam.isFlag ?? true
-          },
-          season: review.season
-        });
+        const wcSnapshot = resolvedComps['C2'] || comps['C2'];
+        if (wcSnapshot && Array.isArray(wcSnapshot.teams) && wcSnapshot.teams.length > 0) {
+          archiveCompetition('C2', 1, resolvedTeam, { ...wcSnapshot, season: review.season }, true);
+        } else {
+          registerTitle({
+            compId: 'C2',
+            compName: 'Copa del Mundo',
+            type: 'cup',
+            div: 1,
+            winner: {
+              name: resolvedTeam.name,
+              color1: resolvedTeam.color1,
+              color2: resolvedTeam.color2,
+              isFlag: resolvedTeam.isFlag ?? true
+            },
+            season: review.season
+          });
+        }
       }
     }
   };
@@ -10993,24 +11027,28 @@ function DiceFootballApp() {
     if (wcWinnerTeam) {
       const wcComp = comps['C2'];
       const titleSeason = summary?.review?.season || seasonNow;
-      const wcRecord = wcComp ? buildCupSeasonRecord(wcComp, titleSeason, wcWinnerTeam) : null;
-      registerTitle({
-        compId: 'C2',
-        compName: wcComp?.name || 'Copa del Mundo',
-        type: 'cup',
-        div: 1,
-        winner: {
-          name: wcWinnerTeam.name,
-          color1: wcWinnerTeam.color1,
-          color2: wcWinnerTeam.color2,
-          isFlag: wcWinnerTeam.isFlag ?? true
-        },
-        runnerUp: wcRecord?.runnerUp || null,
-        thirdPlace: wcRecord?.thirdPlace || null,
-        finalMatch: wcRecord?.finalMatch || null,
-        records: wcRecord?.records,
-        season: titleSeason
-      });
+      if (wcComp && Array.isArray(wcComp.teams) && wcComp.teams.length > 0) {
+        archiveCompetition('C2', 1, wcWinnerTeam, { ...wcComp, season: titleSeason });
+      } else {
+        const wcRecord = wcComp ? buildCupSeasonRecord(wcComp, titleSeason, wcWinnerTeam) : null;
+        registerTitle({
+          compId: 'C2',
+          compName: wcComp?.name || 'Copa del Mundo',
+          type: 'cup',
+          div: 1,
+          winner: {
+            name: wcWinnerTeam.name,
+            color1: wcWinnerTeam.color1,
+            color2: wcWinnerTeam.color2,
+            isFlag: wcWinnerTeam.isFlag ?? true
+          },
+          runnerUp: wcRecord?.runnerUp || null,
+          thirdPlace: wcRecord?.thirdPlace || null,
+          finalMatch: wcRecord?.finalMatch || null,
+          records: wcRecord?.records,
+          season: titleSeason
+        });
+      }
     }
     setCareer(c => {
       const rep = summary?.review ? summary.review.repAfter : c.reputation;
@@ -12340,13 +12378,39 @@ function DiceFootballApp() {
         });
       }
     } else if (targetCompId === 'CUSTOM' || comps[targetCompId]?.isCustomTournament) {
-      const prevCustom = comps[targetCompId];
+      const prevCustom = compsRef.current?.[targetCompId] || comps[targetCompId];
       if (prevCustom) {
-        const wasFinished = Boolean(prevCustom.showWinner || prevCustom.phase === 'Terminado');
-        const nextSeason = (prevCustom.season || 1) + (wasFinished ? 1 : 0);
-        const resetCustom = resetCustomCompetitionPreservingTeams(prevCustom, nextSeason);
+        const resetPlan = resolveCustomTournamentResetPlan(prevCustom);
+        let prevCustomWithHistory = prevCustom;
+        if (resetPlan.isCompleted) {
+          const prevHist = Array.isArray(prevCustom.championsHistory) ? prevCustom.championsHistory : [];
+          const hasCurrentRecorded = prevHist.some(
+            (r: any) => Number(r?.season) === resetPlan.currentSeason
+          );
+          if (!hasCurrentRecorded) {
+            const champ = prevCustom.type === 'league'
+              ? sortStandings(prevCustom.teams || [])[0]
+              : resolveCupFinalWinnerTeam(prevCustom);
+            if (champ) {
+              const missingRec = prevCustom.type === 'league'
+                ? buildSeasonRecord(prevCustom.teams || [], resetPlan.currentSeason)
+                : buildCupSeasonRecord(prevCustom, resetPlan.currentSeason, champ);
+              archiveCompetition(targetCompId, 1, champ, { ...prevCustom, season: resetPlan.currentSeason }, true);
+              if (missingRec) {
+                prevCustomWithHistory = {
+                  ...prevCustom,
+                  championsHistory: pushRecord(missingRec, prevHist)
+                };
+              }
+            }
+          }
+        }
+        const resetCustom = resetCustomCompetitionPreservingTeams(prevCustomWithHistory, resetPlan.nextSeason);
         compsRef.current = { ...compsRef.current, [targetCompId]: resetCustom };
         updateCompById(targetCompId, resetCustom);
+        if (gameMode === 'custom' && resetPlan.nextSeason !== (seasonState.season || 1)) {
+          setSeasonState(s => ({ ...s, season: resetPlan.nextSeason }));
+        }
       }
     } else {
       updateCompById(targetCompId, {
@@ -13672,6 +13736,7 @@ function DiceFootballApp() {
                   pastCareers={pastCareers}
                   onDeletePastCareer={handleDeletePastCareer}
                   allComps={comps}
+                  archive={archive}
                   ui={careerUi}
                 />
               </div>

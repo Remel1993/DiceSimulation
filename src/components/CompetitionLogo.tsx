@@ -180,6 +180,18 @@ export const CustomTournamentLogo: React.FC<{ size?: number; className?: string 
   </svg>
 );
 
+export const COPAS_LOGO_SRC = '/assets/aistudio/file_0000000025c491f58a7b9f28e8e17391_c4b7dbc0.png';
+
+export const NationalCupsLogo: React.FC<{ size?: number; className?: string }> = ({ size = 24, className = '' }) => (
+  <img
+    src={COPAS_LOGO_SRC}
+    alt='Logo Copas'
+    width={size}
+    height={size}
+    className={`inline-block shrink-0 object-contain scale-[1.24] mix-blend-screen pointer-events-none select-none ${className}`}
+  />
+);
+
 // Fallback selector
 const FallbackLogo: React.FC<{ compId: CompetitionId; size?: number }> = ({ compId, size = 32 }) => {
   switch (compId) {

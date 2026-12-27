@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Trophy, BarChart3, ArrowLeftRight } from 'lucide-react';
 import { CompetitionLogo } from './CompetitionLogo';
 import { getLast5 } from './ui/GameUI';
@@ -91,6 +91,14 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
   ) || [];
   const hasPrevious = Array.isArray(prevStandings) && prevStandings.length > 0;
   const effectiveView = standingsView === 'previous' && hasPrevious ? 'previous' : 'current';
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (tableScrollRef.current) {
+      tableScrollRef.current.scrollTop = 0;
+      tableScrollRef.current.scrollLeft = 0;
+    }
+  }, [compId, resolvedDiv, effectiveView, teamId]);
 
   const rows: any[] = effectiveView === 'previous'
     ? prevStandings
@@ -235,7 +243,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
       </div>
 
       {/* Tabla completa: # / Club fijos a la izquierda, cabecera fija arriba y scroll encadenado */}
-      <div className='bg-[#0b1511]/88 rounded-lg border border-emerald-400/22 max-h-[58dvh] sm:max-h-[64dvh] shortland:max-h-[60dvh] overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar relative pb-1'>
+      <div ref={tableScrollRef} className='bg-[#0b1511]/88 rounded-lg border border-emerald-400/22 max-h-[58dvh] sm:max-h-[64dvh] shortland:max-h-[60dvh] overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar relative pb-1'>
         <table className='w-full text-left border-collapse min-w-[401px] sm:min-w-[580px]'>
           <thead className='sticky top-0 z-30 bg-[#0a2215]'>
             <tr className='bg-[#0a2215] border-b border-emerald-400/25 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#d9e4dd]'>

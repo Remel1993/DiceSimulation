@@ -1,8 +1,9 @@
 // Modal for viewing Champions, UEL, World Cup and League Palmares / Historic Champions (offline-ready)
 import React, { useState, useMemo, useSyncExternalStore } from 'react';
-import { Trophy, Star, Shield as ShieldIcon, Flame, ShieldAlert, Award, TrendingUp } from 'lucide-react';
+import { Trophy, Star, Shield as ShieldIcon, Flame, ShieldAlert, Award, TrendingUp, Swords } from 'lucide-react';
 import { Shield } from '@/components/ui/GameUI';
 import TopWinnersTable from '@/components/TopWinnersTable';
+import { TournamentEditionDetailModal, findDetailedEditionSnapshot } from '@/components/TournamentEditionDetailModal';
 import { ChampionRecord, resolveTeamVisuals, enrichChampionRecord, buildSeasonRecord, buildCupSeasonRecord } from '@/lib/palmaresHelper';
 import { getTitles, subscribeTitles, getPalmaresVersion, TitleEntry } from '@/lib/palmares';
 
@@ -33,10 +34,15 @@ export const ChampionsHistoryModal = ({
   showTopWinners?: boolean; 
 }) => {
   const [tab, setTab] = useState<'history' | 'winners'>('history');
+  const [selectedEdition, setSelectedEdition] = useState<null | { entry: any; champion?: any; finalMatch?: any }>(null);
   const version = useTitlesVersion();
   const canShowWinners = showTopWinners || !!compId;
 
-  const isCupTournament = compId === 'C1' || compId === 'C2' || compId === 'C3';
+  const isCupTournament =
+    compId === 'C1' ||
+    compId === 'C2' ||
+    compId === 'C3' ||
+    (compId === 'CUSTOM' && comps?.[compId]?.type === 'cup');
 
   // Unificar y enriquecer registros locales, archivo y almacenamiento histórico con TODOS los datos extras
   const mergedHistory: ChampionRecord[] = useMemo(() => {
@@ -191,6 +197,9 @@ export const ChampionsHistoryModal = ({
               const bestDefVis = r.records?.bestDefense?.name ? resolveTeamVisuals(r.records.bestDefense.name) : null;
               const bestDgVis = r.records?.bestGoalDiff?.name ? resolveTeamVisuals(r.records.bestGoalDiff.name) : null;
               const mostWinsVis = r.records?.mostWins?.name ? resolveTeamVisuals(r.records.mostWins.name) : null;
+              const editionSnapshot = isCupTournament
+                ? findDetailedEditionSnapshot(compId, div, r.season, archive, comps)
+                : null;
 
               return (
                 <div key={`${r.season}-${i}`} className='rounded-sm border border-amber-400/25 bg-slate-950/80 p-3 shadow-lg hover:border-amber-400/50 transition-all'>
@@ -327,12 +336,41 @@ export const ChampionsHistoryModal = ({
                       </div>
                     </div>
                   )}
+
+                  {/* BOTÓN PARA INSPECCIONAR GRUPOS, LLAVES Y RESULTADOS DE LA EDICIÓN */}
+                  {editionSnapshot && (
+                    <div className='mt-2 pt-2 border-t border-white/10'>
+                      <button
+                        type='button'
+                        onClick={() =>
+                          setSelectedEdition({
+                            entry: editionSnapshot,
+                            champion: r.champion,
+                            finalMatch: r.finalMatch
+                          })
+                        }
+                        className='w-full flex items-center justify-center gap-1.5 rounded-sm border border-cyan-400/40 bg-gradient-to-r from-cyan-500/20 via-emerald-500/15 to-amber-500/15 hover:from-cyan-500/30 hover:to-amber-500/25 px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-cyan-200 active:scale-[0.99] transition-all cursor-pointer'
+                      >
+                        <Swords size={12} className='text-cyan-300' />
+                        Ver Grupos, Llaves y Resultados
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}
           </div>
         )}
       </div>
+
+      {selectedEdition && (
+        <TournamentEditionDetailModal
+          entry={selectedEdition.entry}
+          championOverride={selectedEdition.champion}
+          finalMatchOverride={selectedEdition.finalMatch}
+          onClose={() => setSelectedEdition(null)}
+        />
+      )}
     </div>
   );
 };

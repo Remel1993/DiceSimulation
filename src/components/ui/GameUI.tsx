@@ -482,36 +482,48 @@ export const GameModal = ({
       className={`relative w-full ${maxWidth} max-h-[92dvh] shortland:max-h-[96dvh] flex flex-col bg-[#06180d]/90 sim-modal-shell border border-emerald-400/35 rounded-lg shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden sim-view-enter`}
     >
       {bgKind && <ModalBackgroundLayer kind={bgKind} />}
-      <div className='relative z-10 shrink-0 flex items-center justify-between gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#092815]/82 border-b border-emerald-400/20'>
-        <div className='flex items-center gap-2 min-w-0'>
-          <button
-            type='button'
-            data-sfx='back'
-            onClick={onClose}
-            aria-label='Cerrar ventana'
-            className='p-1.5 bg-[#041109]/90 hover:bg-slate-800 rounded-md text-amber-300 hover:text-white active:scale-95 transition-all border border-amber-400/35 shrink-0 cursor-pointer'
-          >
-            <ChevronLeft size={15} />
-          </button>
-          {icon && <div className='shrink-0'>{icon}</div>}
-          <div className='min-w-0'>
-            <h2 className='text-sm sm:text-base font-black uppercase italic text-white leading-tight break-words'>
-              {title}
-            </h2>
-            {subtitle && (
-              <p className='text-[10.5px] font-bold uppercase tracking-wider text-amber-300/95 leading-tight break-words mt-0.5'>
-                {subtitle}
-              </p>
-            )}
+      <div className='relative z-10 shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 px-3 py-2 shortland:px-2.5 shortland:py-1.5 bg-[#092815]/82 border-b border-emerald-400/20'>
+        <div className='flex items-center justify-between gap-2 min-w-0 flex-1'>
+          <div className='flex items-center gap-2 min-w-0 flex-1'>
+            <button
+              type='button'
+              data-sfx='back'
+              onClick={onClose}
+              aria-label='Cerrar ventana'
+              className='p-1.5 bg-[#041109]/90 hover:bg-slate-800 rounded-md text-amber-300 hover:text-white active:scale-95 transition-all border border-amber-400/35 shrink-0 cursor-pointer'
+            >
+              <ChevronLeft size={15} />
+            </button>
+            {icon && <div className='shrink-0'>{icon}</div>}
+            <div className='min-w-0 flex-1'>
+              <h2 className='text-[13px] sm:text-base font-black uppercase italic text-white leading-tight break-words'>
+                {title}
+              </h2>
+              {subtitle && (
+                <p className='text-[9.5px] sm:text-[10.5px] font-bold uppercase tracking-wider text-amber-300/95 leading-tight break-words mt-0.5'>
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className='flex items-center gap-1.5 shrink-0 sm:hidden'>
+            <button
+              type='button'
+              onClick={onClose}
+              aria-label={`Cerrar ${title}`}
+              className='p-1.5 bg-white/10 hover:bg-rose-500/25 rounded-md text-slate-200 hover:text-rose-200 active:scale-95 transition-all border border-white/15 hover:border-rose-400/40 cursor-pointer'
+            >
+              <X size={15} />
+            </button>
           </div>
         </div>
-        <div className='flex items-center gap-1.5 shrink-0'>
+        <div className={`items-center justify-end gap-1.5 shrink-0 ${headerRight ? 'flex' : 'hidden sm:flex'}`}>
           {headerRight}
           <button
             type='button'
             onClick={onClose}
             aria-label={`Cerrar ${title}`}
-            className='p-1.5 bg-white/10 hover:bg-rose-500/25 rounded-md text-slate-200 hover:text-rose-200 active:scale-95 transition-all border border-white/15 hover:border-rose-400/40 cursor-pointer'
+            className='hidden sm:flex p-1.5 bg-white/10 hover:bg-rose-500/25 rounded-md text-slate-200 hover:text-rose-200 active:scale-95 transition-all border border-white/15 hover:border-rose-400/40 cursor-pointer'
           >
             <X size={15} />
           </button>
