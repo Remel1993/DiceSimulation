@@ -5,6 +5,8 @@ import { extractChampionsRepescados } from '@/lib/championsSanitizer';
 import { ALL_WORLD_CUP_TEAMS, buildDynamicWCPool } from '@/lib/worldCup';
 import { isLeagueFinished, buildStandingsSnapshot, sortStandings } from '@/lib/leagueEngine';
 import { NATIONAL_CUP_CONFIGS, NATIONAL_CUP_IDS, buildNationalCupFromLeague, buildSeedOrder } from '@/lib/nationalCups';
+import { CLUB_HISTORY } from '@/lib/teamHistory';
+import { normalizeTeamCodeKey } from '@/lib/teamCodes';
 
 // Genera los 24 clubes y el cuadro de eliminatoria directa para la UEFA Europa League
 // Formato de eliminatoria directa:
@@ -381,6 +383,89 @@ export interface GroupConstraintConflict {
   limit: number;
 }
 
+const LEAGUE_COUNTRY_LABELS: Record<string, string> = {
+  ES: 'España',
+  EN: 'Inglaterra',
+  IT: 'Italia',
+  DE: 'Alemania',
+  FR: 'Francia',
+  NL: 'Países Bajos'
+};
+
+const COUNTRY_CODE_LABELS: Record<string, string> = {
+  ES: 'España', ESP: 'España',
+  IT: 'Italia', ITA: 'Italia',
+  EN: 'Inglaterra', ENG: 'Inglaterra', GBR: 'Reino Unido', UK: 'Reino Unido',
+  DE: 'Alemania', GER: 'Alemania', DEU: 'Alemania',
+  NL: 'Países Bajos', NED: 'Países Bajos', NLD: 'Países Bajos',
+  FR: 'Francia', FRA: 'Francia',
+  PT: 'Portugal', POR: 'Portugal', PRT: 'Portugal',
+  TR: 'Turquía', TUR: 'Turquía',
+  BE: 'Bélgica', BEL: 'Bélgica',
+  CZ: 'República Checa', CZE: 'República Checa',
+  SC: 'Escocia', SCO: 'Escocia',
+  GR: 'Grecia', GRE: 'Grecia',
+  DK: 'Dinamarca', DEN: 'Dinamarca', DNK: 'Dinamarca',
+  AT: 'Austria', AUT: 'Austria',
+  CH: 'Suiza', SUI: 'Suiza', CHE: 'Suiza',
+  HR: 'Croacia', CRO: 'Croacia', HRV: 'Croacia',
+  RS: 'Serbia', SRB: 'Serbia',
+  UA: 'Ucrania', UKR: 'Ucrania',
+  PL: 'Polonia', POL: 'Polonia',
+  NO: 'Noruega', NOR: 'Noruega',
+  SE: 'Suecia', SWE: 'Suecia',
+  HU: 'Hungría', HUN: 'Hungría',
+  RO: 'Rumania', ROU: 'Rumania',
+  BG: 'Bulgaria', BGR: 'Bulgaria',
+  AZ: 'Azerbaiyán', AZE: 'Azerbaiyán',
+  SK: 'Eslovaquia', SVK: 'Eslovaquia',
+  IL: 'Israel', ISR: 'Israel',
+  KZ: 'Kazajistán', KAZ: 'Kazajistán',
+  MD: 'Moldavia', MDA: 'Moldavia',
+  CY: 'Chipre', CYP: 'Chipre'
+};
+
+// Resuelve el país real del club para la protección de bombos de Champions League.
+// En las 6 ligas nacionales (ES, EN, IT, DE, FR, NL) manda la federación de la liga
+// (ej. AS Monaco juega por Francia, FC Andorra por España, Swansea/Wrexham/Cardiff por Inglaterra).
+// En Miscelánea A/B (MI/MB) se obtiene el país real desde CLUB_HISTORY o metadatos del club,
+// evitando cruces del mismo país entre MI y MB (ej. Galatasaray y Fenerbahçe -> Turquía).
+export const getClubCountryInfo = (team: any): { key: string; label: string } | null => {
+  if (!team) return null;
+  const leagueCode = String(team.league || '').trim().toUpperCase();
+  if (leagueCode && LEAGUE_COUNTRY_LABELS[leagueCode]) {
+    const label = LEAGUE_COUNTRY_LABELS[leagueCode];
+    return { key: normalizeTeamCodeKey(label), label };
+  }
+  const nameKey = normalizeTeamCodeKey(String(team.name || ''));
+  const historyRow = nameKey ? CLUB_HISTORY[nameKey] : null;
+  if (historyRow && historyRow[1]) {
+    const label = historyRow[1];
+    return { key: normalizeTeamCodeKey(label), label };
+  }
+  const rawCountry = String(team.country || '').trim();
+  if (rawCountry && !['WC', 'EU'].includes(rawCountry.toUpperCase())) {
+    const label = COUNTRY_CODE_LABELS[rawCountry.toUpperCase()] || rawCountry;
+    return { key: normalizeTeamCodeKey(label), label };
+  }
+  const originCountry = String(team.originCountry || '').trim();
+  if (
+    originCountry &&
+    !/^miscel[aá]nea/i.test(originCountry) &&
+    !/^europa$/i.test(originCountry) &&
+    !/^internacional$/i.test(originCountry)
+  ) {
+    return { key: normalizeTeamCodeKey(originCountry), label: originCountry };
+  }
+  return null;
+};
+
+const hasSameClubCountry = (a: any, b: any): boolean => {
+  const cA = getClubCountryInfo(a);
+  const cB = getClubCountryInfo(b);
+  return Boolean(cA && cB && cA.key === cB.key);
+};
+
 const detectPoolConstraintImpossibility = (pool: any[], isWC?: boolean) => {
   const sample = (Array.isArray(pool) ? pool : []).slice(0, 32);
   if (isWC) {
@@ -403,19 +488,41 @@ const detectPoolConstraintImpossibility = (pool: any[], isWC?: boolean) => {
     };
   }
 
-  const leagueCounts: Record<string, number> = {};
+  const countryCounts: Record<string, { label: string; count: number }> = {};
+  const leagueCounts: Record<string, { count: number; uniqueCountries: Set<string> }> = {};
   sample.forEach((t) => {
+    const cInfo = getClubCountryInfo(t);
+    if (cInfo) {
+      const entry = countryCounts[cInfo.key] || { label: cInfo.label, count: 0 };
+      entry.count += 1;
+      countryCounts[cInfo.key] = entry;
+    }
     const lg = t?.league;
-    if (lg) leagueCounts[lg] = (leagueCounts[lg] || 0) + 1;
+    if (lg) {
+      const entry = leagueCounts[lg] || { count: 0, uniqueCountries: new Set<string>() };
+      entry.count += 1;
+      if (cInfo) entry.uniqueCountries.add(cInfo.key);
+      leagueCounts[lg] = entry;
+    }
   });
-  const excessRegions = Object.entries(leagueCounts)
-    .map(([league, count]) => ({
-      region: league,
-      label: league,
-      count,
-      limit: 8
-    }))
-    .filter((item) => item.count > item.limit);
+  const excessRegions = [
+    ...Object.entries(countryCounts)
+      .map(([key, info]) => ({
+        region: key,
+        label: info.label,
+        count: info.count,
+        limit: 8
+      }))
+      .filter((item) => item.count > item.limit),
+    ...Object.entries(leagueCounts)
+      .filter(([, info]) => info.count > 8 && info.uniqueCountries.size > 1)
+      .map(([league, info]) => ({
+        region: league,
+        label: league,
+        count: info.count,
+        limit: 8
+      }))
+  ];
   return {
     impossible: excessRegions.length > 0,
     excessRegions
@@ -445,13 +552,37 @@ const analyzeGroupConstraints = (groups: any[][], isWC?: boolean): GroupConstrai
         }
       });
     } else {
-      const leagueCounts: Record<string, number> = {};
+      const countryCounts: Record<string, { label: string; count: number }> = {};
+      const leagueCounts: Record<string, { count: number; uniqueCountries: Set<string> }> = {};
       (group || []).forEach((t) => {
+        const cInfo = getClubCountryInfo(t);
+        if (cInfo) {
+          const entry = countryCounts[cInfo.key] || { label: cInfo.label, count: 0 };
+          entry.count += 1;
+          countryCounts[cInfo.key] = entry;
+        }
         const lg = t?.league;
-        if (lg) leagueCounts[lg] = (leagueCounts[lg] || 0) + 1;
+        if (lg) {
+          const entry = leagueCounts[lg] || { count: 0, uniqueCountries: new Set<string>() };
+          entry.count += 1;
+          if (cInfo) entry.uniqueCountries.add(cInfo.key);
+          leagueCounts[lg] = entry;
+        }
       });
-      Object.entries(leagueCounts).forEach(([league, count]) => {
+      Object.entries(countryCounts).forEach(([countryKey, { label, count }]) => {
         if (count > 1) {
+          conflicts.push({
+            group: groupName,
+            region: countryKey,
+            label,
+            count,
+            limit: 1
+          });
+        }
+      });
+      Object.entries(leagueCounts).forEach(([league, { count, uniqueCountries }]) => {
+        // Evita duplicar conflictos de ligas nacionales donde todos los clubes ya comparten país
+        if (count > 1 && uniqueCountries.size > 1) {
           conflicts.push({
             group: groupName,
             region: league,
@@ -470,9 +601,14 @@ const assignMinConflictGroups = (basePots: any[][], isWC?: boolean, randomize: b
   const groups: any[][] = Array.from({ length: 8 }, () => []);
   const allTeams = basePots.flat();
   const regionTotals: Record<string, number> = {};
+  const countryTotals: Record<string, number> = {};
   allTeams.forEach((t) => {
     const key = isWC ? (t?.region || 'EU') : (t?.league || '');
     if (key) regionTotals[key] = (regionTotals[key] || 0) + 1;
+    if (!isWC) {
+      const cKey = getClubCountryInfo(t)?.key;
+      if (cKey) countryTotals[cKey] = (countryTotals[cKey] || 0) + 1;
+    }
   });
 
   for (let potIdx = 0; potIdx < 4; potIdx++) {
@@ -489,6 +625,9 @@ const assignMinConflictGroups = (basePots: any[][], isWC?: boolean, randomize: b
         const prioB = regB === 'EU' ? 0 : (regionTotals[regB] || 0) + 10;
         return prioB - prioA;
       }
+      const cA = countryTotals[getClubCountryInfo(a)?.key || ''] || 0;
+      const cB = countryTotals[getClubCountryInfo(b)?.key || ''] || 0;
+      if (cB !== cA) return cB - cA;
       const lA = regionTotals[a?.league || ''] || 0;
       const lB = regionTotals[b?.league || ''] || 0;
       return lB - lA;
@@ -513,9 +652,10 @@ const assignMinConflictGroups = (basePots: any[][], isWC?: boolean, randomize: b
             penalty = regCount >= 1 ? regCount * 1000 : 0;
           }
         } else {
+          const sameCountry = groups[gIdx].filter((t) => hasSameClubCountry(t, team)).length;
           const lg = team?.league;
           const sameLeague = lg ? groups[gIdx].filter((t) => t?.league === lg).length : 0;
-          penalty = sameLeague * 1000;
+          penalty = sameCountry * 10000 + sameLeague * 1000;
         }
         if (penalty < bestPenalty) {
           bestPenalty = penalty;
@@ -593,33 +733,42 @@ export const drawKnockoutGroups = (pool: any[], isWC?: boolean, randomize: boole
         }
       }
     } else {
-      for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const pots = basePots.map(pot => randomize ? [...pot].sort(() => Math.random() - 0.5) : [...pot]);
-        const groups: any[][] = Array.from({ length: 8 }, () => []);
-        let steps = 0;
-        const solveCL = (potIdx: number, teamIdx: number): boolean => {
-          if (++steps > 5000) return false;
-          if (potIdx === 4) return true;
-          if (teamIdx === 8) return solveCL(potIdx + 1, 0);
-          const team = pots[potIdx][teamIdx];
-          const validGroupIndices = [0, 1, 2, 3, 4, 5, 6, 7]
-            .filter(gIdx => groups[gIdx].length === potIdx)
-            .filter(gIdx => !groups[gIdx].some(existing => existing.league && team.league && existing.league === team.league));
-          if (randomize) {
-            validGroupIndices.sort(() => Math.random() - 0.5);
+      const runCLDraw = (avoidSameLeague: boolean, avoidSameCountry: boolean): any[][] | null => {
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const pots = basePots.map(pot => randomize ? [...pot].sort(() => Math.random() - 0.5) : [...pot]);
+          const groups: any[][] = Array.from({ length: 8 }, () => []);
+          let steps = 0;
+          const solveCL = (potIdx: number, teamIdx: number): boolean => {
+            if (++steps > 15000) return false;
+            if (potIdx === 4) return true;
+            if (teamIdx === 8) return solveCL(potIdx + 1, 0);
+            const team = pots[potIdx][teamIdx];
+            const validGroupIndices = [0, 1, 2, 3, 4, 5, 6, 7]
+              .filter(gIdx => groups[gIdx].length === potIdx)
+              .filter(gIdx => !groups[gIdx].some(existing => {
+                if (avoidSameCountry && hasSameClubCountry(existing, team)) return true;
+                if (avoidSameLeague && existing.league && team.league && existing.league === team.league) return true;
+                return false;
+              }));
+            if (randomize) {
+              validGroupIndices.sort(() => Math.random() - 0.5);
+            }
+            for (const gIdx of validGroupIndices) {
+              groups[gIdx].push(team);
+              if (solveCL(potIdx, teamIdx + 1)) return true;
+              groups[gIdx].pop();
+            }
+            return false;
+          };
+          if (solveCL(0, 0)) {
+            return groups;
           }
-          for (const gIdx of validGroupIndices) {
-            groups[gIdx].push(team);
-            if (solveCL(potIdx, teamIdx + 1)) return true;
-            groups[gIdx].pop();
-          }
-          return false;
-        };
-        if (solveCL(0, 0)) {
-          finalGroups = groups;
-          break;
         }
-      }
+        return null;
+      };
+      // Prioridad 1: evitar tanto el mismo país real como la misma liga de origen (incluida separación MI/MB).
+      // Prioridad 2: si por forma de bombos no cabe todo a la vez, priorizar siempre no juntar equipos del mismo país.
+      finalGroups = runCLDraw(true, true) || runCLDraw(false, true);
     }
   }
 
@@ -651,9 +800,9 @@ export const drawKnockoutGroups = (pool: any[], isWC?: boolean, randomize: boole
       const detail = impossibility.excessRegions
         .map((r) => `${r.label}: ${r.count}/${r.limit} máx.`)
         .join(', ');
-      drawWarning = `No es posible separar todos los clubes por liga en 8 grupos (${detail}). Se aplicó el sorteo con menor coincidencia.`;
+      drawWarning = `No es posible separar todos los clubes por país/liga en 8 grupos (${detail}). Se aplicó el sorteo con menor coincidencia.`;
     } else {
-      drawWarning = 'Algunos grupos comparten liga de origen por restricción de bombos.';
+      drawWarning = 'Algunos grupos comparten país o liga de origen por restricción de bombos.';
     }
   }
 
@@ -1059,7 +1208,7 @@ export const generateKnockoutBrackets = (comp: any) => {
             .filter((r) => {
               if (usedGroups.has(r.gIdx)) return false;
               if (r.gIdx === wEntry.gIdx) return false;
-              if (avoidSameLeague && wTeam?.league && r.team?.league && wTeam.league === r.team.league) {
+              if (avoidSameLeague && (hasSameClubCountry(wTeam, r.team) || (wTeam?.league && r.team?.league && wTeam.league === r.team.league))) {
                 return false;
               }
               if (avoidSameHalfGroup) {
