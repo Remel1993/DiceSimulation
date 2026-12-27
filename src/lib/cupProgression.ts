@@ -10,6 +10,12 @@ import {
 export { resolveCupFinalWinnerTeam, resolveKnockoutMatchWinnerId };
 import { sanitizeChampionsBracket } from './championsSanitizer';
 import { advanceNationalCupPhaseMatches, ncPhaseLabel } from './nationalCups';
+import {
+  advanceSwissKnockoutAfterPlayoffs,
+  generateSwissKnockoutBracket,
+  isSwissCustomComp,
+  isSwissTwoLeggedRound
+} from './swissEngine';
 
 export function simulateSingleCupStage(
   initialComp: any,
@@ -114,10 +120,72 @@ export function simulateSingleCupStage(
         : 'groups',
       bracket: newBracket
     };
+  } else if (comp.phase === 'swiss') {
+    const schedule = Array.isArray(comp.swissSchedule) ? comp.swissSchedule : [];
+    const maxMatchdays = Number(comp.swissRules?.matchdays || comp.groupMatchdays || schedule.length || 8);
+    const mdIdx = Math.max(0, Number(comp.matchday) || 0);
+    const currentRound = schedule[mdIdx] || [];
+    const results: any[] = [];
+
+    currentRound.forEach((m: any) => {
+      const isUserMatch = userMatchOverride && (
+        (m.homeId === userMatchOverride.homeId && m.awayId === userMatchOverride.awayId) ||
+        (m.homeId === userMatchOverride.awayId && m.awayId === userMatchOverride.homeId)
+      );
+      if (isUserMatch) {
+        const isDirect = m.homeId === userMatchOverride.homeId;
+        const matchSh = isDirect ? userMatchOverride.sh : userMatchOverride.sa;
+        const matchSa = isDirect ? userMatchOverride.sa : userMatchOverride.sh;
+        results.push({ hId: m.homeId, aId: m.awayId, sh: matchSh, sa: matchSa, penH: null, penA: null });
+      } else {
+        const h = (comp.teams || []).find((t: any) => t.id === m.homeId);
+        const a = (comp.teams || []).find((t: any) => t.id === m.awayId);
+        const { sh, sa } = simMatchGoals(h?.opp, h?.att, a?.def, a?.opp, a?.att, h?.def);
+        results.push({ hId: m.homeId, aId: m.awayId, sh, sa, penH: null, penA: null });
+      }
+    });
+
+    const updatedTeams = (comp.teams || []).map((t: any) => {
+      const res = results.find(r => r.hId === t.id || r.aId === t.id);
+      if (!res) return t;
+      const isHome = res.hId === t.id;
+      const gf = isHome ? res.sh : res.sa;
+      const ga = isHome ? res.sa : res.sh;
+      const w = gf > ga ? 1 : 0;
+      const d = gf === ga ? 1 : 0;
+      const l = gf < ga ? 1 : 0;
+      return {
+        ...t,
+        p: (t.p || 0) + 1,
+        w: (t.w || 0) + w,
+        d: (t.d || 0) + d,
+        l: (t.l || 0) + l,
+        gf: (t.gf || 0) + gf,
+        ga: (t.ga || 0) + ga,
+        pts: (t.pts || 0) + (w * 3 + d)
+      };
+    });
+
+    const nextMatchday = mdIdx + 1;
+    const isEndOfSwiss = nextMatchday >= maxMatchdays;
+    const newBracket = isEndOfSwiss
+      ? generateSwissKnockoutBracket({ ...comp, teams: updatedTeams })
+      : comp.bracket;
+
+    comp = {
+      ...comp,
+      teams: updatedTeams,
+      history: [{ day: 'Jornada ' + nextMatchday, results }, ...(comp.history || [])],
+      matchday: nextMatchday,
+      phase: isEndOfSwiss ? 'Dieciseisavos' : 'swiss',
+      bracket: newBracket
+    };
   } else {
     // Knockout
     const phase = comp.phase;
-    const isVuelta = isChampions && (comp.matchday || 0) % 2 !== 0 && phase !== 'Final';
+    const isSwiss = isSwissCustomComp(comp);
+    const isTwoLeggedComp = isChampions || isSwissTwoLeggedRound(comp, phase);
+    const isVuelta = isTwoLeggedComp && (comp.matchday || 0) % 2 !== 0 && phase !== 'Final' && phase !== 'TercerPuesto';
     const newBracket = { ...comp.bracket };
     const matchesToProcess = Array.isArray(newBracket[phase]) ? newBracket[phase] : [newBracket[phase]].filter(Boolean);
     const allResults: any[] = [];
@@ -152,11 +220,11 @@ export function simulateSingleCupStage(
         matchSa = isVuelta ? simH : simA;
       }
 
-      const isDraw = (isChampions && isVuelta && phase !== 'Final' && phase !== 'TercerPuesto')
+      const isDraw = (isTwoLeggedComp && isVuelta && phase !== 'Final' && phase !== 'TercerPuesto')
         ? ((m.sh || 0) + matchSh === (m.sa || 0) + matchSa)
         : (matchSh === matchSa);
 
-      const isDecisive = !isChampions || isVuelta || phase === 'Final' || phase === 'TercerPuesto';
+      const isDecisive = !isTwoLeggedComp || isVuelta || phase === 'Final' || phase === 'TercerPuesto';
       if (isDecisive && isDraw && !hasValidDistinctPenalties({ penH, penA })) {
         const penShootout = simPenaltyShootout(h?.att || 1, a?.def || 1, a?.att || 1, h?.def || 1);
         penH = isVuelta ? penShootout.scoreA : penShootout.scoreH;
@@ -182,8 +250,8 @@ export function simulateSingleCupStage(
 
     let nextPhase = phase;
     let showWinner = false;
-    if (!isChampions || isVuelta || phase === 'Final') {
-      const isTwoLeggedRound = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
+    if (!isTwoLeggedComp || isVuelta || phase === 'Final' || phase === 'TercerPuesto') {
+      const isTwoLeggedRound = isTwoLeggedComp && phase !== 'Final' && phase !== 'TercerPuesto';
       const winners = matchesToProcess.map((m: any) => resolveKnockoutMatchWinnerId(m, isTwoLeggedRound));
 
       if (isNationalCup) {
@@ -208,14 +276,20 @@ export function simulateSingleCupStage(
         }
         newBracket.Dieciseisavos = r32Matches;
       } else if (phase === 'Dieciseisavos') {
-        nextPhase = 'Octavos';
-        const repescadoTeams = (comp.teams || []).filter((t: any) => t.isRepesca || (t.clOrigin && t.clOrigin.includes('Repesca')));
-        newBracket.Octavos = Array(8).fill(0).map((_, i) => ({
-          id: 'O' + (i + 1),
-          hId: winners[i] ?? null,
-          aId: newBracket.Octavos?.[i]?.aId ?? repescadoTeams[i]?.id ?? (17 + i),
-          sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
-        }));
+        if (isSwiss) {
+          const adv = advanceSwissKnockoutAfterPlayoffs(newBracket, winners);
+          nextPhase = adv.nextPhase;
+          newBracket[adv.nextPhase] = adv.nextMatches;
+        } else {
+          nextPhase = 'Octavos';
+          const repescadoTeams = (comp.teams || []).filter((t: any) => t.isRepesca || (t.clOrigin && t.clOrigin.includes('Repesca')));
+          newBracket.Octavos = Array(8).fill(0).map((_, i) => ({
+            id: 'O' + (i + 1),
+            hId: winners[i] ?? null,
+            aId: newBracket.Octavos?.[i]?.aId ?? repescadoTeams[i]?.id ?? (17 + i),
+            sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null
+          }));
+        }
       } else if (phase === 'Octavos') {
         nextPhase = 'Cuartos';
         newBracket.Cuartos = Array(4).fill(0).map((_, i) => ({
@@ -267,7 +341,8 @@ export function simulateSingleCupStage(
       ? 'Tercer Puesto'
       : isNationalCup
       ? ncPhaseLabel(phase)
-      : (phase + (isChampions ? (isVuelta ? ' (Vuelta)' : ' (Ida)') : ''));
+      : (isSwiss && phase === 'Dieciseisavos' ? 'Play-offs (1/16)' : phase) +
+        (isTwoLeggedComp ? (isVuelta ? ' (Vuelta)' : ' (Ida)') : '');
 
     comp = {
       ...comp,

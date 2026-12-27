@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   RotateCcw, AlertTriangle, X, Shield as ShieldIcon, Trophy, ArrowRight, Check
@@ -9,6 +9,12 @@ import { generateNews } from '@/lib/newsGenerator';
 import { resolveKnockoutMatchWinnerId } from '@/lib/cupResolution';
 import { isWorldCupActive } from '@/lib/seasonSync';
 import { getAuthenticTeamStats } from '@/lib/teamStats';
+import {
+  generateSwissPots,
+  getSwissStandingsMeta,
+  isSwissCustomComp,
+  isSwissTwoLeggedRound
+} from '@/lib/swissEngine';
 import { Shield, FormBadges, getLast5, GameModal, NewsIcon } from './ui/GameUI';
 import { FmPressIcon } from './ui/FmIcons';
 import { ChampionsHistoryModal } from './ChampionsHistoryModal';
@@ -134,15 +140,17 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
 }) => {
   const currentDiv: 1 | 2 | 3 = isLeague ? (viewDiv ?? (isDiv2 ? 2 : 1)) : 1;
   const isCustomTournament = Boolean(activeComp?.isCustomTournament || activeCompId === 'CUSTOM');
+  const isSwissComp = isSwissCustomComp(activeComp);
   const hasDiv3 = !isCustomTournament && isLeague && Array.isArray(activeComp?.teams3) && activeComp.teams3.length > 0;
   const statsTableScrollRef = useRef<HTMLDivElement | null>(null);
+  const [swissStatsTab, setSwissStatsTab] = useState<'table' | 'pots'>('table');
 
   useEffect(() => {
     if (statsTableScrollRef.current) {
       statsTableScrollRef.current.scrollTop = 0;
       statsTableScrollRef.current.scrollLeft = 0;
     }
-  }, [compView, activeCompId, currentDiv, standingsView]);
+  }, [compView, activeCompId, currentDiv, standingsView, swissStatsTab]);
 
   return (
     <>
@@ -239,6 +247,9 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                       const nextMatches = Array.isArray(bracket[nextPhase]) ? bracket[nextPhase] : [bracket[nextPhase]];
                       const remainingIds = new Set<number>();
                       nextMatches.forEach((m: any) => { if (m?.hId) remainingIds.add(m.hId); if (m?.aId) remainingIds.add(m.aId); });
+                      if (isSwissComp && Array.isArray(bracket.swissTopSeedIds) && nextPhase === 'Dieciseisavos') {
+                        bracket.swissTopSeedIds.forEach((sid: any) => { if (sid != null) remainingIds.add(sid); });
+                      }
                       remainingTeams = (activeComp.teams || []).filter((t: any) => remainingIds.has(t.id));
                     } else if (bracket) {
                       const allIds = new Set<number>();
@@ -468,15 +479,34 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
             onClose={() => setCompView('main')}
             maxWidth='max-w-4xl'
             scrollBody={!isLeague}
-            headerRight={isLeague && !isCustomTournament ? (() => {
-              const showingPrev = standingsView === 'previous';
-              return (
+            headerRight={
+              isLeague && !isCustomTournament ? (() => {
+                const showingPrev = standingsView === 'previous';
+                return (
+                  <div className='flex gap-1 bg-[#041109]/90 p-0.5 rounded-sm border border-white/10'>
+                    <button onClick={() => setStandingsView('current')} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${!showingPrev ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-400 hover:text-white border-transparent'}`}>Actual</button>
+                    <button onClick={() => setStandingsView('previous')} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${showingPrev ? 'bg-[#241c09] text-amber-200 border-amber-400/50 shadow-sm' : 'text-slate-400 hover:text-white border-transparent'}`}>Anterior</button>
+                  </div>
+                );
+              })() : isSwissComp ? (
                 <div className='flex gap-1 bg-[#041109]/90 p-0.5 rounded-sm border border-white/10'>
-                  <button onClick={() => setStandingsView('current')} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${!showingPrev ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-400 hover:text-white border-transparent'}`}>Actual</button>
-                  <button onClick={() => setStandingsView('previous')} className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${showingPrev ? 'bg-[#241c09] text-amber-200 border-amber-400/50 shadow-sm' : 'text-slate-400 hover:text-white border-transparent'}`}>Anterior</button>
+                  <button
+                    type='button'
+                    onClick={() => setSwissStatsTab('table')}
+                    className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${swissStatsTab === 'table' ? 'bg-[#0c321c] text-white border-emerald-400/50 shadow-sm' : 'text-slate-400 hover:text-white border-transparent'}`}
+                  >
+                    Tabla
+                  </button>
+                  <button
+                    type='button'
+                    onClick={() => setSwissStatsTab('pots')}
+                    className={`px-2 py-1 text-[8.5px] font-black uppercase italic rounded-xs transition-all cursor-pointer border ${swissStatsTab === 'pots' ? 'bg-[#241c09] text-amber-200 border-amber-400/50 shadow-sm' : 'text-slate-400 hover:text-white border-transparent'}`}
+                  >
+                    Bombos
+                  </button>
                 </div>
-              );
-            })() : undefined}
+              ) : undefined
+            }
           >
 
             {isLeague && standingsView === 'previous' && !((currentDiv === 3 ? activeComp.previousStandings3 : currentDiv === 2 ? activeComp.previousStandings2 : activeComp.previousStandings) || []).length && (
@@ -549,7 +579,146 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                   </table>
                 </div>
               </div>
-            ) : activeCompId === 'C3' ? (
+            ) : isSwissComp ? (() => {
+              const ranked = sortStandings(activeComp.teams || []);
+              const meta = getSwissStandingsMeta(ranked.length);
+              const pots = Array.isArray(activeComp.swissPots) && activeComp.swissPots.length === 4
+                ? activeComp.swissPots
+                : generateSwissPots(activeComp.teams || []);
+              const teamsById = new Map<any, any>();
+              (activeComp.teams || []).forEach((t: any) => teamsById.set(t.id, t));
+              const maxMd = Number(activeComp.swissRules?.matchdays || activeComp.groupMatchdays || activeComp.swissSchedule?.length || 8);
+
+              if (swissStatsTab === 'pots') {
+                const potStyles = [
+                  'border-amber-400/45 bg-amber-950/20 text-amber-200',
+                  'border-sky-400/45 bg-sky-950/20 text-sky-200',
+                  'border-emerald-400/45 bg-emerald-950/20 text-emerald-200',
+                  'border-slate-400/35 bg-slate-900/40 text-slate-200'
+                ];
+                return (
+                  <div className='space-y-2.5'>
+                    <div className='bg-[#06180d]/56 rounded-md p-2.5 border border-amber-400/30 flex flex-wrap items-center justify-between gap-2'>
+                      <div>
+                        <p className='text-[8px] font-black uppercase tracking-widest text-amber-300'>Bombos de Sorteo</p>
+                        <h3 className='text-xs font-black uppercase italic text-white'>
+                          {ranked.length} Clubes · {maxMd} Jornadas ({maxMd / 2}L/{maxMd / 2}V)
+                        </h3>
+                      </div>
+                      <button
+                        type='button'
+                        onClick={() => setCompView('calendar')}
+                        className='px-2 py-1 rounded-sm bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-[8.5px] font-black uppercase border border-sky-400/35 cursor-pointer'
+                      >
+                        Ver Calendario
+                      </button>
+                    </div>
+                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+                      {pots.map((pot: any, pi: number) => (
+                        <div key={pot.name || pi} className={`rounded-md border p-2 space-y-1.5 ${potStyles[pi] || potStyles[3]}`}>
+                          <div className='text-[9.5px] font-black uppercase tracking-wider'>
+                            {pot.name || `Bombo ${pi + 1}`} ({(pot.teamIds || []).length})
+                          </div>
+                          <div className='space-y-1'>
+                            {(pot.teamIds || []).map((tid: any) => {
+                              const t = teamsById.get(tid);
+                              if (!t) return null;
+                              return (
+                                <div key={tid} className={`flex items-center justify-between gap-2 px-1.5 py-1 rounded-sm bg-black/35 ${t.id === currentUserTeamId ? 'ring-1 ring-sky-300' : ''}`}>
+                                  <div className='flex items-center gap-1.5 min-w-0'>
+                                    <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' logoUrl={t.logoUrl || null} crestStyle={t.crestStyle || null} />
+                                    <span className='text-[9.5px] font-bold uppercase italic text-white truncate'>{t.name}</span>
+                                  </div>
+                                  <span className='text-[8px] font-black text-slate-300 tabular-nums shrink-0'>
+                                    {t.att}/{t.opp}/{t.def}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div className='space-y-2'>
+                  <div className='bg-[#06180d]/56 rounded-md p-2 border border-amber-400/30 flex flex-wrap items-center justify-between gap-2'>
+                    <div className='flex flex-wrap items-center gap-2 text-[8.5px] font-black uppercase'>
+                      <span className='px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300'>
+                        1º–{meta.directSlots}º {meta.directTargetLabel}
+                      </span>
+                      <span className='px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300'>
+                        {meta.playoffStart}º–{meta.playoffEnd}º Play-offs
+                      </span>
+                      <span className='px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/40 text-rose-300'>
+                        {meta.playoffEnd + 1}º+ Elim.
+                      </span>
+                    </div>
+                    <span className='text-[8.5px] font-bold text-slate-300'>
+                      {activeComp.swissRules?.twoLegged === false ? 'Elim. a 1 partido' : 'Elim. ida y vuelta'}
+                    </span>
+                  </div>
+
+                  <div ref={statsTableScrollRef} className='bg-[#06180d]/62 rounded-md border border-emerald-400/20 overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar relative shadow-lg pb-1'>
+                    <table className='w-full text-left border-collapse min-w-[430px] sm:min-w-[660px]'>
+                      <thead className='bg-[#092214] sticky top-0 z-30'>
+                        <tr className='text-[9px] sm:text-[9.5px] font-black uppercase italic text-slate-300 border-b border-emerald-400/25'>
+                          <th className='px-1 sm:px-2 py-2 sticky top-0 left-0 z-50 bg-[#092214] text-center w-[26px] min-w-[26px] sm:w-[36px] sm:min-w-[36px]'>#</th>
+                          <th className='px-1.5 sm:px-2.5 py-2 sticky top-0 left-[26px] sm:left-[36px] z-50 bg-[#092214] w-[108px] min-w-[108px] max-w-[108px] sm:w-auto sm:min-w-[190px] sm:max-w-none border-r border-white/10'>Club</th>
+                          <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-30 bg-[#092214] text-center w-[22px] sm:w-[34px]'>PJ</th>
+                          <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-30 bg-[#092214] text-center w-[21px] sm:w-[30px] text-emerald-300'>G</th>
+                          <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-30 bg-[#092214] text-center w-[21px] sm:w-[30px]'>E</th>
+                          <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-30 bg-[#092214] text-center w-[21px] sm:w-[30px] text-rose-300'>P</th>
+                          <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-30 bg-[#092214] text-center w-[24px] sm:w-[34px]'>GF</th>
+                          <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-30 bg-[#092214] text-center w-[24px] sm:w-[34px]'>GC</th>
+                          <th className='px-0.5 sm:px-2 py-2 sticky top-0 z-30 bg-[#092214] text-center w-[26px] sm:w-[36px]'>DG</th>
+                          <th className='px-1 sm:px-2.5 py-2 sticky top-0 z-30 bg-[#092214] text-center w-[29px] sm:w-[40px] text-emerald-400'>Pts</th>
+                          <th className='px-1.5 sm:px-2.5 py-2 sticky top-0 z-30 bg-[#092214] text-center min-w-[88px] sm:min-w-[110px]'>Últ. 5</th>
+                        </tr>
+                      </thead>
+                      <tbody className='divide-y divide-white/5'>
+                        {ranked.map((t: any, i: number) => {
+                          const pos = i + 1;
+                          const isUser = t.id === currentUserTeamId;
+                          const isDirect = pos <= meta.directSlots;
+                          const isPlayoff = pos >= meta.playoffStart && pos <= meta.playoffEnd;
+                          const stickyBg = isUser ? 'bg-[#123354]' : isDirect ? 'bg-[#082c1a]' : isPlayoff ? 'bg-[#2a2109]' : 'bg-[#271117]';
+                          const rowBg = isUser ? 'bg-blue-600/30' : isDirect ? 'bg-emerald-900/20' : isPlayoff ? 'bg-amber-900/15' : 'bg-rose-950/15';
+                          const gd = (t.gf || 0) - (t.ga || 0);
+                          return (
+                            <tr key={t.id} className={rowBg}>
+                              <td className={`px-1 sm:px-2 py-1.5 text-[9.5px] sm:text-[10.5px] font-black italic text-center sticky left-0 z-20 tabular-nums ${stickyBg} ${isDirect ? 'text-emerald-300' : isPlayoff ? 'text-amber-300' : 'text-rose-400'}`}>
+                                {pos}
+                              </td>
+                              <td className={`px-1 sm:px-2.5 py-1.5 sticky left-[26px] sm:left-[36px] z-20 border-r border-white/10 ${stickyBg}`}>
+                                <div className='flex items-center gap-1 sm:gap-2 min-w-0'>
+                                  <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' logoUrl={t.logoUrl || null} crestStyle={t.crestStyle || null} />
+                                  <span className={`text-[9.5px] sm:text-[10.5px] font-bold uppercase italic leading-[1.1] break-words sm:whitespace-nowrap ${isUser ? 'text-amber-300' : 'text-white'}`}>
+                                    {t.name}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] sm:text-[10px] font-bold tabular-nums text-slate-200'>{t.p || 0}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] sm:text-[10px] font-bold tabular-nums text-emerald-300'>{t.w || 0}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] sm:text-[10px] font-bold tabular-nums text-slate-300'>{t.d || 0}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] sm:text-[10px] font-bold tabular-nums text-rose-300'>{t.l || 0}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] sm:text-[10px] font-bold tabular-nums text-slate-300'>{t.gf || 0}</td>
+                              <td className='px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] sm:text-[10px] font-bold tabular-nums text-slate-400'>{t.ga || 0}</td>
+                              <td className={`px-0.5 sm:px-2 py-1.5 text-center text-[9.5px] sm:text-[10px] font-bold tabular-nums ${gd > 0 ? 'text-emerald-300' : gd < 0 ? 'text-rose-300' : 'text-slate-400'}`}>{gd > 0 ? `+${gd}` : gd}</td>
+                              <td className='px-1 sm:px-2.5 py-1.5 text-center text-[10px] sm:text-[10.5px] font-black text-emerald-400 tabular-nums'>{t.pts || 0}</td>
+                              <td className='px-1.5 sm:px-2.5 py-1.5'><FormBadges form={getLast5(t.id, currentHistory)} /></td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })() : activeCompId === 'C3' ? (
               /* VISTA EXCLUSIVA DE PARTICIPANTES UEFA EUROPA LEAGUE */
               <div className='space-y-3'>
                 {/* Banner de formato */}
@@ -777,6 +946,66 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                 </div>
               ) : (
                 <div className='space-y-3'>
+                  {isSwissComp && Array.isArray(activeComp.swissSchedule) && activeComp.swissSchedule.length > 0 && (
+                    <div className='space-y-2.5'>
+                      <h2 className='text-[11px] font-black uppercase text-amber-200 border-b border-amber-400/25 pb-1'>
+                        Fase de Liga · {activeComp.swissSchedule.length} Jornadas
+                      </h2>
+                      <div className='grid grid-cols-1 land:grid-cols-2 gap-1.5'>
+                        {(() => {
+                          const rounds = activeComp.swissSchedule.map((round: any[], ri: number) => ({ round, ri }));
+                          if (activeComp.phase !== 'swiss') return [...rounds].reverse();
+                          const curIdx = Number(activeComp.matchday) || 0;
+                          return [...rounds.filter((r: any) => r.ri === curIdx), ...rounds.filter((r: any) => r.ri > curIdx), ...rounds.filter((r: any) => r.ri < curIdx).reverse()];
+                        })().map(({ round, ri }: { round: any[]; ri: number }) => {
+                          const isCur = activeComp.phase === 'swiss' && ri === (Number(activeComp.matchday) || 0);
+                          const isPast = activeComp.phase !== 'swiss' || ri < (Number(activeComp.matchday) || 0);
+                          const dayRecord = Array.isArray(activeComp.history)
+                            ? activeComp.history.find((h: any) => h.day === 'Jornada ' + (ri + 1))
+                            : null;
+                          return (
+                            <div key={ri} className={'p-2 rounded-sm bg-[#041109]/85 border border-white/10 ' + (isCur ? 'border-amber-400/55 ring-1 ring-amber-400/30' : 'opacity-90')}>
+                              <div className='flex justify-between items-center mb-1.5'>
+                                <span className='text-[8.5px] font-black uppercase text-slate-200 italic'>Jornada {ri + 1}</span>
+                                <span className={'text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs ' + (isPast ? 'bg-emerald-500/25 text-emerald-300' : isCur ? 'bg-amber-500/30 text-amber-200' : 'bg-black/50 text-slate-300')}>
+                                  {isPast ? 'Finalizado' : isCur ? 'En Curso' : 'Próximo'}
+                                </span>
+                              </div>
+                              <div className='space-y-0.5'>
+                                {round.map((m: any, mi: number) => {
+                                  const home = (activeComp.teams || []).find((t: any) => t.id === m.homeId);
+                                  const away = (activeComp.teams || []).find((t: any) => t.id === m.awayId);
+                                  const result = Array.isArray(dayRecord?.results)
+                                    ? dayRecord.results.find((r: any) => (r.hId === m.homeId && r.aId === m.awayId) || (r.hId === m.awayId && r.aId === m.homeId))
+                                    : undefined;
+                                  return (
+                                    <div key={mi} className='flex items-center justify-between py-0.5 border-b border-white/5 last:border-0'>
+                                      <div className='flex items-center gap-1 flex-1 min-w-0'>
+                                        <Shield color1={home?.color1} color2={home?.color2} initial={home?.name} size='xs' logoUrl={home?.logoUrl || null} crestStyle={home?.crestStyle || null} />
+                                        <span className='text-[8px] font-bold uppercase italic leading-tight truncate'>{home?.name}</span>
+                                      </div>
+                                      <div className='shrink-0 mx-1'>
+                                        {result ? (
+                                          <span className='text-[8.5px] font-black tabular-nums bg-black/50 px-1 rounded-xs border border-white/10'>{result.sh} - {result.sa}</span>
+                                        ) : (
+                                          <span className='text-[7px] font-black text-slate-400 italic'>VS</span>
+                                        )}
+                                      </div>
+                                      <div className='flex items-center gap-1 flex-1 min-w-0 justify-end'>
+                                        <span className='text-[8px] font-bold uppercase italic text-right leading-tight truncate'>{away?.name}</span>
+                                        <Shield color1={away?.color1} color2={away?.color2} initial={away?.name} size='xs' logoUrl={away?.logoUrl || null} crestStyle={away?.crestStyle || null} />
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {activeCompId !== 'C3' && (activeComp.groups || []).length > 0 && (
                     <div className='space-y-2.5'>
                       <h2 className='text-[11px] font-black uppercase text-slate-200 border-b border-white/15 pb-1'>Fase de Grupos</h2>
@@ -847,7 +1076,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                         const matches = activeComp.bracket[phase];
                         if (!matches || (Array.isArray(matches) && matches.length === 0)) return null;
                         const matchArray = Array.isArray(matches) ? matches : [matches];
-                        const phases = ['groups', 'Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final'];
+                        const phases = [isSwissComp ? 'swiss' : 'groups', 'Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final'];
                         const isCupDone = cupTournamentEnded || activeComp.phase === 'Terminado';
                         const currentPhaseIdx = phases.indexOf(activeComp.phase);
                         const phaseIdx = phases.indexOf(phase);
@@ -856,7 +1085,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                         return (
                           <div key={phase} className={'bg-[#06180d]/55 rounded-md p-2.5 border border-emerald-400/20 shadow-md ' + (status === 'En Curso' ? 'ring-1 ring-blue-500/60' : 'opacity-90')}>
                             <div className='flex justify-between items-center mb-2'>
-                              <h3 className='text-[9.5px] font-black uppercase text-slate-200'>{phase === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' : phase === 'TercerPuesto' ? '3º Puesto' : phase}</h3>
+                              <h3 className='text-[9.5px] font-black uppercase text-slate-200'>{phase === 'Dieciseisavos' ? (isSwissComp ? 'Play-offs (1/16)' : 'Dieciseisavos (1/16)') : phase === 'TercerPuesto' ? '3º Puesto' : phase}</h3>
                               <span className={'text-[7px] font-black uppercase px-1.5 py-0.5 rounded-xs ' + (status === 'Finalizado' ? 'bg-emerald-500/25 text-emerald-300' : status === 'En Curso' ? 'bg-blue-500/35 text-blue-200' : 'bg-[#041109] text-slate-300')}>{status}</span>
                             </div>
                             <div className='grid grid-cols-1 land:grid-cols-2 gap-1.5'>
@@ -864,7 +1093,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                                 if (!m) return null;
                                 const home = (activeComp.teams || []).find((t: any) => t.id === m.hId); const away = (activeComp.teams || []).find((t: any) => t.id === m.aId);
                                 const isChampions = activeCompId === 'C1' || activeCompId === 'C3';
-                                const isTwoLegged = isChampions && phase !== 'Final';
+                                const isTwoLegged = (isChampions || isSwissTwoLeggedRound(activeComp, phase)) && phase !== 'Final' && phase !== 'TercerPuesto';
                                 const isPlayedIda = m.sh !== null && m.sh !== undefined;
                                 const isPlayedVuelta = isTwoLegged && m.sh2 !== null && m.sh2 !== undefined;
                                 const totH = (m.sh || 0) + (m.sh2 || 0);
@@ -937,7 +1166,11 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
         {compView === 'bracket' && (
           <GameModal title='Eliminatorias' subtitle={activeComp?.name} onClose={() => setCompView('main')} maxWidth='max-w-4xl'>
             {!activeComp.bracket ? (
-              <div className='text-center py-8 text-slate-300 font-black bg-[#06180d]/55 rounded-md border border-emerald-400/20 uppercase italic text-[10px] shadow-md'>Las eliminatorias se generarán al finalizar la fase de grupos.</div>
+              <div className='text-center py-8 text-slate-300 font-black bg-[#06180d]/55 rounded-md border border-emerald-400/20 uppercase italic text-[10px] shadow-md'>
+                {isSwissComp
+                  ? 'El cuadro de Play-offs y Eliminatorias se generará al finalizar la Fase de Liga.'
+                  : 'Las eliminatorias se generarán al finalizar la fase de grupos.'}
+              </div>
             ) : (
               <div className='space-y-2.5'>
                 {/* SELECTOR DE RONDA EN CHIPS */}
@@ -955,7 +1188,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                             : 'bg-[#041109]/85 text-slate-400 hover:text-white border border-white/10'
                         }`}
                       >
-                        {rk === 'ALL' ? 'Todas las Rondas' : rk === 'Dieciseisavos' ? 'Dieciseisavos' : rk === 'TercerPuesto' ? '3º Puesto' : rk}
+                        {rk === 'ALL' ? 'Todas las Rondas' : rk === 'Dieciseisavos' ? (isSwissComp ? 'Play-offs (1/16)' : 'Dieciseisavos') : rk === 'TercerPuesto' ? '3º Puesto' : rk}
                       </button>
                     ))}
                 </div>
@@ -976,11 +1209,11 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                     .filter(p => activeComp.bracket[p] && (bracketRoundFilter === 'ALL' || bracketRoundFilter === p))
                     .map(phase => {
                     const isChampions = activeCompId === 'C1' || activeCompId === 'C3';
-                    const isTwoLegged = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
+                    const isTwoLegged = (isChampions || isSwissTwoLeggedRound(activeComp, phase)) && phase !== 'Final' && phase !== 'TercerPuesto';
                     return (
                       <div key={phase} className={`${bracketRoundFilter === 'ALL' ? 'min-w-[240px] sm:min-w-[265px] flex-shrink-0' : 'w-full'} space-y-1.5`}>
                         <div className='flex items-center justify-between bg-[#06180d]/56 px-2.5 py-1.5 rounded-sm border border-white/10'>
-                          <h3 className='text-[9.5px] font-black uppercase text-blue-300'>{phase === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' : phase === 'TercerPuesto' ? '3º Puesto' : phase}</h3>
+                          <h3 className='text-[9.5px] font-black uppercase text-blue-300'>{phase === 'Dieciseisavos' ? (isSwissComp ? 'Play-offs (1/16)' : 'Dieciseisavos (1/16)') : phase === 'TercerPuesto' ? '3º Puesto' : phase}</h3>
                           {isTwoLegged ? (
                             <div className='flex items-center gap-1.5 text-[7px] font-black uppercase tracking-wider text-slate-400'>
                               <span className='w-4.5 text-center'>Ida</span>

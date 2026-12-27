@@ -1983,11 +1983,15 @@ export const getCompetitionWeekStatus = (
       };
     }
 
-    const maxGroupMd = Number(actualComp?.groupMatchdays) || 3;
+    const maxGroupMd = Number(actualComp?.swissRules?.matchdays || actualComp?.groupMatchdays) || 3;
     const roundName =
-      actualComp?.phase === 'groups'
-        ? `Fase de Grupos · Jornada ${Math.min(maxGroupMd, (actualComp?.matchday || 0) + 1)}`
-        : (actualComp?.phase || 'Eliminatoria');
+      actualComp?.phase === 'swiss'
+        ? `Fase de Liga · Jornada ${Math.min(maxGroupMd, (actualComp?.matchday || 0) + 1)}`
+        : actualComp?.phase === 'groups'
+          ? `Fase de Grupos · Jornada ${Math.min(maxGroupMd, (actualComp?.matchday || 0) + 1)}`
+          : actualComp?.customFormat === 'swiss' && actualComp?.phase === 'Dieciseisavos'
+            ? 'Play-offs (1/16)'
+            : (actualComp?.phase || 'Eliminatoria');
     return {
       isScheduledThisWeek: true,
       canPlayOrSimulate: true,

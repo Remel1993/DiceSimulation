@@ -5,8 +5,14 @@ import { getTeamCode } from './teamCodes';
 import { type ClubBankState } from './clubBank';
 import { getTeamOverrideKey, type CustomTeamOverridesMap } from './saveSlots';
 import { buildStandingsSnapshot, isLeagueFinished } from './leagueEngine';
+import {
+  generateSwissSchedule,
+  normalizeSwissRules,
+  type SwissMatchdays,
+  type SwissSize
+} from './swissEngine';
 
-export type CustomTournamentFormat = 'league10' | 'league20' | 'knockout' | 'groups8';
+export type CustomTournamentFormat = 'league10' | 'league20' | 'knockout' | 'groups8' | 'swiss';
 export type CustomKnockoutSize = 4 | 8 | 16;
 export type CustomSelectionMode = 'manual' | 'autofill' | 'mixed';
 export type CustomLeagueSourceId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'BANK';
@@ -33,6 +39,10 @@ export interface CustomTournamentConfig {
   name: string;
   format: CustomTournamentFormat;
   knockoutSize?: CustomKnockoutSize;
+  swissSize?: SwissSize;
+  swissMatchdays?: SwissMatchdays;
+  swissTwoLegged?: boolean;
+  swissAvoidSameCountry?: boolean;
   selectionMode: CustomSelectionMode;
   selectedClubs: CustomClubOption[];
   allowedSources?: CustomLeagueSourceId[];
@@ -121,17 +131,20 @@ export function isNationalTeamCandidate(team: any): boolean {
 
 export function getCustomTargetTeamCount(
   format: CustomTournamentFormat,
-  knockoutSize: CustomKnockoutSize = 8
+  knockoutSize: CustomKnockoutSize = 8,
+  swissSize: SwissSize = 36
 ): number {
   if (format === 'league10') return 10;
   if (format === 'league20') return 20;
   if (format === 'groups8') return 8;
+  if (format === 'swiss') return swissSize === 16 || swissSize === 24 || swissSize === 36 ? swissSize : 36;
   return knockoutSize === 4 || knockoutSize === 16 ? knockoutSize : 8;
 }
 
 export function getDefaultCustomTournamentName(
   format: CustomTournamentFormat,
-  knockoutSize: CustomKnockoutSize = 8
+  knockoutSize: CustomKnockoutSize = 8,
+  swissSize: SwissSize = 36
 ): string {
   switch (format) {
     case 'league10':
@@ -140,6 +153,8 @@ export function getDefaultCustomTournamentName(
       return 'Liga Personalizada (20)';
     case 'groups8':
       return 'Copa de Grupos (8)';
+    case 'swiss':
+      return `Champions Suizo (${swissSize})`;
     case 'knockout':
       return `Copa Eliminatoria (${knockoutSize})`;
     default:
@@ -156,6 +171,8 @@ export function formatCustomTournamentSubtitle(comp: any): string {
       return 'Liga · 20 Clubes';
     case 'groups8':
       return 'Grupos (2×4) · 8 Clubes';
+    case 'swiss':
+      return `Formato Suizo · ${(comp.teams || []).length || comp.swissRules?.size || 36} Clubes`;
     case 'knockout':
       return `Eliminatoria · ${(comp.teams || []).length || 8} Clubes`;
     default:
@@ -362,7 +379,8 @@ export function buildCustomCompetitionState(
 ): Record<string, any> {
   const randomize = options.randomize !== false;
   const format = config.format;
-  const targetCount = getCustomTargetTeamCount(format, config.knockoutSize || 8);
+  const swissSize = config.swissSize || 36;
+  const targetCount = getCustomTargetTeamCount(format, config.knockoutSize || 8, swissSize);
   const cleanClubs = (config.selectedClubs || []).filter((c) => !isNationalTeamCandidate(c)).slice(0, targetCount);
   const teams = cleanClubs.map((club, idx) => toCompTeam(club, idx + 1));
 
@@ -372,7 +390,9 @@ export function buildCustomCompetitionState(
     : null;
   const userTeamId = matchedUserTeam?.id ?? null;
 
-  const cleanName = (config.name || '').trim() || getDefaultCustomTournamentName(format, (teams.length as CustomKnockoutSize) || 8);
+  const cleanName =
+    (config.name || '').trim() ||
+    getDefaultCustomTournamentName(format, (teams.length as CustomKnockoutSize) || 8, swissSize);
 
   if (format === 'league10' || format === 'league20') {
     return {
@@ -384,6 +404,40 @@ export function buildCustomCompetitionState(
       season: 1,
       matchday: 0,
       teams,
+      history: [],
+      championsHistory: [],
+      showWinner: false,
+      userTeamId
+    };
+  }
+
+  if (format === 'swiss') {
+    const swissRules = normalizeSwissRules({
+      size: (teams.length === 16 || teams.length === 24 || teams.length === 36
+        ? teams.length
+        : swissSize) as SwissSize,
+      matchdays: config.swissMatchdays,
+      twoLegged: config.swissTwoLegged,
+      avoidSameCountry: config.swissAvoidSameCountry
+    });
+    const { pots, schedule, sameCountryClashes } = generateSwissSchedule(teams, swissRules, { randomize });
+    return {
+      id: 'CUSTOM',
+      type: 'cup',
+      isCustomTournament: true,
+      customFormat: 'swiss',
+      name: cleanName,
+      season: 1,
+      matchday: 0,
+      phase: 'swiss',
+      groupMatchdays: swissRules.matchdays,
+      swissRules,
+      swissPots: pots,
+      swissSchedule: schedule,
+      swissCountryClashes: sameCountryClashes,
+      teams,
+      groups: [],
+      bracket: null,
       history: [],
       championsHistory: [],
       showWinner: false,
@@ -522,9 +576,11 @@ export function resetCustomCompetitionPreservingTeams(
     prevComp?.customFormat ||
     (prevComp?.type === 'league'
       ? (resetTeams.length <= 10 ? 'league10' : 'league20')
-      : Array.isArray(prevComp?.groups) && prevComp.groups.length === 2
-        ? 'groups8'
-        : 'knockout');
+      : prevComp?.phase === 'swiss' || Array.isArray(prevComp?.swissSchedule)
+        ? 'swiss'
+        : Array.isArray(prevComp?.groups) && prevComp.groups.length === 2
+          ? 'groups8'
+          : 'knockout');
 
   const shouldSavePrevStandings = prevComp?.type === 'league' && isLeagueFinished(prevComp);
 
@@ -546,6 +602,28 @@ export function resetCustomCompetitionPreservingTeams(
     return {
       ...baseCommon,
       type: 'league'
+    };
+  }
+
+  if (format === 'swiss') {
+    const swissRules = normalizeSwissRules({
+      ...(prevComp?.swissRules || {}),
+      size: (resetTeams.length === 16 || resetTeams.length === 24 || resetTeams.length === 36
+        ? resetTeams.length
+        : prevComp?.swissRules?.size || 36) as SwissSize
+    });
+    const { pots, schedule, sameCountryClashes } = generateSwissSchedule(resetTeams, swissRules, { randomize });
+    return {
+      ...baseCommon,
+      type: 'cup',
+      phase: 'swiss',
+      groupMatchdays: swissRules.matchdays,
+      swissRules,
+      swissPots: pots,
+      swissSchedule: schedule,
+      swissCountryClashes: sameCountryClashes,
+      groups: [],
+      bracket: null
     };
   }
 

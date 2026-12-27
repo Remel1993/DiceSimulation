@@ -13,6 +13,11 @@ import {
   formatCupPhaseLabel, isCupTournamentFinished, isGlobalSeasonComplete, isWorldCupActive
 } from '@/lib/seasonSync';
 import { buildInlineRoundResultView } from '@/lib/customTournament';
+import {
+  getSwissStandingsMeta,
+  isSwissCustomComp,
+  isSwissTwoLeggedRound
+} from '@/lib/swissEngine';
 import { Shield, PenaltyDots } from './ui/GameUI';
 import { LiveDice3D } from './ui/LiveDice3D';
 import {
@@ -377,6 +382,11 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
       return (safeUserId != null ? round.find(m => m.homeId === safeUserId || m.awayId === safeUserId) : null) || round[0] || null;
     }
 
+    if (activeComp.phase === 'swiss' && Array.isArray(activeComp.swissSchedule)) {
+      const round = activeComp.swissSchedule[activeComp.matchday] || [];
+      return (safeUserId != null ? round.find((m: any) => m.homeId === safeUserId || m.awayId === safeUserId) : null) || round[0] || null;
+    }
+
     if (activeComp.phase === 'groups' && Array.isArray(activeComp.groups)) {
       const isWC = activeCompId === 'C2' && !isCustomTournament;
       const maxGroupMd = Number(activeComp.groupMatchdays) || (isWC ? 3 : 6);
@@ -396,7 +406,11 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
     } else if (activeComp.bracket) {
       const phaseRaw = activeComp.bracket[activeComp.phase];
       const matchArray = (Array.isArray(phaseRaw) ? phaseRaw : [phaseRaw]).filter(Boolean);
-      const isVuelta = (activeCompId === 'C1' || activeCompId === 'C3') && activeComp.matchday % 2 !== 0 && activeComp.phase !== 'Final';
+      const isTwoLegged =
+        activeCompId === 'C1' ||
+        activeCompId === 'C3' ||
+        isSwissTwoLeggedRound(activeComp, activeComp.phase);
+      const isVuelta = isTwoLegged && activeComp.matchday % 2 !== 0 && activeComp.phase !== 'Final' && activeComp.phase !== 'TercerPuesto';
       const userMatch = safeUserId != null
         ? matchArray.find((m: any) => m && (m.hId === safeUserId || m.aId === safeUserId))
         : null;
@@ -410,7 +424,19 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
   let homeId = currentMatch?.homeId || currentMatch?.hId;
   let awayId = currentMatch?.awayId || currentMatch?.aId;
 
-  if ((activeCompId === 'C1' || activeCompId === 'C3') && activeComp.matchday % 2 !== 0 && activeComp.phase !== 'Final' && activeComp.phase !== 'groups' && currentMatch?.hId) {
+  const isActiveTwoLegged =
+    activeCompId === 'C1' ||
+    activeCompId === 'C3' ||
+    isSwissTwoLeggedRound(activeComp, activeComp.phase);
+  if (
+    isActiveTwoLegged &&
+    activeComp.matchday % 2 !== 0 &&
+    activeComp.phase !== 'Final' &&
+    activeComp.phase !== 'TercerPuesto' &&
+    activeComp.phase !== 'groups' &&
+    activeComp.phase !== 'swiss' &&
+    currentMatch?.hId
+  ) {
     const temp = homeId; homeId = awayId; awayId = temp;
   }
 
@@ -452,7 +478,13 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
           <div className='flex items-center gap-2 min-w-0'>
             <div className='px-2 py-0.5 bg-red-900/65 rounded-sm text-[9px] font-black uppercase italic border border-red-500/40 text-red-200 shadow-sm shrink-0'>En Vivo</div>
             <span className='text-[9.5px] font-black uppercase italic text-slate-200 tracking-wider leading-tight break-words'>
-              {activeComp.phase === 'Final' ? '🏆 Gran Final' : activeComp.phase === 'TercerPuesto' ? '🥉 3º Puesto' : isLeague || activeComp.phase === 'groups' ? `📅 Jornada ${currentMatchday + 1}` : `⚔️ ${activeComp.phase}${(activeCompId === 'C1' || activeCompId === 'C3') ? (activeComp.matchday % 2 === 0 ? ' — Ida' : ' — Vuelta') : ''}`}
+              {activeComp.phase === 'Final'
+                ? '🏆 Gran Final'
+                : activeComp.phase === 'TercerPuesto'
+                  ? '🥉 3º Puesto'
+                  : isLeague || activeComp.phase === 'groups' || activeComp.phase === 'swiss'
+                    ? `📅 Jornada ${currentMatchday + 1}`
+                    : `⚔️ ${isSwissCustomComp(activeComp) && activeComp.phase === 'Dieciseisavos' ? 'Play-offs (1/16)' : activeComp.phase}${isActiveTwoLegged ? (activeComp.matchday % 2 === 0 ? ' — Ida' : ' — Vuelta') : ''}`}
             </span>
           </div>
           <div className='w-14 shrink-0' />
@@ -1153,7 +1185,17 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
 
                       <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5'>
                         <button onClick={() => startMatch(homeId, awayId, currentDiv)} className='cn-primary-cta py-2 px-2.5 rounded-md text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex flex-col items-center justify-center'>
-                          <span className='leading-tight break-words max-w-full'>{activeComp.phase === 'Final' ? 'Gran Final' : activeComp.phase === 'TercerPuesto' ? 'Partido por 3º Puesto' : ('Jugar ' + (isLeague || activeComp.phase === 'groups' ? 'Jornada ' + (currentMatchday + 1) : activeComp.phase + (activeCompId === 'C1' ? (activeComp.matchday % 2 === 0 ? ' (Ida)' : ' (Vuelta)') : '')))}</span>
+                          <span className='leading-tight break-words max-w-full'>
+                            {activeComp.phase === 'Final'
+                              ? 'Gran Final'
+                              : activeComp.phase === 'TercerPuesto'
+                                ? 'Partido por 3º Puesto'
+                                : 'Jugar ' + (
+                                    isLeague || activeComp.phase === 'groups' || activeComp.phase === 'swiss'
+                                      ? `Jornada ${currentMatchday + 1}`
+                                      : `${isSwissCustomComp(activeComp) && activeComp.phase === 'Dieciseisavos' ? 'Play-offs' : activeComp.phase}${isActiveTwoLegged ? (activeComp.matchday % 2 === 0 ? ' (Ida)' : ' (Vuelta)') : ''}`
+                                  )}
+                          </span>
                           <span className='text-[7.5px] opacity-80 tracking-normal'>{homeTeam?.opp} vs {awayTeam?.opp} tiros</span>
                         </button>
 
@@ -1170,7 +1212,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                             onClick={() => processCupRound(null)}
                             className='w-full bg-slate-800/90 hover:bg-slate-700/90 disabled:opacity-50 border border-white/15 text-slate-200 py-2 px-2.5 rounded-md text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-colors flex items-center justify-center gap-1.5'
                           >
-                            <Dices size={13} className='text-slate-300' /> Simular {activeComp.phase === 'groups' ? 'Jornada' : 'Ronda'}
+                            <Dices size={13} className='text-slate-300' /> Simular {activeComp.phase === 'groups' || activeComp.phase === 'swiss' ? 'Jornada' : 'Ronda'}
                           </button>
                         )}
 
@@ -1441,6 +1483,75 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
               </section>
             )}
 
+            {activeComp.type !== 'league' && activeComp.phase === 'swiss' && (() => {
+              const swissRanked = sortStandings(activeComp.teams || []);
+              const meta = getSwissStandingsMeta(swissRanked.length);
+              return (
+                <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
+                  <div className='flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-white/10 shrink-0'>
+                    <div className='min-w-0'>
+                      <h3 className='text-[10px] font-black uppercase text-amber-300 flex items-center gap-1.5'>
+                        <ShieldIcon size={12} /> Fase de Liga · Clasificación Única
+                      </h3>
+                      <p className='text-[8px] font-bold text-slate-300/85 leading-tight'>
+                        1º–{meta.directSlots}º {meta.directTargetLabel} · {meta.playoffStart}º–{meta.playoffEnd}º Play-offs · {meta.playoffEnd + 1}º+ Eliminados
+                      </p>
+                    </div>
+                    <div className='flex items-center gap-1 shrink-0'>
+                      <button onClick={() => setCompView('calendar')} className='text-[8px] font-black uppercase text-amber-200 bg-amber-500/15 px-1.5 py-0.5 rounded-sm border border-amber-400/30 cursor-pointer'>
+                        Cal.
+                      </button>
+                      <button onClick={() => setCompView('stats')} className='text-[8.5px] font-black uppercase text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-sm border border-sky-400/30 cursor-pointer'>
+                        Detalle
+                      </button>
+                    </div>
+                  </div>
+                  <div className='grid grid-cols-[20px_1fr_24px_28px_28px] gap-1 px-1.5 pb-1 text-[8px] font-black uppercase text-slate-400 shrink-0'>
+                    <span>#</span>
+                    <span>Club</span>
+                    <span className='text-center'>PJ</span>
+                    <span className='text-center'>DG</span>
+                    <span className='text-right'>Pts</span>
+                  </div>
+                  <div ref={groupsScrollRef} className='flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar space-y-0.5 pr-0.5'>
+                    {swissRanked.map((t: any, i: number) => {
+                      const pos = i + 1;
+                      const isDirect = pos <= meta.directSlots;
+                      const isPlayoff = pos >= meta.playoffStart && pos <= meta.playoffEnd;
+                      const isUser = t.id === activeComp.userTeamId;
+                      return (
+                        <div
+                          key={t.id}
+                          className={`grid grid-cols-[20px_1fr_24px_28px_28px] gap-1 items-center px-1.5 py-1 rounded-sm border-l-2 ${
+                            isUser
+                              ? 'bg-sky-600/35 border-l-sky-300'
+                              : isDirect
+                                ? 'bg-emerald-950/35 border-l-emerald-400'
+                                : isPlayoff
+                                  ? 'bg-amber-950/25 border-l-amber-400'
+                                  : 'bg-black/25 border-l-rose-500/60'
+                          }`}
+                        >
+                          <span className={`text-[9px] font-black tabular-nums ${isDirect ? 'text-emerald-300' : isPlayoff ? 'text-amber-300' : 'text-rose-400/85'}`}>
+                            {pos}
+                          </span>
+                          <div className='flex items-center gap-1.5 min-w-0'>
+                            <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' logoUrl={t.logoUrl || null} crestStyle={t.crestStyle || null} />
+                            <span className='text-[9.5px] font-bold uppercase italic text-white leading-tight break-words truncate'>
+                              {t.name}
+                            </span>
+                          </div>
+                          <span className='text-[9px] font-bold text-slate-300 text-center tabular-nums'>{t.p || 0}</span>
+                          <span className='text-[9px] font-bold text-slate-300 text-center tabular-nums'>{(t.gf || 0) - (t.ga || 0) > 0 ? `+${(t.gf || 0) - (t.ga || 0)}` : (t.gf || 0) - (t.ga || 0)}</span>
+                          <span className='text-[9.5px] font-black text-emerald-300 text-right tabular-nums'>{t.pts || 0}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })()}
+
             {activeComp.type !== 'league' && activeComp.phase === 'groups' && Array.isArray(activeComp.groups) && activeCompId !== 'C3' && (
               <div className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
                 <div className='flex items-center justify-between mb-1.5 pb-1 border-b border-white/10 shrink-0'>
@@ -1478,15 +1589,16 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
               </div>
             )}
 
-            {activeComp.type !== 'league' && activeComp.phase !== 'groups' && activeComp.bracket && (() => {
+            {activeComp.type !== 'league' && activeComp.phase !== 'groups' && activeComp.phase !== 'swiss' && activeComp.bracket && (() => {
               const bracketPhaseKey = cupTournamentEnded || activeComp.phase === 'Terminado' ? 'Final' : activeComp.phase;
               const phaseMatches = activeComp.bracket[bracketPhaseKey];
+              const isSwissComp = isSwissCustomComp(activeComp);
               return (
                 <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
                   <div className='flex items-center justify-between mb-1.5 shrink-0'>
                     <div>
                       <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>
-                        {activeCompId === 'C3' ? 'UEFA Europa League' : cupTournamentEnded ? 'Cuadro Final' : 'Eliminatorias'}
+                        {activeCompId === 'C3' ? 'UEFA Europa League' : cupTournamentEnded ? 'Cuadro Final' : isSwissComp ? 'Formato Suizo · Eliminatorias' : 'Eliminatorias'}
                       </p>
                       <h3 className='text-xs font-black uppercase italic text-white flex items-center gap-1.5'>
                         <Swords size={12} className='text-amber-400' />
@@ -1494,7 +1606,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                           ? 'Final · Torneo Concluido'
                           : bracketPhaseKey === 'RondaPreliminar' ? 'Ronda Preliminar' :
                             bracketPhaseKey === 'PrimeraRonda' ? '1ª Ronda' :
-                            bracketPhaseKey === 'Dieciseisavos' ? 'Dieciseisavos (1/16)' :
+                            bracketPhaseKey === 'Dieciseisavos' ? (isSwissComp ? 'Play-offs (1/16)' : 'Dieciseisavos (1/16)') :
                             bracketPhaseKey === 'Octavos' ? 'Octavos de Final' :
                             bracketPhaseKey === 'Cuartos' ? 'Cuartos de Final' :
                             bracketPhaseKey === 'Semis' ? 'Semifinales' :
@@ -1516,7 +1628,10 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                         if (!m) return null;
                         const h = activeComp.teams?.find((t: any) => t.id === m.hId);
                         const a = activeComp.teams?.find((t: any) => t.id === m.aId);
-                        const isTwoLegged = (activeCompId === 'C1' || activeCompId === 'C3') && bracketPhaseKey !== 'Final' && bracketPhaseKey !== 'TercerPuesto';
+                        const isTwoLegged =
+                          (activeCompId === 'C1' || activeCompId === 'C3' || isSwissTwoLeggedRound(activeComp, bracketPhaseKey)) &&
+                          bracketPhaseKey !== 'Final' &&
+                          bracketPhaseKey !== 'TercerPuesto';
                         const hasIda = m.sh !== null && m.sh !== undefined;
                         const hasVuelta = isTwoLegged && m.sh2 !== null && m.sh2 !== undefined;
                         const isUserMatch = h?.id === activeComp.userTeamId || a?.id === activeComp.userTeamId;

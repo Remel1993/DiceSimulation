@@ -412,6 +412,7 @@ export const computeNextWeekAfterCupRound = ({
 export const formatCupPhaseLabel = (phase?: string | null): string => {
   if (!phase) return 'Por Definir';
   if (phase === 'groups') return 'Fase de Grupos';
+  if (phase === 'swiss') return 'Fase de Liga';
   if (phase === 'Dieciseisavos') return 'Dieciseisavos (1/16)';
   if (phase === 'TercerPuesto') return '3º Puesto';
   if (phase === 'Final') return 'Gran Final';
@@ -957,7 +958,10 @@ export const isUserAliveInCupComp = (
   if (!member) return false;
   const phase = cup.phase;
   if (!phase || phase === 'Terminado') return false;
-  if (phase === 'groups') return true;
+  if (phase === 'groups' || phase === 'swiss') return true;
+  if (phase === 'Dieciseisavos' && Array.isArray(cup.bracket?.swissTopSeedIds) && cup.bracket.swissTopSeedIds.includes(member.id)) {
+    return true;
+  }
   const rawMatches = cup.bracket?.[phase];
   const matches = Array.isArray(rawMatches) ? rawMatches : [rawMatches].filter(Boolean);
   return matches.some((m: any) => m && (m.hId === member.id || m.aId === member.id));

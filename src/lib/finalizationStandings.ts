@@ -1,4 +1,5 @@
 // Pure helpers for competition finalization modals (podiums, cup rankings, goal diff formatting)
+import { isSwissCustomComp } from './swissEngine';
 
 export interface CupStandingRow {
   team: any;
@@ -67,7 +68,8 @@ function formatFinalScoreText(match: any): string | null {
 export function computeCupPodium(comp: any, compId?: string): CupPodium {
   const teams: any[] = Array.isArray(comp?.teams) ? comp.teams : [];
   const bracket = comp?.bracket || {};
-  const isTwoLeggedKnockout = compId === 'C1' || compId === 'C3';
+  const isTwoLeggedKnockout =
+    compId === 'C1' || compId === 'C3' || (isSwissCustomComp(comp) && comp?.swissRules?.twoLegged !== false);
 
   const finalMatch = Array.isArray(bracket.Final) ? bracket.Final[0] : bracket.Final;
   const thirdMatch = Array.isArray(bracket.TercerPuesto) ? bracket.TercerPuesto[0] : bracket.TercerPuesto;
@@ -112,7 +114,8 @@ export function computeCupTournamentStandings(comp: any, compId?: string): CupSt
 
   const history: any[] = Array.isArray(comp?.history) ? comp.history : [];
   const bracket = comp?.bracket || {};
-  const isTwoLeggedKnockout = compId === 'C1' || compId === 'C3';
+  const isTwoLeggedKnockout =
+    compId === 'C1' || compId === 'C3' || (isSwissCustomComp(comp) && comp?.swissRules?.twoLegged !== false);
 
   // Aggregate per-team match stats from history if team.p is 0 (e.g., knockout-only cups like Europa League C3)
   const statsByTeam = new Map<number, { p: number; w: number; d: number; l: number; gf: number; ga: number; pts: number }>();
@@ -204,7 +207,15 @@ export function computeCupTournamentStandings(comp: any, compId?: string): CupSt
     const ga = useTeamRow ? Number(t.ga) || 0 : agg?.ga || 0;
     const pts = useTeamRow ? Number(t.pts) || 0 : agg?.pts || 0;
     const gd = gf - ga;
-    const stage = stageByTeam.get(t.id) || { order: 0, label: comp?.groups?.length ? 'Fase Grupos' : 'Participante' };
+    const stage =
+      stageByTeam.get(t.id) || {
+        order: 0,
+        label: isSwissCustomComp(comp)
+          ? 'Fase de Liga'
+          : comp?.groups?.length
+            ? 'Fase Grupos'
+            : 'Participante'
+      };
 
     return {
       team: t,

@@ -21,6 +21,13 @@ import {
   type CustomTournamentConfig,
   type CustomTournamentFormat
 } from '@/lib/customTournament';
+import {
+  generateSwissPots,
+  resolveSwissSeededClubs,
+  SWISS_SIZE_PRESETS,
+  type SwissMatchdays,
+  type SwissSize
+} from '@/lib/swissEngine';
 
 interface CustomTournamentModalProps {
   isOpen: boolean;
@@ -38,7 +45,8 @@ const FORMAT_OPTIONS: Array<{
   { id: 'league10', label: 'Liga 10', desc: '10 clubes · 18 jorn.' },
   { id: 'league20', label: 'Liga 20', desc: '20 clubes · 38 jorn.' },
   { id: 'knockout', label: 'Eliminatoria', desc: 'Llaves directas' },
-  { id: 'groups8', label: 'Grupos (8)', desc: '2 grupos de 4 → Semis' }
+  { id: 'groups8', label: 'Grupos (8)', desc: '2 grupos de 4 → Semis' },
+  { id: 'swiss', label: 'Formato Suizo', desc: 'Liga UCL · 4 bombos' }
 ];
 
 const SELECTION_MODE_OPTIONS: Array<{
@@ -52,7 +60,15 @@ const SELECTION_MODE_OPTIONS: Array<{
 ];
 
 const KNOCKOUT_SIZES: CustomKnockoutSize[] = [4, 8, 16];
+const SWISS_SIZES: SwissSize[] = [36, 24, 16];
 const CATALOG_BATCH_SIZE = 48;
+
+const POT_BADGE_STYLES: Record<number, string> = {
+  0: 'bg-amber-500/25 border-amber-300/60 text-amber-200',
+  1: 'bg-sky-500/25 border-sky-300/60 text-sky-200',
+  2: 'bg-emerald-500/25 border-emerald-300/60 text-emerald-200',
+  3: 'bg-slate-500/25 border-slate-300/50 text-slate-200'
+};
 
 interface CatalogClubCardProps {
   club: CustomClubOption;
@@ -110,9 +126,14 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
 }) => {
   const [format, setFormat] = useState<CustomTournamentFormat>('league10');
   const [knockoutSize, setKnockoutSize] = useState<CustomKnockoutSize>(8);
+  const [swissSize, setSwissSize] = useState<SwissSize>(36);
+  const [swissMatchdays, setSwissMatchdays] = useState<SwissMatchdays>(8);
+  const [swissTwoLegged, setSwissTwoLegged] = useState<boolean>(true);
+  const [swissAvoidSameCountry, setSwissAvoidSameCountry] = useState<boolean>(true);
+  const [showSwissPotsPreview, setShowSwissPotsPreview] = useState<boolean>(false);
   const [selectionMode, setSelectionMode] = useState<CustomSelectionMode>('mixed');
   const [tournamentName, setTournamentName] = useState<string>(() =>
-    getDefaultCustomTournamentName('league10', 8)
+    getDefaultCustomTournamentName('league10', 8, 36)
   );
   const [nameEdited, setNameEdited] = useState(false);
 
@@ -140,13 +161,20 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
     return map;
   }, [catalog]);
 
-  const targetCount = getCustomTargetTeamCount(format, knockoutSize);
+  const targetCount = getCustomTargetTeamCount(format, knockoutSize, swissSize);
+
+  useEffect(() => {
+    const preset = SWISS_SIZE_PRESETS[swissSize];
+    if (!preset.allowedMatchdays.includes(swissMatchdays)) {
+      setSwissMatchdays(preset.defaultMatchdays);
+    }
+  }, [swissSize, swissMatchdays]);
 
   useEffect(() => {
     if (!nameEdited) {
-      setTournamentName(getDefaultCustomTournamentName(format, knockoutSize));
+      setTournamentName(getDefaultCustomTournamentName(format, knockoutSize, swissSize));
     }
-  }, [format, knockoutSize, nameEdited]);
+  }, [format, knockoutSize, swissSize, nameEdited]);
 
   // Recortar selección manual si se reduce el tamaño objetivo del torneo
   useEffect(() => {
@@ -193,6 +221,25 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
   );
 
   const selectedSet = useMemo(() => new Set(activeSelectedKeys), [activeSelectedKeys]);
+
+  const swissPotPreview = useMemo(() => {
+    if (format !== 'swiss' || activeSelectedClubs.length === 0) {
+      return { pots: [] as Array<{ name: string; potIndex: number; clubs: CustomClubOption[] }>, potByKey: new Map<string, number>() };
+    }
+    const synthetic = activeSelectedClubs.map((c, idx) => ({ ...c, id: idx + 1 }));
+    const rawPots = generateSwissPots(synthetic);
+    const byId = new Map<number, CustomClubOption>();
+    synthetic.forEach((s, idx) => byId.set(s.id, activeSelectedClubs[idx]));
+    const potByKey = new Map<string, number>();
+    const pots = rawPots.map((p) => {
+      const clubs = p.teamIds
+        .map((id) => byId.get(id))
+        .filter((c): c is CustomClubOption => Boolean(c));
+      clubs.forEach((c) => potByKey.set(c.key, p.potIndex));
+      return { name: p.name, potIndex: p.potIndex, clubs };
+    });
+    return { pots, potByKey };
+  }, [format, activeSelectedClubs]);
 
   const filteredCatalog = useMemo(() => {
     const q = normalizeCustomClubKey(searchQuery);
@@ -258,6 +305,26 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
     setManualKeys(completed.map((c) => c.key));
   };
 
+  const handleFillSwissUCL = () => {
+    const keepKeys = selectionMode === 'mixed' ? manualKeys : [];
+    const seeded = resolveSwissSeededClubs({
+      catalog,
+      targetCount,
+      manualKeys: keepKeys,
+      allowedSources: autofillSources.length > 0 ? autofillSources : undefined,
+      randomize: true
+    });
+    const keys = seeded.map((c) => c.key);
+    if (selectionMode === 'autofill') {
+      setAutofillSeedKeys(keys);
+    } else {
+      setManualKeys(keys);
+    }
+    if (userTeamKey && !keys.includes(userTeamKey)) {
+      setUserTeamKey(null);
+    }
+  };
+
   const toggleAutofillSource = (id: CustomLeagueSourceId) => {
     setAutofillSources((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
@@ -277,23 +344,35 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
     const finalClubs =
       selectionMode === 'autofill'
         ? activeSelectedClubs.slice(0, targetCount)
-        : resolveCustomTournamentParticipants({
-            catalog,
-            targetCount,
-            selectionMode,
-            manualKeys,
-            allowedSources: autofillSources.length > 0 ? autofillSources : undefined,
-            randomize: true
-          });
+        : format === 'swiss' && selectionMode === 'mixed'
+          ? resolveSwissSeededClubs({
+              catalog,
+              targetCount,
+              manualKeys,
+              allowedSources: autofillSources.length > 0 ? autofillSources : undefined,
+              randomize: true
+            })
+          : resolveCustomTournamentParticipants({
+              catalog,
+              targetCount,
+              selectionMode,
+              manualKeys,
+              allowedSources: autofillSources.length > 0 ? autofillSources : undefined,
+              randomize: true
+            });
     if (finalClubs.length < targetCount) return;
 
     const validUserKey =
       userTeamKey && finalClubs.some((c) => c.key === userTeamKey) ? userTeamKey : null;
 
     onConfirm({
-      name: tournamentName.trim() || getDefaultCustomTournamentName(format, knockoutSize),
+      name: tournamentName.trim() || getDefaultCustomTournamentName(format, knockoutSize, swissSize),
       format,
       knockoutSize: format === 'knockout' ? knockoutSize : undefined,
+      swissSize: format === 'swiss' ? swissSize : undefined,
+      swissMatchdays: format === 'swiss' ? swissMatchdays : undefined,
+      swissTwoLegged: format === 'swiss' ? swissTwoLegged : undefined,
+      swissAvoidSameCountry: format === 'swiss' ? swissAvoidSameCountry : undefined,
       selectionMode,
       selectedClubs: finalClubs,
       allowedSources: autofillSources.length > 0 ? autofillSources : undefined,
@@ -350,58 +429,239 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
         {/* Body */}
         <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-4 shortland:p-2.5 space-y-3 shortland:space-y-2'>
           {/* Nombre + Formato */}
-          <div className='grid grid-cols-1 md:grid-cols-12 gap-2.5'>
-            <div className='md:col-span-5 space-y-1'>
-              <label
-                htmlFor='custom-tournament-name'
-                className='block text-[9px] font-black uppercase tracking-wider text-emerald-300/90'
-              >
-                Nombre del Torneo
-              </label>
-              <input
-                id='custom-tournament-name'
-                type='text'
-                maxLength={40}
-                value={tournamentName}
-                onChange={(e) => {
-                  setNameEdited(true);
-                  setTournamentName(e.target.value);
-                }}
-                placeholder='Ej: Superliga de Clubes'
-                className='w-full px-2.5 py-1.5 rounded-md bg-black/45 border border-emerald-400/30 focus:border-emerald-300 outline-none text-xs font-bold text-white placeholder:text-slate-500'
-              />
-            </div>
-
-            <div className='md:col-span-7 space-y-1'>
-              <span className='block text-[9px] font-black uppercase tracking-wider text-emerald-300/90'>
-                Formato
-              </span>
-              <div className='grid grid-cols-2 sm:grid-cols-4 gap-1.5'>
-                {FORMAT_OPTIONS.map((opt) => {
-                  const active = format === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type='button'
-                      data-testid={`custom-format-${opt.id}`}
-                      onClick={() => setFormat(opt.id)}
-                      className={`px-2 py-1.5 rounded-md border text-left transition-all cursor-pointer ${
-                        active
-                          ? 'bg-emerald-600/30 border-emerald-300 text-white shadow-sm'
-                          : 'bg-black/35 border-white/10 text-slate-300 hover:border-emerald-400/40'
-                      }`}
-                    >
-                      <div className='text-[10px] font-black uppercase italic leading-tight'>
-                        {opt.label}
-                      </div>
-                      <div className='text-[8.5px] font-semibold text-emerald-200/80 leading-tight mt-0.5'>
-                        {opt.desc}
-                      </div>
-                    </button>
-                  );
-                })}
+          <div className='space-y-2.5'>
+            <div className='grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end'>
+              <div className='md:col-span-5 space-y-1'>
+                <label
+                  htmlFor='custom-tournament-name'
+                  className='block text-[9px] font-black uppercase tracking-wider text-emerald-300/90'
+                >
+                  Nombre del Torneo
+                </label>
+                <input
+                  id='custom-tournament-name'
+                  type='text'
+                  maxLength={40}
+                  value={tournamentName}
+                  onChange={(e) => {
+                    setNameEdited(true);
+                    setTournamentName(e.target.value);
+                  }}
+                  placeholder='Ej: Superliga de Clubes'
+                  className='w-full px-2.5 py-1.5 rounded-md bg-black/45 border border-emerald-400/30 focus:border-emerald-300 outline-none text-xs font-bold text-white placeholder:text-slate-500'
+                />
+              </div>
+              <div className='md:col-span-7 space-y-1'>
+                <span className='block text-[9px] font-black uppercase tracking-wider text-emerald-300/90'>
+                  Formato
+                </span>
+                <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5'>
+                  {FORMAT_OPTIONS.map((opt) => {
+                    const active = format === opt.id;
+                    const isSwissOpt = opt.id === 'swiss';
+                    return (
+                      <button
+                        key={opt.id}
+                        type='button'
+                        data-testid={`custom-format-${opt.id}`}
+                        onClick={() => setFormat(opt.id)}
+                        className={`px-2 py-1.5 rounded-md border text-left transition-all cursor-pointer ${
+                          active
+                            ? isSwissOpt
+                              ? 'bg-amber-500/25 border-amber-300 text-white shadow-sm'
+                              : 'bg-emerald-600/30 border-emerald-300 text-white shadow-sm'
+                            : isSwissOpt
+                              ? 'bg-indigo-950/35 border-amber-400/30 text-amber-100/90 hover:border-amber-300/70'
+                              : 'bg-black/35 border-white/10 text-slate-300 hover:border-emerald-400/40'
+                        }`}
+                      >
+                        <div className='text-[9.5px] font-black uppercase italic leading-tight'>
+                          {opt.label}
+                        </div>
+                        <div className='text-[8px] font-semibold text-emerald-200/80 leading-tight mt-0.5'>
+                          {opt.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
+
+            {/* Apartado dedicado Formato Suizo (Champions League actual) */}
+            {format === 'swiss' && (
+              <div
+                data-testid='custom-swiss-panel'
+                className='bg-gradient-to-br from-[#0b1f33]/90 via-[#081b1f]/90 to-[#06180d]/95 border border-amber-400/40 rounded-lg p-2.5 sm:p-3 space-y-2.5'
+              >
+                <div className='flex flex-wrap items-start justify-between gap-2'>
+                  <div className='min-w-0'>
+                    <div className='text-[10.5px] font-black uppercase italic tracking-wide text-amber-200 flex items-center gap-1.5'>
+                      <Trophy size={12} className='text-amber-300 shrink-0' />
+                      Formato Suizo · Reglas Champions League
+                    </div>
+                    <p className='text-[9px] font-semibold text-sky-200/85 mt-0.5'>
+                      {SWISS_SIZE_PRESETS[swissSize].desc} · Top 1–2 en lados opuestos del cuadro
+                    </p>
+                  </div>
+                  <button
+                    type='button'
+                    data-testid='custom-swiss-fill-ucl-btn'
+                    onClick={handleFillSwissUCL}
+                    className='px-2.5 py-1 rounded-md bg-amber-500/25 hover:bg-amber-500/35 border border-amber-300/70 text-[9.5px] font-black uppercase tracking-wider text-amber-100 flex items-center gap-1 cursor-pointer shrink-0'
+                  >
+                    <Sparkles size={11} />
+                    Rellenar Lógica UCL
+                  </button>
+                </div>
+
+                <div className='grid grid-cols-1 sm:grid-cols-3 gap-2'>
+                  {/* Tamaño */}
+                  <div className='space-y-1'>
+                    <span className='block text-[8.5px] font-black uppercase tracking-wider text-amber-300/90'>
+                      Clubes en Fase de Liga
+                    </span>
+                    <div className='grid grid-cols-3 gap-1'>
+                      {SWISS_SIZES.map((sz) => {
+                        const preset = SWISS_SIZE_PRESETS[sz];
+                        const active = swissSize === sz;
+                        return (
+                          <button
+                            key={sz}
+                            type='button'
+                            data-testid={`custom-swiss-size-${sz}`}
+                            onClick={() => setSwissSize(sz)}
+                            className={`px-1.5 py-1 rounded border text-center transition-all cursor-pointer ${
+                              active
+                                ? 'bg-amber-500/30 border-amber-300 text-amber-100'
+                                : 'bg-black/35 border-white/10 text-slate-300 hover:border-amber-400/40'
+                            }`}
+                          >
+                            <div className='text-[10px] font-black tabular-nums leading-tight'>{sz}</div>
+                            <div className='text-[7px] font-bold uppercase opacity-80 leading-tight'>
+                              {sz === 36 ? 'UCL' : sz === 24 ? 'Comp.' : 'Exprés'}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Jornadas */}
+                  <div className='space-y-1'>
+                    <span className='block text-[8.5px] font-black uppercase tracking-wider text-sky-300/90'>
+                      Jornadas de Liga
+                    </span>
+                    <div className='grid grid-cols-2 gap-1'>
+                      {SWISS_SIZE_PRESETS[swissSize].allowedMatchdays.map((md) => {
+                        const active = swissMatchdays === md;
+                        return (
+                          <button
+                            key={md}
+                            type='button'
+                            data-testid={`custom-swiss-md-${md}`}
+                            onClick={() => setSwissMatchdays(md)}
+                            className={`px-1.5 py-1.5 rounded border text-center text-[9.5px] font-black uppercase transition-all cursor-pointer ${
+                              active
+                                ? 'bg-sky-500/30 border-sky-300 text-sky-100'
+                                : 'bg-black/35 border-white/10 text-slate-300 hover:border-sky-400/40'
+                            }`}
+                          >
+                            {md} Jorn. ({md / 2}L/{md / 2}V)
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Eliminatorias */}
+                  <div className='space-y-1'>
+                    <span className='block text-[8.5px] font-black uppercase tracking-wider text-emerald-300/90'>
+                      Eliminatorias
+                    </span>
+                    <div className='grid grid-cols-2 gap-1'>
+                      <button
+                        type='button'
+                        data-testid='custom-swiss-twoleg-true'
+                        onClick={() => setSwissTwoLegged(true)}
+                        className={`px-1.5 py-1.5 rounded border text-center text-[9.5px] font-black uppercase transition-all cursor-pointer ${
+                          swissTwoLegged
+                            ? 'bg-emerald-500/30 border-emerald-300 text-emerald-100'
+                            : 'bg-black/35 border-white/10 text-slate-300 hover:border-emerald-400/40'
+                        }`}
+                      >
+                        Ida y Vuelta
+                      </button>
+                      <button
+                        type='button'
+                        data-testid='custom-swiss-twoleg-false'
+                        onClick={() => setSwissTwoLegged(false)}
+                        className={`px-1.5 py-1.5 rounded border text-center text-[9.5px] font-black uppercase transition-all cursor-pointer ${
+                          !swissTwoLegged
+                            ? 'bg-emerald-500/30 border-emerald-300 text-emerald-100'
+                            : 'bg-black/35 border-white/10 text-slate-300 hover:border-emerald-400/40'
+                        }`}
+                      >
+                        Partido Único
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Toggle evitar mismo país + vista rápida de Bombos */}
+                <div className='flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/10'>
+                  <label className='inline-flex items-center gap-1.5 text-[9.5px] font-bold text-slate-200 cursor-pointer select-none'>
+                    <input
+                      type='checkbox'
+                      checked={swissAvoidSameCountry}
+                      onChange={(e) => setSwissAvoidSameCountry(e.target.checked)}
+                      className='accent-amber-400 w-3.5 h-3.5 rounded cursor-pointer'
+                    />
+                    Evitar cruces del mismo país en Fase de Liga
+                  </label>
+
+                  {swissPotPreview.pots.length > 0 && (
+                    <button
+                      type='button'
+                      onClick={() => setShowSwissPotsPreview((prev) => !prev)}
+                      className='text-[9px] font-black uppercase tracking-wider text-sky-300 hover:text-sky-200 underline cursor-pointer'
+                    >
+                      {showSwissPotsPreview ? 'Ocultar Bombos' : `Ver Bombos (1–4) · ${activeSelectedClubs.length}`}
+                    </button>
+                  )}
+                </div>
+
+                {showSwissPotsPreview && swissPotPreview.pots.length > 0 && (
+                  <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 pt-1'>
+                    {swissPotPreview.pots.map((pot) => (
+                      <div
+                        key={pot.name}
+                        className='rounded border border-white/10 bg-black/35 p-1.5 space-y-1'
+                      >
+                        <div className={`text-[8.5px] font-black uppercase px-1.5 py-0.5 rounded border inline-block ${POT_BADGE_STYLES[pot.potIndex] || POT_BADGE_STYLES[3]}`}>
+                          {pot.name} ({pot.clubs.length})
+                        </div>
+                        <div className='space-y-0.5 max-h-[110px] overflow-y-auto custom-scrollbar pr-0.5'>
+                          {pot.clubs.map((c) => (
+                            <div key={c.key} className='flex items-center gap-1 text-[8.5px] text-slate-200 truncate'>
+                              <Shield
+                                color1={c.color1}
+                                color2={c.color2}
+                                initial={c.name}
+                                size='xs'
+                                logoUrl={c.logoUrl || null}
+                                crestStyle={c.crestStyle || null}
+                              />
+                              <span className='truncate font-bold uppercase'>{c.name}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Tamaño eliminatoria + Modo de selección */}
@@ -590,9 +850,16 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
                             crestStyle={club.crestStyle || null}
                           />
                           <div className='min-w-0'>
-                            <p className='text-[10px] font-black uppercase italic text-white break-words leading-tight'>
-                              {club.name}
-                            </p>
+                            <div className='flex items-center gap-1'>
+                              <p className='text-[10px] font-black uppercase italic text-white break-words leading-tight'>
+                                {club.name}
+                              </p>
+                              {format === 'swiss' && swissPotPreview.potByKey.has(club.key) && (
+                                <span className={`px-1 py-[1px] rounded border text-[7.5px] font-black uppercase shrink-0 ${POT_BADGE_STYLES[swissPotPreview.potByKey.get(club.key)!] || POT_BADGE_STYLES[3]}`}>
+                                  B{swissPotPreview.potByKey.get(club.key)! + 1}
+                                </span>
+                              )}
+                            </div>
                             <p className='text-[8.5px] font-semibold text-[#89938d] break-words leading-tight'>
                               {club.sourceLabel}
                             </p>
@@ -748,7 +1015,15 @@ export const CustomTournamentModal: React.FC<CustomTournamentModalProps> = ({
               </span>
             ) : (
               <span className='text-emerald-300'>
-                Listo: {targetCount} clubes configurados ({format === 'groups8' ? '2 Grupos de 4' : format === 'knockout' ? 'Eliminatoria' : 'Liga'}).
+                Listo: {targetCount} clubes configurados (
+                {format === 'swiss'
+                  ? `Formato Suizo · ${swissMatchdays} jorn.`
+                  : format === 'groups8'
+                    ? '2 Grupos de 4'
+                    : format === 'knockout'
+                      ? 'Eliminatoria'
+                      : 'Liga'}
+                ).
               </span>
             )}
           </div>
