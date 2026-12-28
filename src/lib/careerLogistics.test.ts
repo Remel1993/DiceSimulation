@@ -121,22 +121,22 @@ test('CL, UEL and UECL qualification spots sum to 36 + 36 + 36 = 108 unique club
     totalUecl += getUeclSpots(id);
   }
   assert.equal(totalCl, 36);
-  assert.equal(totalUel, 36);
-  assert.equal(totalUecl, 36);
+  assert.equal(totalUel, 24);
+  assert.equal(totalUecl, 24);
 
   const mockComps = buildMockLeagues();
   const clPool = buildCLPool(mockComps);
   assert.equal(clPool.length, 36);
 
   const uelPool = buildUELKnockout(mockComps);
-  assert.equal(uelPool.teams.length, 36);
+  assert.equal(uelPool.teams.length, 24);
   assert.equal(uelPool.phase, 'swiss');
 
   const ueclPool = buildUECLPool(mockComps);
-  assert.equal(ueclPool.length, 36);
+  assert.equal(ueclPool.length, 24);
 
   const ueclComp = buildUECLKnockout(mockComps);
-  assert.equal(ueclComp.teams.length, 36);
+  assert.equal(ueclComp.teams.length, 24);
   assert.equal(ueclComp.phase, 'swiss');
 
   const clNames = new Set(clPool.map((t: any) => t.name));

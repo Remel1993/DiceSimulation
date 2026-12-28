@@ -3826,15 +3826,19 @@ export const getChampionsScheduledWeeks = (totalLeagueMatchdays = 38) => {
 };
 
 export const getEuropaLeagueScheduledWeeks = () => [
-  { uelRoundIdx: 0, phaseKey: 'Dieciseisavos_leg1', phaseName: 'Dieciseisavos', isVuelta: false, label: 'Europa League · 1/16 (Ida)', shortLabel: 'UEL 1/16 Ida', defaultWeek: 22 },
-  { uelRoundIdx: 1, phaseKey: 'Dieciseisavos_leg2', phaseName: 'Dieciseisavos', isVuelta: true, label: 'Europa League · 1/16 (Vuelta)', shortLabel: 'UEL 1/16 Vta', defaultWeek: 23 },
-  { uelRoundIdx: 2, phaseKey: 'Octavos_leg1', phaseName: 'Octavos', isVuelta: false, label: 'Europa League · Octavos (Ida)', shortLabel: 'UEL 1/8 Ida', defaultWeek: 25 },
-  { uelRoundIdx: 3, phaseKey: 'Octavos_leg2', phaseName: 'Octavos', isVuelta: true, label: 'Europa League · Octavos (Vuelta)', shortLabel: 'UEL 1/8 Vta', defaultWeek: 27 },
-  { uelRoundIdx: 4, phaseKey: 'Cuartos_leg1', phaseName: 'Cuartos', isVuelta: false, label: 'Europa League · Cuartos (Ida)', shortLabel: 'UEL 1/4 Ida', defaultWeek: 30 },
-  { uelRoundIdx: 5, phaseKey: 'Cuartos_leg2', phaseName: 'Cuartos', isVuelta: true, label: 'Europa League · Cuartos (Vuelta)', shortLabel: 'UEL 1/4 Vta', defaultWeek: 32 },
-  { uelRoundIdx: 6, phaseKey: 'Semis_leg1', phaseName: 'Semis', isVuelta: false, label: 'Europa League · Semis (Ida)', shortLabel: 'UEL Semis Ida', defaultWeek: 34 },
-  { uelRoundIdx: 7, phaseKey: 'Semis_leg2', phaseName: 'Semis', isVuelta: true, label: 'Europa League · Semis (Vuelta)', shortLabel: 'UEL Semis Vta', defaultWeek: 36 },
-  { uelRoundIdx: 8, phaseKey: 'Final', phaseName: 'Final', isVuelta: false, label: 'Europa League · Gran Final', shortLabel: 'UEL Final', defaultWeek: 39 }
+  { uelRoundIdx: 0, phaseKey: 'swiss_j1', phaseName: 'swiss', isVuelta: false, label: 'Europa League · Fase de Liga (J1)', shortLabel: 'UEL J1', defaultWeek: 7 },
+  { uelRoundIdx: 1, phaseKey: 'swiss_j2', phaseName: 'swiss', isVuelta: false, label: 'Europa League · Fase de Liga (J2)', shortLabel: 'UEL J2', defaultWeek: 9 },
+  { uelRoundIdx: 2, phaseKey: 'swiss_j3', phaseName: 'swiss', isVuelta: false, label: 'Europa League · Fase de Liga (J3)', shortLabel: 'UEL J3', defaultWeek: 11 },
+  { uelRoundIdx: 3, phaseKey: 'swiss_j4', phaseName: 'swiss', isVuelta: false, label: 'Europa League · Fase de Liga (J4)', shortLabel: 'UEL J4', defaultWeek: 14 },
+  { uelRoundIdx: 4, phaseKey: 'swiss_j5', phaseName: 'swiss', isVuelta: false, label: 'Europa League · Fase de Liga (J5)', shortLabel: 'UEL J5', defaultWeek: 16 },
+  { uelRoundIdx: 5, phaseKey: 'swiss_j6', phaseName: 'swiss', isVuelta: false, label: 'Europa League · Fase de Liga (J6)', shortLabel: 'UEL J6', defaultWeek: 18 },
+  { uelRoundIdx: 6, phaseKey: 'Dieciseisavos_leg1', phaseName: 'Dieciseisavos', isVuelta: false, label: 'Europa League · Play-offs (Ida)', shortLabel: 'UEL PO Ida', defaultWeek: 23 },
+  { uelRoundIdx: 7, phaseKey: 'Dieciseisavos_leg2', phaseName: 'Dieciseisavos', isVuelta: true, label: 'Europa League · Play-offs (Vuelta)', shortLabel: 'UEL PO Vta', defaultWeek: 24 },
+  { uelRoundIdx: 8, phaseKey: 'Cuartos_leg1', phaseName: 'Cuartos', isVuelta: false, label: 'Europa League · Cuartos (Ida)', shortLabel: 'UEL 1/4 Ida', defaultWeek: 30 },
+  { uelRoundIdx: 9, phaseKey: 'Cuartos_leg2', phaseName: 'Cuartos', isVuelta: true, label: 'Europa League · Cuartos (Vuelta)', shortLabel: 'UEL 1/4 Vta', defaultWeek: 32 },
+  { uelRoundIdx: 10, phaseKey: 'Semis_leg1', phaseName: 'Semis', isVuelta: false, label: 'Europa League · Semis (Ida)', shortLabel: 'UEL Semis Ida', defaultWeek: 34 },
+  { uelRoundIdx: 11, phaseKey: 'Semis_leg2', phaseName: 'Semis', isVuelta: true, label: 'Europa League · Semis (Vuelta)', shortLabel: 'UEL Semis Vta', defaultWeek: 36 },
+  { uelRoundIdx: 12, phaseKey: 'Final', phaseName: 'Final', isVuelta: false, label: 'Europa League · Gran Final', shortLabel: 'UEL Final', defaultWeek: 39 }
 ];
 
 export interface PendingNextSeasonContract {

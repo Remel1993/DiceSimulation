@@ -297,7 +297,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
               <Globe size={10} /> {isWcSeason ? `Año Mundialista (Temp. ${seasonNumber})` : `Mundial cada 4 temp. · Próx. Temp. ${nextWcSeason}`}
             </span>
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-blue-500/15 border border-blue-400/30 text-blue-200">
-              <Layers size={10} /> UCL / UEL (J1–J8) · UECL (J1–J6) · 36 Clubes · Play-offs 9º–24º
+              <Layers size={10} /> UCL 36 (J1–J8) · UEL/UECL 24 (J1–J6) · 84 Clubes
             </span>
           </div>
 

@@ -54,9 +54,13 @@ export const sanitizeChampionsBracket = (
 
   const phases = ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis'];
 
+  const isDirectToCuartos = newBracket.swissDirectPhase === 'Cuartos';
+
   phases.forEach((p, pIdx) => {
     if (!Array.isArray(newBracket[p]) || newBracket[p].length === 0) return;
-    const nextPhase = p === 'Dieciseisavos' ? 'Octavos' : p === 'Octavos' ? 'Cuartos' : p === 'Cuartos' ? 'Semis' : 'Final';
+    const nextPhase = p === 'Dieciseisavos'
+      ? (isDirectToCuartos ? 'Cuartos' : 'Octavos')
+      : p === 'Octavos' ? 'Cuartos' : p === 'Cuartos' ? 'Semis' : 'Final';
     const nextRound = Array.isArray(newBracket[nextPhase]) ? newBracket[nextPhase] : [newBracket[nextPhase]].filter(Boolean);
     const hasAdvancedTeams = p === 'Dieciseisavos'
       ? nextRound.some((nm: any) => nm && nm.hId !== null && nm.hId !== undefined)
@@ -151,8 +155,11 @@ export const sanitizeChampionsBracket = (
 
         if (!isMatchConcluded) {
           // Si el partido de esta fase AÚN NO HA CONCLUIDO, vaciar inmediatamente el cupo en la fase siguiente
-          if (p === 'Dieciseisavos' && newBracket.Octavos?.[mIdx]) {
-            newBracket.Octavos[mIdx].hId = null;
+          if (p === 'Dieciseisavos') {
+            const targetKey = isDirectToCuartos ? 'Cuartos' : 'Octavos';
+            if (newBracket[targetKey]?.[mIdx]) {
+              newBracket[targetKey][mIdx].hId = null;
+            }
           } else if (p === 'Octavos' && newBracket.Cuartos) {
             const cIdx = Math.floor(mIdx / 2);
             const isH = mIdx % 2 === 0;
@@ -194,8 +201,11 @@ export const sanitizeChampionsBracket = (
 
         // Si la eliminatoria no tiene un ganador definitivo resuelto, limpiar la plaza en la fase posterior
         if (!winner) {
-          if (p === 'Dieciseisavos' && newBracket.Octavos?.[mIdx]) {
-            newBracket.Octavos[mIdx].hId = null;
+          if (p === 'Dieciseisavos') {
+            const targetKey = isDirectToCuartos ? 'Cuartos' : 'Octavos';
+            if (newBracket[targetKey]?.[mIdx]) {
+              newBracket[targetKey][mIdx].hId = null;
+            }
           } else if (p === 'Octavos' && newBracket.Cuartos) {
             const cIdx = Math.floor(mIdx / 2);
             const isH = mIdx % 2 === 0;
@@ -223,8 +233,11 @@ export const sanitizeChampionsBracket = (
         const loser = winner === m.hId ? m.aId : m.hId;
 
         // Propagar el ganador a la fase inmediatamente posterior sólo si la eliminatoria terminó
-        if (p === 'Dieciseisavos' && newBracket.Octavos?.[mIdx]) {
-          newBracket.Octavos[mIdx].hId = winner;
+        if (p === 'Dieciseisavos') {
+          const targetKey = isDirectToCuartos ? 'Cuartos' : 'Octavos';
+          if (newBracket[targetKey]?.[mIdx]) {
+            newBracket[targetKey][mIdx].hId = winner;
+          }
         } else if (p === 'Octavos' && newBracket.Cuartos) {
           const cIdx = Math.floor(mIdx / 2);
           const isH = mIdx % 2 === 0;

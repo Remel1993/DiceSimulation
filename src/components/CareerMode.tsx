@@ -505,8 +505,11 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const uelMd = uelComp?.matchday || 0;
 
   // Semana esperada para la ronda actual de UEL
+  const uelSwissWeeks = (uelComp?.swissRules?.matchdays === 8 || (uelComp?.teams?.length || 0) >= 36)
+    ? [7, 9, 11, 14, 16, 18, 20, 22]
+    : [7, 9, 11, 14, 16, 18];
   const expectedUelWeekForCurrentRound = uelPhase === 'swiss'
-    ? ([7, 9, 11, 14, 16, 18, 20, 22][Math.min(uelMd, 7)] || 7)
+    ? (uelSwissWeeks[Math.min(uelMd, uelSwissWeeks.length - 1)] || 7)
     : uelPhase === 'Dieciseisavos'
       ? (isUelSwissFmt ? (uelMd % 2 === 0 ? 23 : 24) : (uelMd % 2 === 0 ? 22 : 23))
       : uelPhase === 'Octavos'
@@ -1731,8 +1734,6 @@ export const CareerView: React.FC<CareerViewProps> = ({
       { phaseName: 'swiss', isVuelta: false, label: 'Jornada 6 · Fase Liga', shortLabel: 'UECL J6' },
       { phaseName: 'Dieciseisavos', isVuelta: false, label: 'Play-off Ida', shortLabel: 'PO Ida' },
       { phaseName: 'Dieciseisavos', isVuelta: true, label: 'Play-off Vuelta', shortLabel: 'PO Vta' },
-      { phaseName: 'Octavos', isVuelta: false, label: 'Octavos Ida', shortLabel: 'Oct. Ida' },
-      { phaseName: 'Octavos', isVuelta: true, label: 'Octavos Vuelta', shortLabel: 'Oct. Vta' },
       { phaseName: 'Cuartos', isVuelta: false, label: 'Cuartos Ida', shortLabel: 'Cua. Ida' },
       { phaseName: 'Cuartos', isVuelta: true, label: 'Cuartos Vuelta', shortLabel: 'Cua. Vta' },
       { phaseName: 'Semis', isVuelta: false, label: 'Semifinal Ida', shortLabel: 'Sem. Ida' },

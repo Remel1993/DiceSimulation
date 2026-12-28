@@ -307,9 +307,9 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                     ? `Se disputa cada 4 temporadas (T.4, T.8, T.12...). Actual: Temp. ${seasonNow}.`
                     : isWorldCupLoad
                     ? '32 selecciones oficiales en 8 grupos (A–H).'
-                    : activeCompId === 'C4'
-                    ? '36 clubes en Fase de Liga (6 jornadas) + Play-offs 9º–24º.'
-                    : activeCompId === 'C1' || activeCompId === 'C3'
+                    : activeCompId === 'C3' || activeCompId === 'C4'
+                    ? '24 clubes en Fase de Liga (6 jornadas) + Play-offs 5º–12º.'
+                    : activeCompId === 'C1'
                     ? '36 clubes en Fase de Liga (8 jornadas) + Play-offs 9º–24º.'
                     : 'Sorteo automático con clubes oficiales.'}
                 </p>
@@ -319,7 +319,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
             <div className='grid grid-cols-3 gap-1.5'>
               <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
                 <p className='text-xs font-black italic text-white tabular-nums leading-none'>
-                  {isWorldCupLoad ? '32' : activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4' ? '36' : '32'}
+                  {isWorldCupLoad ? '32' : activeCompId === 'C1' ? '36' : activeCompId === 'C3' || activeCompId === 'C4' ? '24' : '32'}
                 </p>
                 <p className='text-[7.5px] font-bold uppercase tracking-wider text-slate-400 mt-1'>
                   {isWorldCupLoad ? 'Selecciones' : 'Clubes'}
@@ -327,7 +327,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
               </div>
               <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
                 <p className='text-xs font-black italic text-cyan-300 tabular-nums leading-none'>
-                  {isDormantWcOffYear ? `T.${nextWcSeason}` : isWorldCupLoad ? '8' : activeCompId === 'C4' ? '6 J.' : activeCompId === 'C1' || activeCompId === 'C3' ? '8 J.' : '8'}
+                  {isDormantWcOffYear ? `T.${nextWcSeason}` : isWorldCupLoad ? '8' : activeCompId === 'C3' || activeCompId === 'C4' ? '6 J.' : activeCompId === 'C1' ? '8 J.' : '8'}
                 </p>
                 <p className='text-[7.5px] font-bold uppercase tracking-wider text-slate-400 mt-1'>
                   {isDormantWcOffYear ? 'Próx. Sede' : isWorldCupLoad ? 'Grupos A–H' : activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4' ? 'Fase Liga' : 'Grupos'}

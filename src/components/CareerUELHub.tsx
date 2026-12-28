@@ -1301,10 +1301,12 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-2 shadow-md'>
               <div className='flex items-center justify-between border-b border-white/10 pb-1'>
                 <span className={`text-[8.5px] font-black uppercase tracking-wider ${isConference ? 'text-emerald-400' : 'text-amber-400'}`}>
-                  {(safeUelComp?.teams || []).length || 36} Clubes Participantes
+                  {(safeUelComp?.teams || []).length || 24} Clubes Participantes
                 </span>
                 <span className='text-[7px] font-bold text-slate-400 uppercase'>
-                  {isUelSwiss ? `Fase de Liga (${swissRoundsCount} J.) · Play-offs 9º–24º` : '16 Ligas + 8 Repescas Champions'}
+                  {isUelSwiss
+                    ? `Fase de Liga (${swissRoundsCount} J.) · Play-offs ${((safeUelComp?.teams || []).length || 24) <= 24 ? '5º–12º' : '9º–24º'}`
+                    : '16 Ligas + 8 Repescas Champions'}
                 </span>
               </div>
 

@@ -173,8 +173,8 @@ test('isCupDateActiveForWeek does not prematurely unlock Week 41 UCL Final on We
   const c1Behind = makeCup('C1', 15, 'Semis');
   assert.equal(isCupDateActiveForWeek({ compId: 'C1', currentWeek: 40, comp: c1Behind }), true);
 
-  // UEL Final is Week 39, not unlocked on Week 37/38 even if leagues finished
-  const c3AtSemisDone = makeCup('C3', 16, 'Final');
+  // UEL Final is Week 39 (matchday 13), not unlocked on Week 37/38 even if leagues finished
+  const c3AtSemisDone = makeCup('C3', 12, 'Final');
   assert.equal(isCupDateActiveForWeek({ compId: 'C3', currentWeek: 37, comp: c3AtSemisDone, allComps: { C1: c1AtSemisDone } }), false);
   assert.equal(isCupDateActiveForWeek({ compId: 'C3', currentWeek: 39, comp: c3AtSemisDone, allComps: { C1: c1AtSemisDone } }), true);
 });
@@ -271,7 +271,7 @@ test('computeNextWeekAfterCupRound holds week during catch-up and advances once 
 test('42-week calendar invariants: leagues finish by W40, UEL Final W39, UCL Final W41', () => {
   assert.equal(EUROPA_LEAGUE_MATCH_WEEKS[EUROPA_LEAGUE_MATCH_WEEKS.length - 1], 39);
   assert.equal(CHAMPIONS_MATCH_WEEKS[CHAMPIONS_MATCH_WEEKS.length - 1], 41);
-  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C3', 39), 17);
+  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C3', 39), 13);
   assert.equal(getLatestExpectedCupMatchdayUpToWeek('C1', 40), 16);
   assert.equal(getLatestExpectedCupMatchdayUpToWeek('C1', 41), 17);
   assert.equal(getLeagueMatchdayForWeek(40), 38);

@@ -63,14 +63,19 @@ const wrapEuropeanClub = (raw: any, cfg: { country: string; code: string }, rank
   };
 };
 
-const buildSwissEuropeanCompetition = (pool: any[], forceNames: string[] = [], matchdays: 6 | 8 = 8) => {
+const buildSwissEuropeanCompetition = (
+  pool: any[],
+  forceNames: string[] = [],
+  matchdays: 6 | 8 = 8,
+  size: 24 | 36 = 36
+) => {
   const rules = {
-    size: 36 as const,
+    size,
     matchdays,
     twoLegged: true,
     avoidSameCountry: true
   };
-  const initialized = pool.slice(0, 36).map((t, i) => ({
+  const initialized = pool.slice(0, size).map((t, i) => ({
     ...t,
     id: i + 1,
     p: 0,
@@ -156,23 +161,23 @@ const buildUELPool = (compsState: any, forceNames: string[] = []) => {
   });
 
   for (const extra of overflowByLeague) {
-    if (pool.length >= 36) break;
+    if (pool.length >= 24) break;
     if (extra?.name && !seen.has(extra.name)) {
       seen.add(extra.name);
       pool.push(extra);
     }
   }
 
-  return pool.slice(0, 36);
+  return pool.slice(0, 24);
 };
 
-// Genera los 36 clubes y el formato moderno UEFA Fase de Liga (suizo) para la UEFA Europa League:
-// - 36 clubes clasificados de las 8 ligas europeas (excluyendo los 36 de Champions League)
-// - 8 jornadas únicas (4 local / 4 visitante), 4 bombos de 9
-// - 1º–8º directos a Octavos de Final, 9º–24º Play-offs (ida y vuelta), 25º–36º eliminados
+// Genera los 24 clubes y el formato UEFA Fase de Liga (suizo, 6 jornadas) para la UEFA Europa League:
+// - 24 clubes clasificados de las 10 ligas europeas (excluyendo los 36 de Champions League)
+// - 6 jornadas únicas (3 local / 3 visitante), 4 bombos de 6
+// - 1º–4º directos a Cuartos de Final, 5º–12º Play-offs (ida y vuelta), 13º–24º eliminados
 export const buildUELKnockout = (compsState: any, forceNames: string[] = []) => {
   const pool = buildUELPool(compsState, forceNames);
-  return buildSwissEuropeanCompetition(pool, forceNames, 8);
+  return buildSwissEuropeanCompetition(pool, forceNames, 6, 24);
 };
 
 export const buildUECLPool = (compsState: any, forceNames: string[] = []) => {
@@ -227,23 +232,23 @@ export const buildUECLPool = (compsState: any, forceNames: string[] = []) => {
   });
 
   for (const extra of overflowByLeague) {
-    if (pool.length >= 36) break;
+    if (pool.length >= 24) break;
     if (extra?.name && !seen.has(extra.name)) {
       seen.add(extra.name);
       pool.push(extra);
     }
   }
 
-  return pool.slice(0, 36);
+  return pool.slice(0, 24);
 };
 
-// Genera los 36 clubes y el formato oficial UEFA Fase de Liga (suizo, 6 jornadas) para la UEFA Conference League:
-// - 36 clubes distintos (excluyendo Champions y Europa League)
-// - 6 jornadas únicas (3 local / 3 visitante), 4 bombos de 9
-// - 1º–8º directos a Octavos de Final, 9º–24º Play-offs (ida y vuelta), 25º–36º eliminados
+// Genera los 24 clubes y el formato UEFA Fase de Liga (suizo, 6 jornadas) para la UEFA Conference League:
+// - 24 clubes distintos (excluyendo Champions y Europa League)
+// - 6 jornadas únicas (3 local / 3 visitante), 4 bombos de 6
+// - 1º–4º directos a Cuartos de Final, 5º–12º Play-offs (ida y vuelta), 13º–24º eliminados
 export const buildUECLKnockout = (compsState: any, forceNames: string[] = []) => {
   const pool = buildUECLPool(compsState, forceNames);
-  return buildSwissEuropeanCompetition(pool, forceNames, 6);
+  return buildSwissEuropeanCompetition(pool, forceNames, 6, 24);
 };
 
 export const buildCLPool = (compsState: any, forceNames: string[] = [], targetSize: number = 36) => {
