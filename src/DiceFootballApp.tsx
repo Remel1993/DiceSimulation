@@ -639,6 +639,7 @@ function DiceFootballApp() {
       seasonNow,
       cl,
       uel,
+      uecl,
       c2,
       ncComps,
       finishedLeaguesState,
@@ -657,6 +658,7 @@ function DiceFootballApp() {
     const {
       cl,
       uel,
+      uecl,
       c2,
       ncComps,
       finishedLeaguesState,
@@ -691,10 +693,12 @@ function DiceFootballApp() {
         ...(ncComps || {}),
         ...(cl ? { C1: cl } : {}),
         ...(uel ? { C3: uel } : {}),
+        ...(uecl ? { C4: uecl } : {}),
         ...(c2 ? { C2: c2 } : {})
       };
       const finalClSummary = resolveCupSummaryForTeam(cl, careerTeam?.name, 'C1');
       const finalUelSummary = resolveCupSummaryForTeam(uel, careerTeam?.name, 'C3');
+      const finalUeclSummary = resolveCupSummaryForTeam(uecl, careerTeam?.name, 'C4');
       const finalNcSummary = endSeasonNcComp ? resolveNationalCupMatchForTeam(endSeasonNcComp, careerTeam?.name, career.teamId) : null;
       const finalWcSummary = resolveCupSummaryForTeam(c2, careerTeam?.name, 'C2');
       setPendingNewSeasonAfterReview(true);
@@ -708,6 +712,7 @@ function DiceFootballApp() {
         compsOverride: finalCompsSnapshot,
         clInfoOverride: finalClSummary,
         uelInfoOverride: finalUelSummary,
+        ueclInfoOverride: finalUeclSummary,
         ncInfoOverride: finalNcSummary,
         wcInfoOverride: finalWcSummary,
         commitComps: true
@@ -741,6 +746,9 @@ function DiceFootballApp() {
     const finalUelSummary = needsCareerSeasonSummary
       ? resolveCupSummaryForTeam(uel, careerTeam?.name, 'C3')
       : null;
+    const finalUeclSummary = needsCareerSeasonSummary
+      ? resolveCupSummaryForTeam(uecl, careerTeam?.name, 'C4')
+      : null;
     const finalNcSummary = (needsCareerSeasonSummary && endSeasonNcComp)
       ? resolveNationalCupMatchForTeam(endSeasonNcComp, careerTeam?.name, career.teamId)
       : null;
@@ -751,10 +759,11 @@ function DiceFootballApp() {
       ? computeCareerSeasonEndSummary({
           career,
           careerTeam,
-          comps: { ...finishedLeaguesState, ...(ncComps || {}), C1: cl, C3: uel, ...(c2 ? { C2: c2 } : {}) },
+          comps: { ...finishedLeaguesState, ...(ncComps || {}), C1: cl, C3: uel, ...(uecl ? { C4: uecl } : {}), ...(c2 ? { C2: c2 } : {}) },
           season: seasonNow,
           clInfo: finalClSummary,
           uelInfo: finalUelSummary,
+          ueclInfo: finalUeclSummary,
           ncInfo: finalNcSummary,
           wcInfo: finalWcSummary,
           gameMode
@@ -1178,6 +1187,12 @@ function DiceFootballApp() {
             teams: syncClubStats(withOverrides['C3'].teams)
           };
         }
+        if (withOverrides['C4']?.teams) {
+          withOverrides['C4'] = {
+            ...withOverrides['C4'],
+            teams: syncClubStats(withOverrides['C4'].teams)
+          };
+        }
         if (endSeasonNcId && withOverrides[endSeasonNcId]?.teams) {
           withOverrides[endSeasonNcId] = {
             ...withOverrides[endSeasonNcId],
@@ -1282,6 +1297,7 @@ function DiceFootballApp() {
         leagues: (c.trophies?.leagues || 0) + (summaryApplied ? seasonEndSummary!.trophyDeltas.leagues : 0),
         champions: (c.trophies?.champions || 0) + (summaryApplied ? seasonEndSummary!.trophyDeltas.champions : 0),
         uel: (c.trophies?.uel || 0) + (summaryApplied ? seasonEndSummary!.trophyDeltas.uel : 0),
+        uecl: (c.trophies?.uecl || 0) + (summaryApplied ? (seasonEndSummary!.trophyDeltas.uecl || 0) : 0),
         nationalCups: (c.trophies?.nationalCups || 0) + (summaryApplied ? (seasonEndSummary!.trophyDeltas.nationalCups || 0) : 0),
         promotions: (c.trophies?.promotions || 0) + (
           summaryApplied
@@ -2285,7 +2301,7 @@ function DiceFootballApp() {
       const autoData = getAutoFillData('C3', next);
       if (autoData) uel = { ...next['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' };
     }
-    if (uel && cl && Array.isArray(cl.groups)) {
+    if (!isSwissCustomComp(uel) && uel && cl && Array.isArray(cl.groups)) {
       uel = syncChampionsRepescadosToUEL(cl, uel);
       next['C3'] = uel;
     }
@@ -6762,6 +6778,7 @@ function DiceFootballApp() {
       careerDivisionFinished &&
       !isCareerAliveInC1 &&
       !isCareerAliveInC3 &&
+      !isCareerAliveInC4 &&
       !isCareerAliveInNc &&
       !hasWcActive &&
       currentWk < 43
@@ -6866,6 +6883,8 @@ function DiceFootballApp() {
     let finishedClComp: any = null;
     let uelWinnerToArchive: any = null;
     let finishedUelComp: any = null;
+    let ueclWinnerToArchive: any = null;
+    let finishedUeclComp: any = null;
     let wcWinnerToArchive: any = null;
     let finishedWcComp: any = null;
     const ncWinnersToArchive: Array<{ ncId: string; nc: any; winner: any }> = [];
@@ -6884,6 +6903,7 @@ function DiceFootballApp() {
 
     const ceilingExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', plan.targetCupWeekCeiling);
     const ceilingExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', plan.targetCupWeekCeiling);
+    const ceilingExpUecl = getLatestExpectedCupMatchdayUpToWeek('C4', plan.targetCupWeekCeiling);
     const ceilingExpWc = wcAllowedThisSeason ? getLatestExpectedCupMatchdayUpToWeek('C2', plan.targetCupWeekCeiling) : 0;
 
     let c1 = next['C1'];
@@ -6924,12 +6944,13 @@ function DiceFootballApp() {
       }
     }
     const isClDone = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
-    if (isClDone && c1 && Array.isArray(c1.groups) && c3) {
+    const isC3Swiss = isSwissCustomComp(c3);
+    if (!isC3Swiss && isClDone && c1 && Array.isArray(c1.groups) && c3) {
       c3 = syncChampionsRepescadosToUEL(c1, c3);
       next['C3'] = c3;
       changed = true;
     }
-    const canSimUel = !c3 || c3.phase === 'Dieciseisavos' || isClDone;
+    const canSimUel = isC3Swiss || !c3 || c3.phase === 'Dieciseisavos' || isClDone;
     if (!careerAliveC3 && canSimUel && c3 && c3.teams && c3.teams.length > 0 && !isCupTournamentFinished(c3) && (c3.matchday || 0) < ceilingExpUel) {
       let guard = 0;
       while ((c3.matchday || 0) < ceilingExpUel && !isCupTournamentFinished(c3) && guard++ < 20) {
@@ -6947,6 +6968,34 @@ function DiceFootballApp() {
         }
       }
       next['C3'] = c3;
+    }
+
+    let c4 = next['C4'];
+    if (ceilingExpUecl > 0 && (!c4 || !c4.teams || c4.teams.length === 0)) {
+      const autoData = getAutoFillData('C4', next);
+      if (autoData) {
+        c4 = { ...next['C4'], ...autoData, id: 'C4', name: 'UEFA Conference League', type: 'cup' };
+        next['C4'] = c4;
+        changed = true;
+      }
+    }
+    if (!careerAliveC4 && c4 && c4.teams && c4.teams.length > 0 && !isCupTournamentFinished(c4) && (c4.matchday || 0) < ceilingExpUecl) {
+      let guard = 0;
+      while ((c4.matchday || 0) < ceilingExpUecl && !isCupTournamentFinished(c4) && guard++ < 20) {
+        if (career?.active && !isDetachedFromCurrentClub(career) && isUserAliveInCupComp(c4, careerTeam?.name, career.teamId)) break;
+        const prevMd = c4.matchday;
+        c4 = simulateSingleCupStage(c4, 'C4');
+        if (c4.matchday === prevMd) break;
+        changed = true;
+      }
+      if (isCupTournamentFinished(c4)) {
+        const resolvedUeclWinner = resolveCupFinalWinnerTeam(c4);
+        if (resolvedUeclWinner) {
+          ueclWinnerToArchive = resolvedUeclWinner;
+          finishedUeclComp = c4;
+        }
+      }
+      next['C4'] = c4;
     }
 
     NATIONAL_CUP_IDS.forEach((ncId) => {
@@ -7026,6 +7075,9 @@ function DiceFootballApp() {
     }
     if (uelWinnerToArchive && finishedUelComp) {
       archiveCompetition('C3', 1, uelWinnerToArchive, finishedUelComp, true);
+    }
+    if (ueclWinnerToArchive && finishedUeclComp) {
+      archiveCompetition('C4', 1, ueclWinnerToArchive, finishedUeclComp, true);
     }
     if (wcWinnerToArchive && finishedWcComp) {
       archiveCompetition('C2', 1, wcWinnerToArchive, finishedWcComp, true);
@@ -8202,8 +8254,10 @@ function DiceFootballApp() {
     const currentWk = seasonState.currentWeek || 1;
     const weekData = getSemanaCalendario(currentWk);
     const hasEuropa = weekData?.fixtures?.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido);
+    const hasConference = weekData?.fixtures?.some(f => f.competicion === 'CONFERENCE_LEAGUE' && f.esPartido);
     const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
     const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
+    const latestExpUecl = getLatestExpectedCupMatchdayUpToWeek('C4', currentWk);
     let workingCompsAfterCl: Record<string, any> = { ...(compsRef.current || comps) };
     const postC1 = workingCompsAfterCl['C1'] || clComp;
     const isClDoneAfter = !postC1 || postC1.phase !== 'groups' || (postC1.matchday || 0) >= 6;
@@ -8261,6 +8315,40 @@ function DiceFootballApp() {
       }
     }
 
+    // Sincronizar Conference League hasta currentWk de forma síncrona (si el usuario no participa activamente en ella)
+    let ueclWinnerToArchive: any = null;
+    let finishedUeclComp: any = null;
+    if (hasConference || latestExpUecl > (workingCompsAfterCl['C4']?.matchday || 0)) {
+      let c4 = workingCompsAfterCl['C4'];
+      if ((!c4 || !c4.teams || c4.teams.length === 0) && latestExpUecl > 0) {
+        const autoData = getAutoFillData('C4', workingCompsAfterCl);
+        if (autoData) {
+          c4 = { ...workingCompsAfterCl['C4'], ...autoData, id: 'C4', name: 'UEFA Conference League', type: 'cup' };
+          workingClChanged = true;
+        }
+      }
+      if (!isUserAliveInCupComp(c4, careerTeam?.name, career?.teamId) && c4 && c4.teams && c4.teams.length > 0 && !isCupTournamentFinished(c4) && (c4.matchday || 0) < latestExpUecl) {
+        let guard = 0;
+        while ((c4.matchday || 0) < latestExpUecl && !isCupTournamentFinished(c4) && guard++ < 20) {
+          const prevMd = c4.matchday;
+          c4 = simulateSingleCupStage(c4, 'C4');
+          if (c4.matchday === prevMd) break;
+          workingClChanged = true;
+        }
+        if (isCupTournamentFinished(c4)) {
+          const resolvedUeclWinner = resolveCupFinalWinnerTeam(c4);
+          if (resolvedUeclWinner) {
+            ueclWinnerToArchive = resolvedUeclWinner;
+            finishedUeclComp = c4;
+          }
+        }
+      }
+      if (c4 && c4 !== workingCompsAfterCl['C4']) {
+        workingCompsAfterCl['C4'] = c4;
+        workingClChanged = true;
+      }
+    }
+
     // Sincronizar Copas Nacionales (NC1..NC8) hasta currentWk de forma síncrona (protegiendo el cruce activo del usuario)
     const currentSeasonForClSync = seasonState.season || 1;
     const ncWinnersToArchiveInCl: Array<{ ncId: string; nc: any; winner: any }> = [];
@@ -8310,12 +8398,17 @@ function DiceFootballApp() {
     if (uelWinnerToArchive && finishedUelComp) {
       archiveCompetition('C3', 1, uelWinnerToArchive, finishedUelComp, true);
     }
+    if (ueclWinnerToArchive && finishedUeclComp) {
+      archiveCompetition('C4', 1, ueclWinnerToArchive, finishedUeclComp, true);
+    }
     ncWinnersToArchiveInCl.forEach(({ ncId, nc, winner }) => {
       archiveCompetition(ncId, 1, winner, nc, true);
     });
 
     const resolvedUelAfterSync = workingCompsAfterCl['C3'];
     const isCareerAliveInC3AfterSync = isUserAliveInCupComp(resolvedUelAfterSync, careerTeam?.name, career?.teamId);
+    const resolvedUeclAfterSync = workingCompsAfterCl['C4'];
+    const isCareerAliveInC4AfterSync = isUserAliveInCupComp(resolvedUeclAfterSync, careerTeam?.name, career?.teamId);
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
     const userLeagueComp = workingCompsAfterCl[career.compId] || comps[career.compId];
@@ -8323,7 +8416,8 @@ function DiceFootballApp() {
     const userPendingLeagueThisWeek = hasLeagueThisWeek && !careerDivisionFinished && (careerMdNow < (expLeagueMd ?? (careerMdNow + 1)));
     const isStillAliveInClAfter = isUserAliveInCupComp(postC1, careerTeam?.name, career?.teamId);
     const userStillBehindInCl = isStillAliveInClAfter && c1AfterMatchMd < latestExpCl && postC1?.phase !== 'Final' && postC1?.phase !== 'Terminado';
-    const userPendingUelThisWeek = isCareerAliveInC3AfterSync && ((resolvedUelAfterSync?.phase || 'Dieciseisavos') === 'Dieciseisavos' || isClDoneAfter) && ((resolvedUelAfterSync?.matchday || 0) < latestExpUel);
+    const userPendingUelThisWeek = isCareerAliveInC3AfterSync && (isSwissCustomComp(resolvedUelAfterSync) || (resolvedUelAfterSync?.phase || 'Dieciseisavos') === 'Dieciseisavos' || isClDoneAfter) && ((resolvedUelAfterSync?.matchday || 0) < latestExpUel);
+    const userPendingUeclThisWeek = isCareerAliveInC4AfterSync && ((resolvedUeclAfterSync?.matchday || 0) < latestExpUecl);
     const postNcComp = careerNcId ? workingCompsAfterCl[careerNcId] : null;
     const userPendingNcThisWeek = isUserPendingNationalCupInWeek({
       ncComp: postNcComp,
@@ -8336,7 +8430,7 @@ function DiceFootballApp() {
     });
 
     // Si ya no queda partido pendiente para esta semana, avanzar la semana del calendario y sincronizar el resto de ligas
-    if (!userPendingLeagueThisWeek && !userStillBehindInCl && !userPendingUelThisWeek && !userPendingNcThisWeek) {
+    if (!userPendingLeagueThisWeek && !userStillBehindInCl && !userPendingUelThisWeek && !userPendingUeclThisWeek && !userPendingNcThisWeek) {
       if (hasLeagueThisWeek && expLeagueMd !== null) {
         const leagueSyncedComps = { ...workingCompsAfterCl };
         let changed = false;
@@ -9167,6 +9261,7 @@ function DiceFootballApp() {
     // Sincronizar ligas, copas europeas y resolución de Gran Final tras Tercer Puesto en C2
     const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
     const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
+    const latestExpUecl = getLatestExpectedCupMatchdayUpToWeek('C4', currentWk);
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const weekData = getSemanaCalendario(currentWk);
     const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
@@ -9216,10 +9311,11 @@ function DiceFootballApp() {
       }
       let c3 = next['C3'];
       const isClDone = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
-      if (isClDone && c1 && Array.isArray(c1.groups) && c3) {
+      const isC3Swiss = isSwissCustomComp(c3);
+      if (!isC3Swiss && isClDone && c1 && Array.isArray(c1.groups) && c3) {
         c3 = syncChampionsRepescadosToUEL(c1, c3);
       }
-      if (c3 && c3.teams?.length && !isCupTournamentFinished(c3) && (c3.phase === 'Dieciseisavos' || isClDone) && (c3.matchday || 0) < latestExpUel) {
+      if (c3 && c3.teams?.length && !isCupTournamentFinished(c3) && (isC3Swiss || c3.phase === 'Dieciseisavos' || isClDone) && (c3.matchday || 0) < latestExpUel) {
         let guard = 0;
         while ((c3.matchday || 0) < latestExpUel && !isCupTournamentFinished(c3) && guard++ < 20) {
           const prevMd = c3.matchday;
@@ -9227,6 +9323,16 @@ function DiceFootballApp() {
           if (c3.matchday === prevMd) break;
         }
         next['C3'] = c3;
+      }
+      let c4 = next['C4'];
+      if (c4 && c4.teams?.length && !isCupTournamentFinished(c4) && (c4.matchday || 0) < latestExpUecl) {
+        let guard = 0;
+        while ((c4.matchday || 0) < latestExpUecl && !isCupTournamentFinished(c4) && guard++ < 20) {
+          const prevMd = c4.matchday;
+          c4 = simulateSingleCupStage(c4, 'C4');
+          if (c4.matchday === prevMd) break;
+        }
+        next['C4'] = c4;
       }
       return next;
     });
@@ -9887,8 +9993,10 @@ function DiceFootballApp() {
     const currentWk = seasonState.currentWeek || 1;
     const weekData = getSemanaCalendario(currentWk);
     const hasChampions = weekData?.fixtures?.some(f => f.competicion === 'CHAMPIONS' && f.esPartido);
+    const hasConference = weekData?.fixtures?.some(f => f.competicion === 'CONFERENCE_LEAGUE' && f.esPartido);
     const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
     const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
+    const latestExpUecl = getLatestExpectedCupMatchdayUpToWeek('C4', currentWk);
     let workingCompsAfterUel: Record<string, any> = { ...(compsRef.current || comps) };
     const postC1BeforeSync = workingCompsAfterUel['C1'];
     const postC3 = workingCompsAfterUel['C3'] || uelComp;
@@ -9927,6 +10035,40 @@ function DiceFootballApp() {
       }
       if (c1 && c1 !== workingCompsAfterUel['C1']) {
         workingCompsAfterUel['C1'] = c1;
+        workingUelChanged = true;
+      }
+    }
+
+    // Sincronizar Conference League hasta currentWk de forma síncrona (si el usuario no participa activamente en ella)
+    let ueclWinnerToArchiveInUel: any = null;
+    let finishedUeclCompInUel: any = null;
+    if (hasConference || latestExpUecl > (workingCompsAfterUel['C4']?.matchday || 0)) {
+      let c4 = workingCompsAfterUel['C4'];
+      if ((!c4 || !c4.teams || c4.teams.length === 0) && latestExpUecl > 0) {
+        const autoData = getAutoFillData('C4', workingCompsAfterUel);
+        if (autoData) {
+          c4 = { ...workingCompsAfterUel['C4'], ...autoData, id: 'C4', name: 'UEFA Conference League', type: 'cup' };
+          workingUelChanged = true;
+        }
+      }
+      if (!isUserAliveInCupComp(c4, careerTeam?.name, career?.teamId) && c4 && c4.teams && c4.teams.length > 0 && !isCupTournamentFinished(c4) && (c4.matchday || 0) < latestExpUecl) {
+        let guard = 0;
+        while ((c4.matchday || 0) < latestExpUecl && !isCupTournamentFinished(c4) && guard++ < 20) {
+          const prevMd = c4.matchday;
+          c4 = simulateSingleCupStage(c4, 'C4');
+          if (c4.matchday === prevMd) break;
+          workingUelChanged = true;
+        }
+        if (isCupTournamentFinished(c4)) {
+          const resolvedUeclWinner = resolveCupFinalWinnerTeam(c4);
+          if (resolvedUeclWinner) {
+            ueclWinnerToArchiveInUel = resolvedUeclWinner;
+            finishedUeclCompInUel = c4;
+          }
+        }
+      }
+      if (c4 && c4 !== workingCompsAfterUel['C4']) {
+        workingCompsAfterUel['C4'] = c4;
         workingUelChanged = true;
       }
     }
@@ -9980,18 +10122,24 @@ function DiceFootballApp() {
     if (clWinnerToArchive && finishedClComp) {
       archiveCompetition('C1', 1, clWinnerToArchive, finishedClComp, true);
     }
+    if (ueclWinnerToArchiveInUel && finishedUeclCompInUel) {
+      archiveCompetition('C4', 1, ueclWinnerToArchiveInUel, finishedUeclCompInUel, true);
+    }
     ncWinnersToArchiveInUel.forEach(({ ncId, nc, winner }) => {
       archiveCompetition(ncId, 1, winner, nc, true);
     });
 
     const postC1AfterSync = workingCompsAfterUel['C1'] || postC1BeforeSync;
     const isCareerAliveInC1AfterSync = isUserAliveInCupComp(postC1AfterSync, careerTeam?.name, career?.teamId);
+    const postC4AfterSync = workingCompsAfterUel['C4'];
+    const isCareerAliveInC4AfterSync = isUserAliveInCupComp(postC4AfterSync, careerTeam?.name, career?.teamId);
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
     const userLeagueComp = workingCompsAfterUel[career.compId] || comps[career.compId];
     const careerMdNow = (career.div === 3 ? userLeagueComp?.matchday3 : career.div === 2 ? userLeagueComp?.matchday2 : userLeagueComp?.matchday) || 0;
     const userPendingLeagueThisWeek = hasLeagueThisWeek && !careerDivisionFinished && (careerMdNow < (expLeagueMd ?? (careerMdNow + 1)));
     const userPendingClThisWeek = isCareerAliveInC1AfterSync && ((postC1AfterSync?.matchday || 0) < latestExpCl);
+    const userPendingUeclThisWeek = isCareerAliveInC4AfterSync && ((postC4AfterSync?.matchday || 0) < latestExpUecl);
     const isStillAliveInUelAfter = isUserAliveInCupComp(postC3, careerTeam?.name, career?.teamId);
     const userStillBehindInUel = isStillAliveInUelAfter && c3AfterMatchMd < latestExpUel && postC3?.phase !== 'Final' && postC3?.phase !== 'Terminado';
     const postNcComp = careerNcId ? workingCompsAfterUel[careerNcId] : null;
@@ -10006,7 +10154,7 @@ function DiceFootballApp() {
     });
 
     // Si ya no queda partido pendiente para esta semana, avanzar la semana del calendario y sincronizar el resto de ligas
-    if (!userPendingLeagueThisWeek && !userPendingClThisWeek && !userStillBehindInUel && !userPendingNcThisWeek) {
+    if (!userPendingLeagueThisWeek && !userPendingClThisWeek && !userStillBehindInUel && !userPendingUeclThisWeek && !userPendingNcThisWeek) {
       if (hasLeagueThisWeek && expLeagueMd !== null) {
         const leagueSyncedComps = { ...workingCompsAfterUel };
         let changed = false;
@@ -11338,10 +11486,13 @@ function DiceFootballApp() {
     const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', currentWk);
     const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', currentWk);
     const latestExpNc = getLatestExpectedCupMatchdayUpToWeek(careerNcId, currentWk);
+    const latestExpUeclNc = getLatestExpectedCupMatchdayUpToWeek('C4', currentWk);
+    const hasConferenceNc = weekData?.fixtures?.some(f => f.competicion === 'CONFERENCE_LEAGUE' && f.esPartido);
 
     let workingCompsAfterNc: Record<string, any> = { ...(compsRef.current || comps) };
     const postC1BeforeSync = workingCompsAfterNc['C1'];
     const postC3BeforeSync = workingCompsAfterNc['C3'];
+    const postC4BeforeSync = workingCompsAfterNc['C4'];
     const postNc = workingCompsAfterNc[careerNcId] || ncCompNow;
 
     let workingNcChanged = false;
@@ -11349,9 +11500,11 @@ function DiceFootballApp() {
     let finishedClComp: any = null;
     let uelWinnerToArchive: any = null;
     let finishedUelComp: any = null;
+    let ueclWinnerToArchiveNc: any = null;
+    let finishedUeclCompNc: any = null;
     const siblingNcToArchive: Array<{ ncId: string; nc: any; winner: any }> = [];
 
-    if (hasChampions || latestExpCl > (postC1BeforeSync?.matchday || 0) || hasEuropa || latestExpUel > (postC3BeforeSync?.matchday || 0) || NATIONAL_CUP_IDS.some(id => id !== careerNcId)) {
+    if (hasChampions || latestExpCl > (postC1BeforeSync?.matchday || 0) || hasEuropa || latestExpUel > (postC3BeforeSync?.matchday || 0) || hasConferenceNc || latestExpUeclNc > (postC4BeforeSync?.matchday || 0) || NATIONAL_CUP_IDS.some(id => id !== careerNcId)) {
       // Sincronizar copas nacionales hermanas (distintas de careerNcId) de forma síncrona
       NATIONAL_CUP_IDS.forEach((ncId) => {
         if (ncId === careerNcId) return;
@@ -11426,14 +11579,15 @@ function DiceFootballApp() {
         }
       }
       const isClDoneNow = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
-      if (isClDoneNow && c1 && Array.isArray(c1.groups) && c3) {
+      const isC3SwissNc = isSwissCustomComp(c3);
+      if (!isC3SwissNc && isClDoneNow && c1 && Array.isArray(c1.groups) && c3) {
         const syncedC3 = syncChampionsRepescadosToUEL(c1, c3);
         if (syncedC3 !== c3) {
           c3 = syncedC3;
           workingNcChanged = true;
         }
       }
-      const canSimUel = !c3 || c3.phase === 'Dieciseisavos' || isClDoneNow;
+      const canSimUel = isC3SwissNc || !c3 || c3.phase === 'Dieciseisavos' || isClDoneNow;
       if (!isUserAliveInCupComp(c3, careerTeam?.name, career?.teamId) && canSimUel && c3 && c3.teams && c3.teams.length > 0 && !isCupTournamentFinished(c3) && (c3.matchday || 0) < latestExpUel) {
         let guard = 0;
         while ((c3.matchday || 0) < latestExpUel && !isCupTournamentFinished(c3) && guard++ < 20) {
@@ -11455,6 +11609,36 @@ function DiceFootballApp() {
         workingNcChanged = true;
       }
 
+      // Sincronizar Conference League hasta currentWk (si el usuario no participa activamente en ella)
+      let c4 = workingCompsAfterNc['C4'];
+      if ((!c4 || !c4.teams || c4.teams.length === 0) && latestExpUeclNc > 0) {
+        const autoData = getAutoFillData('C4', workingCompsAfterNc);
+        if (autoData) {
+          c4 = { ...workingCompsAfterNc['C4'], ...autoData, id: 'C4', name: 'UEFA Conference League', type: 'cup' };
+          workingNcChanged = true;
+        }
+      }
+      if (!isUserAliveInCupComp(c4, careerTeam?.name, career?.teamId) && c4 && c4.teams && c4.teams.length > 0 && !isCupTournamentFinished(c4) && (c4.matchday || 0) < latestExpUeclNc) {
+        let guard = 0;
+        while ((c4.matchday || 0) < latestExpUeclNc && !isCupTournamentFinished(c4) && guard++ < 20) {
+          const prevMd = c4.matchday;
+          c4 = simulateSingleCupStage(c4, 'C4');
+          if (c4.matchday === prevMd) break;
+          workingNcChanged = true;
+        }
+        if (isCupTournamentFinished(c4)) {
+          const resolvedUeclWinner = resolveCupFinalWinnerTeam(c4);
+          if (resolvedUeclWinner) {
+            ueclWinnerToArchiveNc = resolvedUeclWinner;
+            finishedUeclCompNc = c4;
+          }
+        }
+      }
+      if (c4 && c4 !== workingCompsAfterNc['C4']) {
+        workingCompsAfterNc['C4'] = c4;
+        workingNcChanged = true;
+      }
+
       if (workingNcChanged) {
         compsRef.current = workingCompsAfterNc;
         setComps(workingCompsAfterNc);
@@ -11466,6 +11650,9 @@ function DiceFootballApp() {
       if (uelWinnerToArchive && finishedUelComp) {
         archiveCompetition('C3', 1, uelWinnerToArchive, finishedUelComp, true);
       }
+      if (ueclWinnerToArchiveNc && finishedUeclCompNc) {
+        archiveCompetition('C4', 1, ueclWinnerToArchiveNc, finishedUeclCompNc, true);
+      }
       siblingNcToArchive.forEach(({ ncId, nc, winner }) => {
         archiveCompetition(ncId, 1, winner, nc, true);
       });
@@ -11473,9 +11660,11 @@ function DiceFootballApp() {
 
     const postC1AfterSync = workingCompsAfterNc['C1'] || postC1BeforeSync;
     const postC3AfterSync = workingCompsAfterNc['C3'] || postC3BeforeSync;
+    const postC4AfterSync = workingCompsAfterNc['C4'] || postC4BeforeSync;
     const isClDoneAfter = !postC1AfterSync || postC1AfterSync.phase !== 'groups' || (postC1AfterSync.matchday || 0) >= 6;
     const isCareerAliveInC1After = isUserAliveInCupComp(postC1AfterSync, careerTeam?.name, career?.teamId);
     const isCareerAliveInC3After = isUserAliveInCupComp(postC3AfterSync, careerTeam?.name, career?.teamId);
+    const isCareerAliveInC4After = isUserAliveInCupComp(postC4AfterSync, careerTeam?.name, career?.teamId);
 
     const expLeagueMd = getLeagueMatchdayForWeek(currentWk);
     const hasLeagueThisWeek = weekData?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido);
@@ -11484,6 +11673,7 @@ function DiceFootballApp() {
     const userPendingLeagueThisWeek = hasLeagueThisWeek && !careerDivisionFinished && (careerMdNow < (expLeagueMd ?? (careerMdNow + 1)));
     const userPendingClThisWeek = isCareerAliveInC1After && ((postC1AfterSync?.matchday || 0) < latestExpCl);
     const userPendingUelThisWeek = isCareerAliveInC3After && (isSwissCustomComp(postC3AfterSync) || (postC3AfterSync?.phase || 'Dieciseisavos') === 'Dieciseisavos' || isClDoneAfter) && ((postC3AfterSync?.matchday || 0) < latestExpUel);
+    const userPendingUeclThisWeek = isCareerAliveInC4After && ((postC4AfterSync?.matchday || 0) < latestExpUeclNc);
     const userStillBehindInNc = isUserPendingNationalCupInWeek({
       ncComp: postNc,
       ncId: careerNcId,
@@ -11495,7 +11685,7 @@ function DiceFootballApp() {
     });
 
     // Si ya no queda partido pendiente para esta semana, avanzar la semana del calendario y sincronizar el resto de ligas
-    if (!userPendingLeagueThisWeek && !userPendingClThisWeek && !userPendingUelThisWeek && !userStillBehindInNc) {
+    if (!userPendingLeagueThisWeek && !userPendingClThisWeek && !userPendingUelThisWeek && !userPendingUeclThisWeek && !userStillBehindInNc) {
       if (hasLeagueThisWeek && expLeagueMd !== null) {
         const leagueSyncedComps = { ...workingCompsAfterNc };
         let changed = false;
@@ -13580,10 +13770,11 @@ function DiceFootballApp() {
         if (autoData) { c3 = { ...workingCompsMd['C3'], ...autoData, id: 'C3', name: 'UEFA Europa League', type: 'cup' }; }
       }
       const isClDone = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
-      if (isClDone && c1 && Array.isArray(c1.groups) && c3) {
+      const isC3SwissMd = isSwissCustomComp(c3);
+      if (!isC3SwissMd && isClDone && c1 && Array.isArray(c1.groups) && c3) {
         c3 = syncChampionsRepescadosToUEL(c1, c3);
       }
-      const canSimulateUelPhase = !c3 || c3.phase === 'Dieciseisavos' || isClDone;
+      const canSimulateUelPhase = isC3SwissMd || !c3 || c3.phase === 'Dieciseisavos' || isClDone;
       const skipUserUelMd = isUserActiveClub && isUserAliveInCupComp(c3, careerTeam?.name, career?.teamId);
       if (!skipUserUelMd && c3 && c3.teams && c3.teams.length > 0 && !isCupTournamentFinished(c3) && canSimulateUelPhase && (c3.matchday || 0) < latestExpUel) {
         let guard = 0;
@@ -13607,7 +13798,8 @@ function DiceFootballApp() {
         const autoData = getAutoFillData('C4', workingCompsMd);
         if (autoData) { c4 = { ...workingCompsMd['C4'], ...autoData, id: 'C4', name: 'UEFA Conference League', type: 'cup' }; }
       }
-      if (c4 && c4.teams && c4.teams.length > 0 && !isCupTournamentFinished(c4) && (c4.matchday || 0) < latestExpUecl) {
+      const skipUserUeclMd = isUserActiveClub && isUserAliveInCupComp(c4, careerTeam?.name, career?.teamId);
+      if (!skipUserUeclMd && c4 && c4.teams && c4.teams.length > 0 && !isCupTournamentFinished(c4) && (c4.matchday || 0) < latestExpUecl) {
         let guard = 0;
         while ((c4.matchday || 0) < latestExpUecl && !isCupTournamentFinished(c4) && guard++ < 20) {
           const prevMd = c4.matchday;
@@ -13679,9 +13871,11 @@ function DiceFootballApp() {
       if (isUserActiveClub) {
         const postC1Md = workingCompsMd['C1'];
         const postC3Md = workingCompsMd['C3'];
+        const postC4Md = workingCompsMd['C4'];
         const isClDoneAfterMd = !postC1Md || postC1Md.phase !== 'groups' || (postC1Md.matchday || 0) >= 6;
         const pendingUserClMd = isUserAliveInCupComp(postC1Md, careerTeam?.name, career?.teamId) && ((postC1Md?.matchday || 0) < latestExpCl);
-        const pendingUserUelMd = isUserAliveInCupComp(postC3Md, careerTeam?.name, career?.teamId) && ((postC3Md?.phase || 'Dieciseisavos') === 'Dieciseisavos' || isClDoneAfterMd) && ((postC3Md?.matchday || 0) < latestExpUel);
+        const pendingUserUelMd = isUserAliveInCupComp(postC3Md, careerTeam?.name, career?.teamId) && (isSwissCustomComp(postC3Md) || (postC3Md?.phase || 'Dieciseisavos') === 'Dieciseisavos' || isClDoneAfterMd) && ((postC3Md?.matchday || 0) < latestExpUel);
+        const pendingUserUeclMd = isUserAliveInCupComp(postC4Md, careerTeam?.name, career?.teamId) && ((postC4Md?.matchday || 0) < latestExpUecl);
         const pendingUserNcMd = isUserPendingNationalCupInWeek({
           ncComp: careerNcId ? workingCompsMd[careerNcId] : null,
           ncId: careerNcId,
@@ -13694,7 +13888,7 @@ function DiceFootballApp() {
         const userLgComp = workingCompsMd[career.compId];
         const userLgMd = (career.div === 3 ? userLgComp?.matchday3 : career.div === 2 ? userLgComp?.matchday2 : userLgComp?.matchday) || 0;
         const pendingUserLgMd = hasLeagueThisWeekMd && expLeagueMd !== null && !careerDivisionFinished && userLgMd < expLeagueMd;
-        if (pendingUserClMd || pendingUserUelMd || pendingUserNcMd || pendingUserLgMd) {
+        if (pendingUserClMd || pendingUserUelMd || pendingUserUeclMd || pendingUserNcMd || pendingUserLgMd) {
           shouldAdvanceWeekMd = false;
         }
       }

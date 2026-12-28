@@ -19,7 +19,7 @@ import {
   getNationalCupIdForLeague,
   resolveNationalCupMatchForTeam
 } from '@/lib/nationalCups';
-import { isDetachedFromCurrentClub } from '@/lib/seasonSync';
+import { isDetachedFromCurrentClub, isGlobalSeasonComplete } from '@/lib/seasonSync';
 import { applyCareerDilemmaChoice, extractDilemmaTablePosition } from '@/lib/careerDilemmas';
 import { applyCareerBoardEventChoice, dismissCareerBoardEvent } from '@/lib/careerBoardEvents';
 import { CareerDilemmaModal, preloadDilemmaSceneImages } from './career/CareerDilemmaModal';
@@ -208,6 +208,17 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
             onStay={closeCareerReview}
             onDeclineFired={finishWorldCupCareer}
             pendingNewSeason={pendingNewSeasonAfterReview}
+            isGlobalSeasonOver={isGlobalSeasonComplete({
+              currentWeek: seasonState?.currentWeek || 1,
+              comps,
+              allLeaguesFinished: Boolean(allLeaguesFinished),
+              careerWorldCupEliminated: Boolean(
+                career?.compId === 'C2' &&
+                careerWcTeam &&
+                resolveCupSummaryForTeam(comps?.C2, careerWcTeam?.name, 'C2')?.eliminated
+              ),
+              gameMode
+            })}
             onProceedNewSeason={proceedNewSeasonAfterReview}
             onFinishWorldCup={finishWorldCupCareer}
             onContinueWorldCup={(career?.signedForSeason === (seasonState?.season || 1) || Boolean(career?.pendingNextSeasonContract) || !isWorldCupSeason((seasonState?.season || 1) + 1)) ? undefined : continueWorldCupCareer}

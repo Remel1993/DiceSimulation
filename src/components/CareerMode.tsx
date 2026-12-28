@@ -2369,7 +2369,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
       allLeaguesFinished,
       currentWeek: careerCurrentWeek,
       hasPendingUserEuropeanMatches: hasPendingEuropeanMatches || isNcActiveForMe,
-      comps: allComps || { C1: clComp, C3: uelComp },
+      comps: allComps || { C1: clComp, C3: uelComp, C4: ueclComp },
       reviewDone,
       contractSigned: effectiveContractSigned,
       careerWorldCupEliminated: isWcEliminated,
@@ -2377,7 +2377,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
     })) {
       setShowEndSeasonModal(true);
     }
-  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, isNcActiveForMe, allComps, clComp, uelComp, reviewDone, effectiveContractSigned, isWcEliminated, careerGameMode]);
+  }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, isNcActiveForMe, allComps, clComp, uelComp, ueclComp, reviewDone, effectiveContractSigned, isWcEliminated, careerGameMode]);
 
   const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isConferenceLeague && !l.isUecl && !l.isNationalCup && !l.isNc && !l.isWorldCup), [log]);
   const wcOnlyLog = useMemo(() => log.filter((l: any) => l.isWorldCup), [log]);

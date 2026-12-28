@@ -17,6 +17,7 @@ export interface CareerSeasonReviewModalProps {
   onStay: () => void;
   onDeclineFired?: () => void;
   pendingNewSeason?: boolean;
+  isGlobalSeasonOver?: boolean;
   onProceedNewSeason?: () => void;
   onFinishWorldCup?: () => void;
   onContinueWorldCup?: () => void;
@@ -41,6 +42,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
   onStay,
   onDeclineFired,
   pendingNewSeason = false,
+  isGlobalSeasonOver = false,
   onProceedNewSeason,
   onFinishWorldCup,
   onContinueWorldCup,
@@ -583,19 +585,35 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                 {!pendingNewSeason && !review.contractEnd && (
                   <button
                     type='button'
-                    onClick={onStay}
-                    className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-white/10 cursor-pointer'
+                    onClick={isGlobalSeasonOver && onProceedNewSeason ? onProceedNewSeason : onStay}
+                    className={`w-full py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                      isGlobalSeasonOver && onProceedNewSeason
+                        ? 'cn-primary-cta'
+                        : 'bg-slate-800 hover:bg-slate-700 text-white border border-white/10'
+                    }`}
                   >
-                    Continuar en el club
+                    {isGlobalSeasonOver && onProceedNewSeason ? (
+                      <>
+                        <RotateCcw size={13} /> Continuar en el club · Temp. {review.season + 1}
+                      </>
+                    ) : (
+                      'Continuar en el club'
+                    )}
                   </button>
                 )}
                 {!pendingNewSeason && review.contractEnd && (
                   <button
                     type='button'
-                    onClick={onStay}
-                    className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-white/10 cursor-pointer'
+                    onClick={isGlobalSeasonOver && onProceedNewSeason ? onProceedNewSeason : onStay}
+                    className='w-full bg-slate-800 hover:bg-slate-700 text-white py-2 px-3 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider active:scale-95 transition-all border border-white/10 flex items-center justify-center gap-1.5 cursor-pointer'
                   >
-                    Decidir más tarde
+                    {isGlobalSeasonOver && onProceedNewSeason ? (
+                      <>
+                        <RotateCcw size={13} /> Decidir luego · Temp. {review.season + 1}
+                      </>
+                    ) : (
+                      'Decidir más tarde'
+                    )}
                   </button>
                 )}
                 <button
