@@ -14,14 +14,16 @@ export interface EuropeanLeagueConfig {
 }
 
 export const EUROPEAN_LEAGUE_CONFIGS: readonly EuropeanLeagueConfig[] = [
-  { id: 'L1', country: 'España', code: 'ES', clQuota: 5, uelQuota: 5, ueclQuota: 5 },
-  { id: 'L3', country: 'Inglaterra', code: 'EN', clQuota: 5, uelQuota: 5, ueclQuota: 5 },
-  { id: 'L2', country: 'Italia', code: 'IT', clQuota: 5, uelQuota: 5, ueclQuota: 5 },
-  { id: 'L4', country: 'Alemania', code: 'DE', clQuota: 5, uelQuota: 5, ueclQuota: 4 },
-  { id: 'L6', country: 'Francia', code: 'FR', clQuota: 4, uelQuota: 4, ueclQuota: 5 },
+  { id: 'L1', country: 'España', code: 'ES', clQuota: 5, uelQuota: 4, ueclQuota: 3 },
+  { id: 'L3', country: 'Inglaterra', code: 'EN', clQuota: 5, uelQuota: 4, ueclQuota: 3 },
+  { id: 'L2', country: 'Italia', code: 'IT', clQuota: 5, uelQuota: 4, ueclQuota: 3 },
+  { id: 'L4', country: 'Alemania', code: 'DE', clQuota: 4, uelQuota: 4, ueclQuota: 4 },
+  { id: 'L6', country: 'Francia', code: 'FR', clQuota: 4, uelQuota: 4, ueclQuota: 3 },
   { id: 'L5', country: 'Países Bajos', code: 'NL', clQuota: 3, uelQuota: 3, ueclQuota: 4 },
-  { id: 'L7', country: 'Miscelánea A', code: 'MI', clQuota: 5, uelQuota: 5, ueclQuota: 4 },
-  { id: 'L8', country: 'Miscelánea B', code: 'MB', clQuota: 4, uelQuota: 4, ueclQuota: 4 }
+  { id: 'L7', country: 'Miscelánea A', code: 'MI', clQuota: 3, uelQuota: 3, ueclQuota: 4 },
+  { id: 'L8', country: 'Miscelánea B', code: 'MB', clQuota: 3, uelQuota: 3, ueclQuota: 4 },
+  { id: 'L9', country: 'Miscelánea C', code: 'MC', clQuota: 2, uelQuota: 4, ueclQuota: 4 },
+  { id: 'L10', country: 'Miscelánea D', code: 'MD', clQuota: 2, uelQuota: 3, ueclQuota: 4 }
 ];
 
 const DEFAULT_FALLBACK_QUOTAS = {

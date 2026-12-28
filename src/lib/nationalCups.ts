@@ -1,9 +1,9 @@
 import { resolveKnockoutMatchWinnerId } from './cupResolution';
 
-export type NationalCupId = 'NC1' | 'NC2' | 'NC3' | 'NC4' | 'NC5' | 'NC6' | 'NC7' | 'NC8';
+export type NationalCupId = 'NC1' | 'NC2' | 'NC3' | 'NC4' | 'NC5' | 'NC6' | 'NC7' | 'NC8' | 'NC9' | 'NC10';
 
 export const NATIONAL_CUP_IDS: readonly NationalCupId[] = [
-  'NC1', 'NC2', 'NC3', 'NC4', 'NC5', 'NC6', 'NC7', 'NC8'
+  'NC1', 'NC2', 'NC3', 'NC4', 'NC5', 'NC6', 'NC7', 'NC8', 'NC9', 'NC10'
 ] as const;
 
 export const NATIONAL_CUP_MATCH_WEEKS = [6, 12, 19, 26, 33, 38] as const;
@@ -24,7 +24,7 @@ export type NationalCupPhase = typeof NATIONAL_CUP_PHASES[number];
 
 export interface NationalCupConfig {
   id: NationalCupId;
-  leagueId: 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8';
+  leagueId: 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'L9' | 'L10';
   country: string;
   name: string;
   shortName: string;
@@ -112,6 +112,26 @@ export const NATIONAL_CUP_CONFIGS: Record<NationalCupId, NationalCupConfig> = {
     name: 'Copa Miscelánea B',
     shortName: 'Copa Misc. B',
     tag: 'MSC-B',
+    hasPrelimRound: false,
+    formatLabel: 'Top 10 exentos a 1/16 · Bombos por división y cabezas de serie'
+  },
+  NC9: {
+    id: 'NC9',
+    leagueId: 'L9',
+    country: 'Miscelánea C',
+    name: 'Copa Miscelánea C',
+    shortName: 'Copa Misc. C',
+    tag: 'MSC-C',
+    hasPrelimRound: false,
+    formatLabel: 'Top 10 exentos a 1/16 · Bombos por división y cabezas de serie'
+  },
+  NC10: {
+    id: 'NC10',
+    leagueId: 'L10',
+    country: 'Miscelánea D',
+    name: 'Copa Miscelánea D',
+    shortName: 'Copa Misc. D',
+    tag: 'MSC-D',
     hasPrelimRound: false,
     formatLabel: 'Top 10 exentos a 1/16 · Bombos por división y cabezas de serie'
   }

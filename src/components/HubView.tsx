@@ -174,7 +174,9 @@ export const HubView = ({
     { id: 'L5', code: 'NED', name: 'Eredivisie', flag: '🇳🇱', country: 'Países Bajos' },
     { id: 'L6', code: 'FRA', name: 'Ligue 1', flag: '🇫🇷', country: 'Francia' },
     { id: 'L7', code: 'L7', name: 'Miscelánea', flag: '🇵🇹', country: 'Portugal / Otros' },
-    { id: 'L8', code: 'L8', name: 'Miscelánea B', flag: '🌍', country: 'Resto de Europa' }
+    { id: 'L8', code: 'L8', name: 'Miscelánea B', flag: '🌍', country: 'Resto de Europa' },
+    { id: 'L9', code: 'L9', name: 'Miscelánea C', flag: '🗺️', country: 'Europa Central / Este' },
+    { id: 'L10', code: 'L10', name: 'Miscelánea D', flag: '🧭', country: 'Nórdica / Islas / Oeste' }
   ];
 
   const initializedLeagues = leagues.filter(({ id }) => (comps[id]?.teams?.length || 0) > 0);
@@ -197,7 +199,9 @@ export const HubView = ({
       { id: 'L5', tag: 'NED', leagueName: 'Eredivisie' },
       { id: 'L6', tag: 'FRA', leagueName: 'Ligue 1' },
       { id: 'L7', tag: 'EUR', leagueName: 'Miscelánea' },
-      { id: 'L8', tag: 'EUR', leagueName: 'Miscelánea B' }
+      { id: 'L8', tag: 'EUR', leagueName: 'Miscelánea B' },
+      { id: 'L9', tag: 'EUR', leagueName: 'Miscelánea C' },
+      { id: 'L10', tag: 'EUR', leagueName: 'Miscelánea D' }
     ].map(({ id, tag, leagueName }) => {
       const comp = comps?.[id];
       const played = (comp?.matchday || 0) > 0;

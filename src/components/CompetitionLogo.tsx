@@ -1,7 +1,7 @@
 // Competition SVG Logo Renderer
 import React, { useState } from 'react';
 
-export type CompetitionId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'C1' | 'C2' | 'C3' | 'C4' | string;
+export type CompetitionId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'L9' | 'L10' | 'C1' | 'C2' | 'C3' | 'C4' | string;
 
 interface CompetitionLogoProps {
   compId: CompetitionId;
@@ -21,6 +21,8 @@ const LOGO_PATHS: Record<string, string[]> = {
   'L6': ['/logos/ligue1.png', '/logos/ligue1.svg', '/logos/ligue1.webp', '/logos/ligue1.jpg', '/logos/L6.png', '/logos/ligue_1.png', '/logos/liga_francesa.png'],
   'L7': ['/logos/uefa.png', '/logos/uefa.svg', '/logos/uefa.webp', '/logos/uefa.jpg', '/logos/L7.png', '/logos/miscelanea.png'],
   'L8': ['/logos/uefa.png', '/logos/uefa.svg', '/logos/uefa.webp', '/logos/uefa.jpg', '/logos/L8.png', '/logos/miscelanea_b.png'],
+  'L9': ['/logos/uefa.png', '/logos/uefa.svg', '/logos/uefa.webp', '/logos/uefa.jpg', '/logos/L9.png', '/logos/miscelanea_c.png'],
+  'L10': ['/logos/uefa.png', '/logos/uefa.svg', '/logos/uefa.webp', '/logos/uefa.jpg', '/logos/L10.png', '/logos/miscelanea_d.png'],
   'C1': ['/logos/champions.png', '/logos/champions.svg', '/logos/champions.webp', '/logos/champions.jpg', '/logos/C1.png', '/logos/champions_league.png', '/logos/ucl.png'],
   'C2': ['/logos/fifa.png', '/logos/fifa.svg', '/logos/fifa.webp', '/logos/fifa.jpg', '/logos/C2.png', '/logos/worldcup.png', '/logos/copa_del_mundo.png', '/logos/mundial.png'],
   'C3': ['/logos/europaleague.png', '/logos/europa_league.png', '/logos/uel.png', '/logos/C3.png', '/logos/europa.png', '/logos/uefa_europa_league.png'],
@@ -223,6 +225,8 @@ const FallbackLogo: React.FC<{ compId: CompetitionId; size?: number }> = ({ comp
     case 'L6': return <Ligue1Logo size={size} />;
     case 'L7': return <UefaLogo size={size} />;
     case 'L8': return <UefaLogo size={size} />;
+    case 'L9': return <UefaLogo size={size} />;
+    case 'L10': return <UefaLogo size={size} />;
     case 'C1': return <ChampionsLeagueLogo size={size} />;
     case 'C2': return <FifaLogo size={size} />;
     case 'C3': return <EuropaLeagueLogo size={size} />;

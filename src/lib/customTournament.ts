@@ -15,7 +15,7 @@ import {
 export type CustomTournamentFormat = 'league10' | 'league20' | 'knockout' | 'groups8' | 'swiss';
 export type CustomKnockoutSize = 4 | 8 | 16;
 export type CustomSelectionMode = 'manual' | 'autofill' | 'mixed';
-export type CustomLeagueSourceId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'BANK';
+export type CustomLeagueSourceId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'L9' | 'L10' | 'BANK';
 
 export interface CustomClubOption {
   key: string;
@@ -63,6 +63,8 @@ export const CUSTOM_LEAGUE_SOURCES: Array<{
   { id: 'L6', presetKey: 'FR', label: 'Liga Francesa', shortLabel: 'Francia' },
   { id: 'L7', presetKey: 'MI', label: 'Miscelánea A', shortLabel: 'Misc. A' },
   { id: 'L8', presetKey: 'MB', label: 'Miscelánea B', shortLabel: 'Misc. B' },
+  { id: 'L9', presetKey: 'MC', label: 'Miscelánea C', shortLabel: 'Misc. C' },
+  { id: 'L10', presetKey: 'MD', label: 'Miscelánea D', shortLabel: 'Misc. D' },
   { id: 'BANK', label: 'Banco de Equipos', shortLabel: 'Banco' }
 ];
 

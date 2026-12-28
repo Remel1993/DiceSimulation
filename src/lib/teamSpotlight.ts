@@ -77,6 +77,8 @@ const COMP_DISPLAY_NAMES: Record<string, { name: string; country: string }> = {
   L6: { name: 'Ligue 1', country: 'Francia' },
   L7: { name: 'Miscelánea A', country: 'Resto de Europa A' },
   L8: { name: 'Miscelánea B', country: 'Resto de Europa B' },
+  L9: { name: 'Miscelánea C', country: 'Europa Central / Este' },
+  L10: { name: 'Miscelánea D', country: 'Europa Nórdica / Islas' },
   C1: { name: 'UEFA Champions League', country: 'Europa' },
   C2: { name: 'Copa del Mundo FIFA', country: 'Selecciones' },
   C3: { name: 'UEFA Europa League', country: 'Europa' },
@@ -88,7 +90,9 @@ const COMP_DISPLAY_NAMES: Record<string, { name: string; country: string }> = {
   NC5: { name: 'KNVB Beker', country: 'Países Bajos' },
   NC6: { name: 'Coupe de France', country: 'Francia' },
   NC7: { name: 'Copa Miscelánea A', country: 'Europa' },
-  NC8: { name: 'Copa Miscelánea B', country: 'Europa' }
+  NC8: { name: 'Copa Miscelánea B', country: 'Europa' },
+  NC9: { name: 'Copa Miscelánea C', country: 'Europa Central / Este' },
+  NC10: { name: 'Copa Miscelánea D', country: 'Europa Nórdica / Islas' }
 };
 
 const REGION_LABELS: Record<string, string> = {
@@ -177,9 +181,9 @@ export function resolveTeamSpotlightInfo(params: {
       if (matchedTeam) break;
     }
 
-    // 2. Si no está en ligas, buscar en C2 (Mundial), C1/C3/C4, CUSTOM o Copas Nacionales (NC1-NC8)
+    // 2. Si no está en ligas, buscar en C2 (Mundial), C1/C3/C4, CUSTOM o Copas Nacionales (NC1-NC10)
     if (!matchedTeam) {
-      for (const cupId of ['C2', 'C1', 'C3', 'C4', 'CUSTOM', 'NC1', 'NC2', 'NC3', 'NC4', 'NC5', 'NC6', 'NC7', 'NC8']) {
+      for (const cupId of ['C2', 'C1', 'C3', 'C4', 'CUSTOM', 'NC1', 'NC2', 'NC3', 'NC4', 'NC5', 'NC6', 'NC7', 'NC8', 'NC9', 'NC10']) {
         const comp = comps[cupId];
         if (!comp || !Array.isArray(comp.teams)) continue;
         const found = comp.teams.find((t: any) => normalizeTeamCodeKey(t?.name || '') === targetKey);
@@ -222,7 +226,7 @@ export function resolveTeamSpotlightInfo(params: {
   let presetMatch: any = getPresetStatsForTeam(target.name);
   let presetCompMeta: { compId: string; div: 1 | 2 | 3 } | null = null;
   const codeToCompId: Record<string, string> = {
-    ES: 'L1', IT: 'L2', EN: 'L3', DE: 'L4', NL: 'L5', FR: 'L6', MI: 'L7', MB: 'L8'
+    ES: 'L1', IT: 'L2', EN: 'L3', DE: 'L4', NL: 'L5', FR: 'L6', MI: 'L7', MB: 'L8', MC: 'L9', MD: 'L10'
   };
   for (const [code, list] of Object.entries(PRESETS)) {
     if (code === 'WC' || !Array.isArray(list)) continue;

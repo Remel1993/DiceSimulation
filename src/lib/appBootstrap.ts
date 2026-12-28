@@ -111,7 +111,7 @@ export function restoreCompsSnapshot(
       const hasValidTeams3 = Array.isArray(savedComp.teams3) && savedComp.teams3.length > 0;
 
       const isUnstartedMisc =
-        (key === 'L7' || key === 'L8') &&
+        (key === 'L7' || key === 'L8' || key === 'L9' || key === 'L10') &&
         Number(savedComp.matchday || 0) === 0 &&
         Number(savedComp.matchday2 || 0) === 0 &&
         Number(savedComp.matchday3 || 0) === 0 &&

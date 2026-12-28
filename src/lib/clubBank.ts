@@ -9,7 +9,7 @@ import {
 
 export const CLUB_BANK_STORAGE_KEY = `${APP_ID}_club_bank`;
 
-export type BankCompLeagueCode = 'ES' | 'IT' | 'EN' | 'NL' | 'DE' | 'FR' | 'MI' | 'MB';
+export type BankCompLeagueCode = 'ES' | 'IT' | 'EN' | 'NL' | 'DE' | 'FR' | 'MI' | 'MB' | 'MC' | 'MD';
 export type BankTargetLeague = 'ANY' | BankCompLeagueCode;
 
 export interface ClubBankEntry {
@@ -102,7 +102,7 @@ export function normalizeBankCode(code: unknown, name: string): string {
 }
 
 const VALID_TARGETS = new Set<BankTargetLeague>([
-  'ANY', 'ES', 'IT', 'EN', 'NL', 'DE', 'FR', 'MI', 'MB'
+  'ANY', 'ES', 'IT', 'EN', 'NL', 'DE', 'FR', 'MI', 'MB', 'MC', 'MD'
 ]);
 
 export function normalizeTargetLeague(val: unknown): BankTargetLeague {
@@ -238,7 +238,7 @@ export function restoreSeededBankClubs(
 export function collectLeagueTeamNameKeys(comps: Record<string, any> | null | undefined): Set<string> {
   const keys = new Set<string>();
   if (!comps || typeof comps !== 'object') return keys;
-  ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8'].forEach((id) => {
+  ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'].forEach((id) => {
     const c = comps[id];
     if (!c) return;
     [
@@ -261,22 +261,26 @@ const COMP_ID_TO_LEAGUE_CODE: Record<string, BankCompLeagueCode> = {
   L5: 'NL',
   L6: 'FR',
   L7: 'MI',
-  L8: 'MB'
+  L8: 'MB',
+  L9: 'MC',
+  L10: 'MD'
 };
 
 export function getCompLeagueCode(compId: string): BankCompLeagueCode | null {
   return COMP_ID_TO_LEAGUE_CODE[compId] || null;
 }
 
-export function getCompMiscCode(compId: string): 'MI' | 'MB' | null {
+export function getCompMiscCode(compId: string): 'MI' | 'MB' | 'MC' | 'MD' | null {
   if (compId === 'L7') return 'MI';
   if (compId === 'L8') return 'MB';
+  if (compId === 'L9') return 'MC';
+  if (compId === 'L10') return 'MD';
   return null;
 }
 
 export function isBankClubEligibleForLeague(club: ClubBankEntry, compCode: BankCompLeagueCode): boolean {
   if (!club.enabled) return false;
-  if (compCode === 'MI' || compCode === 'MB') {
+  if (compCode === 'MI' || compCode === 'MB' || compCode === 'MC' || compCode === 'MD') {
     return club.targetLeague === 'ANY' || club.targetLeague === compCode;
   }
   return club.targetLeague === compCode;
@@ -476,7 +480,8 @@ export function rotateMiscelaneaBottom3WithBank(params: {
   const remainingBank = (bankState.clubs || []).filter((c) => !incomingIds.has(c.id));
   const existingBankKeys = new Set(remainingBank.map((c) => normalizeTeamCodeKey(c.name)));
   const returningToBank: ClubBankEntry[] = [];
-  const defaultReturnTarget: BankTargetLeague = compCode === 'MI' || compCode === 'MB' ? 'ANY' : compCode;
+  const defaultReturnTarget: BankTargetLeague =
+    compCode === 'MI' || compCode === 'MB' || compCode === 'MC' || compCode === 'MD' ? 'ANY' : compCode;
 
   outgoingClubs.forEach((team) => {
     occupiedLeagueKeys.delete(normalizeTeamCodeKey(team.name || ''));

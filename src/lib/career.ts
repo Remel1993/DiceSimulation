@@ -34,7 +34,7 @@ export const getUeclSpots = (compId?: string | null) => getEuropeanQuotas(compId
 export const LEAGUE_CLASS = {
   L1: 'A', L2: 'A', L3: 'A', L4: 'A', // Élite
   L6: 'B', L5: 'B',                   // Estratégica / consolidación
-  L7: 'C', L8: 'C'                    // Desarrollo
+  L7: 'C', L8: 'C', L9: 'C', L10: 'C'  // Desarrollo
 };
 
 export const CLASS_INFO = {

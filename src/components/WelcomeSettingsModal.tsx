@@ -64,6 +64,8 @@ const COMP_TABS = [
   { id: 'L6', label: 'Ligue 1', country: 'FRA', divCount: 3 },
   { id: 'L7', label: 'Miscelánea', country: 'EUR', divCount: 3 },
   { id: 'L8', label: 'Misc. B', country: 'EUR B', divCount: 3 },
+  { id: 'L9', label: 'Misc. C', country: 'EUR C', divCount: 3 },
+  { id: 'L10', label: 'Misc. D', country: 'EUR D', divCount: 3 },
   { id: 'C2', label: 'Selecciones', country: 'FIFA', divCount: 1 }
 ] as const;
 
@@ -75,7 +77,9 @@ const LEAGUE_CODE_MAP: Record<string, string> = {
   L5: 'NL',
   L6: 'FR',
   L7: 'MI',
-  L8: 'MB'
+  L8: 'MB',
+  L9: 'MC',
+  L10: 'MD'
 };
 
 interface EditableTeamRow {
@@ -222,7 +226,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
     const leagueFiltered = clubs.filter((club) => {
       if (bankLeagueFilter === 'ALL') return true;
       if (bankLeagueFilter === 'MISC') {
-        return club.targetLeague === 'ANY' || club.targetLeague === 'MI' || club.targetLeague === 'MB';
+        return club.targetLeague === 'ANY' || club.targetLeague === 'MI' || club.targetLeague === 'MB' || club.targetLeague === 'MC' || club.targetLeague === 'MD';
       }
       return club.targetLeague === bankLeagueFilter;
     });
@@ -1211,7 +1215,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                       ariaLabel='Liga de destino'
                       accent='emerald'
                       options={[
-                        { value: 'ANY', label: 'Ambas Misceláneas', badge: 'MISC', subtitle: 'Elegible para Miscelánea A y B' },
+                        { value: 'ANY', label: 'Todas las Misceláneas', badge: 'MISC', subtitle: 'Elegible para Miscelánea A, B, C y D' },
                         { value: 'ES', label: 'LaLiga (España)', badge: 'ESP', subtitle: 'Reserva exclusiva de España' },
                         { value: 'EN', label: 'Premier (Inglaterra)', badge: 'ING', subtitle: 'Reserva exclusiva de Inglaterra' },
                         { value: 'IT', label: 'Serie A (Italia)', badge: 'ITA', subtitle: 'Reserva exclusiva de Italia' },
@@ -1219,7 +1223,9 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                         { value: 'NL', label: 'Eredivisie (Países Bajos)', badge: 'NED', subtitle: 'Reserva exclusiva de Países Bajos' },
                         { value: 'FR', label: 'Ligue 1 (Francia)', badge: 'FRA', subtitle: 'Reserva exclusiva de Francia' },
                         { value: 'MI', label: 'Solo Miscelánea A', badge: 'MI', subtitle: 'Reserva exclusiva de Miscelánea A' },
-                        { value: 'MB', label: 'Solo Miscelánea B', badge: 'MB', subtitle: 'Reserva exclusiva de Miscelánea B' }
+                        { value: 'MB', label: 'Solo Miscelánea B', badge: 'MB', subtitle: 'Reserva exclusiva de Miscelánea B' },
+                        { value: 'MC', label: 'Solo Miscelánea C', badge: 'MC', subtitle: 'Reserva exclusiva de Miscelánea C' },
+                        { value: 'MD', label: 'Solo Miscelánea D', badge: 'MD', subtitle: 'Reserva exclusiva de Miscelánea D' }
                       ]}
                     />
                   </div>
@@ -1335,7 +1341,9 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                       FR: 'Ligue 1 · FRA',
                       MI: 'Miscelánea A',
                       MB: 'Miscelánea B',
-                      ANY: 'Misc. A / B'
+                      MC: 'Miscelánea C',
+                      MD: 'Miscelánea D',
+                      ANY: 'Misc. A–D'
                     };
                     const isEditingCrest = editingBankClubId === club.id;
                     const activeStyle = club.crestStyle || DEFAULT_CREST_STYLE;
@@ -1368,7 +1376,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                               </span>
                             </div>
                             <p className='text-[8.5px] font-bold text-slate-400 uppercase'>
-                              {targetLabelMap[club.targetLeague] || 'Misc. A / B'}
+                              {targetLabelMap[club.targetLeague] || 'Misc. A–D'}
                               {club.country ? ` · ${club.country}` : ''}
                             </p>
                           </div>
@@ -1571,7 +1579,7 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                             ariaLabel={`Liga de destino de ${club.name}`}
                             accent='emerald'
                             options={[
-                              { value: 'ANY', label: 'Ambas Misceláneas', badge: 'MISC', subtitle: 'Elegible para Miscelánea A y B' },
+                              { value: 'ANY', label: 'Todas las Misceláneas', badge: 'MISC', subtitle: 'Elegible para Miscelánea A, B, C y D' },
                               { value: 'ES', label: 'LaLiga (España)', badge: 'ESP', subtitle: 'Reserva exclusiva de España' },
                               { value: 'EN', label: 'Premier (Inglaterra)', badge: 'ING', subtitle: 'Reserva exclusiva de Inglaterra' },
                               { value: 'IT', label: 'Serie A (Italia)', badge: 'ITA', subtitle: 'Reserva exclusiva de Italia' },
@@ -1579,7 +1587,9 @@ export const WelcomeSettingsModal: React.FC<WelcomeSettingsModalProps> = ({
                               { value: 'NL', label: 'Eredivisie (Países Bajos)', badge: 'NED', subtitle: 'Reserva exclusiva de Países Bajos' },
                               { value: 'FR', label: 'Ligue 1 (Francia)', badge: 'FRA', subtitle: 'Reserva exclusiva de Francia' },
                               { value: 'MI', label: 'Solo Miscelánea A', badge: 'MI', subtitle: 'Reserva exclusiva de Miscelánea A' },
-                              { value: 'MB', label: 'Solo Miscelánea B', badge: 'MB', subtitle: 'Reserva exclusiva de Miscelánea B' }
+                              { value: 'MB', label: 'Solo Miscelánea B', badge: 'MB', subtitle: 'Reserva exclusiva de Miscelánea B' },
+                              { value: 'MC', label: 'Solo Miscelánea C', badge: 'MC', subtitle: 'Reserva exclusiva de Miscelánea C' },
+                              { value: 'MD', label: 'Solo Miscelánea D', badge: 'MD', subtitle: 'Reserva exclusiva de Miscelánea D' }
                             ]}
                           />
                         </div>

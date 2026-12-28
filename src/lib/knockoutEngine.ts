@@ -604,7 +604,7 @@ const assignMinConflictGroups = (basePots: any[][], isWC?: boolean, randomize: b
 };
 
 export const drawKnockoutGroups = (pool: any[], isWC?: boolean, randomize: boolean = true) => {
-  const leagueCodeMap: Record<string, string> = { L1: 'ES', L2: 'IT', L3: 'EN', L4: 'DE', L5: 'NL', L6: 'FR', L7: 'MI', L8: 'MB' };
+  const leagueCodeMap: Record<string, string> = { L1: 'ES', L2: 'IT', L3: 'EN', L4: 'DE', L5: 'NL', L6: 'FR', L7: 'MI', L8: 'MB', L9: 'MC', L10: 'MD' };
   
   const normalizedPool = pool.map((t) => ({
     ...t,
@@ -990,7 +990,9 @@ export const getDefaultComps = () => {
     'L5': getLeagueData('Liga Holandesa', 'NL'),
     'L6': getLeagueData('Liga Francesa', 'FR'),
     'L7': getLeagueData('Miscelánea', 'MI'),
-    'L8': getLeagueData('Miscelánea B', 'MB')
+    'L8': getLeagueData('Miscelánea B', 'MB'),
+    'L9': getLeagueData('Miscelánea C', 'MC'),
+    'L10': getLeagueData('Miscelánea D', 'MD')
   };
 
   const c1Data = getAutoFillData('C1', leagues);

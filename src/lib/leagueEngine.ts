@@ -2,7 +2,7 @@
 import { getAuthenticTeamStats } from '@/lib/teamStats';
 
 export const APP_ID = 'dice-football-hub-elite-v8';
-export const LEAGUE_IDS = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8'];
+export const LEAGUE_IDS = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'];
 export const SEASON_KEY = `${APP_ID}_season`;
 export type SeasonPhase = 'leagues' | 'champions' | 'europa' | 'closing' | 'completed';
 

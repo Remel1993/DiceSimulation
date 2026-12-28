@@ -936,7 +936,7 @@ export const ConfigPanel = ({ initialComp, compId, allComps, onSave, onCancel, o
             [replaceDivKey]: nextDivTeams
           }));
 
-          const returnTarget = leagueCode === 'MI' || leagueCode === 'MB' ? 'ANY' : leagueCode;
+          const returnTarget = leagueCode === 'MI' || leagueCode === 'MB' || leagueCode === 'MC' || leagueCode === 'MD' ? 'ANY' : leagueCode;
           const returnedEntry = teamToBankEntry(outgoingTeam, returnTarget);
           const nextBankClubs = (pendingBank.clubs || []).filter((c) => c.id !== incomingEntry.id);
           if (returnedEntry && !nextBankClubs.some((c) => normalizeTeamCodeKey(c.name) === normalizeTeamCodeKey(returnedEntry.name))) {

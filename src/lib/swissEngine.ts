@@ -892,12 +892,12 @@ export function resolveSwissSeededClubs(params: {
   // Reparto realista tipo Champions League: top clubes por liga primero
   const defaultQuotas: Record<string, number> =
     targetCount >= 36
-      ? { L1: 5, L3: 5, L2: 5, L4: 5, L6: 4, L5: 3, L7: 5, L8: 4 }
+      ? { L1: 5, L3: 5, L2: 5, L4: 4, L6: 4, L5: 3, L7: 3, L8: 3, L9: 2, L10: 2 }
       : targetCount >= 24
-        ? { L1: 4, L3: 4, L2: 4, L4: 3, L6: 3, L5: 2, L7: 2, L8: 2 }
-        : { L1: 3, L3: 3, L2: 2, L4: 2, L6: 2, L5: 1, L7: 2, L8: 1 };
+        ? { L1: 4, L3: 4, L2: 3, L4: 3, L6: 2, L5: 2, L7: 2, L8: 2, L9: 1, L10: 1 }
+        : { L1: 2, L3: 2, L2: 2, L4: 2, L6: 2, L5: 1, L7: 2, L8: 1, L9: 1, L10: 1 };
 
-  const sourceOrder: CustomLeagueSourceId[] = ['L1', 'L3', 'L2', 'L4', 'L6', 'L5', 'L7', 'L8', 'BANK'];
+  const sourceOrder: CustomLeagueSourceId[] = ['L1', 'L3', 'L2', 'L4', 'L6', 'L5', 'L7', 'L8', 'L9', 'L10', 'BANK'];
   const effectiveSources = allowedSet
     ? sourceOrder.filter((s) => allowedSet.has(s))
     : sourceOrder;

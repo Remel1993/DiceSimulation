@@ -35,7 +35,9 @@ export const ArchiveView = ({ setView, archive = [], selectedArchiveEntry, setSe
     { id: 'L5', name: 'Países Bajos', fullName: 'Liga Holandesa', flag: '🇳🇱' },
     { id: 'L6', name: 'Francia', fullName: 'Liga Francesa', flag: '🇫🇷' },
     { id: 'L7', name: 'Miscelánea', fullName: 'Liga Miscelánea', flag: '🇵🇹' },
-    { id: 'L8', name: 'Miscelánea B', fullName: 'Liga Miscelánea B', flag: '🌍' }
+    { id: 'L8', name: 'Miscelánea B', fullName: 'Liga Miscelánea B', flag: '🌍' },
+    { id: 'L9', name: 'Miscelánea C', fullName: 'Liga Miscelánea C', flag: '🗺️' },
+    { id: 'L10', name: 'Miscelánea D', fullName: 'Liga Miscelánea D', flag: '🧭' }
   ];
 
   return (
