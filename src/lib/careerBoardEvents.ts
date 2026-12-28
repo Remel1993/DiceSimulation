@@ -107,6 +107,8 @@ function getSeasonLogEntryKey(entry: any): string {
     ? 'cl'
     : entry.isEuropaLeague || entry.isUel
     ? 'uel'
+    : entry.isConferenceLeague || entry.isUecl
+    ? 'uecl'
     : entry.isNationalCup || entry.isNc
     ? `nc:${entry.ncCompId || ''}`
     : entry.isWorldCup

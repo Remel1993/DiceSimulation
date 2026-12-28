@@ -15,6 +15,7 @@ import {
   isSwissCustomComp,
   isSwissTwoLeggedRound
 } from '@/lib/swissEngine';
+import { getLeagueZoneMeta, getLeagueZoneLegend } from '@/lib/careerStandingsView';
 import { Shield, FormBadges, getLast5, GameModal, NewsIcon } from './ui/GameUI';
 import { FmPressIcon } from './ui/FmIcons';
 import { ChampionsHistoryModal } from './ChampionsHistoryModal';
@@ -544,17 +545,36 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                         const prevTable = (currentDiv === 3 ? activeComp.previousStandings3 : currentDiv === 2 ? activeComp.previousStandings2 : activeComp.previousStandings) || [];
                         const rows = standingsView === 'previous' ? prevTable : sortedTeams;
                         return Array.isArray(rows) && rows.map((t, i) => {
+                          const rank = i + 1;
                           const isUser = standingsView !== 'previous' && t.id === currentUserTeamId;
-                          const isPromo = !isCustomTournament && standingsView !== 'previous' && (currentDiv === 2 || currentDiv === 3) && i < 3;
-                          const isRelegation = !isCustomTournament && standingsView !== 'previous' && (currentDiv === 1 || (currentDiv === 2 && hasDiv3)) && i >= rows.length - 3;
-                          const stickyBg = isUser ? 'bg-[#123354]' : isPromo ? 'bg-[#082c1a]' : isRelegation ? 'bg-[#311219]' : i % 2 === 1 ? 'bg-[#0b1f14]' : 'bg-[#07190f]';
-                          const rowBg = isUser ? 'bg-blue-600/30' : isPromo ? 'bg-emerald-900/20' : isRelegation ? 'bg-red-900/20' : i % 2 === 1 ? 'bg-white/[0.02]' : '';
+                          const zoneMeta = !isCustomTournament
+                            ? getLeagueZoneMeta(rank, rows.length, currentDiv, activeCompId)
+                            : null;
+                          const stickyBg = isUser
+                            ? 'bg-[#123354]'
+                            : zoneMeta?.stickyBgClass
+                              ? zoneMeta.stickyBgClass
+                              : i % 2 === 1
+                                ? 'bg-[#0b1f14]'
+                                : 'bg-[#07190f]';
+                          const rowBg = isUser
+                            ? 'bg-blue-600/30'
+                            : zoneMeta?.rowBgClass
+                              ? zoneMeta.rowBgClass
+                              : i % 2 === 1
+                                ? 'bg-white/[0.02]'
+                                : '';
                           const gd = (t.gf || 0) - (t.ga || 0);
 
                           return (
                             <tr key={t.id} className={rowBg}>
-                              <td className={`px-1 sm:px-2 py-1.5 sm:py-2 text-[9.5px] sm:text-[10.5px] font-black italic text-center sticky left-0 z-20 w-[26px] min-w-[26px] sm:w-[36px] sm:min-w-[36px] tabular-nums ${stickyBg} ${isPromo ? 'text-emerald-400' : isRelegation ? 'text-red-400' : 'text-slate-300'}`}>
-                                {i + 1}
+                              <td className={`px-1 sm:px-2 py-1.5 sm:py-2 text-[9.5px] sm:text-[10.5px] font-black italic text-center sticky left-0 z-20 w-[26px] min-w-[26px] sm:w-[36px] sm:min-w-[36px] tabular-nums ${stickyBg} ${zoneMeta?.rankClass || 'text-slate-300'}`}>
+                                <div className='flex items-center justify-center gap-0.5 sm:gap-1'>
+                                  {zoneMeta && zoneMeta.zone !== 'mid' && (
+                                    <span className={`w-[2.5px] h-3.5 rounded-full shrink-0 ${zoneMeta.markerClass}`} title={zoneMeta.label} />
+                                  )}
+                                  <span>{rank}</span>
+                                </div>
                               </td>
                               <td className={`px-1 sm:px-2.5 py-1.5 sm:py-2 sticky left-[26px] sm:left-[36px] z-20 w-[98px] min-w-[98px] max-w-[98px] sm:w-auto sm:min-w-[184px] sm:max-w-none border-r border-white/10 ${stickyBg}`}>
                                 <div className='flex items-center gap-1 sm:gap-2 min-w-0'>
@@ -580,6 +600,25 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                     </tbody>
                   </table>
                 </div>
+                {!isCustomTournament && (() => {
+                  const prevTable = (currentDiv === 3 ? activeComp.previousStandings3 : currentDiv === 2 ? activeComp.previousStandings2 : activeComp.previousStandings) || [];
+                  const rows = standingsView === 'previous' ? prevTable : sortedTeams;
+                  const legendItems = getLeagueZoneLegend(rows.length || 20, currentDiv, activeCompId);
+                  if (!legendItems.length) return null;
+                  return (
+                    <div className='shrink-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 pt-0.5 text-[9.5px] font-semibold text-slate-300'>
+                      <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                        {legendItems.map(item => (
+                          <div key={item.zone} className='flex items-center gap-1.5'>
+                            <span className={`w-2 h-2 rounded-xs shrink-0 ${item.dotClass}`} />
+                            <span className='font-bold text-white tabular-nums'>{item.range}</span>
+                            <span className='text-slate-400'>{item.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             ) : isSwissComp ? (() => {
               const ranked = sortStandings(activeComp.teams || []);

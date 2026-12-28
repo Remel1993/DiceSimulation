@@ -35,6 +35,9 @@ interface EndSeasonModalProps {
   championsFinished?: boolean;
   isUelQualified?: boolean;
   uelFinished?: boolean;
+  isUeclQualified?: boolean;
+  ueclFinished?: boolean;
+  onOpenUecl?: () => void;
   allLeaguesFinished?: boolean;
   isGlobalSeasonOver?: boolean;
   team: any;
@@ -49,6 +52,7 @@ interface EndSeasonModalProps {
   standings?: any[];
   isDiv2?: boolean;
   div?: 1 | 2 | 3;
+  compId?: string;
   compName?: string;
   isWorldCup?: boolean;
   wcPhaseLabel?: string;
@@ -81,6 +85,9 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   championsFinished,
   isUelQualified = false,
   uelFinished = false,
+  isUeclQualified = false,
+  ueclFinished = false,
+  onOpenUecl,
   allLeaguesFinished,
   isGlobalSeasonOver = false,
   team,
@@ -95,6 +102,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   standings = [],
   isDiv2 = false,
   div,
+  compId,
   compName = '',
   isWorldCup = false,
   wcPhaseLabel = '',
@@ -130,7 +138,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
   const partialMet = objectivesMet > 0;
   const hasStandings = Array.isArray(standings) && standings.length > 0;
   const teamStats = (isWorldCup && wcStats) ? wcStats : (team ? computeClubTableStats(team) : null);
-  const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, resolvedDiv) : [];
+  const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, resolvedDiv, compId) : [];
 
   return (
     <div className="fixed inset-0 z-[70] bg-[#030c06]/55 flex items-center justify-center p-1.5 sm:p-3 shortland:p-1">
@@ -340,7 +348,9 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                               ? 'Tu campaña liguera terminó, pero sigues disputando la Champions League. Resuelve la competición antes del cierre.'
                               : isUelQualified && !uelFinished
                                 ? 'Tu campaña liguera terminó, pero sigues disputando la Europa League. Resuelve la competición antes del cierre.'
-                                : 'Quedan finales oficiales por resolverse hasta la Semana 42. Revisa ofertas o avanza la semana.'}
+                                : isUeclQualified && !ueclFinished
+                                  ? 'Tu campaña liguera terminó, pero sigues disputando la Conference League. Resuelve la competición antes del cierre.'
+                                  : 'Quedan finales oficiales por resolverse hasta la Semana 42. Revisa ofertas o avanza la semana.'}
                   </p>
                 </div>
               </div>
@@ -358,6 +368,19 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                   >
                     <Flame size={14} className="text-amber-300" />
                     Jugar Europa League <ArrowRight size={13} />
+                  </button>
+                )}
+                {onOpenUecl && isUeclQualified && !ueclFinished && !(isClQualified && !championsFinished) && !(isUelQualified && !uelFinished) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenUecl();
+                    }}
+                    className="w-full cn-primary-cta py-2.5 px-3 rounded-sm text-[10px] font-black uppercase italic tracking-wider active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+                  >
+                    <Trophy size={14} className="text-emerald-300" />
+                    Jugar Conference League <ArrowRight size={13} />
                   </button>
                 )}
 
@@ -452,7 +475,7 @@ export const EndSeasonModal: React.FC<EndSeasonModalProps> = ({
                     {standings.map((row: any, idx: number) => {
                       const rank = idx + 1;
                       const isUser = row?.id === team?.id;
-                      const zoneMeta = getLeagueZoneMeta(rank, standings.length, resolvedDiv);
+                      const zoneMeta = getLeagueZoneMeta(rank, standings.length, resolvedDiv, compId);
                       const stats = computeClubTableStats(row);
 
                       const stickyBg = isUser

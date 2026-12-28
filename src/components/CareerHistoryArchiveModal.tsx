@@ -40,6 +40,7 @@ export interface ArchivedCareer {
     leagues: number;
     champions: number;
     uel?: number;
+    uecl?: number;
     nationalCups?: number;
     worldCup?: number;
     promotions: number;
@@ -97,6 +98,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
   const totalLeagues = safePastCareers.reduce((acc, c) => acc + (c.trophies?.leagues || 0), 0);
   const totalChampions = safePastCareers.reduce((acc, c) => acc + (c.trophies?.champions || 0), 0);
   const totalUel = safePastCareers.reduce((acc, c) => acc + (c.trophies?.uel || 0), 0);
+  const totalUecl = safePastCareers.reduce((acc, c) => acc + (c.trophies?.uecl || 0), 0);
   const totalNationalCups = safePastCareers.reduce((acc, c) => acc + (c.trophies?.nationalCups || 0), 0);
   const totalWorldCups = safePastCareers.reduce((acc, c) => acc + (c.trophies?.worldCup || 0), 0);
   const totalPromotions = safePastCareers.reduce((acc, c) => acc + (c.trophies?.promotions || 0), 0);
@@ -150,7 +152,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
 
         {/* RESUMEN GLOBAL HISTÓRICO */}
         {totalCareers > 0 && (
-          <div className='grid grid-cols-4 sm:grid-cols-8 gap-1.5 shrink-0'>
+          <div className='grid grid-cols-3 sm:grid-cols-9 gap-1.5 shrink-0'>
             <div className='bg-black/45 rounded-sm p-1.5 border border-white/10 text-center'>
               <p className='text-[7.5px] font-black uppercase text-slate-400'>Proyectos</p>
               <p className='text-sm font-black italic text-white tabular-nums'>{totalCareers}</p>
@@ -178,6 +180,12 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                 <Award size={10} /> UEL
               </p>
               <p className='text-sm font-black italic text-amber-300 tabular-nums'>{totalUel}</p>
+            </div>
+            <div className='bg-black/45 rounded-sm p-1.5 border border-emerald-400/25 text-center'>
+              <p className='text-[7.5px] font-black uppercase text-emerald-400 flex items-center justify-center gap-0.5'>
+                <Award size={10} /> UECL
+              </p>
+              <p className='text-sm font-black italic text-emerald-300 tabular-nums'>{totalUecl}</p>
             </div>
             <div className='bg-black/45 rounded-sm p-1.5 border border-cyan-400/25 text-center'>
               <p className='text-[7.5px] font-black uppercase text-cyan-300 flex items-center justify-center gap-0.5'>
@@ -244,7 +252,7 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
             filteredCareers.map((c, idx) => {
               const band = repBand(c.reputation || 10);
               const isExpanded = expandedId === c.id;
-              const hasTrophies = (c.trophies?.leagues || 0) > 0 || (c.trophies?.nationalCups || 0) > 0 || (c.trophies?.champions || 0) > 0 || (c.trophies?.uel || 0) > 0 || (c.trophies?.worldCup || 0) > 0 || (c.trophies?.promotions || 0) > 0;
+              const hasTrophies = (c.trophies?.leagues || 0) > 0 || (c.trophies?.nationalCups || 0) > 0 || (c.trophies?.champions || 0) > 0 || (c.trophies?.uel || 0) > 0 || (c.trophies?.uecl || 0) > 0 || (c.trophies?.worldCup || 0) > 0 || (c.trophies?.promotions || 0) > 0;
               const winRate = (c.stats?.matches || 0) > 0 ? (((c.stats?.wins || 0) / c.stats.matches) * 100).toFixed(1) : '0.0';
 
               return (
@@ -317,6 +325,11 @@ export const CareerHistoryArchiveModal: React.FC<CareerHistoryArchiveModalProps>
                           {(c.trophies?.uel || 0) > 0 && (
                             <span className='inline-flex items-center gap-0.5 text-orange-300'>
                               <ShieldIcon size={10} className='text-orange-300' /> {c.trophies?.uel || 0}UEL
+                            </span>
+                          )}
+                          {(c.trophies?.uecl || 0) > 0 && (
+                            <span className='inline-flex items-center gap-0.5 text-emerald-300'>
+                              <ShieldIcon size={10} className='text-emerald-300' /> {c.trophies?.uecl || 0}UECL
                             </span>
                           )}
                           {(c.trophies?.worldCup || 0) > 0 && (

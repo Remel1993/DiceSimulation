@@ -524,7 +524,8 @@ export const sanitizeArchive = (entries: any[]): any[] => {
   const priorityOrder: Record<string, number> = {
     'C1_div1': 1, // Champions League
     'C3_div1': 2, // Europa League
-    'C2_div1': 3, // Copa del Mundo
+    'C4_div1': 3, // Conference League
+    'C2_div1': 4, // Copa del Mundo
   };
 
   return Array.from(map.values()).sort((a, b) => {
@@ -609,6 +610,7 @@ export const extractRecoverableTitlesFromState = (
     const compNameLower = typeof sh.compName === 'string' ? sh.compName.toLowerCase() : '';
     const clResultText = typeof sh.clResult === 'string' ? sh.clResult : '';
     const uelResultText = typeof sh.uelResult === 'string' ? sh.uelResult : '';
+    const ueclResultText = typeof sh.ueclResult === 'string' ? sh.ueclResult : '';
     const isWcEntry = Boolean(
       sh.isWcChampion ||
       sh.compId === 'C2' ||
@@ -672,6 +674,23 @@ export const extractRecoverableTitlesFromState = (
       recoverableTitles.push({
         compId: 'C3',
         compName: 'UEFA Europa League',
+        type: 'cup',
+        div: 1,
+        winner: { name: sh.teamName },
+        season: sh.season || 1
+      });
+    }
+
+    if (
+      sh.isUeclChampion ||
+      ueclResultText.includes('Campeón') ||
+      (!isWcEntry &&
+        clResultText.includes('Campeón') &&
+        (clResultText.includes('Conference League') || clResultText.includes('UECL')))
+    ) {
+      recoverableTitles.push({
+        compId: 'C4',
+        compName: 'UEFA Conference League',
         type: 'cup',
         div: 1,
         winner: { name: sh.teamName },

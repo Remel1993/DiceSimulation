@@ -113,9 +113,9 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
   const myRow = myIndex >= 0 ? rows[myIndex] : null;
   const myRank = myIndex >= 0 ? myIndex + 1 : 0;
   const myStats = myRow ? computeClubTableStats(myRow) : null;
-  const myZone = myRank > 0 ? getLeagueZoneMeta(myRank, rows.length, resolvedDiv) : null;
+  const myZone = myRank > 0 ? getLeagueZoneMeta(myRank, rows.length, resolvedDiv, compId) : null;
   const myForm = myRow ? getLast5(myRow.id, leagueHistory) : [];
-  const legendItems = getLeagueZoneLegend(rows.length || 20, resolvedDiv);
+  const legendItems = getLeagueZoneLegend(rows.length || 20, resolvedDiv, compId);
   const positionDeltas = effectiveView === 'current'
     ? computeStandingsPositionDeltas(rows, leagueHistory)
     : {};
@@ -264,21 +264,25 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
             {rows.map((t, i) => {
               const rank = i + 1;
               const isUser = effectiveView === 'current' && t?.id === teamId;
-              const zoneMeta = getLeagueZoneMeta(rank, rows.length, resolvedDiv);
+              const zoneMeta = getLeagueZoneMeta(rank, rows.length, resolvedDiv, compId);
               const stats = computeClubTableStats(t);
               const form = effectiveView === 'previous' ? [] : getLast5(t?.id, leagueHistory);
               const move = t?.id != null ? positionDeltas[String(t.id)] : undefined;
 
               const stickyBg = isUser
                 ? 'bg-[#064e3b]'
-                : i % 2 === 1
-                ? 'bg-[#121c18]'
-                : 'bg-[#0b1511]';
+                : zoneMeta.stickyBgClass
+                  ? zoneMeta.stickyBgClass
+                  : i % 2 === 1
+                    ? 'bg-[#121c18]'
+                    : 'bg-[#0b1511]';
               const rowBg = isUser
                 ? 'bg-[#064e3b]/80'
-                : i % 2 === 1
-                ? 'bg-[#121c18] hover:bg-[#17211d]'
-                : 'bg-[#0b1511] hover:bg-[#17211d]';
+                : zoneMeta.rowBgClass
+                  ? `${zoneMeta.rowBgClass} hover:bg-[#17211d]`
+                  : i % 2 === 1
+                    ? 'bg-[#121c18] hover:bg-[#17211d]'
+                    : 'bg-[#0b1511] hover:bg-[#17211d]';
 
               return (
                 <tr key={t?.id || `${t?.name}-${i}`} className={`${rowBg} transition-colors`}>

@@ -33,8 +33,8 @@ import { Panel } from './CareerSharedUI';
 
 export interface CareerCompetitionsTabProps {
   isNationalCareer: boolean;
-  compSubTab: 'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'wc' | 'wcBracket';
-  setCompSubTab: (sub: 'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'wc' | 'wcBracket') => void;
+  compSubTab: 'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'uecl' | 'wc' | 'wcBracket';
+  setCompSubTab: (sub: 'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'uecl' | 'wc' | 'wcBracket') => void;
   wcInfo: any;
   wcBracketData: any;
   wcComp: any;
@@ -46,6 +46,8 @@ export interface CareerCompetitionsTabProps {
   clPhaseText: string | null;
   isUelQualified: boolean;
   uelPhaseText: string | null;
+  isUeclQualified?: boolean;
+  ueclPhaseText?: string | null;
   ncId?: string | null;
   ncInfo?: any;
   ncComp?: any;
@@ -70,6 +72,7 @@ export interface CareerCompetitionsTabProps {
     pending: number;
     clMatches: number;
     uelMatches: number;
+    ueclMatches?: number;
     ncMatches?: number;
     wcMatches: number;
     leagueMatches: number;
@@ -91,6 +94,8 @@ export interface CareerCompetitionsTabProps {
   clInfo: any;
   uelComp: any;
   uelInfo: any;
+  ueclComp?: any;
+  ueclInfo?: any;
   isGlobalSeasonOver: boolean;
   onNewSeason?: () => void;
   onBackToMain: () => void;
@@ -103,6 +108,8 @@ export interface CareerCompetitionsTabProps {
   nextClWeek: number | null;
   isEuropaDate: boolean;
   nextUelWeek: number | null;
+  isConferenceDate?: boolean;
+  nextUeclWeek?: number | null;
   standings: any[];
   currentMatchday: number;
   onOpenWcHistory?: (() => void) | null;
@@ -124,6 +131,8 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
   clPhaseText,
   isUelQualified,
   uelPhaseText,
+  isUeclQualified = false,
+  ueclPhaseText = null,
   ncId = null,
   ncInfo = null,
   ncComp = null,
@@ -154,6 +163,8 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
   clInfo,
   uelComp,
   uelInfo,
+  ueclComp = null,
+  ueclInfo = null,
   isGlobalSeasonOver,
   onNewSeason,
   onBackToMain,
@@ -166,6 +177,8 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
   nextClWeek,
   isEuropaDate,
   nextUelWeek,
+  isConferenceDate = false,
+  nextUeclWeek = null,
   standings,
   currentMatchday,
   onOpenWcHistory = null,
@@ -291,6 +304,18 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
           <FmFlameIcon size={13} className='text-amber-300' /> UEL {uelPhaseText ? `· ${uelPhaseText}` : ''}
         </button>
       )}
+      {isUeclQualified && (
+        <button
+          onClick={() => setCompSubTab('uecl')}
+          className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
+            compSubTab === 'uecl'
+              ? 'bg-[#082c1a] text-emerald-200 border-emerald-400/45 shadow-sm'
+              : 'text-emerald-300 border-transparent hover:bg-emerald-500/10'
+          }`}
+        >
+          <Globe size={12} className='text-emerald-300' /> UECL {ueclPhaseText ? `· ${ueclPhaseText}` : ''}
+        </button>
+      )}
     </div>
 
     {compSubTab === 'calendar' && (
@@ -329,6 +354,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                 { key: 'COPA', label: 'Copa Nac.', count: matchCounts.ncMatches || 0, color: 'bg-teal-950/60 text-teal-300 border-teal-500/30' },
                 { key: 'CHAMPIONS', label: 'Champions', count: matchCounts.clMatches || 0, color: 'bg-blue-950/60 text-blue-300 border-blue-500/30' },
                 ...((isUelQualified || (matchCounts.uelMatches || 0) > 0) ? [{ key: 'EUROPA', label: 'Europa League', count: matchCounts.uelMatches || 0, color: 'bg-amber-950/60 text-amber-300 border-amber-500/30' }] : []),
+                ...((isUeclQualified || (matchCounts.ueclMatches || 0) > 0) ? [{ key: 'CONFERENCE', label: 'Conference', count: matchCounts.ueclMatches || 0, color: 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30' }] : []),
                 { key: 'VICTORIA', label: 'Victorias', count: matchCounts.wins, color: 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30' },
                 { key: 'EMPATE', label: 'Empates', count: matchCounts.draws, color: 'bg-slate-900/80 text-slate-300 border-slate-700/50' },
                 { key: 'DERROTA', label: 'Derrotas', count: matchCounts.losses, color: 'bg-red-950/60 text-red-300 border-red-500/30' },
@@ -388,7 +414,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                     className={`px-1.5 py-0.5 rounded-xs border text-[9px] font-black uppercase tabular-nums shrink-0 flex items-center gap-1 cursor-pointer hover:brightness-110 transition-all ${rColor}`}
                     title={`${rp.rival?.name || 'Rival'} (${rp.scoreText || ''})`}
                   >
-                    <span>{rp.isWorldCup ? (rp.shortLabel || 'WC') : rp.isNationalCup ? 'Copa' : rp.isChampions ? 'UCL' : rp.isEuropaLeague ? 'UEL' : `J${rp.matchday}`}</span>
+                    <span>{rp.isWorldCup ? (rp.shortLabel || 'WC') : rp.isNationalCup ? 'Copa' : rp.isChampions ? 'UCL' : rp.isEuropaLeague ? 'UEL' : (rp.isConferenceLeague || rp.isUecl) ? 'UECL' : `J${rp.matchday}`}</span>
                     <span className='text-white'>{rp.scoreText}</span>
                   </button>
                 );
@@ -481,9 +507,10 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                     const isD = item.result === 'D';
                     const isUCL = !!item.isChampions;
                     const isUEL = !!item.isEuropaLeague;
+                    const isUECL = !!(item.isConferenceLeague || item.isUecl);
                     const isWC = !!item.isWorldCup;
                     const isNC = !!item.isNationalCup;
-                    const isContinental = isUCL || isUEL;
+                    const isContinental = isUCL || isUEL || isUECL;
                     const isSpecialTournament = isContinental || isWC || isNC;
                     const isEliminated = isSpecialTournament && item.isEliminated;
                     const isProbable = isSpecialTournament && item.isProbable && !item.played && !item.isNcBye;
@@ -525,8 +552,8 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                         >
                           <div className='flex items-center justify-between'>
                             <span className='text-[9px] font-black uppercase tracking-wider flex items-center gap-1 text-slate-300'>
-                              {isWC ? <Globe size={10} className='text-slate-400' /> : isUEL ? <Flame size={10} className='text-slate-400' /> : <Trophy size={10} className='text-slate-400' />}
-                              {isWC || isNC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUEL ? 'Europa League' : 'Champions League'))}
+                              {isWC ? <Globe size={10} className='text-slate-400' /> : isUECL ? <Globe size={10} className='text-slate-400' /> : isUEL ? <Flame size={10} className='text-slate-400' /> : <Trophy size={10} className='text-slate-400' />}
+                              {isWC || isNC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUECL ? 'Conference League' : isUEL ? 'Europa League' : 'Champions League'))}
                             </span>
                             <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs bg-red-500/15 text-red-300 border border-red-500/25'>
                               Eliminado
@@ -560,24 +587,28 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                               ? 'border-cyan-500/25 bg-gradient-to-br from-cyan-950/20 to-[#041109]'
                               : isNC
                                 ? 'border-teal-500/25 bg-gradient-to-br from-teal-950/20 to-[#041109]'
-                                : isUEL
-                                  ? 'border-amber-500/25 bg-gradient-to-br from-amber-950/20 to-[#041109]'
-                                  : 'border-blue-500/25 bg-gradient-to-br from-blue-950/20 to-[#041109]'
+                                : isUECL
+                                  ? 'border-emerald-500/25 bg-gradient-to-br from-emerald-950/20 to-[#041109]'
+                                  : isUEL
+                                    ? 'border-amber-500/25 bg-gradient-to-br from-amber-950/20 to-[#041109]'
+                                    : 'border-blue-500/25 bg-gradient-to-br from-blue-950/20 to-[#041109]'
                           }`}
                         >
                           <div className='flex items-center justify-between'>
-                            <span className={`text-[9px] font-black uppercase tracking-wider flex items-center gap-1 ${isWC ? 'text-cyan-300' : isNC ? 'text-teal-300' : isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
-                              {isWC ? <Globe size={10} className='text-cyan-400' /> : isNC ? <Trophy size={10} className='text-teal-300' /> : isUEL ? <Flame size={10} className='text-amber-400' /> : <Trophy size={10} className='text-yellow-400' />}
-                              {isWC || isNC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUEL ? 'Europa League' : 'Champions League'))}
+                            <span className={`text-[9px] font-black uppercase tracking-wider flex items-center gap-1 ${isWC ? 'text-cyan-300' : isNC ? 'text-teal-300' : isUECL ? 'text-emerald-300' : isUEL ? 'text-amber-300' : 'text-blue-300'}`}>
+                              {isWC ? <Globe size={10} className='text-cyan-400' /> : isNC ? <Trophy size={10} className='text-teal-300' /> : isUECL ? <Globe size={10} className='text-emerald-400' /> : isUEL ? <Flame size={10} className='text-amber-400' /> : <Trophy size={10} className='text-yellow-400' />}
+                              {isWC || isNC ? `Sem. ${item.weekNum} · ${item.shortLabel}` : (item.shortLabel || (isUECL ? 'Conference League' : isUEL ? 'Europa League' : 'Champions League'))}
                             </span>
                             <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-xs border ${
                               isWC
                                 ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/25'
                                 : isNC
                                   ? 'bg-teal-500/10 text-teal-300 border-teal-500/25'
-                                  : isUEL
-                                    ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
-                                    : 'bg-blue-500/10 text-blue-300 border-blue-500/25'
+                                  : isUECL
+                                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
+                                    : isUEL
+                                      ? 'bg-amber-500/10 text-amber-300 border-amber-500/25'
+                                      : 'bg-blue-500/10 text-blue-300 border-blue-500/25'
                             }`}>
                               Fecha Probable
                             </span>
@@ -596,9 +627,11 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                                 ? 'text-cyan-300 bg-cyan-500/10 border-cyan-500/25'
                                 : isNC
                                   ? 'text-teal-300 bg-teal-500/10 border-teal-500/25'
-                                  : isUEL
-                                    ? 'text-amber-400 bg-amber-500/10 border-amber-500/25'
-                                    : 'text-blue-400 bg-blue-500/10 border-blue-500/25'
+                                  : isUECL
+                                    ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25'
+                                    : isUEL
+                                      ? 'text-amber-400 bg-amber-500/10 border-amber-500/25'
+                                      : 'text-blue-400 bg-blue-500/10 border-blue-500/25'
                             }`}>
                               Pendiente
                             </span>
@@ -643,25 +676,33 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                                   ? 'bg-gradient-to-br from-blue-950/40 to-[#041109] border-slate-700/50'
                                   : 'bg-gradient-to-br from-blue-950/40 via-red-950/30 to-[#041109] border-red-500/40'
                                 : 'bg-gradient-to-br from-blue-950/40 to-[#041109] border-blue-500/30'
-                              : isUEL
+                              : isUECL
                                 ? item.played
                                   ? isW
-                                    ? 'bg-gradient-to-br from-amber-950/40 via-emerald-950/30 to-[#041109] border-emerald-500/40'
+                                    ? 'bg-gradient-to-br from-emerald-950/45 via-teal-950/30 to-[#041109] border-emerald-500/45'
                                     : isD
-                                    ? 'bg-gradient-to-br from-amber-950/40 to-[#041109] border-slate-700/50'
-                                    : 'bg-gradient-to-br from-amber-950/40 via-red-950/30 to-[#041109] border-red-500/40'
-                                  : 'bg-gradient-to-br from-amber-950/40 to-[#041109] border-amber-500/30'
-                                : item.played
-                                  ? isW
-                                    ? 'bg-emerald-950/30 border-emerald-500/35'
-                                    : isD
-                                    ? 'bg-slate-900/60 border-slate-700/45'
-                                    : 'bg-red-950/30 border-red-500/35'
-                                  : 'bg-[#041109]/70 border-white/10'
+                                    ? 'bg-gradient-to-br from-emerald-950/35 to-[#041109] border-slate-700/50'
+                                    : 'bg-gradient-to-br from-emerald-950/35 via-red-950/30 to-[#041109] border-red-500/40'
+                                  : 'bg-gradient-to-br from-emerald-950/40 to-[#041109] border-emerald-500/35'
+                                : isUEL
+                                  ? item.played
+                                    ? isW
+                                      ? 'bg-gradient-to-br from-amber-950/40 via-emerald-950/30 to-[#041109] border-emerald-500/40'
+                                      : isD
+                                      ? 'bg-gradient-to-br from-amber-950/40 to-[#041109] border-slate-700/50'
+                                      : 'bg-gradient-to-br from-amber-950/40 via-red-950/30 to-[#041109] border-red-500/40'
+                                    : 'bg-gradient-to-br from-amber-950/40 to-[#041109] border-amber-500/30'
+                                  : item.played
+                                    ? isW
+                                      ? 'bg-emerald-950/30 border-emerald-500/35'
+                                      : isD
+                                      ? 'bg-slate-900/60 border-slate-700/45'
+                                      : 'bg-red-950/30 border-red-500/35'
+                                    : 'bg-[#041109]/70 border-white/10'
                         }`}
                       >
                         <div className='flex items-center justify-between gap-1'>
-                          <span className={`text-[9px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 leading-tight break-words ${isWC ? 'text-cyan-300' : isNC ? 'text-teal-300' : isUCL ? 'text-blue-300' : isUEL ? 'text-amber-300' : 'text-slate-300'}`}>
+                          <span className={`text-[9px] font-black uppercase tracking-wider flex items-center gap-1 min-w-0 leading-tight break-words ${isWC ? 'text-cyan-300' : isNC ? 'text-teal-300' : isUCL ? 'text-blue-300' : isUECL ? 'text-emerald-300' : isUEL ? 'text-amber-300' : 'text-slate-300'}`}>
                             {isWC ? (
                               <>
                                 <Globe size={10} className='text-cyan-400 shrink-0' />
@@ -676,6 +717,11 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                               <>
                                 <Trophy size={10} className='text-yellow-400 shrink-0' />
                                 <span className='leading-tight break-words'>{item.shortLabel || 'Champions League'}</span>
+                              </>
+                            ) : isUECL ? (
+                              <>
+                                <Globe size={10} className='text-emerald-400 shrink-0' />
+                                <span className='leading-tight break-words'>{item.shortLabel || 'Conference League'}</span>
                               </>
                             ) : isUEL ? (
                               <>
@@ -704,11 +750,13 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                                   ? 'bg-teal-500/20 text-teal-200 border border-teal-400/40'
                                   : isUCL
                                     ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
-                                    : isUEL
-                                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                      : item.isHome
-                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                        : 'bg-slate-800 text-slate-300 border border-white/10'
+                                    : isUECL
+                                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                      : isUEL
+                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                        : item.isHome
+                                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                          : 'bg-slate-800 text-slate-300 border border-white/10'
                             }`}>
                               {isWC ? 'Mundial' : isNC ? (item.isHome ? 'Copa · Casa' : 'Copa · Fuera') : isContinental ? 'Continental' : item.isHome ? 'Casa' : 'Fuera'}
                             </span>
@@ -726,7 +774,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
                             />
                             <div className='min-w-0'>
                               <p className='text-[9px] font-bold text-slate-300 uppercase'>
-                                {isWC ? 'Selección Rival' : isNC ? 'Rival Copa Nacional' : isUCL ? 'Rival Champions' : isUEL ? 'Rival Europa League' : 'vs Rival'}
+                                {isWC ? 'Selección Rival' : isNC ? 'Rival Copa Nacional' : isUCL ? 'Rival Champions' : isUECL ? 'Rival Conference' : isUEL ? 'Rival Europa League' : 'vs Rival'}
                               </p>
                               <h5 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>
                                 {item.rival?.name}
@@ -1103,6 +1151,7 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
 
     {compSubTab === 'uel' && isUelQualified && (
       <CareerUELHub
+        compId='C3'
         career={career}
         team={team}
         uelComp={uelComp}
@@ -1116,6 +1165,26 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
         isEuropaDate={isEuropaDate}
         currentWeek={careerCurrentWeek}
         nextUelWeek={nextUelWeek}
+        ui={ui}
+      />
+    )}
+
+    {compSubTab === 'uecl' && isUeclQualified && (
+      <CareerUELHub
+        compId='C4'
+        career={career}
+        team={team}
+        uelComp={ueclComp}
+        uelInfo={ueclInfo}
+        clComp={clComp}
+        onOpenNewSeason={isGlobalSeasonOver ? onNewSeason : undefined}
+        onBackToCareer={onBackToMain}
+        onOpenDrill={onOpenDrillModal}
+        onOpenTraining={onOpenTrainingModal}
+        onSetTactic={onSetTactic}
+        isEuropaDate={isConferenceDate}
+        currentWeek={careerCurrentWeek}
+        nextUelWeek={nextUeclWeek}
         ui={ui}
       />
     )}

@@ -167,7 +167,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
         : (career?.active && career?.compId === activeCompId && career?.div === 1 ? career.teamId : activeComp?.userTeamId))
     : (currentUserTeamId ?? activeComp?.userTeamId);
 
-  const legendItems = isLeague && !isCustomTournament ? getLeagueZoneLegend(displayTeams.length || 20, effectiveDiv) : [];
+  const legendItems = isLeague && !isCustomTournament ? getLeagueZoneLegend(displayTeams.length || 20, effectiveDiv, activeCompId) : [];
 
   const tabs = [
     { key: 'stats', label: 'Clasificación' },
@@ -422,7 +422,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                                 markerClass: rank === 1 ? 'bg-amber-400' : 'bg-transparent',
                                 rankClass: rank === 1 ? 'text-amber-300' : 'text-slate-300'
                               }
-                            : getLeagueZoneMeta(rank, displayTeams.length, effectiveDiv);
+                            : getLeagueZoneMeta(rank, displayTeams.length, effectiveDiv, activeCompId);
                           const stats = computeClubTableStats(t);
                           const form = getLast5(t.id, displayHistory);
 
@@ -1344,13 +1344,13 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
               </button>
               <button
                 type='button'
-                disabled={Boolean(career?.active && !(!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason))}
+                disabled={Boolean(career?.active && !(!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4' || activeCompId === 'C2') && seasonReadyForNewSeason))}
                 title={career?.active && !seasonReadyForNewSeason ? 'Bloqueado durante el Modo Carrera activo: completa la temporada para iniciar la siguiente.' : undefined}
                 onClick={() => {
                   if (career?.active && !seasonReadyForNewSeason) return;
                   setChampionModalTab('stats');
                   setChampionModalDiv(1);
-                  if (!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason) {
+                  if (!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4' || activeCompId === 'C2') && seasonReadyForNewSeason) {
                     startNewGlobalSeason();
                   } else {
                     handleTotalReset(activeCompId);
@@ -1364,7 +1364,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 }`}
               >
                 <RotateCcw size={13} />
-                {!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') && seasonReadyForNewSeason
+                {!isStandaloneWorldCup && (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4' || activeCompId === 'C2') && seasonReadyForNewSeason
                   ? 'Nueva Temporada Global'
                   : career?.active && !seasonReadyForNewSeason
                     ? 'Carrera Activa · Bloqueado'

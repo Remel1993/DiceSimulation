@@ -33,7 +33,7 @@ export interface FatigueMatchModifiers {
 
 export interface PostMatchFatigueInput {
   currentFatigue?: number | null;
-  competitionType?: 'league' | 'champions' | 'europa' | 'nationalcup' | 'worldcup';
+  competitionType?: 'league' | 'champions' | 'europa' | 'conference' | 'nationalcup' | 'worldcup';
   isKnockout?: boolean;
   wentToPenalties?: boolean;
   isCongestedWeek?: boolean;

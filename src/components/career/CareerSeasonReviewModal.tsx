@@ -25,6 +25,7 @@ export interface CareerSeasonReviewModalProps {
   teamId?: any;
   isDiv2?: boolean;
   div?: 1 | 2 | 3;
+  compId?: string;
   compName?: string;
   allComps?: Record<string, any>;
   currentWeek?: number;
@@ -48,6 +49,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
   teamId = null,
   isDiv2 = false,
   div,
+  compId,
   compName = '',
   allComps,
   currentWeek = 42,
@@ -99,7 +101,12 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
     ? (review.wcStats || (wcTeam ? computeClubTableStats(wcTeam) : null))
     : null;
   const displayStats = myTeamStats || wcStats;
-  const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, resolvedDiv) : [];
+  const resolvedCompId = compId || review?.compId || (
+    allComps && (compName || review?.compName)
+      ? Object.values(allComps).find((c: any) => c?.name && c.name === (compName || review?.compName))?.id
+      : undefined
+  );
+  const legendItems = hasStandings ? getLeagueZoneLegend(standings.length, resolvedDiv, resolvedCompId) : [];
 
   const marketTitle = review.fired
     ? '🛟 Banquillos de Rescate Disponibles'
@@ -313,8 +320,9 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                       {review.ncResult && <p className='text-[9.5px] font-black uppercase italic text-teal-300'>{review.ncResult}</p>}
                     </>
                   )}
-                  {review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-blue-400'>Clasificado Champions</p>}
+                  {review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-sky-400'>Clasificado Champions</p>}
                   {review.uelQualified && !review.clQualified && <p className='text-[9.5px] font-black uppercase italic text-amber-400'>Clasificado Europa League</p>}
+                  {review.ueclQualified && !review.clQualified && !review.uelQualified && <p className='text-[9.5px] font-black uppercase italic text-emerald-400'>Clasificado Conference League</p>}
                   {review.promote && (
                     <p className='text-[9.5px] font-black uppercase italic text-emerald-400 inline-flex items-center gap-1'>
                       <FmPromotionArrowIcon size={11} className='text-emerald-400' />
@@ -420,7 +428,7 @@ export const CareerSeasonReviewModal: React.FC<CareerSeasonReviewModalProps> = (
                     {standings.map((row: any, idx: number) => {
                       const rank = idx + 1;
                       const isUser = (teamId != null && row?.id === teamId) || (review.teamName && row?.name === review.teamName);
-                      const zoneMeta = getLeagueZoneMeta(rank, standings.length, resolvedDiv);
+                      const zoneMeta = getLeagueZoneMeta(rank, standings.length, resolvedDiv, resolvedCompId);
                       const stats = computeClubTableStats(row);
 
                       const stickyBg = isUser

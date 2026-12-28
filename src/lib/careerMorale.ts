@@ -136,7 +136,7 @@ export interface MoralePostMatchInput {
   myGa: number;
   myStrength: number;
   rivalStrength: number;
-  competitionType?: 'league' | 'champions' | 'europa' | 'nationalcup' | 'worldcup';
+  competitionType?: 'league' | 'champions' | 'europa' | 'conference' | 'nationalcup' | 'worldcup';
   ultimoAlientoUsed?: boolean;
   moraleRerollSavedGoal?: boolean;
   wonOnPenalties?: boolean;

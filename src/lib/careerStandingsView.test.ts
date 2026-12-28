@@ -28,14 +28,33 @@ test('computeClubTableStats computes PPG and win rate cleanly including 0 matche
 });
 
 test('getLeagueZoneMeta classifies 1st, 2nd, and 3rd division zones accurately', () => {
+  // Default fallback (no compId): 1–4 UCL, 5–8 UEL, 9–12 UECL
   assert.equal(getLeagueZoneMeta(1, 20, false).zone, 'ucl');
   assert.equal(getLeagueZoneMeta(4, 20, false).zone, 'ucl');
   assert.equal(getLeagueZoneMeta(5, 20, false).zone, 'uel');
-  assert.equal(getLeagueZoneMeta(6, 20, false).zone, 'uel');
-  assert.equal(getLeagueZoneMeta(10, 20, false).zone, 'mid');
+  assert.equal(getLeagueZoneMeta(8, 20, false).zone, 'uel');
+  assert.equal(getLeagueZoneMeta(9, 20, false).zone, 'uecl');
+  assert.equal(getLeagueZoneMeta(12, 20, false).zone, 'uecl');
+  assert.equal(getLeagueZoneMeta(13, 20, false).zone, 'mid');
   assert.equal(getLeagueZoneMeta(18, 20, false).zone, 'relegation');
   assert.equal(getLeagueZoneMeta(20, 20, false).zone, 'relegation');
   assert.equal(getLeagueZoneMeta(16, 18, false).zone, 'relegation');
+
+  // L1 (España): 1–5 UCL, 6–10 UEL, 11–15 UECL
+  assert.equal(getLeagueZoneMeta(5, 20, false, 'L1').zone, 'ucl');
+  assert.equal(getLeagueZoneMeta(6, 20, false, 'L1').zone, 'uel');
+  assert.equal(getLeagueZoneMeta(10, 20, false, 'L1').zone, 'uel');
+  assert.equal(getLeagueZoneMeta(11, 20, false, 'L1').zone, 'uecl');
+  assert.equal(getLeagueZoneMeta(15, 20, false, 'L1').zone, 'uecl');
+  assert.equal(getLeagueZoneMeta(16, 20, false, 'L1').zone, 'mid');
+
+  // L5 (Holanda): 1–3 UCL, 4–6 UEL, 7–10 UECL
+  assert.equal(getLeagueZoneMeta(3, 18, false, 'L5').zone, 'ucl');
+  assert.equal(getLeagueZoneMeta(4, 18, false, 'L5').zone, 'uel');
+  assert.equal(getLeagueZoneMeta(6, 18, false, 'L5').zone, 'uel');
+  assert.equal(getLeagueZoneMeta(7, 18, false, 'L5').zone, 'uecl');
+  assert.equal(getLeagueZoneMeta(10, 18, false, 'L5').zone, 'uecl');
+  assert.equal(getLeagueZoneMeta(11, 18, false, 'L5').zone, 'mid');
 
   assert.equal(getLeagueZoneMeta(1, 20, true).zone, 'promotion');
   assert.equal(getLeagueZoneMeta(3, 20, true).zone, 'promotion');
@@ -49,13 +68,27 @@ test('getLeagueZoneMeta classifies 1st, 2nd, and 3rd division zones accurately',
   assert.equal(getLeagueZoneMeta(20, 20, 3).zone, 'mid');
 });
 
-test('getLeagueZoneLegend computes dynamic relegation cutoff for 1st, 2nd, and 3rd division leagues', () => {
+test('getLeagueZoneLegend computes dynamic relegation cutoff and European quotas for 1st, 2nd, and 3rd division leagues', () => {
   const leg20 = getLeagueZoneLegend(20, false);
-  assert.equal(leg20.length, 3);
-  assert.equal(leg20[2].range, '18º–20º');
+  assert.equal(leg20.length, 4);
+  assert.equal(leg20[0].range, '1º–4º');
+  assert.equal(leg20[1].range, '5º–8º');
+  assert.equal(leg20[2].range, '9º–12º');
+  assert.equal(leg20[3].range, '18º–20º');
 
-  const leg18 = getLeagueZoneLegend(18, false);
-  assert.equal(leg18[2].range, '16º–18º');
+  const legL1 = getLeagueZoneLegend(20, false, 'L1');
+  assert.equal(legL1.length, 4);
+  assert.equal(legL1[0].range, '1º–5º');
+  assert.equal(legL1[1].range, '6º–10º');
+  assert.equal(legL1[2].range, '11º–15º');
+  assert.equal(legL1[3].range, '18º–20º');
+
+  const leg18 = getLeagueZoneLegend(18, false, 'L5');
+  assert.equal(leg18.length, 4);
+  assert.equal(leg18[0].range, '1º–3º');
+  assert.equal(leg18[1].range, '4º–6º');
+  assert.equal(leg18[2].range, '7º–10º');
+  assert.equal(leg18[3].range, '16º–18º');
 
   const legDiv2 = getLeagueZoneLegend(20, true);
   assert.equal(legDiv2.length, 2);

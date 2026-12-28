@@ -18,6 +18,7 @@ import {
   isSwissCustomComp,
   isSwissTwoLeggedRound
 } from '@/lib/swissEngine';
+import { getLeagueZoneMeta, getLeagueZoneLegend } from '@/lib/careerStandingsView';
 import { Shield, PenaltyDots } from './ui/GameUI';
 import { LiveDice3D } from './ui/LiveDice3D';
 import {
@@ -1468,16 +1469,37 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                   <span className='text-right text-emerald-400'>PTS</span>
                 </div>
 
-                <div ref={standingsListRef} className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 pb-2'>
+                <div ref={standingsListRef} className='space-y-1 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5 pb-1'>
                   {sortedTeams.map((t, i) => {
-                    const isPromoZone = !isCustomTournament && (currentDiv === 2 || currentDiv === 3) && i < 3;
-                    const isRelegZone = !isCustomTournament && (currentDiv === 1 || (currentDiv === 2 && hasDiv3)) && i >= sortedTeams.length - 3;
+                    const rank = i + 1;
+                    const zoneMeta = !isCustomTournament
+                      ? getLeagueZoneMeta(rank, sortedTeams.length, currentDiv, activeCompId)
+                      : null;
+                    const isUser = t.id === currentUserTeamId;
+                    const rowClass = isUser
+                      ? 'bg-blue-600/35 border border-blue-400/45'
+                      : zoneMeta?.zone === 'ucl'
+                        ? 'bg-sky-950/30 border border-sky-400/25'
+                        : zoneMeta?.zone === 'uel'
+                          ? 'bg-amber-950/28 border border-amber-400/25'
+                          : zoneMeta?.zone === 'uecl'
+                            ? 'bg-emerald-950/28 border border-emerald-400/25'
+                            : zoneMeta?.zone === 'promotion'
+                              ? 'bg-emerald-900/25 border border-emerald-500/20'
+                              : zoneMeta?.zone === 'relegation'
+                                ? 'bg-rose-900/20 border border-rose-500/20'
+                                : 'bg-black/30 border border-transparent';
                     return (
-                      <div key={t.id} className={'grid grid-cols-[20px_1fr_28px_32px_36px] items-center gap-1.5 px-2 py-1 rounded-sm ' + (t.id === currentUserTeamId ? 'bg-blue-600/35 border border-blue-400/45' : isPromoZone ? 'bg-emerald-900/25 border border-emerald-500/20' : isRelegZone ? 'bg-rose-900/20 border border-rose-500/20' : 'bg-black/30')}>
-                        <span className={'text-[9.5px] font-black italic tabular-nums ' + (isPromoZone ? 'text-emerald-400' : isRelegZone ? 'text-rose-400' : 'text-slate-300')}>{i+1}</span>
+                      <div key={t.id} className={`grid grid-cols-[20px_1fr_28px_32px_36px] items-center gap-1.5 px-2 py-1 rounded-sm ${rowClass}`}>
+                        <div className='flex items-center gap-1'>
+                          {zoneMeta && zoneMeta.zone !== 'mid' && (
+                            <span className={`w-[2.5px] h-3.5 rounded-full shrink-0 ${zoneMeta.markerClass}`} title={zoneMeta.label} />
+                          )}
+                          <span className={`text-[9.5px] font-black italic tabular-nums ${zoneMeta?.rankClass || 'text-slate-300'}`}>{rank}</span>
+                        </div>
                         <div className='flex items-center gap-1.5 min-w-0'>
                           <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
-                          <span className='text-[10px] font-bold uppercase italic text-white leading-tight break-words'>{t?.name}</span>
+                          <span className={`text-[10px] font-bold uppercase italic leading-tight break-words ${isUser ? 'text-amber-300' : 'text-white'}`}>{t?.name}</span>
                         </div>
                         <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.p}</span>
                         <span className='text-[9.5px] font-bold text-slate-300 text-center tabular-nums'>{t.gf - t.ga}</span>
@@ -1486,6 +1508,32 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                     );
                   })}
                 </div>
+
+                {!isCustomTournament && (() => {
+                  const legend = getLeagueZoneLegend(sortedTeams.length || 20, currentDiv, activeCompId);
+                  if (!legend.length) return null;
+                  return (
+                    <div className='shrink-0 flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1.5 mt-1 border-t border-white/10 text-[8.5px] font-bold'>
+                      {legend.map((item) => (
+                        <span key={item.zone} className='flex items-center gap-1 whitespace-nowrap'>
+                          <span className={`w-2 h-2 rounded-xs shrink-0 ${item.dotClass}`} />
+                          <span className='text-white tabular-nums'>{item.range}</span>
+                          <span className='text-slate-300'>
+                            {item.zone === 'ucl'
+                              ? 'UCL'
+                              : item.zone === 'uel'
+                                ? 'UEL'
+                                : item.zone === 'uecl'
+                                  ? 'UECL'
+                                  : item.zone === 'promotion'
+                                    ? 'Asc.'
+                                    : 'Desc.'}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  );
+                })()}
               </section>
             )}
 

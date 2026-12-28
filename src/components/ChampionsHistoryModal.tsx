@@ -42,6 +42,7 @@ export const ChampionsHistoryModal = ({
     compId === 'C1' ||
     compId === 'C2' ||
     compId === 'C3' ||
+    compId === 'C4' ||
     (compId === 'CUSTOM' && comps?.[compId]?.type === 'cup');
 
   // Unificar y enriquecer registros locales, archivo y almacenamiento histórico con TODOS los datos extras

@@ -897,6 +897,7 @@ export function extractLastMatchSummary(career: any): LastMatchSummary | null {
   let competitionLabel: string | undefined;
   if (entry.isChampions) competitionLabel = 'UCL';
   else if (entry.isEuropaLeague || entry.isUel) competitionLabel = 'UEL';
+  else if (entry.isConferenceLeague || entry.isUecl) competitionLabel = 'UECL';
   else if (entry.isNationalCup || entry.isNc) competitionLabel = 'Copa';
   else if (entry.isWorldCup) competitionLabel = 'Mundial';
   else if (typeof entry.matchday === 'number') competitionLabel = `J${entry.matchday}`;

@@ -1,4 +1,4 @@
-import { CL_SPOTS } from './career';
+import { getClSpots } from './career';
 import { LEAGUE_IDS, divTotalRounds, sortStandings } from './leagueEngine';
 
 export type WeeklyKeyEventCategory =
@@ -212,17 +212,18 @@ export function extractWeeklyKeyEvents(
       }
     }
 
-    if (sorted.length > CL_SPOTS && remainingNow > 0) {
-      const fifthNow = sorted[CL_SPOTS];
-      const fifthPrev = prevTable?.[CL_SPOTS];
-      for (let i = 0; i < CL_SPOTS; i++) {
+    const compClSpots = getClSpots(compId);
+    if (sorted.length > compClSpots && remainingNow > 0) {
+      const cutoffNow = sorted[compClSpots];
+      const cutoffPrev = prevTable?.[compClSpots];
+      for (let i = 0; i < compClSpots; i++) {
         const cand = sorted[i];
         if (!cand) continue;
         // Avoid duplicating the champion card if they already got Campeón Mat.
         if (i === 0 && sorted[1] && (sorted[0].pts || 0) > maxPtsNow(sorted[1])) continue;
-        const clinchedNow = (cand.pts || 0) > maxPtsNow(fifthNow);
+        const clinchedNow = (cand.pts || 0) > maxPtsNow(cutoffNow);
         const prevSelf = prevTable?.find((t: any) => t.id === cand.id);
-        const clinchedPrev = fifthPrev && prevSelf ? (prevSelf.pts || 0) > maxPtsPrev(fifthPrev) : false;
+        const clinchedPrev = cutoffPrev && prevSelf ? (prevSelf.pts || 0) > maxPtsPrev(cutoffPrev) : false;
 
         if (clinchedNow && !clinchedPrev) {
           leagueEvents.push({
@@ -234,7 +235,7 @@ export function extractWeeklyKeyEvents(
             category: 'clinch',
             badge: 'Champions',
             headline: `${cand.name} asegura Champions`,
-            detail: `Billete matemático Top ${CL_SPOTS} en J.${matchday} (${cand.pts} pts)`,
+            detail: `Billete matemático Top ${compClSpots} en J.${matchday} (${cand.pts} pts)`,
             team: cand,
             priority: 1,
             score: 108 + bonus - i

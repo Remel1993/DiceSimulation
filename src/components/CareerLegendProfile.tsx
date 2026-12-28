@@ -81,7 +81,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
   const winRate = matches > 0 ? ((wins / matches) * 100).toFixed(1) : '0.0';
 
   // Trofeos
-  const trophies = career.trophies || { leagues: 0, champions: 0, uel: 0, nationalCups: 0, worldCup: 0, promotions: 0 };
+  const trophies = career.trophies || { leagues: 0, champions: 0, uel: 0, uecl: 0, nationalCups: 0, worldCup: 0, promotions: 0 };
 
   // Historial cronológico de temporadas (más reciente arriba)
   const history = career.seasonHistory || [];
@@ -198,7 +198,7 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
         </div>
 
         {/* VITRINA DE TROFEOS */}
-        <div className="mt-2 pt-2 border-t border-white/10 grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
+        <div className="mt-2 pt-2 border-t border-white/10 grid grid-cols-4 sm:grid-cols-7 gap-1.5 text-center">
           <div className="bg-black/35 rounded-sm p-1.5 border border-white/10">
             <FmLeagueTrophyIcon size={15} className="text-amber-300 mx-auto mb-0.5" />
             <p className="text-sm font-black italic text-white tabular-nums leading-none">{trophies.leagues || 0}</p>
@@ -218,6 +218,11 @@ export const CareerLegendProfile: React.FC<CareerLegendProfileProps> = ({
             <Award size={13} className="text-amber-500 mx-auto mb-0.5" />
             <p className="text-sm font-black italic text-white tabular-nums leading-none">{trophies.uel || 0}</p>
             <p className="text-[7.5px] font-black uppercase tracking-wider text-slate-400 mt-0.5">UEL</p>
+          </div>
+          <div className="bg-black/35 rounded-sm p-1.5 border border-white/10">
+            <Award size={13} className="text-emerald-400 mx-auto mb-0.5" />
+            <p className="text-sm font-black italic text-emerald-200 tabular-nums leading-none">{trophies.uecl || 0}</p>
+            <p className="text-[7.5px] font-black uppercase tracking-wider text-emerald-300/90 mt-0.5">UECL</p>
           </div>
           {onOpenWcPalmares ? (
             <button

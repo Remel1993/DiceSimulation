@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getClSpots,
+  getUelSpots,
+  getUeclSpots,
   normalizeCareerStats,
   accumulateCareerStats,
   resolveCareerApplicationAndOffers,
@@ -51,7 +53,7 @@ import {
   findNextPlayableWeek,
   EUROPA_LEAGUE_MATCH_WEEKS
 } from './seasonCalendar';
-import { buildCLPool, buildUELKnockout, getAutoFillData } from './knockoutEngine';
+import { buildCLPool, buildUELKnockout, buildUECLPool, buildUECLKnockout, getAutoFillData } from './knockoutEngine';
 import { sanitizeEuropaLeagueTeams, extractChampionsRepescados } from './championsSanitizer';
 import { LEAGUE_IDS, generateLeagueSchedule, pruneCompsForStorage, sortStandings, computeLeagueNewSeason } from './leagueEngine';
 import { buildSeasonRecord } from './palmaresHelper';
@@ -109,17 +111,44 @@ test('calendar maps Weeks 3-40 continuously to Liga matchdays 1-38 including Wee
   }
 });
 
-test('CL and UEL qualification spots are consistent (4 CL per league = 32 teams, 5th-6th UEL = 16 teams)', () => {
+test('CL, UEL and UECL qualification spots sum to 36 + 36 + 36 = 108 unique clubs across the 8 leagues', () => {
+  let totalCl = 0;
+  let totalUel = 0;
+  let totalUecl = 0;
   for (const id of LEAGUE_IDS) {
-    assert.equal(getClSpots(id), 4);
+    totalCl += getClSpots(id);
+    totalUel += getUelSpots(id);
+    totalUecl += getUeclSpots(id);
   }
+  assert.equal(totalCl, 36);
+  assert.equal(totalUel, 36);
+  assert.equal(totalUecl, 36);
+
   const mockComps = buildMockLeagues();
   const clPool = buildCLPool(mockComps);
-  assert.equal(clPool.length, 32);
+  assert.equal(clPool.length, 36);
 
   const uelPool = buildUELKnockout(mockComps);
-  assert.equal(uelPool.teams.length, 24);
-  assert.equal(uelPool.bracket.Dieciseisavos.length, 8);
+  assert.equal(uelPool.teams.length, 36);
+  assert.equal(uelPool.phase, 'swiss');
+
+  const ueclPool = buildUECLPool(mockComps);
+  assert.equal(ueclPool.length, 36);
+
+  const ueclComp = buildUECLKnockout(mockComps);
+  assert.equal(ueclComp.teams.length, 36);
+  assert.equal(ueclComp.phase, 'swiss');
+
+  const clNames = new Set(clPool.map((t: any) => t.name));
+  const uelNames = new Set(uelPool.teams.map((t: any) => t.name));
+  const ueclNames = new Set(ueclPool.map((t: any) => t.name));
+  for (const name of clNames) {
+    assert.equal(uelNames.has(name), false, `Overlap UCL/UEL: ${name}`);
+    assert.equal(ueclNames.has(name), false, `Overlap UCL/UECL: ${name}`);
+  }
+  for (const name of uelNames) {
+    assert.equal(ueclNames.has(name), false, `Overlap UEL/UECL: ${name}`);
+  }
 });
 
 test('normalizeCareerStats and accumulateCareerStats preserve stats across Liga, UCL, UEL and transfers', () => {
@@ -382,42 +411,41 @@ test('deduplicated generateLeagueSchedule, pruneCompsForStorage and findNextPlay
 
 test('sanitizeEuropaLeagueTeams and buildUELKnockout do not leak Season N UCL repescados into Season N+1 when club fails to qualify', () => {
   const mockComps = buildMockLeagues();
-  // User club is 8th in L1 (outside Top 4 UCL and 5th-6th UEL)
-  const eighthPlaceClub = mockComps.L1.teams[7];
-  assert.ok(eighthPlaceClub?.name);
+  // User club is 17th in L1 (outside Top 5 UCL, 6th-10th UEL, and 11th-15th UECL)
+  const seventeenthPlaceClub = mockComps.L1.teams[16];
+  assert.ok(seventeenthPlaceClub?.name);
 
-  // Simulate fresh Season N+1 C1 (top 4 from each league, phase: 'groups', matchday: 0)
+  // Simulate fresh Season N+1 C1 (phase: 'swiss', matchday: 0)
   const clData: any = getAutoFillData('C1', mockComps);
   const freshC1 = {
     id: 'C1',
     name: 'Champions League',
     type: 'cup',
-    phase: 'groups',
+    phase: 'swiss',
     matchday: 0,
     teams: clData.teams,
     groups: clData.groups
   };
 
-  // Club finished 8th -> NOT in freshC1
-  assert.equal(freshC1.teams.some((t: any) => t.name === eighthPlaceClub.name), false);
+  // Club finished 17th -> NOT in freshC1
+  assert.equal(freshC1.teams.some((t: any) => t.name === seventeenthPlaceClub.name), false);
 
-  // Building Season N+1 UEL with freshC1 must use 3.º Grupo X (UCL) placeholders, NOT prior-season clubs
+  // Building Season N+1 UEL with freshC1 uses 36 direct league teams (no stale repescados)
   const freshUel = buildUELKnockout({ ...mockComps, C1: freshC1 });
-  assert.equal(freshUel.teams.length, 24);
-  assert.equal(freshUel.teams.some((t: any) => t.name === eighthPlaceClub.name), false);
-  assert.ok(freshUel.teams.slice(16, 24).every((t: any) => t.isRepesca && t.isPlaceholder));
+  assert.equal(freshUel.teams.length, 36);
+  assert.equal(freshUel.teams.some((t: any) => t.name === seventeenthPlaceClub.name), false);
 
-  // Even if stale Season N repescados remained in localStorage, sanitizeEuropaLeagueTeams purges them while freshC1 is in groups
-  const pollutedUel = {
-    ...freshUel,
+  // Legacy 24-team format: if stale Season N repescados remained while freshC1 is in groups, sanitizeEuropaLeagueTeams purges them
+  const legacyUel = {
+    phase: 'Dieciseisavos',
     teams: [
-      ...freshUel.teams.slice(0, 16),
-      { ...eighthPlaceClub, id: 17, isRepesca: true, isPlaceholder: false },
-      ...freshUel.teams.slice(17, 24)
+      ...freshUel.teams.slice(0, 16).map((t: any, i: number) => ({ ...t, id: i + 1, isRepesca: false })),
+      { ...seventeenthPlaceClub, id: 17, isRepesca: true, isPlaceholder: false },
+      ...freshUel.teams.slice(17, 24).map((t: any, i: number) => ({ ...t, id: 18 + i, isRepesca: true, isPlaceholder: true }))
     ]
   };
-  const sanitized = sanitizeEuropaLeagueTeams(pollutedUel, freshC1);
-  assert.equal(sanitized.teams.some((t: any) => t.name === eighthPlaceClub.name), false);
+  const sanitized = sanitizeEuropaLeagueTeams(legacyUel, { ...freshC1, phase: 'groups' });
+  assert.equal(sanitized.teams.some((t: any) => t.name === seventeenthPlaceClub.name), false);
   assert.ok(sanitized.teams.slice(16, 24).every((t: any) => t.isPlaceholder === true));
 });
 
@@ -446,15 +474,15 @@ test('sortStandings and computeLeagueNewSeason enforce canonical Pts -> DG -> GF
   assert.ok(ns!.teams.every((t: any) => t.pts === 0 && t.p === 0));
 });
 
-test('computeCareerSeasonEndSummary and resolveSignedForSeasonOnOffer keep UEL qualification, trophies, and winter transfers consistent', () => {
+test('computeCareerSeasonEndSummary and resolveSignedForSeasonOnOffer keep UCL, UEL and UECL qualification, trophies, and winter transfers consistent', () => {
   const mockComps = buildMockLeagues();
-  // Club 5th in L1 qualifies for UEL (not CL)
-  const fifthClub = mockComps.L1.teams[4];
-  const career5th = {
+  // Club 6th in L1 qualifies for UEL (not CL or UECL) — L1 quotas: 1-5 CL, 6-10 UEL, 11-15 UECL
+  const sixthClub = mockComps.L1.teams[5];
+  const career6th = {
     active: true,
     compId: 'L1',
     div: 1,
-    teamId: fifthClub.id,
+    teamId: sixthClub.id,
     tier: 3,
     pe: 20,
     reputation: 55,
@@ -467,21 +495,44 @@ test('computeCareerSeasonEndSummary and resolveSignedForSeasonOnOffer keep UEL q
   };
 
   const summary = computeCareerSeasonEndSummary({
-    career: career5th,
-    careerTeam: fifthClub,
+    career: career6th,
+    careerTeam: sixthClub,
     comps: mockComps,
     season: 1,
     clInfo: null,
     uelInfo: null,
+    ueclInfo: null,
     fireRoll: 0.99
   });
   assert.ok(summary);
-  assert.equal(summary!.review.position, 5);
+  assert.equal(summary!.review.position, 6);
   assert.equal(summary!.review.clQualified, false);
   assert.equal(summary!.review.uelQualified, true);
+  assert.equal(summary!.review.ueclQualified, false);
   assert.equal(summary!.review.fired, false);
   assert.equal(summary!.seasonHistoryEntry.season, 1);
   assert.equal(summary!.trophyDeltas.leagues, 0);
+
+  // Club 12th in L1 qualifies for UECL (not CL or UEL)
+  const twelfthClub = mockComps.L1.teams[11];
+  const ueclSummary = computeCareerSeasonEndSummary({
+    career: { ...career6th, teamId: twelfthClub.id, tier: 2 },
+    careerTeam: twelfthClub,
+    comps: mockComps,
+    season: 1,
+    clInfo: null,
+    uelInfo: null,
+    ueclInfo: { champion: true, phase: 'Terminado', phaseLabel: 'Final', alive: true, eliminated: false },
+    fireRoll: 0.99
+  });
+  assert.ok(ueclSummary);
+  assert.equal(ueclSummary!.review.position, 12);
+  assert.equal(ueclSummary!.review.clQualified, false);
+  assert.equal(ueclSummary!.review.uelQualified, false);
+  assert.equal(ueclSummary!.review.ueclQualified, true);
+  assert.equal(ueclSummary!.trophyDeltas.uecl, 1);
+
+  const career5th = career6th;
 
   // League champion gets league trophy delta + CL qualification
   const champClub = mockComps.L1.teams[0];
@@ -2089,18 +2140,22 @@ test('resolveSignedForSeasonOnOffer keeps signedForSeason open on mid-season WC-
   assert.equal(res.transferredInSeason, 2);
 });
 
-test('buildCLPool and buildUELKnockout preserve custom/PE-upgraded team stats instead of resetting to presets', () => {
+test('buildCLPool, buildUELKnockout and buildUECLPool preserve custom/PE-upgraded team stats instead of resetting to presets', () => {
   const comps = buildRealPresetLeagues();
   comps.L1.matchday = (comps.L1.teams.length - 1) * 2;
-  // Boost first-place team (UCL) and 5th-place team (UEL) in L1 above their factory PRESETS stats
+  // Boost 1st-place team (UCL), 6th-place team (UEL), and 11th-place team (UECL) in L1 above their factory PRESETS stats
   const uclClub = comps.L1.teams[0];
-  const uelClub = comps.L1.teams[4];
+  const uelClub = comps.L1.teams[5];
+  const ueclClub = comps.L1.teams[10];
   uclClub.att = 7;
   uclClub.opp = 6;
   uclClub.def = 6;
   uelClub.att = 6;
   uelClub.opp = 5;
   uelClub.def = 5;
+  ueclClub.att = 5;
+  ueclClub.opp = 5;
+  ueclClub.def = 4;
 
   const clPool = buildCLPool(comps);
   const foundCl = clPool.find((t: any) => t.name === uclClub.name);
@@ -2115,6 +2170,13 @@ test('buildCLPool and buildUELKnockout preserve custom/PE-upgraded team stats in
   assert.equal(foundUel.att, 6);
   assert.equal(foundUel.opp, 5);
   assert.equal(foundUel.def, 5);
+
+  const ueclPool = buildUECLPool(comps);
+  const foundUecl = ueclPool.find((t: any) => t.name === ueclClub.name);
+  assert.ok(foundUecl);
+  assert.equal(foundUecl.att, 5);
+  assert.equal(foundUecl.opp, 5);
+  assert.equal(foundUecl.def, 4);
 });
 
 test('per-competition training keys isolate Liga, UCL, UEL, and World Cup drills without cross-blocking or duplicate rolls', () => {
@@ -2228,23 +2290,32 @@ test('extractChampionsRepescados and buildUELKnockout use canonical sortStanding
   assert.equal(repescados.length, 1);
   assert.equal(repescados[0].name, canonicalOrder[2].name);
 
-  // League exact tie between 4th (UCL) and 5th (UEL) — buildCLPool and buildUELKnockout must never duplicate or skip a club
+  // League exact tie between 5th (UCL) and 6th (UEL), and 10th (UEL) and 11th (UECL) in L1
   const comps = buildMockLeagues();
   const tiedTop = [
-    ...comps.L1.teams.slice(0, 3),
-    { ...comps.L1.teams[3], name: 'Zebra Athletic', pts: 85, gf: 69, ga: 31 },
-    { ...comps.L1.teams[4], name: 'Atlas Sporting', pts: 85, gf: 69, ga: 31 },
-    ...comps.L1.teams.slice(5)
+    ...comps.L1.teams.slice(0, 4),
+    { ...comps.L1.teams[4], name: 'Zebra Athletic', pts: 82, gf: 67, ga: 33 },
+    { ...comps.L1.teams[5], name: 'Atlas Sporting', pts: 82, gf: 67, ga: 33 },
+    ...comps.L1.teams.slice(6, 9),
+    { ...comps.L1.teams[9], name: 'Zorro CF', pts: 67, gf: 57, ga: 43 },
+    { ...comps.L1.teams[10], name: 'Alba United', pts: 67, gf: 57, ga: 43 },
+    ...comps.L1.teams.slice(11)
   ];
   comps.L1.teams = tiedTop;
   comps.L1.matchday = (comps.L1.teams.length - 1) * 2;
 
   const clNames = new Set(buildCLPool(comps).map((t: any) => t.name));
-  const uelDirectNames = new Set(buildUELKnockout(comps).teams.slice(0, 16).map((t: any) => t.name));
+  const uelDirectNames = new Set(buildUELKnockout(comps).teams.map((t: any) => t.name));
+  const ueclDirectNames = new Set(buildUECLPool(comps).map((t: any) => t.name));
   assert.equal(clNames.has('Atlas Sporting'), true);
   assert.equal(uelDirectNames.has('Zebra Athletic'), true);
   assert.equal(clNames.has('Zebra Athletic'), false);
   assert.equal(uelDirectNames.has('Atlas Sporting'), false);
+
+  assert.equal(uelDirectNames.has('Alba United'), true);
+  assert.equal(ueclDirectNames.has('Zorro CF'), true);
+  assert.equal(uelDirectNames.has('Zorro CF'), false);
+  assert.equal(ueclDirectNames.has('Alba United'), false);
 });
 
 test('buildSeasonRecord and generateNews apply canonical Pts -> DG -> GF -> Name tiebreakers consistently', () => {

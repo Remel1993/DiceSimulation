@@ -1,6 +1,6 @@
 import { LEAGUE_IDS, sortStandings } from './leagueEngine';
 import { findDerby } from './presets';
-import { clPhaseLabel, uelPhaseLabel, wcPhaseLabel } from './career';
+import { clPhaseLabel, uelPhaseLabel, ueclPhaseLabel, wcPhaseLabel } from './career';
 
 export type CareerTickerKind = 'career-result' | 'career-upcoming' | 'league-leader' | 'derby';
 
@@ -31,6 +31,7 @@ export interface CareerTickerItem {
 const formatCareerEntryLabel = (entry: any, compName: string): string => {
   if (entry?.isChampions) return `UCL · ${clPhaseLabel(entry.phase || 'groups')}`;
   if (entry?.isEuropaLeague || entry?.isUel) return `UEL · ${uelPhaseLabel(entry.phase || 'Dieciseisavos')}`;
+  if (entry?.isConferenceLeague || entry?.isUecl) return `UECL · ${ueclPhaseLabel(entry.phase || 'swiss')}`;
   if (entry?.isWorldCup) return `Mundial · ${wcPhaseLabel(entry.phase || 'groups')}`;
   return `${compName || 'Liga'} · J${entry?.matchday ?? ''}`;
 };
@@ -254,10 +255,10 @@ export function buildCareerLiveTickerItems(params: {
     scanHistoryForDerbies(comp.teams2 || [], comp.history2 || [], `${leagueTitle} 2ª`, `${compId}-d2`);
   });
 
-  ['C1', 'C3', 'C2'].forEach(cupId => {
+  ['C1', 'C3', 'C4', 'C2'].forEach(cupId => {
     const cup = comps[cupId];
     if (!cup || !Array.isArray(cup.teams) || !Array.isArray(cup.history)) return;
-    const cupTitle = cupId === 'C1' ? 'UCL' : cupId === 'C3' ? 'UEL' : 'Mundial';
+    const cupTitle = cupId === 'C1' ? 'UCL' : cupId === 'C3' ? 'UEL' : cupId === 'C4' ? 'UECL' : 'Mundial';
     scanHistoryForDerbies(cup.teams, cup.history, cupTitle, cupId);
   });
 

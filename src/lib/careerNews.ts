@@ -46,6 +46,8 @@ export interface CareerNewsInput {
   clComp?: any;
   uelInfo?: any;
   uelComp?: any;
+  ueclInfo?: any;
+  ueclComp?: any;
   divisionFinished?: boolean;
   isPreseasonWeek?: boolean;
   leaguePlayed?: number;
@@ -144,6 +146,8 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
     clComp,
     uelInfo,
     uelComp,
+    ueclInfo,
+    ueclComp,
     divisionFinished = false,
     isPreseasonWeek = false,
     leaguePlayed = 0,
@@ -412,6 +416,7 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
   // ------------------------------------------------------------------
   const clActiveRival = !isWcMode && clInfo?.alive && clInfo?.rivalTeam ? clInfo.rivalTeam : null;
   const uelActiveRival = !isWcMode && uelInfo?.alive && uelInfo?.rivalTeam ? uelInfo.rivalTeam : null;
+  const ueclActiveRival = !isWcMode && ueclInfo?.alive && ueclInfo?.rivalTeam ? ueclInfo.rivalTeam : null;
   let wcActiveRival = isWcMode && !wcInfo?.eliminated && !wcInfo?.champion ? (wcInfo?.rivalTeam || null) : null;
   if (isWcMode && !wcActiveRival && wcComp && team && !wcInfo?.eliminated && !wcInfo?.champion) {
     const resolvedWc = resolveWorldCupMatchForTeam(wcComp, team);
@@ -429,9 +434,11 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
       ? { team: clActiveRival, compLabel: `Champions League · ${clInfo.phaseLabel || 'Europa'}`, isCup: true, cupType: 'UCL' }
       : uelInfo?.pendingThisWeek && uelActiveRival
         ? { team: uelActiveRival, compLabel: `Europa League · ${uelInfo.phaseLabel || 'Europa'}`, isCup: true, cupType: 'UEL' }
-        : rival
-          ? { team: rival, compLabel: `${compName} · Jornada ${(matchday || 0) + 1}`, isCup: false, cupType: 'LIGA' }
-          : null;
+        : ueclInfo?.pendingThisWeek && ueclActiveRival
+          ? { team: ueclActiveRival, compLabel: `Conference League · ${ueclInfo.phaseLabel || 'Europa'}`, isCup: true, cupType: 'UECL' }
+          : rival
+            ? { team: rival, compLabel: `${compName} · Jornada ${(matchday || 0) + 1}`, isCup: false, cupType: 'LIGA' }
+            : null;
 
   if (!divisionFinished && previewRival?.team) {
     const rTeam = previewRival.team;
@@ -1025,6 +1032,32 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
           speaker: managerName,
           role: 'Postpartido',
           quote: `«La Europa League se gana con carácter y nervios fríos. Este grupo tiene hambre de plata.»`
+        }
+      ],
+      team,
+      priority: 5
+    }, false);
+  } else if (ueclInfo && !ueclInfo.notQualified) {
+    pushItem({
+      id: `europe-uecl-${week}`,
+      section: 'EUROPA',
+      type: 'cupNext',
+      tag: '🟢 CONFERENCE LEAGUE',
+      title: ueclInfo.champion
+        ? `🏆 ¡CAMPEONES DE LA CONFERENCE LEAGUE! ${teamName} levanta el trofeo`
+        : ueclInfo.eliminated
+          ? `🚪 Fin del viaje de ${teamName} en la Conference League`
+          : `🟢 ${teamName} pisa fuerte en la Conference League (${ueclInfo.phaseLabel || 'Fase de Liga'})`,
+      desc: ueclInfo.champion
+        ? `Noche histórica para ${managerName} y ${teamName}. La gloria continental llega en la Conference League.`
+        : ueclInfo.eliminated
+          ? `Eliminación dolorosa en ${ueclInfo.phaseLabel || 'Europa'}. La directiva ahora exige cerrar la liga con orgullo.`
+          : `La Conference League exige máxima regularidad: fase de liga y cruces directos por un trofeo europeo.`,
+      dialogues: [
+        {
+          speaker: managerName,
+          role: 'Postpartido',
+          quote: `«Cada noche europea suma historia para este club. Salimos a competir con alma y ambición.»`
         }
       ],
       team,
@@ -2019,7 +2052,8 @@ export function buildCareerNews(input: CareerNewsInput = {}): CareerNewsItem[] {
     // También cubrir resultados globales de Champions League / Europa League si ya jugaron
     [
       { c: clComp, label: 'Champions League', tag: '🏆 CHAMPIONS GLOBAL', idKey: 'cl' },
-      { c: uelComp, label: 'Europa League', tag: '🟠 EUROPA LEAGUE GLOBAL', idKey: 'uel' }
+      { c: uelComp, label: 'Europa League', tag: '🟠 EUROPA LEAGUE GLOBAL', idKey: 'uel' },
+      { c: ueclComp, label: 'Conference League', tag: '🟢 CONFERENCE GLOBAL', idKey: 'uecl' }
     ].forEach(({ c, label, tag, idKey }) => {
       if (!c || !Array.isArray(c.teams) || c.teams.length === 0) return;
       const cHist = c.history?.[0];

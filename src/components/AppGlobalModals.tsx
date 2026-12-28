@@ -143,12 +143,13 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
     const log = Array.isArray(career.seasonLog) ? career.seasonLog : [];
     const wcOnlyLog = log.filter((l: any) => l?.isWorldCup);
     const leagueOnlyLog = log.filter(
-      (l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isNationalCup && !l.isNc && !l.isWorldCup
+      (l: any) => l && !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isConferenceLeague && !l.isUecl && !l.isNationalCup && !l.isNc && !l.isWorldCup
     );
     const played = isNational ? (team?.p ?? wcOnlyLog.length) : (team?.p ?? leagueOnlyLog.length);
     const teamName = team?.name || career.teamName;
     const clInfo = !isNational && comps?.C1 ? resolveCupSummaryForTeam(comps.C1, teamName, 'C1') : null;
     const uelInfo = !isNational && comps?.C3 ? resolveCupSummaryForTeam(comps.C3, teamName, 'C3') : null;
+    const ueclInfo = !isNational && comps?.C4 ? resolveCupSummaryForTeam(comps.C4, teamName, 'C4') : null;
     const ncId = !isNational && career.compId ? getNationalCupIdForLeague(career.compId) : null;
     const ncInfo = !isNational && ncId && comps?.[ncId]
       ? resolveNationalCupMatchForTeam(comps[ncId], teamName, career.teamId)
@@ -168,6 +169,7 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
       season: seasonState?.season,
       clInfo,
       uelInfo,
+      ueclInfo,
       ncInfo,
       wcInfo,
       respectFrozenDismissal: true

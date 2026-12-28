@@ -2,9 +2,10 @@
 import React, { useState, useMemo } from 'react';
 import { Trophy, Dices, Zap, Shield as ShieldIcon, ChevronRight, Calendar, Award, CheckCircle, CheckCircle2, XCircle, Clock, Sparkles, Layers, ArrowLeft, RotateCcw, ShieldCheck, Dumbbell, Target, Globe, Flame, Lock, Swords } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { tacticalOptions, sameDist, getEuropaLeagueMatchKey, getEuropaLeagueObjectiveTarget, UEL_PHASE_ORDER, isInjuryValidForScope, hasTrainedForMatchKey } from '../lib/career';
+import { tacticalOptions, sameDist, getEuropaLeagueMatchKey, getEuropaLeagueObjectiveTarget, getConferenceLeagueMatchKey, getConferenceLeagueObjectiveTarget, UEL_PHASE_ORDER, UECL_PHASE_ORDER, isInjuryValidForScope, hasTrainedForMatchKey } from '../lib/career';
 import { sanitizeChampionsBracket, sanitizeEuropaLeagueTeams } from '../lib/championsSanitizer';
 import { isSwissCustomComp } from '../lib/swissEngine';
+import { sortStandings } from '../lib/leagueEngine';
 import { useBackHandler } from '@/lib/backNavigation';
 import {
   FmDrawEqualsIcon,
@@ -12,9 +13,9 @@ import {
   FmVictoryHandshakeIcon
 } from './ui/FmIcons';
 
-export const uelPhaseLabel = (phase?: string, isSwiss = false) => {
+export const uelPhaseLabel = (phase?: string, isSwiss = false, swissRounds = 8) => {
   if (!phase) return isSwiss ? 'Fase de Liga' : 'Dieciseisavos';
-  if (phase === 'swiss') return 'Fase de Liga (J1–J8)';
+  if (phase === 'swiss') return `Fase de Liga (J1–J${swissRounds})`;
   if (phase === 'Dieciseisavos') return isSwiss ? 'Play-offs (1/16)' : 'Dieciseisavos de Final (1/16)';
   if (phase === 'Octavos') return 'Octavos de Final (1/8)';
   if (phase === 'Cuartos') return 'Cuartos de Final (1/4)';
@@ -28,6 +29,7 @@ export const getUELObjectiveTarget = (tier: number) =>
   getEuropaLeagueObjectiveTarget(tier, false);
 
 export interface CareerUELHubProps {
+  compId?: 'C3' | 'C4';
   career: any;
   team: any;
   uelComp: any;
@@ -45,6 +47,7 @@ export interface CareerUELHubProps {
 }
 
 export const CareerUELHub: React.FC<CareerUELHubProps> = ({
+  compId = 'C3',
   career,
   team,
   uelComp,
@@ -61,18 +64,26 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
   ui
 }) => {
   const { Shield } = ui || {};
+  const isConference = compId === 'C4';
+  const compTitle = isConference ? 'UEFA Conference League' : 'UEFA Europa League';
+  const compShort = isConference ? 'UECL' : 'UEL';
+  const compShortTitle = isConference ? 'Conference League' : 'Europa League';
+  const swissRoundsCount = isConference ? 6 : 8;
+  const scopeCode: 'C3' | 'C4' = isConference ? 'C4' : 'C3';
+  const phaseLabelFn = (p?: string) => uelPhaseLabel(p, isUelSwiss, swissRoundsCount);
+
   const [subTab, setSubTab] = useState<'match' | 'tactic' | 'bracket' | 'schedule' | 'teams' | 'objective'>('match');
   const [bracketRoundFilter, setBracketRoundFilter] = useState<'ALL' | string>('ALL');
 
   useBackHandler(subTab !== 'match', () => setSubTab('match'));
 
-  // Sanitizar equipos y evitar duplicados de Champions en UEL
+  // Sanitizar equipos (solo UEL necesita filtrar posibles duplicados con Champions; UECL ya viene disjunta)
   const safeUelComp = useMemo(() => {
+    if (isConference) return uelComp;
     return sanitizeEuropaLeagueTeams(uelComp, clComp);
-  }, [uelComp, clComp]);
+  }, [uelComp, clComp, isConference]);
 
-  // Identificar el equipo del modo carrera dentro de la UEFA Europa League (C3)
-  // Siempre se vincula al equipo que actualmente entrena el mánager para evitar desincronizaciones al cambiar de club
+  // Identificar el equipo del modo carrera dentro de C3 / C4
   const careerUelTeam = useMemo(() => {
     if (!safeUelComp?.teams?.length || !team?.name) return null;
     return safeUelComp.teams.find((t: any) => t.name === team.name) || null;
@@ -81,14 +92,23 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
   const isUelSwiss = isSwissCustomComp(safeUelComp);
   const phase = safeUelComp?.phase || (isUelSwiss ? 'swiss' : 'Dieciseisavos');
   const matchday = safeUelComp?.matchday || 0;
+  const swissStandings = useMemo(() => {
+    if (!isUelSwiss || !Array.isArray(safeUelComp?.teams)) return [];
+    return sortStandings(safeUelComp.teams);
+  }, [isUelSwiss, safeUelComp?.teams]);
+  const userSwissRank = useMemo(() => {
+    if (!careerUelTeam?.id || !swissStandings.length) return 0;
+    const idx = swissStandings.findIndex((t: any) => String(t.id) === String(careerUelTeam.id));
+    return idx >= 0 ? idx + 1 : 0;
+  }, [careerUelTeam?.id, swissStandings]);
 
   // Verificación cronológica y de fase de grupos de Champions League (solo legado)
   const isClGroupsFinished = Boolean(!clComp || clComp.phase !== 'groups' || (clComp.matchday || 0) >= 6);
 
-  // Semana oficial del calendario para la ronda actual de Europa League
+  // Semana oficial del calendario para la ronda actual
   const expectedWeekForPhase = useMemo(() => {
     if (phase === 'swiss') {
-      const swissWeeks = [7, 9, 11, 14, 16, 18, 20, 22];
+      const swissWeeks = isConference ? [7, 9, 11, 14, 16, 18] : [7, 9, 11, 14, 16, 18, 20, 22];
       return swissWeeks[Math.min(matchday, swissWeeks.length - 1)] || 7;
     }
     if (phase === 'Dieciseisavos') {
@@ -98,11 +118,11 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
     if (phase === 'Octavos') return (matchday % 2 === 0) ? 25 : 27;
     if (phase === 'Cuartos') return (matchday % 2 === 0) ? 30 : 32;
     if (phase === 'Semis') return (matchday % 2 === 0) ? 34 : 36;
-    if (phase === 'Final') return 39;
+    if (phase === 'Final') return isConference ? 38 : 39;
     return isUelSwiss ? 7 : 22;
-  }, [phase, matchday, isUelSwiss]);
+  }, [phase, matchday, isUelSwiss, isConference]);
 
-  const isUclWaitingForRepescados = !isUelSwiss && phase !== 'Dieciseisavos' && !isClGroupsFinished;
+  const isUclWaitingForRepescados = !isConference && !isUelSwiss && phase !== 'Dieciseisavos' && !isClGroupsFinished;
   const isChronologicallyReady = currentWeek >= expectedWeekForPhase;
   const canPlayUELMatch = Boolean(isEuropaDate && isChronologicallyReady && !isUclWaitingForRepescados);
 
@@ -120,31 +140,32 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
     def: career?.baseDist?.def || team?.def || 3
   }), [career?.baseDist, team]);
 
-  const uelEffectiveMatchKey = getEuropaLeagueMatchKey(career?.uelSeason || uelComp?.season || career?.season || 1, uelComp?.phase || 'Dieciseisavos', uelComp?.matchday || 0);
+  const uelEffectiveMatchKey = isConference
+    ? getConferenceLeagueMatchKey(career?.ueclSeason || uelComp?.season || career?.season || 1, uelComp?.phase || (isUelSwiss ? 'swiss' : 'Dieciseisavos'), uelComp?.matchday || 0)
+    : getEuropaLeagueMatchKey(career?.uelSeason || uelComp?.season || career?.season || 1, uelComp?.phase || (isUelSwiss ? 'swiss' : 'Dieciseisavos'), uelComp?.matchday || 0);
   const effectiveTactic = useMemo(() => {
     const tactic = career?.tactic ? { ...career.tactic } : { ...baseTactic };
-    if (isInjuryValidForScope(career?.activeInjury, { scope: 'C3', matchKey: uelEffectiveMatchKey })) {
+    if (isInjuryValidForScope(career?.activeInjury, { scope: scopeCode, matchKey: uelEffectiveMatchKey })) {
       const attr = career.activeInjury.attr as 'att' | 'opp' | 'def';
       if (attr) {
         tactic[attr] = Math.max(1, (tactic[attr] || 1) - 1);
       }
     }
     return tactic;
-  }, [career?.tactic, baseTactic, career?.activeInjury, uelEffectiveMatchKey]);
+  }, [career?.tactic, baseTactic, career?.activeInjury, uelEffectiveMatchKey, scopeCode]);
 
   const totalTeamStrength = baseTactic.att + baseTactic.opp + baseTactic.def;
   const currentTier = career?.tier || team?.tier || 1;
   const tacticOptionsList = useMemo(() => tacticalOptions(baseTactic, currentTier), [baseTactic, currentTier]);
 
-  // Clave de partido de Europa League para independizar entrenamiento por jornada
   const uelMatchKey = useMemo(() => {
-    const s = career?.uelSeason || uelComp?.season || career?.season || 1;
-    const p = uelComp?.phase || 'Dieciseisavos';
+    const s = (isConference ? career?.ueclSeason : career?.uelSeason) || uelComp?.season || career?.season || 1;
+    const p = uelComp?.phase || (isUelSwiss ? 'swiss' : 'Dieciseisavos');
     const md = uelComp?.matchday || 0;
-    return getEuropaLeagueMatchKey(s, p, md);
-  }, [career?.season, career?.uelSeason, uelComp?.phase, uelComp?.matchday, uelComp?.season]);
+    return isConference ? getConferenceLeagueMatchKey(s, p, md) : getEuropaLeagueMatchKey(s, p, md);
+  }, [isConference, isUelSwiss, career?.season, career?.uelSeason, career?.ueclSeason, uelComp?.phase, uelComp?.matchday, uelComp?.season]);
 
-  const activeUelInjury = isInjuryValidForScope(career?.activeInjury, { scope: 'C3', matchKey: uelMatchKey })
+  const activeUelInjury = isInjuryValidForScope(career?.activeInjury, { scope: scopeCode, matchKey: uelMatchKey })
     ? career.activeInjury
     : null;
 
@@ -231,7 +252,9 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             }
           }
 
-          const uelLogEntry = (career?.seasonLog || []).find((l: any) => l.isUEL || l.isEuropaLeague);
+          const uelLogEntry = (career?.seasonLog || []).find((l: any) =>
+            isConference ? (l.isConferenceLeague || l.isUecl) : (l.isUEL || l.isEuropaLeague)
+          );
 
           return {
             dayLabel: h.day,
@@ -256,9 +279,40 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
     return null;
   }, [isNotQualified, careerUelTeam, uelComp, safeBracket, career?.seasonLog]);
 
-  // Próximo partido de eliminatoria directa en UEL
+  // Próximo partido (Fase de Liga Suiza o Eliminatoria directa)
   const nextMatchInfo = useMemo(() => {
     if (isFinished || isNotQualified || !careerUelTeam) return null;
+
+    if (phase === 'swiss') {
+      const round = Array.isArray(safeUelComp?.swissSchedule?.[matchday]) ? safeUelComp.swissSchedule[matchday] : [];
+      const match = round.find((m: any) => m && (String(m.homeId) === String(careerUelTeam.id) || String(m.awayId) === String(careerUelTeam.id)));
+      if (!match) return null;
+      const isHome = String(match.homeId) === String(careerUelTeam.id);
+      const fallbackRival = (safeUelComp.teams || []).find((t: any) => t && String(t.id) !== String(careerUelTeam.id)) || {
+        id: 17,
+        name: 'Rival Europeo',
+        att: 3,
+        opp: 3,
+        def: 3,
+        color1: isConference ? '#065f46' : '#1e3a8a',
+        color2: isConference ? '#34d399' : '#f59e0b'
+      };
+      const homeTeam = (safeUelComp?.teams || []).find((t: any) => t && String(t.id) === String(match.homeId)) || (isHome ? careerUelTeam : fallbackRival);
+      const awayTeam = (safeUelComp?.teams || []).find((t: any) => t && String(t.id) === String(match.awayId)) || (!isHome ? careerUelTeam : fallbackRival);
+      const rival = isHome ? awayTeam : homeTeam;
+      return {
+        type: 'swiss',
+        phase: 'swiss',
+        isVuelta: false,
+        homeTeam,
+        awayTeam,
+        isHome,
+        rival,
+        matchId: match.id || `swiss-${matchday}-${match.homeId}-${match.awayId}`,
+        aggregate: null,
+        title: `Fase de Liga ${compShort} · Jornada ${matchday + 1}/${swissRoundsCount}`
+      };
+    }
 
     if (['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'Final'].includes(phase)) {
       const bracketMatches = Array.isArray(safeBracket?.[phase])
@@ -279,8 +333,8 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
         att: 3,
         opp: 3,
         def: 3,
-        color1: '#1e3a8a',
-        color2: '#f59e0b'
+        color1: isConference ? '#065f46' : '#1e3a8a',
+        color2: isConference ? '#34d399' : '#f59e0b'
       };
 
       const homeTeam = (safeUelComp?.teams || []).find((t: any) => t && String(t.id) === String(homeId)) || (isHome ? careerUelTeam : fallbackRival);
@@ -310,13 +364,13 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
         matchId: match.id,
         aggregate,
         title: phase === 'Final'
-          ? 'Gran Final UEFA Europa League'
-          : `${uelPhaseLabel(phase)} · ${isVuelta ? 'Partido de Vuelta' : 'Partido de Ida'}`
+          ? `Gran Final ${compTitle}`
+          : `${phaseLabelFn(phase)} · ${isVuelta ? 'Partido de Vuelta' : 'Partido de Ida'}`
       };
     }
 
     return null;
-  }, [isFinished, isNotQualified, careerUelTeam, phase, safeBracket, matchday, safeUelComp]);
+  }, [isFinished, isNotQualified, careerUelTeam, phase, safeBracket, matchday, safeUelComp, isConference, compShort, compTitle, swissRoundsCount]);
 
   // Comprobar si el usuario fue eliminado o se consagró campeón
   const winnerTeam = useMemo(() => {
@@ -333,19 +387,22 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
   }, [isFinished, safeBracket, safeUelComp]);
 
   const isUserChampion = winnerTeam && careerUelTeam && winnerTeam.id === careerUelTeam.id;
-  const isUserEliminated = !isNotQualified && careerUelTeam && !nextMatchInfo && !isUserChampion && (phase !== 'Dieciseisavos' || matchday > 0);
+  const isUserEliminated = !isNotQualified && careerUelTeam && phase !== 'swiss' && !nextMatchInfo && !isUserChampion && (phase !== 'Dieciseisavos' || matchday > 0);
 
-  // Objetivo continental en UEFA Europa League (calculado con sistema canónico)
+  // Objetivo continental (UEL / UECL)
   const uelObjective = useMemo(() => {
     const isDropped = Boolean(career?.droppedToUel);
-    const target = getEuropaLeagueObjectiveTarget(currentTier, isDropped);
-    const targetRank = UEL_PHASE_ORDER.indexOf(target.targetPhase);
-    const currentRank = UEL_PHASE_ORDER.indexOf(phase || 'Dieciseisavos');
+    const target = isConference
+      ? getConferenceLeagueObjectiveTarget(currentTier)
+      : getEuropaLeagueObjectiveTarget(currentTier, isDropped);
+    const phaseOrder = isConference ? UECL_PHASE_ORDER : UEL_PHASE_ORDER;
+    const targetRank = phaseOrder.indexOf(target.targetPhase);
+    const currentRank = phaseOrder.indexOf(phase || (isUelSwiss ? 'swiss' : 'Dieciseisavos'));
 
     let done = false;
     let progress = 25;
     let status: 'completed' | 'on_track' | 'at_risk' | 'failed' = 'on_track';
-    let statusLabel = 'En Carrera (UEL)';
+    let statusLabel = `En Carrera (${compShort})`;
 
     if (isNotQualified) {
       done = false;
@@ -356,7 +413,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
       done = true;
       progress = 100;
       status = 'completed';
-      statusLabel = '¡Campeón de Europa League!';
+      statusLabel = `¡Campeón de ${compShortTitle}!`;
     } else if (isUserEliminated) {
       if (currentRank >= targetRank) {
         done = true;
@@ -367,7 +424,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
         done = false;
         progress = Math.max(15, Math.round((Math.max(1, currentRank) / (targetRank || 1)) * 80));
         status = 'failed';
-        statusLabel = 'Eliminado en UEL';
+        statusLabel = `Eliminado en ${compShort}`;
       }
     } else if (isFinished && !isUserChampion) {
       if (currentRank >= targetRank) {
@@ -390,39 +447,40 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
         done = false;
         progress = Math.max(25, Math.min(90, Math.round(((currentRank + 1) / (targetRank + 1)) * 90)));
         status = 'on_track';
-        statusLabel = `En ${uelPhaseLabel(phase)}`;
+        statusLabel = `En ${phaseLabelFn(phase)}`;
       }
     }
 
     return { target, done, progress, status, statusLabel };
-  }, [currentTier, career?.droppedToUel, phase, isNotQualified, isUserChampion, isUserEliminated, isFinished]);
+  }, [isConference, isUelSwiss, compShort, compShortTitle, currentTier, career?.droppedToUel, phase, isNotQualified, isUserChampion, isUserEliminated, isFinished]);
 
   return (
     <div className='flex-grow px-2 sm:px-3 pb-4 flex flex-col space-y-2.5'>
-      {/* Top Banner UEFA Europa League */}
-      <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/35 shadow-lg relative overflow-hidden'>
+      {/* Top Banner UEFA Europa / Conference League */}
+      <div className={`bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border shadow-lg relative overflow-hidden ${isConference ? 'border-emerald-500/35' : 'border-amber-500/35'}`}>
         <div className='flex items-center justify-between gap-2 relative z-10'>
           <div className='flex items-center gap-2 min-w-0'>
             {onBackToCareer && (
               <button
                 data-sfx='back'
                 onClick={onBackToCareer}
-                className='p-1.5 bg-[#041109]/85 hover:bg-slate-800 rounded-sm border border-white/10 text-amber-300 active:scale-95 transition-all cursor-pointer'
+                className={`p-1.5 bg-[#041109]/85 hover:bg-slate-800 rounded-sm border border-white/10 active:scale-95 transition-all cursor-pointer ${isConference ? 'text-emerald-300' : 'text-amber-300'}`}
                 title='Volver a la vista general de Carrera'
               >
                 <ArrowLeft size={14} />
               </button>
             )}
-            <div className='w-8 h-8 rounded-sm bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow border border-amber-300/40 shrink-0'>
-              <Flame size={17} className='text-slate-950 drop-shadow' />
+            <div className={`w-8 h-8 rounded-sm bg-gradient-to-br flex items-center justify-center shadow border shrink-0 ${isConference ? 'from-emerald-500 to-teal-600 border-emerald-300/40' : 'from-amber-500 to-orange-600 border-amber-300/40'}`}>
+              {isConference ? <Globe size={17} className='text-slate-950 drop-shadow' /> : <Flame size={17} className='text-slate-950 drop-shadow' />}
             </div>
             <div className='min-w-0'>
               <div className='flex items-center gap-1.5'>
-                <span className='text-[7.5px] font-black uppercase tracking-wider text-amber-300 bg-amber-500/20 px-1.5 py-0.5 rounded-xs border border-amber-500/30'>
-                  UEFA Europa League
+                <span className={`text-[7.5px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-xs border ${isConference ? 'text-emerald-300 bg-emerald-500/20 border-emerald-500/30' : 'text-amber-300 bg-amber-500/20 border-amber-500/30'}`}>
+                  {compTitle}
                 </span>
                 <span className='text-[8px] font-black uppercase text-slate-300'>
-                  {isFinished ? '🏆 Finalizado' : uelPhaseLabel(phase)}
+                  {isFinished ? '🏆 Finalizado' : phaseLabelFn(phase)}
+                  {isUelSwiss && phase === 'swiss' && userSwissRank > 0 ? ` · ${userSwissRank}º` : ''}
                 </span>
               </div>
               <h2 className='text-xs sm:text-sm font-black italic uppercase text-white leading-tight break-words mt-0.5'>
@@ -436,17 +494,17 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
               onClick={() => setSubTab('bracket')}
               className={`px-2.5 py-1 rounded-sm border flex items-center gap-1 text-[8px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-sm cursor-pointer ${
                 subTab === 'bracket'
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 border-amber-300 font-black'
-                  : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40'
+                  ? (isConference ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 border-emerald-300 font-black' : 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 border-amber-300 font-black')
+                  : (isConference ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40')
               }`}
-              title='Ver cómo van las llaves del torneo'
+              title={isUelSwiss && phase === 'swiss' ? 'Ver tabla de la Fase de Liga' : 'Ver cómo van las llaves del torneo'}
             >
               <Layers size={12} />
-              <span>Ver Llaves</span>
+              <span>{isUelSwiss && phase === 'swiss' ? 'Tabla' : 'Ver Llaves'}</span>
             </button>
 
             <div className='hidden sm:block text-[8.5px] font-bold text-slate-300 bg-[#041109]/85 px-2 py-1 rounded-sm border border-white/10'>
-              Fuerza: <span className='text-amber-400 font-black'>{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}</span>
+              Fuerza: <span className={`font-black ${isConference ? 'text-emerald-400' : 'text-amber-400'}`}>{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}</span>
             </div>
           </div>
         </div>
@@ -455,7 +513,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
         <div className='grid grid-cols-6 gap-1 mt-2 bg-[#041109]/85 p-1 rounded-sm border border-white/10'>
           {[
             { id: 'match', label: 'Partido', icon: Dices },
-            { id: 'bracket', label: 'Llaves', icon: Layers },
+            { id: 'bracket', label: isUelSwiss && phase === 'swiss' ? 'Tabla' : 'Llaves', icon: Layers },
             { id: 'schedule', label: 'Partidos', icon: Calendar },
             { id: 'teams', label: 'Clubes', icon: Globe },
             { id: 'objective', label: 'Objetivo', icon: Target },
@@ -469,11 +527,11 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 onClick={() => setSubTab(tabItem.id as any)}
                 className={`py-1 px-1 rounded-xs flex flex-col items-center justify-center transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#241c09] text-amber-200 border border-amber-400/50 font-black shadow-sm'
+                    ? (isConference ? 'bg-[#082c1a] text-emerald-200 border border-emerald-400/50 font-black shadow-sm' : 'bg-[#241c09] text-amber-200 border border-amber-400/50 font-black shadow-sm')
                     : 'text-slate-400 hover:text-white font-bold border border-transparent'
                 }`}
               >
-                <Icon size={12} className={active ? 'text-amber-300' : 'text-slate-400'} />
+                <Icon size={12} className={active ? (isConference ? 'text-emerald-300' : 'text-amber-300') : 'text-slate-400'} />
                 <span className='text-[7px] uppercase tracking-tight leading-tight mt-0.5'>{tabItem.label}</span>
               </button>
             );
@@ -496,10 +554,10 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             {/* Si no está clasificado */}
             {isNotQualified && (
               <div className='bg-[#06180d]/54 rounded-md p-3.5 border border-white/10 text-center space-y-2 shadow-lg'>
-                <div className='w-9 h-9 rounded-sm bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/25'>
+                <div className={`w-9 h-9 rounded-sm flex items-center justify-center mx-auto border ${isConference ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25' : 'bg-amber-500/15 text-amber-400 border-amber-500/25'}`}>
                   <Globe size={18} />
                 </div>
-                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>No clasificado a Europa League</h3>
+                <h3 className='text-xs sm:text-sm font-black uppercase italic text-white'>No clasificado a {compShortTitle}</h3>
                 <p className='text-[9.5px] text-slate-300 leading-snug max-w-md mx-auto'>
                   Sin plaza europea en liga. Puedes seguir el cuadro semanal desde aquí.
                 </p>
@@ -517,10 +575,10 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
 
             {/* Si el torneo ya concluyó y el usuario fue Campeón */}
             {isUserChampion && (
-              <div className='bg-gradient-to-br from-amber-600/22 via-[#082012]/54 to-[#06180d]/58 rounded-md p-3.5 border border-amber-400/50 text-center space-y-2 shadow-lg'>
-                <Trophy size={32} className='text-amber-400 mx-auto drop-shadow-[0_0_14px_rgba(251,191,36,0.5)]' />
-                <h3 className='text-sm sm:text-base font-black uppercase italic text-white'>¡Campeón de la UEFA Europa League!</h3>
-                <p className='text-[9.5px] text-amber-200 leading-snug'>
+              <div className={`bg-gradient-to-br via-[#082012]/54 to-[#06180d]/58 rounded-md p-3.5 border text-center space-y-2 shadow-lg ${isConference ? 'from-emerald-600/22 border-emerald-400/50' : 'from-amber-600/22 border-amber-400/50'}`}>
+                <Trophy size={32} className={`mx-auto ${isConference ? 'text-emerald-400 drop-shadow-[0_0_14px_rgba(52,211,153,0.5)]' : 'text-amber-400 drop-shadow-[0_0_14px_rgba(251,191,36,0.5)]'}`} />
+                <h3 className='text-sm sm:text-base font-black uppercase italic text-white'>¡Campeón de la {compTitle}!</h3>
+                <p className={`text-[9.5px] leading-snug ${isConference ? 'text-emerald-200' : 'text-amber-200'}`}>
                   Has conquistado el título europeo. Prestigio continental máximo y gran recompensa de PE para el desarrollo del equipo.
                 </p>
                 {onOpenNewSeason ? (
@@ -534,7 +592,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                   <button
                     data-sfx='back'
                     onClick={onBackToCareer}
-                    className='w-full py-2 bg-[#041109]/65 hover:bg-slate-800/80 text-amber-200 font-black uppercase italic text-[9.5px] tracking-widest rounded-sm border border-amber-400/35 active:scale-95 transition-transform cursor-pointer'
+                    className={`w-full py-2 bg-[#041109]/65 hover:bg-slate-800/80 font-black uppercase italic text-[9.5px] tracking-widest rounded-sm border active:scale-95 transition-transform cursor-pointer ${isConference ? 'text-emerald-200 border-emerald-400/35' : 'text-amber-200 border-amber-400/35'}`}
                   >
                     Volver a Mi Carrera (Continuar Temporada)
                   </button>
@@ -546,9 +604,9 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             {isUserEliminated && (
               <div className='bg-[#06180d]/54 rounded-md p-3.5 border border-red-500/30 text-center space-y-2 shadow-lg'>
                 <XCircle size={26} className='text-red-400 mx-auto' />
-                <h3 className='text-xs font-black uppercase italic text-white'>Eliminado de la Europa League</h3>
+                <h3 className='text-xs font-black uppercase italic text-white'>Eliminado de la {compShortTitle}</h3>
                 <p className='text-[9px] text-slate-300 leading-snug'>
-                  Eliminado de Europa League. Sigue las llaves según el calendario oficial.
+                  Eliminado de {compShortTitle}. Sigue las llaves según el calendario oficial.
                 </p>
                 {onBackToCareer && (
                   <button
@@ -859,7 +917,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
           </motion.div>
         )}
 
-        {/* SUBTAB: BRACKET (Visual Tree for Dieciseisavos -> Octavos -> Cuartos -> Semis -> Final) */}
+        {/* SUBTAB: BRACKET / SWISS STANDINGS */}
         {subTab === 'bracket' && (
           <motion.div
             key='bracket'
@@ -868,6 +926,61 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             exit={{ opacity: 0, y: -8 }}
             className='space-y-2.5 pb-4'
           >
+            {isUelSwiss && swissStandings.length > 0 && (
+              <div className={`bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 border space-y-2 shadow-md ${isConference ? 'border-emerald-500/30' : 'border-amber-500/30'}`}>
+                <div className='flex items-center justify-between gap-2 border-b border-white/10 pb-1.5 flex-wrap'>
+                  <span className={`text-[9px] font-black uppercase tracking-wider ${isConference ? 'text-emerald-300' : 'text-amber-300'}`}>
+                    Tabla Fase de Liga {compShort} ({phase === 'swiss' ? `J${matchday}/${swissRoundsCount}` : 'Finalizada'})
+                  </span>
+                  <div className='flex items-center gap-2 text-[7px] font-black uppercase'>
+                    <span className='text-emerald-300'>1–8 Octavos</span>
+                    <span className='text-amber-300'>9–24 Play-offs</span>
+                    <span className='text-rose-400'>25–36 Elim.</span>
+                  </div>
+                </div>
+                <div className='max-h-[46vh] overflow-y-auto custom-scrollbar divide-y divide-white/5'>
+                  <div className='grid grid-cols-[22px_1fr_24px_24px_28px_28px] gap-1 px-1.5 py-1 text-[7px] font-black uppercase text-slate-400'>
+                    <span>#</span>
+                    <span>Club</span>
+                    <span className='text-center'>PJ</span>
+                    <span className='text-center'>DG</span>
+                    <span className='text-center'>GF</span>
+                    <span className='text-right'>PTS</span>
+                  </div>
+                  {swissStandings.map((row: any, rIdx: number) => {
+                    const rank = rIdx + 1;
+                    const isMine = Boolean(careerUelTeam?.id && String(row.id) === String(careerUelTeam.id));
+                    const barClass = rank <= 8 ? 'bg-emerald-400' : rank <= 24 ? 'bg-amber-400' : 'bg-rose-500';
+                    const rankColor = rank <= 8 ? 'text-emerald-300' : rank <= 24 ? 'text-amber-300' : 'text-rose-400';
+                    const gd = (row.gf || 0) - (row.ga || 0);
+                    return (
+                      <div
+                        key={row.id ?? row.name}
+                        className={`relative grid grid-cols-[22px_1fr_24px_24px_28px_28px] gap-1 items-center px-1.5 py-1 text-[8.5px] ${
+                          isMine
+                            ? (isConference ? 'bg-emerald-500/20 border-y border-emerald-400/40' : 'bg-amber-500/20 border-y border-amber-400/40')
+                            : ''
+                        }`}
+                      >
+                        <span className={`absolute left-0 top-0 bottom-0 w-[2.5px] ${barClass}`} />
+                        <span className={`font-black tabular-nums pl-0.5 ${rankColor}`}>{rank}</span>
+                        <div className='flex items-center gap-1.5 min-w-0'>
+                          <Shield color1={row.color1} color2={row.color2} initial={row.name} size='xs' isFlag={row.isFlag} />
+                          <span className={`truncate font-bold uppercase ${isMine ? 'text-white font-black' : 'text-slate-200'}`}>
+                            {row.name}
+                          </span>
+                        </div>
+                        <span className='text-center text-slate-300 tabular-nums'>{row.p || 0}</span>
+                        <span className='text-center text-slate-300 tabular-nums'>{gd > 0 ? `+${gd}` : gd}</span>
+                        <span className='text-center text-slate-400 tabular-nums'>{row.gf || 0}</span>
+                        <span className='text-right font-black text-white tabular-nums'>{row.pts || 0}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* SELECTOR DE RONDA EN CHIPS HORIZONTALES */}
             <div className='flex gap-1 overflow-x-auto pb-1 custom-scrollbar -mx-1 px-1'>
               {['ALL', 'Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'Final'].map(rk => (
@@ -1187,11 +1300,11 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
           >
             <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-2 shadow-md'>
               <div className='flex items-center justify-between border-b border-white/10 pb-1'>
-                <span className='text-[8.5px] font-black uppercase tracking-wider text-amber-400'>
+                <span className={`text-[8.5px] font-black uppercase tracking-wider ${isConference ? 'text-emerald-400' : 'text-amber-400'}`}>
                   {(safeUelComp?.teams || []).length || 36} Clubes Participantes
                 </span>
                 <span className='text-[7px] font-bold text-slate-400 uppercase'>
-                  {isUelSwiss ? 'Fase de Liga (8 J.) · Play-offs 9º–24º' : '16 Ligas + 8 Repescas Champions'}
+                  {isUelSwiss ? `Fase de Liga (${swissRoundsCount} J.) · Play-offs 9º–24º` : '16 Ligas + 8 Repescas Champions'}
                 </span>
               </div>
 
@@ -1240,11 +1353,11 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-amber-500/30 space-y-2.5 shadow-lg'>
               <div className='flex items-center justify-between gap-2 pb-1.5 border-b border-white/10'>
                 <div className='min-w-0'>
-                  <p className='text-[8px] font-black uppercase tracking-widest text-amber-400'>
+                  <p className={`text-[8px] font-black uppercase tracking-widest ${isConference ? 'text-emerald-400' : 'text-amber-400'}`}>
                     Directiva Continental
                   </p>
                   <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-0.5 leading-tight break-words'>
-                    Exigencia Europa League
+                    Exigencia {compShortTitle}
                   </h3>
                 </div>
                 <span className={`px-2 py-0.5 rounded-xs text-[8px] font-black uppercase tracking-wider border shrink-0 ${
@@ -1280,7 +1393,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 {/* Barra de Progreso */}
                 <div className='space-y-1 pt-0.5'>
                   <div className='flex justify-between text-[8px] font-black uppercase tracking-wider text-slate-400'>
-                    <span>Progreso en Europa League</span>
+                    <span>Progreso en {compShortTitle}</span>
                     <span className='text-white font-bold tabular-nums'>{uelObjective.progress}%</span>
                   </div>
                   <div className='w-full bg-black/50 h-2 rounded-xs overflow-hidden border border-white/10'>
@@ -1290,7 +1403,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                           ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
                           : uelObjective.status === 'failed'
                           ? 'bg-gradient-to-r from-red-600 to-rose-500'
-                          : 'bg-gradient-to-r from-amber-500 to-orange-500'
+                          : (isConference ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-amber-500 to-orange-500')
                       }`}
                       style={{ width: `${uelObjective.progress}%` }}
                     />
@@ -1301,14 +1414,14 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 <div className='bg-black/40 p-2 rounded-sm border border-white/10 grid grid-cols-2 gap-2 text-center'>
                   <div>
                     <span className='text-[7px] font-bold uppercase text-slate-400 block'>Ronda Objetivo:</span>
-                    <span className='text-[9px] font-black text-amber-300 uppercase'>
-                      {uelPhaseLabel(uelObjective.target.targetPhase)}
+                    <span className={`text-[9px] font-black uppercase ${isConference ? 'text-emerald-300' : 'text-amber-300'}`}>
+                      {phaseLabelFn(uelObjective.target.targetPhase)}
                     </span>
                   </div>
                   <div>
                     <span className='text-[7px] font-bold uppercase text-slate-400 block'>Ronda Actual:</span>
                     <span className='text-[9px] font-black text-white uppercase'>
-                      {isFinished ? 'Finalizado' : uelPhaseLabel(phase)}
+                      {isFinished ? 'Finalizado' : phaseLabelFn(phase)}
                     </span>
                   </div>
                 </div>
@@ -1323,7 +1436,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 </div>
                 <div className='bg-[#041109]/85 rounded-sm p-2 border border-white/10 space-y-0.5'>
                   <p className='text-[7.5px] font-black uppercase text-slate-400'>Prestigio Continental</p>
-                  <p className='text-xs font-black text-amber-300 tabular-nums'>+{uelObjective.target.rep} Reputación</p>
+                  <p className={`text-xs font-black tabular-nums ${isConference ? 'text-emerald-300' : 'text-amber-300'}`}>+{uelObjective.target.rep} Reputación</p>
                   <p className='text-[7px] text-slate-400'>Impacta en la valoración de banquillos</p>
                 </div>
               </div>
@@ -1331,10 +1444,14 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
               {/* Botón directo para Ver Cuadro de Llaves */}
               <button
                 onClick={() => setSubTab('bracket')}
-                className='w-full py-2 bg-gradient-to-r from-amber-600/30 to-orange-600/30 hover:from-amber-600/50 hover:to-orange-600/50 text-amber-200 border border-amber-500/35 rounded-sm text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer shadow-sm'
+                className={`w-full py-2 border rounded-sm text-[9px] font-black uppercase italic tracking-wider flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer shadow-sm ${
+                  isConference
+                    ? 'bg-gradient-to-r from-emerald-600/30 to-teal-600/30 hover:from-emerald-600/50 hover:to-teal-600/50 text-emerald-200 border-emerald-500/35'
+                    : 'bg-gradient-to-r from-amber-600/30 to-orange-600/30 hover:from-amber-600/50 hover:to-orange-600/50 text-amber-200 border-amber-500/35'
+                }`}
               >
-                <Layers size={13} className='text-amber-400' />
-                <span>Explorar Cuadro de Llaves UEL</span>
+                <Layers size={13} className={isConference ? 'text-emerald-400' : 'text-amber-400'} />
+                <span>{isUelSwiss && phase === 'swiss' ? `Ver Tabla Fase de Liga ${compShort}` : `Explorar Cuadro de Llaves ${compShort}`}</span>
               </button>
             </div>
           </motion.div>

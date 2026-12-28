@@ -1,6 +1,8 @@
 // Pure helpers for Career Mode league standings & statistics presentation
 
-export type LeagueZoneType = 'ucl' | 'uel' | 'promotion' | 'relegation' | 'mid';
+import { getEuropeanQuotas } from './europeanQuotas.ts';
+
+export type LeagueZoneType = 'ucl' | 'uel' | 'uecl' | 'promotion' | 'relegation' | 'mid';
 
 export interface LeagueZoneMeta {
   zone: LeagueZoneType;
@@ -9,6 +11,8 @@ export interface LeagueZoneMeta {
   rankClass: string;
   markerClass: string;
   badgeClass: string;
+  rowBgClass: string;
+  stickyBgClass: string;
 }
 
 export interface LeagueLegendItem {
@@ -63,7 +67,12 @@ export function computeClubTableStats(team: any): ClubTableStats {
   };
 }
 
-export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2: boolean | number): LeagueZoneMeta {
+export function getLeagueZoneMeta(
+  rank: number,
+  totalTeams: number,
+  divOrIsDiv2: boolean | number,
+  compId?: string | null
+): LeagueZoneMeta {
   const div = typeof divOrIsDiv2 === 'number' ? divOrIsDiv2 : (divOrIsDiv2 ? 2 : 1);
 
   if (div === 3) {
@@ -75,6 +84,8 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2:
         rankClass: rank === 1 ? 'text-amber-300' : 'text-emerald-400',
         markerClass: rank === 1 ? 'bg-amber-400' : 'bg-emerald-400',
         badgeClass: 'text-emerald-300',
+        rowBgClass: 'bg-emerald-900/20',
+        stickyBgClass: 'bg-[#082c1a]',
       };
     }
     return {
@@ -84,6 +95,8 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2:
       rankClass: 'text-slate-400',
       markerClass: 'bg-transparent',
       badgeClass: 'text-slate-300',
+      rowBgClass: '',
+      stickyBgClass: '',
     };
   }
 
@@ -96,6 +109,8 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2:
         rankClass: rank === 1 ? 'text-amber-300' : 'text-emerald-400',
         markerClass: rank === 1 ? 'bg-amber-400' : 'bg-emerald-400',
         badgeClass: 'text-emerald-300',
+        rowBgClass: 'bg-emerald-900/20',
+        stickyBgClass: 'bg-[#082c1a]',
       };
     }
     if (totalTeams >= 10 && rank > totalTeams - 3) {
@@ -106,6 +121,8 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2:
         rankClass: 'text-rose-400',
         markerClass: 'bg-rose-500',
         badgeClass: 'text-rose-300',
+        rowBgClass: 'bg-rose-900/20',
+        stickyBgClass: 'bg-[#311219]',
       };
     }
     return {
@@ -115,10 +132,14 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2:
       rankClass: 'text-slate-400',
       markerClass: 'bg-transparent',
       badgeClass: 'text-slate-300',
+      rowBgClass: '',
+      stickyBgClass: '',
     };
   }
 
-  if (rank >= 1 && rank <= 4) {
+  const q = getEuropeanQuotas(compId);
+
+  if (rank >= 1 && rank <= q.clEnd) {
     return {
       zone: 'ucl',
       label: rank === 1 ? 'Líder · Champions' : 'Champions League',
@@ -126,10 +147,12 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2:
       rankClass: rank === 1 ? 'text-amber-300' : 'text-sky-400',
       markerClass: rank === 1 ? 'bg-amber-400' : 'bg-sky-400',
       badgeClass: rank === 1 ? 'text-amber-300' : 'text-sky-300',
+      rowBgClass: 'bg-sky-950/25',
+      stickyBgClass: 'bg-[#0a2335]',
     };
   }
 
-  if (rank >= 5 && rank <= 6) {
+  if (rank >= q.uelStart && rank <= q.uelEnd) {
     return {
       zone: 'uel',
       label: 'Europa League',
@@ -137,6 +160,21 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2:
       rankClass: 'text-amber-400',
       markerClass: 'bg-amber-500',
       badgeClass: 'text-amber-300',
+      rowBgClass: 'bg-amber-950/22',
+      stickyBgClass: 'bg-[#281e09]',
+    };
+  }
+
+  if (rank >= q.ueclStart && rank <= q.ueclEnd) {
+    return {
+      zone: 'uecl',
+      label: 'Conference League',
+      shortLabel: 'UECL',
+      rankClass: 'text-emerald-400',
+      markerClass: 'bg-emerald-400',
+      badgeClass: 'text-emerald-300',
+      rowBgClass: 'bg-emerald-950/22',
+      stickyBgClass: 'bg-[#082c1a]',
     };
   }
 
@@ -148,6 +186,8 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2:
       rankClass: 'text-rose-400',
       markerClass: 'bg-rose-500',
       badgeClass: 'text-rose-300',
+      rowBgClass: 'bg-rose-900/20',
+      stickyBgClass: 'bg-[#311219]',
     };
   }
 
@@ -158,10 +198,16 @@ export function getLeagueZoneMeta(rank: number, totalTeams: number, divOrIsDiv2:
     rankClass: 'text-slate-400',
     markerClass: 'bg-transparent',
     badgeClass: 'text-slate-300',
+    rowBgClass: '',
+    stickyBgClass: '',
   };
 }
 
-export function getLeagueZoneLegend(totalTeams: number, divOrIsDiv2: boolean | number): LeagueLegendItem[] {
+export function getLeagueZoneLegend(
+  totalTeams: number,
+  divOrIsDiv2: boolean | number,
+  compId?: string | null
+): LeagueLegendItem[] {
   const div = typeof divOrIsDiv2 === 'number' ? divOrIsDiv2 : (divOrIsDiv2 ? 2 : 1);
 
   if (div === 3) {
@@ -195,18 +241,25 @@ export function getLeagueZoneLegend(totalTeams: number, divOrIsDiv2: boolean | n
     return items;
   }
 
+  const q = getEuropeanQuotas(compId);
   const items: LeagueLegendItem[] = [
     {
       zone: 'ucl',
-      range: '1º–4º',
+      range: `1º–${q.clEnd}º`,
       label: 'Champions League',
       dotClass: 'bg-sky-400',
     },
     {
       zone: 'uel',
-      range: '5º–6º',
+      range: `${q.uelStart}º–${q.uelEnd}º`,
       label: 'Europa League',
       dotClass: 'bg-amber-500',
+    },
+    {
+      zone: 'uecl',
+      range: `${q.ueclStart}º–${q.ueclEnd}º`,
+      label: 'Conference League',
+      dotClass: 'bg-emerald-400',
     },
   ];
 

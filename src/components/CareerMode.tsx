@@ -14,7 +14,7 @@ import {
   isSquadMaxed, careerSpells, CONTRACT_SEASONS, signingRepBonus,
   generateRumors, getRejectionReason, getMarketVacancies,
   getSpecialOfficeWeeks, calculateCurrentSeasonWeek,
-  resolveCareerBoardState, clPhaseLabel, uelPhaseLabel, wcPhaseLabel, getChampionsScheduledWeeks,
+  resolveCareerBoardState, clPhaseLabel, uelPhaseLabel, ueclPhaseLabel, wcPhaseLabel, getChampionsScheduledWeeks,
   getEuropaLeagueScheduledWeeks, computeWorldCupTeamMatchStats,
   hasTrainedForMatchKey,
   isInjuryValidForScope,
@@ -22,6 +22,8 @@ import {
 } from '../lib/career';
 import {
   isChampionsWeek, isEuropaLeagueWeek, getNextChampionsWeek, getNextEuropaLeagueWeek,
+  isConferenceLeagueWeek, getNextConferenceLeagueWeek, getNextConferenceLeagueMatchWeek,
+  CONFERENCE_LEAGUE_MATCH_WEEKS,
   isNationalCupWeek, isNationalCupMatchWeek, getNextNationalCupMatchWeek, getNextNationalCupWeek,
   isChampionsDrawWeek, isChampionsMatchWeek, isEuropaLeagueDrawWeek, isEuropaLeagueMatchWeek,
   getNextChampionsMatchWeek, getNextEuropaLeagueMatchWeek, getExpectedCupMatchdayForWeek, getLatestExpectedCupMatchdayUpToWeek,
@@ -144,6 +146,11 @@ export interface CareerViewProps {
   uelComp?: any;
   onPlayUelMatch?: () => void;
   onSimulateUelMatch?: () => void;
+  ueclInfo?: any;
+  onOpenUecl?: () => void;
+  ueclComp?: any;
+  onPlayUeclMatch?: () => void;
+  onSimulateUeclMatch?: () => void;
   onRenameManager: (name: string) => void;
   reviewDone?: boolean;
   contractSigned?: boolean;
@@ -204,6 +211,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   onSimulateGlobalMatchday, onSimulateAllRemainingLeagues,
   onSetTactic, onSpendPE, onOpenReview, onSimulateMatch, clInfo, onOpenChampions,
   uelInfo, onOpenUel, uelComp, onPlayUelMatch, onSimulateUelMatch,
+  ueclInfo, onOpenUecl, ueclComp, onPlayUeclMatch, onSimulateUeclMatch,
   onRenameManager, reviewDone, contractSigned, allLeaguesFinished, championsFinished, onNewSeason,
   onApplyTrainingStats, onApplyDrillResult, onAcceptOffer, onRejectOffer, onSubmitApplication,
   onAdvanceOfficeWeek, onDecideLaterAppOffer, onRejectAppResolution, onDismissAppResolutionModal,
@@ -223,7 +231,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const isNationalCareer = career.compId === 'C2';
   const [internalTab, setInternalTab] = useState<'main' | 'squad' | 'competitions' | 'market' | 'career'>('main');
   const [rightPanelTab, setRightPanelTab] = useState<'table' | 'board' | 'news'>('table');
-  const [compSubTab, setCompSubTab] = useState<'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'wc' | 'wcBracket'>('table');
+  const [compSubTab, setCompSubTab] = useState<'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'uecl' | 'wc' | 'wcBracket'>('table');
   const [internalMarketSubTab, setInternalMarketSubTab] = useState<'jobs' | 'inbox'>('jobs');
   const [careerSubTab, setCareerSubTab] = useState<'objectives' | 'club' | 'legend'>('objectives');
   const marketSubTab = externalMarketSubTab !== undefined ? externalMarketSubTab : internalMarketSubTab;
@@ -298,16 +306,18 @@ export const CareerView: React.FC<CareerViewProps> = ({
     def: Math.max(career.baseDist?.def || 1, team?.def || 1)
   }), [career.baseDist, team?.att, team?.opp, team?.def]);
   const currentMatchday = career.div === 3 ? (comp?.matchday3 || 0) : career.div === 2 ? (comp?.matchday2 || 0) : (comp?.matchday || 0);
-  const injuryScope: 'league' | 'C1' | 'C2' | 'C3' | 'NC' =
+  const injuryScope: 'league' | 'C1' | 'C2' | 'C3' | 'C4' | 'NC' =
     currentMatchKey?.startsWith('cl-')
       ? 'C1'
       : currentMatchKey?.startsWith('uel-')
         ? 'C3'
-        : currentMatchKey?.startsWith('nc-')
-          ? 'NC'
-          : career.compId === 'C2'
-            ? 'C2'
-            : 'league';
+        : currentMatchKey?.startsWith('uecl-')
+          ? 'C4'
+          : currentMatchKey?.startsWith('nc-')
+            ? 'NC'
+            : career.compId === 'C2'
+              ? 'C2'
+              : 'league';
   const activeInjury = isInjuryValidForScope(career.activeInjury, {
     scope: injuryScope,
     matchKey: currentMatchKey,
@@ -363,20 +373,26 @@ export const CareerView: React.FC<CareerViewProps> = ({
   // La Europa League del modo carrera sincronizada con C3
   const isUelQualified = useMemo(() => {
     if (!team?.name) return false;
-    // La clasificación continental a UEL se vincula estrictamente al club actual del mánager
     return Boolean(uelComp?.teams?.some((t: any) => t.name === team.name));
   }, [uelComp?.teams, team?.name]);
+
+  // La Conference League del modo carrera sincronizada con C4
+  const isUeclQualified = useMemo(() => {
+    if (!team?.name) return false;
+    return Boolean(ueclComp?.teams?.some((t: any) => t.name === team.name));
+  }, [ueclComp?.teams, team?.name]);
 
   useEffect(() => {
     if (
       (compSubTab === 'cl' && !isClQualified) ||
       (compSubTab === 'uel' && !isUelQualified) ||
+      (compSubTab === 'uecl' && !isUeclQualified) ||
       (compSubTab === 'nc' && (isNationalCareer || (!ncComp && !ncInfo))) ||
       ((compSubTab === 'wc' || compSubTab === 'wcBracket') && !isNationalCareer)
     ) {
       setCompSubTab('table');
     }
-  }, [compSubTab, isClQualified, isUelQualified, isNationalCareer, ncComp, ncInfo]);
+  }, [compSubTab, isClQualified, isUelQualified, isUeclQualified, isNationalCareer, ncComp, ncInfo]);
 
   const ncPhaseText = (ncComp?.phase === 'Terminado' || ncComp?.showWinner)
     ? 'Finalizada'
@@ -390,17 +406,37 @@ export const CareerView: React.FC<CareerViewProps> = ({
     ? 'Finalizada'
     : uelComp?.phase === 'Final'
       ? 'FINAL'
-      : uelComp?.phase === 'Dieciseisavos'
-        ? '1/16 Final'
-        : uelComp?.phase === 'Octavos'
-          ? '1/8 Final'
-          : uelComp?.phase === 'Cuartos'
-            ? '1/4 Final'
-            : uelComp?.phase === 'Semis'
-              ? 'Semifinal'
-              : uelComp?.phase
-                ? 'EN VIVO'
-                : null;
+      : uelComp?.phase === 'swiss'
+        ? `Liga J${Math.min(8, (uelComp?.matchday || 0) + 1)}`
+        : uelComp?.phase === 'Dieciseisavos'
+          ? '1/16 Final'
+          : uelComp?.phase === 'Octavos'
+            ? '1/8 Final'
+            : uelComp?.phase === 'Cuartos'
+              ? '1/4 Final'
+              : uelComp?.phase === 'Semis'
+                ? 'Semifinal'
+                : uelComp?.phase
+                  ? 'EN VIVO'
+                  : null;
+
+  const ueclPhaseText = (ueclComp?.phase === 'Terminado' || ueclComp?.showWinner)
+    ? 'Finalizada'
+    : ueclComp?.phase === 'Final'
+      ? 'FINAL'
+      : ueclComp?.phase === 'swiss'
+        ? `Liga J${Math.min(6, (ueclComp?.matchday || 0) + 1)}`
+        : ueclComp?.phase === 'Dieciseisavos'
+          ? 'Play-offs'
+          : ueclComp?.phase === 'Octavos'
+            ? '1/8 Final'
+            : ueclComp?.phase === 'Cuartos'
+              ? '1/4 Final'
+              : ueclComp?.phase === 'Semis'
+                ? 'Semifinal'
+                : ueclComp?.phase
+                  ? 'EN VIVO'
+                  : null;
   const season = seasonState?.season || 1;
   const seasonsLeft = Math.max(0, (career.contractStart || season) + (career.contractSeasons || CONTRACT_SEASONS) - season);
   const hasTrainedThisMatchday = hasTrainedForMatchKey(career, currentMatchKey, currentMatchday);
@@ -462,48 +498,82 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const uelFinished = isCupTournamentFinished(uelComp) || !!uelInfo?.champion;
   const isUelAlive = isUelQualified && !uelInfo?.notQualified && !!uelInfo?.alive && !uelInfo?.eliminated && !uelFinished;
 
-  // Verificación cronológica de Champions League y Europa League
+  // Verificación cronológica de Champions League, Europa League y Conference League (soporte formato suizo)
   const isClGroupsFinished = Boolean(!clComp || clComp.phase !== 'groups' || (clComp.matchday || 0) >= 6);
-  const uelPhase = uelComp?.phase || 'Dieciseisavos';
+  const isUelSwissFmt = Boolean(uelComp?.format === 'swiss' || Array.isArray(uelComp?.swissSchedule));
+  const uelPhase = uelComp?.phase || (isUelSwissFmt ? 'swiss' : 'Dieciseisavos');
   const uelMd = uelComp?.matchday || 0;
 
   // Semana esperada para la ronda actual de UEL
-  const expectedUelWeekForCurrentRound = uelPhase === 'Dieciseisavos'
-    ? (uelMd % 2 === 0 ? 22 : 23)
-    : uelPhase === 'Octavos'
-      ? (uelMd % 2 === 0 ? 25 : 27)
-      : uelPhase === 'Cuartos'
-        ? (uelMd % 2 === 0 ? 30 : 32)
-        : uelPhase === 'Semis'
-          ? (uelMd % 2 === 0 ? 34 : 36)
-          : uelPhase === 'Final'
-            ? 39
-            : 22;
+  const expectedUelWeekForCurrentRound = uelPhase === 'swiss'
+    ? ([7, 9, 11, 14, 16, 18, 20, 22][Math.min(uelMd, 7)] || 7)
+    : uelPhase === 'Dieciseisavos'
+      ? (isUelSwissFmt ? (uelMd % 2 === 0 ? 23 : 24) : (uelMd % 2 === 0 ? 22 : 23))
+      : uelPhase === 'Octavos'
+        ? (uelMd % 2 === 0 ? 25 : 27)
+        : uelPhase === 'Cuartos'
+          ? (uelMd % 2 === 0 ? 30 : 32)
+          : uelPhase === 'Semis'
+            ? (uelMd % 2 === 0 ? 34 : 36)
+            : uelPhase === 'Final'
+              ? 39
+              : (isUelSwissFmt ? 7 : 22);
 
-  // Para Dieciseisavos (semanas 22-23); para Octavos en adelante (semanas 25+ a la par con Champions), Champions League DEBE haber completado grupos
-  const isRoundChronologicallyEligible = uelPhase === 'Dieciseisavos'
-    ? (careerCurrentWeek >= 22)
-    : (isClGroupsFinished && careerCurrentWeek >= expectedUelWeekForCurrentRound);
+  const isRoundChronologicallyEligible = uelPhase === 'swiss'
+    ? (careerCurrentWeek >= expectedUelWeekForCurrentRound)
+    : uelPhase === 'Dieciseisavos'
+      ? (careerCurrentWeek >= (isUelSwissFmt ? 23 : 22))
+      : ((isUelSwissFmt || isClGroupsFinished) && careerCurrentWeek >= expectedUelWeekForCurrentRound);
 
   const expUelMd = getExpectedCupMatchdayForWeek('C3', careerCurrentWeek) ?? 99;
   const isUelPendingThisWeek = (uelMd < expUelMd);
 
-  // Solo es fecha activa para jugar/simular UEL si el club está clasificado, con vida, el torneo no finalizó,
-  // la ronda es cronológicamente válida y tiene fecha oficial o atrasada pendiente
   const isEuropaDate = !uelFinished && isUelAlive && isRoundChronologicallyEligible && isCupDateActiveForWeek({
     compId: 'C3',
     currentWeek: careerCurrentWeek,
     comp: uelComp,
-    allComps: allComps || { C1: clComp, C3: uelComp }
+    allComps: allComps || { C1: clComp, C3: uelComp, C4: ueclComp }
   });
-  const nextUelWeek = expectedUelWeekForCurrentRound > careerCurrentWeek 
-    ? expectedUelWeekForCurrentRound 
+  const nextUelWeek = expectedUelWeekForCurrentRound > careerCurrentWeek
+    ? expectedUelWeekForCurrentRound
     : (getNextEuropaLeagueMatchWeek(careerCurrentWeek) || getNextEuropaLeagueWeek(careerCurrentWeek));
+
+  // Conference League (C4)
+  const ueclFinished = isCupTournamentFinished(ueclComp) || !!ueclInfo?.champion;
+  const isUeclAlive = isUeclQualified && !ueclInfo?.notQualified && !!ueclInfo?.alive && !ueclInfo?.eliminated && !ueclFinished;
+  const ueclPhase = ueclComp?.phase || 'swiss';
+  const ueclMd = ueclComp?.matchday || 0;
+  const expectedUeclWeekForCurrentRound = ueclPhase === 'swiss'
+    ? ([7, 9, 11, 14, 16, 18][Math.min(ueclMd, 5)] || 7)
+    : ueclPhase === 'Dieciseisavos'
+      ? (ueclMd % 2 === 0 ? 23 : 24)
+      : ueclPhase === 'Octavos'
+        ? (ueclMd % 2 === 0 ? 25 : 27)
+        : ueclPhase === 'Cuartos'
+          ? (ueclMd % 2 === 0 ? 30 : 32)
+          : ueclPhase === 'Semis'
+            ? (ueclMd % 2 === 0 ? 34 : 36)
+            : ueclPhase === 'Final'
+              ? 38
+              : 7;
+  const isUeclRoundReady = careerCurrentWeek >= expectedUeclWeekForCurrentRound;
+  const expUeclMd = getExpectedCupMatchdayForWeek('C4', careerCurrentWeek) ?? 99;
+  const isUeclPendingThisWeek = (ueclMd < expUeclMd);
+  const isConferenceDate = !ueclFinished && isUeclAlive && isUeclRoundReady && isCupDateActiveForWeek({
+    compId: 'C4',
+    currentWeek: careerCurrentWeek,
+    comp: ueclComp,
+    allComps: allComps || { C1: clComp, C3: uelComp, C4: ueclComp }
+  });
+  const nextUeclWeek = expectedUeclWeekForCurrentRound > careerCurrentWeek
+    ? expectedUeclWeekForCurrentRound
+    : (getNextConferenceLeagueMatchWeek(careerCurrentWeek) || getNextConferenceLeagueWeek(careerCurrentWeek));
 
   // Verificación precisa de partidos pendientes por disputar en la semana en curso
   const currentWeekCalendar = useMemo(() => getSemanaCalendario(careerCurrentWeek), [careerCurrentWeek]);
   const hasChampionsThisWeek = Boolean(currentWeekCalendar?.fixtures?.some(f => f.competicion === 'CHAMPIONS' && f.esPartido));
   const hasEuropaThisWeek = Boolean(currentWeekCalendar?.fixtures?.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido));
+  const hasConferenceThisWeek = Boolean(CONFERENCE_LEAGUE_MATCH_WEEKS.includes(careerCurrentWeek));
   const hasLeagueThisWeek = Boolean(currentWeekCalendar?.fixtures?.some(f => f.competicion === 'LIGA' && f.esPartido) || !currentWeekCalendar);
 
   const isClAlive = isClQualified && !clInfo?.notQualified && !!clInfo?.alive && !clInfo?.eliminated && !clComp?.showWinner && clComp?.phase !== 'Terminado' && !clInfo?.champion;
@@ -518,6 +588,12 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const isUelPending = careerCurrentWeek <= 42 && isUelAlive && isRoundChronologicallyEligible && (
     (hasEuropaThisWeek && isUelPendingThisWeek) ||
     ((uelMd || 0) < latestExpUelMd)
+  );
+
+  const latestExpUeclMd = getLatestExpectedCupMatchdayUpToWeek('C4', careerCurrentWeek);
+  const isUeclPending = careerCurrentWeek <= 42 && isUeclAlive && isUeclRoundReady && (
+    (hasConferenceThisWeek && isUeclPendingThisWeek) ||
+    ((ueclMd || 0) < latestExpUeclMd)
   );
 
   const wcGroup = useMemo(() => {
@@ -578,19 +654,21 @@ export const CareerView: React.FC<CareerViewProps> = ({
   );
   const nextNcWeek = getNextNationalCupMatchWeek(careerCurrentWeek, ncId) || getNextNationalCupWeek(careerCurrentWeek, ncId);
 
-  const hasPendingEuropeanMatch = isClPending || isUelPending;
-  const hasPendingPriorityCupMatch = isClPending || isUelPending || isNcPending;
+  const hasPendingEuropeanMatch = isClPending || isUelPending || isUeclPending;
+  const hasPendingPriorityCupMatch = isClPending || isUelPending || isUeclPending || isNcPending;
   const priorityCupLabel = isClPending
     ? 'Champions League'
     : isUelPending
       ? 'Europa League'
-      : (ncComp?.shortName || ncInfo?.compName || 'Copa Nacional');
+      : isUeclPending
+        ? 'Conference League'
+        : (ncComp?.shortName || ncInfo?.compName || 'Copa Nacional');
 
   const expLeagueMd = getLeagueMatchdayForWeek(careerCurrentWeek);
   const careerLeagueMd = (career.div === 3 ? comp?.matchday3 : career.div === 2 ? comp?.matchday2 : comp?.matchday) || 0;
   const isLeaguePending = !isNationalCareer && careerCurrentWeek >= 3 && careerCurrentWeek <= 40 && hasLeagueThisWeek && !divisionFinished && Boolean(nextFixture) && (careerLeagueMd < (expLeagueMd ?? (careerLeagueMd + 1)));
 
-  const totalPendingMatchesThisWeek = (isClPending ? 1 : 0) + (isUelPending ? 1 : 0) + (isNcPending ? 1 : 0) + (isLeaguePending ? 1 : 0) + (isWcPending ? 1 : 0);
+  const totalPendingMatchesThisWeek = (isClPending ? 1 : 0) + (isUelPending ? 1 : 0) + (isUeclPending ? 1 : 0) + (isNcPending ? 1 : 0) + (isLeaguePending ? 1 : 0) + (isWcPending ? 1 : 0);
 
   const activeMatchRival = isWcPending
     ? wcInfo?.rivalTeam
@@ -598,11 +676,13 @@ export const CareerView: React.FC<CareerViewProps> = ({
       ? clInfo?.rivalTeam
       : isUelPending
         ? uelInfo?.rivalTeam
-        : isNcPending
-          ? ncInfo?.rivalTeam
-          : isLeaguePending
-            ? rival
-            : null;
+        : isUeclPending
+          ? ueclInfo?.rivalTeam
+          : isNcPending
+            ? ncInfo?.rivalTeam
+            : isLeaguePending
+              ? rival
+              : null;
   const isActiveMatchDerby = Boolean(team?.name && activeMatchRival?.name && findDerby(team.name, activeMatchRival.name));
   const activeRivalStrength = activeMatchRival
     ? ((activeMatchRival.att || 0) + (activeMatchRival.opp || 0) + (activeMatchRival.def || 0))
@@ -880,6 +960,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
           const isDraw = match.result === 'D';
           const isCl = Boolean(match.isChampions);
           const isUel = Boolean(match.isEuropaLeague);
+          const isUecl = Boolean(match.isConferenceLeague || match.isUecl);
           const isNc = Boolean(match.isNationalCup || match.isNc);
           const isWc = Boolean(match.isWorldCup);
 
@@ -925,13 +1006,15 @@ export const CareerView: React.FC<CareerViewProps> = ({
                       ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
                       : isUel
                       ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
+                      : isUecl
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                       : isNc
                       ? 'bg-teal-500/20 text-teal-300 border-teal-500/40'
                       : isWc
                       ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                       : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                   }`}>
-                    Último · {isCl ? 'UCL' : isUel ? 'UEL' : isNc ? 'Copa' : isWc ? 'Mundial' : 'Liga'}
+                    Último · {isCl ? 'UCL' : isUel ? 'UEL' : isUecl ? 'UECL' : isNc ? 'Copa' : isWc ? 'Mundial' : 'Liga'}
                   </span>
                   <span className='text-[9.5px] font-bold text-[#c6d0ca] leading-tight break-words'>
                     {match.competitionLabel}
@@ -1107,13 +1190,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
     const loss = l.filter((x: any) => x.result === 'L').length;
     const clMatches = l.filter((x: any) => x.isChampions).length;
     const uelMatches = l.filter((x: any) => x.isEuropaLeague || x.isUel).length;
+    const ueclMatches = l.filter((x: any) => x.isConferenceLeague || x.isUecl).length;
     const ncMatches = l.filter((x: any) => x.isNationalCup || x.isNc).length;
     const wcMatches = l.filter((x: any) => x.isWorldCup).length;
-    const leagueMatches = l.filter((x: any) => !x.isChampions && !x.isEuropaLeague && !x.isUel && !x.isNationalCup && !x.isNc && !x.isWorldCup).length;
+    const leagueMatches = l.filter((x: any) => !x.isChampions && !x.isEuropaLeague && !x.isUel && !x.isConferenceLeague && !x.isUecl && !x.isNationalCup && !x.isNc && !x.isWorldCup).length;
     const pending = isNationalCareer
       ? computeWcPendingMatchesCount({ wcMatchesPlayed: wcMatches, wcComp, wcInfo, wcFinished })
       : Math.max(0, totalRoundsCount - leagueMatches);
-    return { wins: w, draws: d, losses: loss, pending, clMatches, uelMatches, ncMatches, wcMatches, leagueMatches };
+    return { wins: w, draws: d, losses: loss, pending, clMatches, uelMatches, ueclMatches, ncMatches, wcMatches, leagueMatches };
   }, [career.seasonLog, totalRoundsCount, isNationalCareer, wcComp, wcInfo, wcFinished]);
 
   // Últimos partidos disputados por el mánager (de Liga, Mundial, Champions o Europa League)
@@ -1128,12 +1212,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
     const allTeams = (career.div === 3 ? comp?.teams3 : career.div === 2 ? comp?.teams2 : comp?.teams) || [];
     const clTeams = clComp?.teams || [];
     const uelTeams = uelComp?.teams || [];
+    const ueclTeams = ueclComp?.teams || [];
     const ncTeams = ncComp?.teams || [];
     const wcTeams = wcComp?.teams || allComps?.['C2']?.teams || [];
 
     return entries.map((entry, idx) => {
       const isChampions = Boolean(entry.isChampions);
       const isEuropaLeague = Boolean(entry.isEuropaLeague || entry.isUel);
+      const isConferenceLeague = Boolean(entry.isConferenceLeague || entry.isUecl);
       const isNationalCup = Boolean(entry.isNationalCup || entry.isNc);
       const isWorldCup = Boolean(entry.isWorldCup);
       let rivalTeam: any = null;
@@ -1323,6 +1409,16 @@ export const CareerView: React.FC<CareerViewProps> = ({
         const tie = resolveCupTieMeta(uelComp, careerUelTeam, ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'Final'], ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis']);
         resolvedPhaseKey = tie.phaseKey;
         aggregateInfo = tie.info;
+      } else if (isConferenceLeague) {
+        rivalTeam = ueclTeams.find((t: any) => t.name === entry.rival || t.name === entry.rival?.name || t.id === entry.rival?.id) || {
+          name: entry.rival?.name || entry.rival || 'Rival Conference',
+          color1: '#059669',
+          color2: '#10b981'
+        };
+        const careerUeclTeam = team?.name ? (ueclTeams.find((t: any) => t.name === team.name) || null) : null;
+        const tie = resolveCupTieMeta(ueclComp, careerUeclTeam, ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'Final'], ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis']);
+        resolvedPhaseKey = tie.phaseKey;
+        aggregateInfo = tie.info;
       } else if (isNationalCup) {
         const entryNcComp = (entry.ncCompId && allComps?.[entry.ncCompId]) || ncComp;
         const entryNcTeams = entryNcComp?.teams || ncTeams;
@@ -1429,16 +1525,20 @@ export const CareerView: React.FC<CareerViewProps> = ({
     const allTeams = (career.div === 3 ? comp?.teams3 : career.div === 2 ? comp?.teams2 : comp?.teams) || [];
     const clTeams = clComp?.teams || [];
     const uelTeams = uelComp?.teams || [];
+    const ueclTeams = ueclComp?.teams || [];
     const ncTeams = ncComp?.teams || [];
     const logMap = new Map();
     const clLogList: any[] = [];
     const uelLogList: any[] = [];
+    const ueclLogList: any[] = [];
     const ncLogList: any[] = [];
     (career.seasonLog || []).forEach((l: any) => {
       if (l.isChampions) {
         clLogList.push(l);
       } else if (l.isEuropaLeague || l.isUel) {
         uelLogList.push(l);
+      } else if (l.isConferenceLeague || l.isUecl) {
+        ueclLogList.push(l);
       } else if (l.isNationalCup || l.isNc) {
         ncLogList.push(l);
       } else if (!l.isWorldCup) {
@@ -1589,9 +1689,61 @@ export const CareerView: React.FC<CareerViewProps> = ({
       });
     }
 
+    const careerUeclTeam = (isUeclQualified && team?.name) ? (
+      ueclTeams.find((t: any) => t.name === team.name) || null
+    ) : null;
+    const isUserInUecl = isUeclQualified && !!careerUeclTeam;
+
+    const userUeclHistoryMatches: any[] = [];
+    if (Array.isArray(ueclComp?.history) && careerUeclTeam) {
+      const chronologicalUecl = [...ueclComp.history].reverse();
+      chronologicalUecl.forEach((h: any) => {
+        const m = (h.results || []).find((r: any) => r.hId === careerUeclTeam.id || r.aId === careerUeclTeam.id);
+        if (m) {
+          const ht = ueclTeams.find((t: any) => t.id === m.hId);
+          const at = ueclTeams.find((t: any) => t.id === m.aId);
+          const isH = m.hId === careerUeclTeam.id;
+          const myScore = isH ? m.sh : m.sa;
+          const rivalScore = isH ? m.sa : m.sh;
+          const rivalTeam = isH ? at : ht;
+          const res = myScore > rivalScore ? 'W' : myScore === rivalScore ? 'D' : 'L';
+          userUeclHistoryMatches.push({
+            dayLabel: String(h.day ?? ''),
+            isHome: isH,
+            myScore,
+            rivalScore,
+            rivalTeam,
+            result: res
+          });
+        }
+      });
+    }
+
     const leagueOfficeWeeks = getSpecialOfficeWeeks(totalRoundsCount);
     const scheduledClWeeks = getChampionsScheduledWeeks(totalRoundsCount);
     const scheduledUelWeeks = getEuropaLeagueScheduledWeeks();
+    const ueclPhaseSlots = [
+      { phaseName: 'swiss', isVuelta: false, label: 'Jornada 1 · Fase Liga', shortLabel: 'UECL J1' },
+      { phaseName: 'swiss', isVuelta: false, label: 'Jornada 2 · Fase Liga', shortLabel: 'UECL J2' },
+      { phaseName: 'swiss', isVuelta: false, label: 'Jornada 3 · Fase Liga', shortLabel: 'UECL J3' },
+      { phaseName: 'swiss', isVuelta: false, label: 'Jornada 4 · Fase Liga', shortLabel: 'UECL J4' },
+      { phaseName: 'swiss', isVuelta: false, label: 'Jornada 5 · Fase Liga', shortLabel: 'UECL J5' },
+      { phaseName: 'swiss', isVuelta: false, label: 'Jornada 6 · Fase Liga', shortLabel: 'UECL J6' },
+      { phaseName: 'Dieciseisavos', isVuelta: false, label: 'Play-off Ida', shortLabel: 'PO Ida' },
+      { phaseName: 'Dieciseisavos', isVuelta: true, label: 'Play-off Vuelta', shortLabel: 'PO Vta' },
+      { phaseName: 'Octavos', isVuelta: false, label: 'Octavos Ida', shortLabel: 'Oct. Ida' },
+      { phaseName: 'Octavos', isVuelta: true, label: 'Octavos Vuelta', shortLabel: 'Oct. Vta' },
+      { phaseName: 'Cuartos', isVuelta: false, label: 'Cuartos Ida', shortLabel: 'Cua. Ida' },
+      { phaseName: 'Cuartos', isVuelta: true, label: 'Cuartos Vuelta', shortLabel: 'Cua. Vta' },
+      { phaseName: 'Semis', isVuelta: false, label: 'Semifinal Ida', shortLabel: 'Sem. Ida' },
+      { phaseName: 'Semis', isVuelta: true, label: 'Semifinal Vuelta', shortLabel: 'Sem. Vta' },
+      { phaseName: 'Final', isVuelta: false, label: 'Gran Final UECL', shortLabel: 'Final' }
+    ];
+    const scheduledUeclWeeks = CONFERENCE_LEAGUE_MATCH_WEEKS.map((wk, idx) => ({
+      defaultWeek: wk,
+      ueclRoundIdx: idx,
+      ...(ueclPhaseSlots[idx] || { phaseName: 'Final', isVuelta: false, label: 'Gran Final UECL', shortLabel: 'Final' })
+    }));
     const totalSeasonWeeks = totalRoundsCount + leagueOfficeWeeks.length;
 
     const monthNames = [
@@ -1780,6 +1932,16 @@ export const CareerView: React.FC<CareerViewProps> = ({
           scoreText = `${playedMatch.myScore ?? playedMatch.gf} - ${playedMatch.rivalScore ?? playedMatch.ga}`;
           isHome = playedMatch.isHome !== undefined ? playedMatch.isHome : isHome;
           uelRival = playedMatch.rivalTeam || (uelTeams.find((t: any) => t.name === playedMatch.rival)) || { name: 'Rival UEL', color1: '#d97706', color2: '#ea580c' };
+        } else if (uelScheduled.phaseName === 'swiss' && Array.isArray(uelComp?.swissSchedule?.[roundIdx]) && careerUelTeam) {
+          const swMatch = uelComp.swissSchedule[roundIdx].find((m: any) => m && (String(m.homeId) === String(careerUelTeam.id) || String(m.awayId) === String(careerUelTeam.id)));
+          if (swMatch) {
+            isHome = String(swMatch.homeId) === String(careerUelTeam.id);
+            const rId = isHome ? swMatch.awayId : swMatch.homeId;
+            uelRival = uelTeams.find((t: any) => String(t.id) === String(rId)) || { name: 'Rival Europa League', color1: '#d97706', color2: '#ea580c' };
+          } else {
+            isProbable = true;
+            uelRival = { name: 'Por Determinar (Fase Liga)', color1: '#d97706', color2: '#ea580c' };
+          }
         } else if (uelComp?.bracket && careerUelTeam) {
           const bracketMatches = Array.isArray(uelComp.bracket[uelScheduled.phaseName])
             ? uelComp.bracket[uelScheduled.phaseName]
@@ -1843,6 +2005,106 @@ export const CareerView: React.FC<CareerViewProps> = ({
           tieNote: uelTieNote,
           tieQualified: uelTieQualified,
           repEarned: isPlayed ? (result === 'W' ? 0.6 : result === 'D' ? 0.2 : -0.1) : null,
+          peEarned: isPlayed ? (result === 'W' ? 2 : result === 'D' ? 1 : 0) : null
+        });
+      }
+
+      // Si coincide con semana continental de UEFA Conference League
+      const ueclScheduled = scheduledUeclWeeks.find(u => u.defaultWeek === w);
+      if (ueclScheduled && isUserInUecl) {
+        const roundIdx = ueclScheduled.ueclRoundIdx;
+        const playedMatch = userUeclHistoryMatches[roundIdx] || ueclLogList[roundIdx];
+        let isPlayed = false;
+        let result = null;
+        let scoreText = null;
+        let ueclRival: any = null;
+        let isHome = roundIdx % 2 === 0;
+        let isProbable = false;
+        let isEliminated = false;
+
+        if (playedMatch) {
+          isPlayed = true;
+          result = playedMatch.result;
+          scoreText = `${playedMatch.myScore ?? playedMatch.gf} - ${playedMatch.rivalScore ?? playedMatch.ga}`;
+          isHome = playedMatch.isHome !== undefined ? playedMatch.isHome : isHome;
+          ueclRival = playedMatch.rivalTeam || (ueclTeams.find((t: any) => t.name === playedMatch.rival)) || { name: 'Rival UECL', color1: '#059669', color2: '#10b981' };
+        } else if (ueclScheduled.phaseName === 'swiss' && Array.isArray(ueclComp?.swissSchedule?.[roundIdx]) && careerUeclTeam) {
+          const swMatch = ueclComp.swissSchedule[roundIdx].find((m: any) => m && (String(m.homeId) === String(careerUeclTeam.id) || String(m.awayId) === String(careerUeclTeam.id)));
+          if (swMatch) {
+            isHome = String(swMatch.homeId) === String(careerUeclTeam.id);
+            const rId = isHome ? swMatch.awayId : swMatch.homeId;
+            ueclRival = ueclTeams.find((t: any) => String(t.id) === String(rId)) || { name: 'Rival Conference League', color1: '#059669', color2: '#10b981' };
+          } else {
+            isProbable = true;
+            ueclRival = { name: 'Por Determinar (Fase Liga)', color1: '#059669', color2: '#10b981' };
+          }
+        } else if (ueclComp?.bracket && careerUeclTeam && ueclScheduled.phaseName !== 'swiss') {
+          const bracketMatches = Array.isArray(ueclComp.bracket[ueclScheduled.phaseName])
+            ? ueclComp.bracket[ueclScheduled.phaseName]
+            : [ueclComp.bracket[ueclScheduled.phaseName]].filter(Boolean);
+          const matchInBracket = bracketMatches.find((m: any) => m && (m.hId === careerUeclTeam.id || m.aId === careerUeclTeam.id));
+          if (matchInBracket) {
+            const isH = ueclScheduled.isVuelta ? matchInBracket.aId === careerUeclTeam.id : matchInBracket.hId === careerUeclTeam.id;
+            const rId = isH ? matchInBracket.aId : matchInBracket.hId;
+            isHome = isH;
+            ueclRival = ueclTeams.find((t: any) => t.id === rId) || { name: 'Rival Conference League', color1: '#059669', color2: '#10b981' };
+          } else if (ueclInfo?.eliminated) {
+            isEliminated = true;
+          } else {
+            isProbable = true;
+            ueclRival = { name: 'Por Determinar (según cuadro)', color1: '#059669', color2: '#10b981' };
+          }
+        } else if (ueclInfo?.eliminated) {
+          isEliminated = true;
+        } else {
+          isProbable = true;
+          ueclRival = { name: 'Por Determinar (según cuadro)', color1: '#059669', color2: '#10b981' };
+        }
+
+        let ueclTieNote: string | null = null;
+        let ueclTieQualified: boolean | null = null;
+        if (isPlayed && careerUeclTeam && ueclScheduled.phaseName !== 'swiss' && ueclComp?.bracket?.[ueclScheduled.phaseName]) {
+          const rawSlot = ueclComp.bracket[ueclScheduled.phaseName];
+          const slotArr = Array.isArray(rawSlot) ? rawSlot : [rawSlot].filter(Boolean);
+          const bm = slotArr.find((m: any) => m && (m.hId === careerUeclTeam.id || m.aId === careerUeclTeam.id));
+          if (bm && ueclScheduled.phaseName !== 'Final' && ueclScheduled.isVuelta && bm.sh2 !== null && bm.sh2 !== undefined) {
+            const myTot = bm.hId === careerUeclTeam.id ? (bm.sh || 0) + (bm.sh2 || 0) : (bm.sa || 0) + (bm.sa2 || 0);
+            const rTot = bm.hId === careerUeclTeam.id ? (bm.sa || 0) + (bm.sa2 || 0) : (bm.sh || 0) + (bm.sh2 || 0);
+            const hasPen = bm.penH !== null && bm.penH !== undefined && bm.penA !== null && bm.penA !== undefined;
+            const myPen = hasPen ? (bm.hId === careerUeclTeam.id ? bm.penH : bm.penA) : null;
+            const rPen = hasPen ? (bm.hId === careerUeclTeam.id ? bm.penA : bm.penH) : null;
+            ueclTieQualified = myTot !== rTot ? myTot > rTot : (hasPen ? myPen > rPen : null);
+            ueclTieNote = `Glob. ${myTot}-${rTot}${hasPen ? ` (${myPen}-${rPen} pen.)` : ''}${ueclTieQualified === true ? ' · Pasa' : ueclTieQualified === false ? ' · Elim.' : ''}`;
+          } else if (bm && ueclScheduled.phaseName === 'Final' && bm.penH !== null && bm.penH !== undefined && bm.penA !== null && bm.penA !== undefined) {
+            const myPen = bm.hId === careerUeclTeam.id ? bm.penH : bm.penA;
+            const rPen = bm.hId === careerUeclTeam.id ? bm.penA : bm.penH;
+            ueclTieQualified = myPen > rPen;
+            ueclTieNote = `Pen. ${myPen}-${rPen} · ${ueclTieQualified ? 'Campeón' : 'Subcamp.'}`;
+          }
+        }
+
+        allWeeksList.push({
+          weekNum: w,
+          type: 'match',
+          isSpecial: false,
+          isChampions: false,
+          isEuropaLeague: false,
+          isConferenceLeague: true,
+          isUecl: true,
+          clPhaseLabel: ueclScheduled.label,
+          shortLabel: ueclScheduled.shortLabel,
+          matchday: `UECL-${roundIdx + 1}`,
+          isHome,
+          rival: ueclRival || { name: 'Rival Conference League', color1: '#059669', color2: '#10b981' },
+          played: isPlayed,
+          isEliminated,
+          isProbable,
+          eliminatedPhase: ueclInfo?.phaseLabel || null,
+          result,
+          scoreText,
+          tieNote: ueclTieNote,
+          tieQualified: ueclTieQualified,
+          repEarned: isPlayed ? (result === 'W' ? 0.5 : result === 'D' ? 0.2 : -0.1) : null,
           peEarned: isPlayed ? (result === 'W' ? 2 : result === 'D' ? 1 : 0) : null
         });
       }
@@ -1975,10 +2237,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
     }
 
     return monthsResult;
-  }, [isNationalCareer, wcComp, wcBracketData, schedule, comp, clComp, uelComp, ncComp, ncInfo, career, career.div, career.teamId, career.seasonLog, totalRoundsCount, isClQualified, isUelQualified, uelInfo, team]);
+  }, [isNationalCareer, wcComp, wcBracketData, schedule, comp, clComp, uelComp, ueclComp, ncComp, ncInfo, career, career.div, career.teamId, career.seasonLog, totalRoundsCount, isClQualified, isUelQualified, isUeclQualified, uelInfo, ueclInfo, team]);
 
   useEffect(() => {
-    if (isNationalCareer && ['LIGA', 'COPA', 'CHAMPIONS', 'EUROPA'].includes(calendarFilter)) {
+    if (isNationalCareer && ['LIGA', 'COPA', 'CHAMPIONS', 'EUROPA', 'CONFERENCE'].includes(calendarFilter)) {
       setCalendarFilter('TODOS');
     } else if (!isNationalCareer && ['GRUPOS', 'ELIMINATORIAS'].includes(calendarFilter)) {
       setCalendarFilter('TODOS');
@@ -1994,10 +2256,11 @@ export const CareerView: React.FC<CareerViewProps> = ({
           if (item.isSpecial) return false;
           if (calendarFilter === 'GRUPOS') return item.isWorldCup && item.wcCategory === 'GRUPOS';
           if (calendarFilter === 'ELIMINATORIAS') return item.isWorldCup && item.wcCategory === 'ELIMINATORIAS';
-          if (calendarFilter === 'LIGA') return !item.isChampions && !item.isEuropaLeague && !item.isNationalCup && !item.isWorldCup;
+          if (calendarFilter === 'LIGA') return !item.isChampions && !item.isEuropaLeague && !item.isConferenceLeague && !item.isUecl && !item.isNationalCup && !item.isWorldCup;
           if (calendarFilter === 'COPA') return Boolean(item.isNationalCup);
           if (calendarFilter === 'CHAMPIONS') return item.isChampions;
           if (calendarFilter === 'EUROPA') return item.isEuropaLeague;
+          if (calendarFilter === 'CONFERENCE') return Boolean(item.isConferenceLeague || item.isUecl);
           if (calendarFilter === 'VICTORIA') return item.result === 'W';
           if (calendarFilter === 'EMPATE') return item.result === 'D';
           if (calendarFilter === 'DERROTA') return item.result === 'L';
@@ -2057,12 +2320,13 @@ export const CareerView: React.FC<CareerViewProps> = ({
 
   const isClActiveForMe = Boolean(isClQualified && !clTournamentFinished && clInfo?.alive);
   const isUelActiveForMe = Boolean(isUelQualified && !uelFinished && uelInfo?.alive);
+  const isUeclActiveForMe = Boolean(isUeclQualified && !ueclFinished && ueclInfo?.alive);
   const isNcActiveForMe = !isNationalCareer && !ncFinished && Boolean(ncInfo?.alive);
-  const hasPendingEuropeanMatches = isClActiveForMe || isUelActiveForMe;
+  const hasPendingEuropeanMatches = isClActiveForMe || isUelActiveForMe || isUeclActiveForMe;
   const careerGameMode = seasonState?.gameMode === 'worldcup' ? 'worldcup' : 'technical';
   const isGlobalSeasonOver = isGlobalSeasonComplete({
     currentWeek: careerCurrentWeek,
-    comps: allComps || { C1: clComp, C3: uelComp },
+    comps: allComps || { C1: clComp, C3: uelComp, C4: ueclComp },
     allLeaguesFinished,
     careerWorldCupEliminated: isWcEliminated,
     gameMode: careerGameMode
@@ -2115,7 +2379,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
     }
   }, [career?.active, career?.pendingDismissalModal, career?.pendingUltimatumModal, divisionFinished, allLeaguesFinished, careerCurrentWeek, hasPendingEuropeanMatches, isNcActiveForMe, allComps, clComp, uelComp, reviewDone, effectiveContractSigned, isWcEliminated, careerGameMode]);
 
-  const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isNationalCup && !l.isNc && !l.isWorldCup), [log]);
+  const leagueOnlyLog = useMemo(() => log.filter((l: any) => !l.isChampions && !l.isEuropaLeague && !l.isUel && !l.isConferenceLeague && !l.isUecl && !l.isNationalCup && !l.isNc && !l.isWorldCup), [log]);
   const wcOnlyLog = useMemo(() => log.filter((l: any) => l.isWorldCup), [log]);
   const wcModalStats = useMemo(
     () => (isNationalCareer && team ? computeWorldCupTeamMatchStats({ team, wcComp, seasonLog: log }) : null),
@@ -2140,10 +2404,11 @@ export const CareerView: React.FC<CareerViewProps> = ({
     season: seasonState?.season,
     clInfo: cl,
     uelInfo,
+    ueclInfo,
     ncInfo,
     wcInfo,
     respectFrozenDismissal: true
-  }), [career, standings, team, position, expected, log, leaguePlayed, seasonState?.season, cl, uelInfo, ncInfo, wcInfo]);
+  }), [career, standings, team, position, expected, log, leaguePlayed, seasonState?.season, cl, uelInfo, ueclInfo, ncInfo, wcInfo]);
 
   const objectives = boardState.objectives;
   const coreObjectives = boardState.coreObjectives;
@@ -2171,6 +2436,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
       clComp,
       uelInfo,
       uelComp,
+      ueclInfo,
+      ueclComp,
       divisionFinished,
       isPreseasonWeek,
       leaguePlayed,
@@ -2181,7 +2448,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
       isWorldCup: isNationalCareer,
       boardConfidence
     }),
-    [career, team, comp, standings, position, expected, rival, isHome, seasonState, clInfo, clComp, uelInfo, uelComp, divisionFinished, isPreseasonWeek, leaguePlayed, activeInjury, allComps, wcInfo, wcComp, isNationalCareer, boardConfidence]
+    [career, team, comp, standings, position, expected, rival, isHome, seasonState, clInfo, clComp, uelInfo, uelComp, ueclInfo, ueclComp, divisionFinished, isPreseasonWeek, leaguePlayed, activeInjury, allComps, wcInfo, wcComp, isNationalCareer, boardConfidence]
   );
 
   const otherLeagueEvents = useMemo(
@@ -2743,7 +3010,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
               onClick={() => setTab('competitions')}
               icon={<FmTrophyLaurelIcon size={16} className='text-yellow-300' />}
               label='Torneos'
-              badge={isNationalCareer ? (wcInfo?.phaseLabel || 'Mundial') : isClAlive ? 'UCL' : isUelAlive ? 'UEL' : isClQualified ? 'UCL' : isUelQualified ? 'UEL' : (hasLeagueStarted && position ? `${position}º` : 'Pre')}
+              badge={isNationalCareer ? (wcInfo?.phaseLabel || 'Mundial') : isClAlive ? 'UCL' : isUelAlive ? 'UEL' : isUeclAlive ? 'UECL' : isClQualified ? 'UCL' : isUelQualified ? 'UEL' : isUeclQualified ? 'UECL' : (hasLeagueStarted && position ? `${position}º` : 'Pre')}
             />
             <TabButton
               active={tab === 'market'}
@@ -3426,6 +3693,111 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     </div>
                   )}
 
+                  {/* COMPROMISO EUROPEO: UEFA CONFERENCE LEAGUE (si está pendiente esta semana) */}
+                  {isUeclPending && (
+                    <div className='rounded-xl p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5 border border-emerald-400/40 bg-gradient-to-br from-[#062417]/95 via-[#071f14]/90 to-[#04110b]/95 shadow-lg'>
+                      <div className='flex items-center justify-between gap-2'>
+                        <p className='text-[10.5px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5 leading-tight break-words min-w-0'>
+                          <Globe size={13} className='text-emerald-300 shrink-0' /> UECL · {ueclPhaseLabel(ueclComp?.phase)}
+                        </p>
+                        <div className='flex items-center gap-2 shrink-0'>
+                          {ueclInfo?.rivalTeam && renderH2HButton(
+                            ueclInfo.rivalTeam,
+                            `Conference League · ${ueclPhaseLabel(ueclComp?.phase)}`,
+                            ueclInfo?.isHome !== false
+                          )}
+                          <span className='text-[10px] font-bold text-emerald-100/80 tabular-nums shrink-0'>
+                            Sem. {displayCareerWeek}/42
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className='bg-black/40 rounded-md px-2 py-1.5 shortland:px-1.5 shortland:py-1 border border-emerald-500/25 space-y-1'>
+                        <div className='flex items-center justify-between gap-1.5 shortland:gap-1'>
+                          <div className='flex items-center gap-1.5 shortland:gap-1 min-w-0 flex-1'>
+                            <Shield color1={team?.color1} color2={team?.color2} initial={team?.name} size='sm' isFlag={team?.isFlag} />
+                            <div className='min-w-0 flex-1'>
+                              <p
+                                title={team?.name}
+                                aria-label={team?.name}
+                                className='text-[10.5px] sm:text-xs font-black uppercase italic text-white leading-tight break-words line-clamp-2'
+                              >
+                                {team?.name || 'Tu Equipo'}
+                              </p>
+                              <p className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0 text-[9px] font-black uppercase leading-tight tabular-nums ${activeInjury ? 'text-rose-300' : 'text-emerald-300'}`}>
+                                <span className='shrink-0'>{ueclInfo?.isHome === false ? 'Visitante' : ueclInfo?.isHome === true ? 'Local' : 'UECL'}</span>
+                                <span className='shrink-0'>{effectiveTactic.att}/{effectiveTactic.opp}/{effectiveTactic.def}</span>
+                              </p>
+                            </div>
+                          </div>
+                          <span className='text-[11px] sm:text-xs font-black italic text-emerald-200 px-1.5 py-0.5 bg-emerald-950/80 rounded-sm border border-emerald-400/30 shrink-0'>VS</span>
+                          <div className='flex items-center justify-end gap-1.5 shortland:gap-1 min-w-0 flex-1 text-right'>
+                            <div className='min-w-0 flex-1'>
+                              <p
+                                title={ueclInfo?.rivalTeam?.name || ueclInfo?.rivalName || 'Rival Europeo'}
+                                aria-label={ueclInfo?.rivalTeam?.name || ueclInfo?.rivalName || 'Rival Europeo'}
+                                className='text-[10.5px] sm:text-xs font-black uppercase italic text-emerald-200 leading-tight break-words line-clamp-2'
+                              >
+                                {ueclInfo?.rivalTeam?.name || ueclInfo?.rivalName || 'Rival Europeo'}
+                              </p>
+                              {ueclInfo?.rivalTeam && (
+                                <p className='mt-0.5 flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0 text-[9px] font-bold uppercase text-slate-300 leading-tight tabular-nums'>
+                                  <span className='shrink-0'>{ueclInfo?.isHome === false ? 'Local' : ueclInfo?.isHome === true ? 'Visitante' : 'Rival'}</span>
+                                  <span className='shrink-0'>{ueclInfo.rivalTeam.att}/{ueclInfo.rivalTeam.opp}/{ueclInfo.rivalTeam.def} (F.{strengthOf(ueclInfo.rivalTeam)})</span>
+                                </p>
+                              )}
+                            </div>
+                            <Shield
+                              color1={ueclInfo?.rivalTeam?.color1 || '#059669'}
+                              color2={ueclInfo?.rivalTeam?.color2 || '#10b981'}
+                              initial={ueclInfo?.rivalTeam?.name || ueclInfo?.rivalName || 'Rival'}
+                              size='sm'
+                              isFlag={ueclInfo?.rivalTeam?.isFlag}
+                            />
+                          </div>
+                        </div>
+                        <p className='text-[9px] font-bold text-slate-300 text-center pt-1 border-t border-white/5'>
+                          {ueclComp?.phase === 'swiss' ? `Fase de Liga · Jornada ${(ueclComp?.matchday || 0) + 1}/6` : `Eliminatoria · ${ueclPhaseLabel(ueclComp?.phase)}`}
+                        </p>
+                      </div>
+
+                      {!isLeaguePending && !isWcPending && !isClPending && !isUelPending && activeInjury && (
+                        <div className='bg-red-950/50 border border-red-500/40 rounded-md px-2 py-1 flex items-center gap-2'>
+                          <FmInjuryKitIcon size={12} className='text-red-400 shrink-0' />
+                          <p className='text-[8px] font-bold text-red-200 leading-tight break-words'>
+                            <span className='text-white font-black uppercase'>Baja: -1 {activeInjury.label}</span> · Solo este partido
+                          </p>
+                        </div>
+                      )}
+
+                      {!isLeaguePending && !isWcPending && !isClPending && !isUelPending && renderConditionAlerts()}
+
+                      <div className='space-y-1.5'>
+                        <div className='grid grid-cols-2 gap-1.5'>
+                          <button
+                            onClick={() => guardExtremeFatigueMatch('play', 'UEFA Conference League', onPlayUeclMatch || onOpenUecl)}
+                            className='cn-primary-cta min-h-[38px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FmMatchBallIcon size={14} className='shrink-0' /> <span>Jugar UECL</span>
+                          </button>
+                          <button
+                            data-sfx='action'
+                            onClick={() => guardExtremeFatigueMatch('sim', 'UEFA Conference League', onSimulateUeclMatch)}
+                            className='cn-secondary-cta min-h-[38px] py-2 shortland:py-1.5 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                          >
+                            <FastForward size={13} className='text-emerald-300 shrink-0' /> <span>Simular</span>
+                          </button>
+                        </div>
+                        <button
+                          onClick={() => { setCompSubTab('uecl'); setTab('competitions'); }}
+                          className='cn-secondary-cta w-full py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer'
+                        >
+                          <Globe size={13} className='text-emerald-300 shrink-0' /> <span>Hub Conference League</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {/* COMPROMISO DE COPA NACIONAL (si está pendiente esta semana) */}
                   {isNcPending && (
                     <div className='cn-match-hero-cup rounded-xl p-3 shortland:p-2 space-y-2.5 shortland:space-y-1.5'>
@@ -3658,6 +4030,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
                                 onPlayChampionsMatch && onPlayChampionsMatch();
                               } else if (isUelPending) {
                                 (onPlayUelMatch || onOpenUel)?.();
+                              } else if (isUeclPending) {
+                                (onPlayUeclMatch || onOpenUecl)?.();
                               } else if (onPlayNcMatch) {
                                 guardExtremeFatigueMatch('play', priorityCupLabel, onPlayNcMatch);
                               } else {
@@ -3695,7 +4069,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                   {renderLastPlayedResults()}
 
                   {/* TÁCTICA RÁPIDA Y ENTRENO/FÍSICO DEBAJO DEL RESULTADO */}
-                  {(isWcPending || isClPending || isUelPending || isNcPending || isLeaguePending) && renderQuickTacticsAndTrainingPanel()}
+                  {(isWcPending || isClPending || isUelPending || isUeclPending || isNcPending || isLeaguePending) && renderQuickTacticsAndTrainingPanel()}
                 </div>
 
               ) : mainViewMode === 'season_over' ? (() => {
@@ -3707,7 +4081,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                 const wonCl = Boolean(clTournamentFinished && clInfo?.champion);
                 const wonUel = Boolean(uelFinished && uelInfo?.champion);
                 const wonNc = Boolean(ncFinished && ncInfo?.champion);
-                const showHubRow = !isNationalCareer && (isClQualified || isUelQualified || ((ncComp || ncInfo) && !ncInfo?.notQualified));
+                const showHubRow = !isNationalCareer && (isClQualified || isUelQualified || isUeclQualified || ((ncComp || ncInfo) && !ncInfo?.notQualified));
 
                 return (
                   <Panel className={`p-2.5 sm:p-3 relative overflow-hidden space-y-2.5 ${
@@ -3898,6 +4272,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
                               <FmFlameIcon size={12} className='text-amber-300' /> UEL
                             </button>
                           )}
+                          {isUeclQualified && (
+                            <button
+                              onClick={() => { setCompSubTab('uecl'); setTab('competitions'); }}
+                              className='flex-1 min-w-[90px] bg-emerald-950/50 hover:bg-emerald-900/50 text-emerald-200 py-1.5 px-2 rounded-sm text-[8px] font-black uppercase tracking-wider border border-emerald-400/25 flex items-center justify-center gap-1 cursor-pointer'
+                            >
+                              <Globe size={11} className='text-emerald-300' /> UECL
+                            </button>
+                          )}
                           {(ncComp || ncInfo) && !ncInfo?.notQualified && (
                             <button
                               onClick={() => { setCompSubTab('nc'); setTab('competitions'); }}
@@ -3922,8 +4304,10 @@ export const CareerView: React.FC<CareerViewProps> = ({
                     ? `Champions League (${clInfo?.phaseLabel || 'Fase Final'}) · Sem. ${nextClWeek}`
                     : isUelActiveForMe
                       ? `Europa League (${uelPhaseLabel(uelComp?.phase)}) · Sem. ${nextUelWeek}`
-                      : null;
-                const showHubRow = !isNationalCareer && (isClQualified || isUelQualified || ((ncComp || ncInfo) && !ncInfo?.notQualified));
+                      : isUeclActiveForMe
+                        ? `Conference League (${ueclPhaseLabel(ueclComp?.phase)}) · Sem. ${nextUeclWeek}`
+                        : null;
+                const showHubRow = !isNationalCareer && (isClQualified || isUelQualified || isUeclQualified || ((ncComp || ncInfo) && !ncInfo?.notQualified));
 
                 return (
                   <Panel className={`p-2.5 sm:p-3 relative overflow-hidden space-y-2.5 ${
@@ -4091,6 +4475,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
                             className='flex-1 min-w-[90px] bg-amber-950/50 hover:bg-amber-900/50 text-amber-200 py-1.5 px-2 rounded-sm text-[8px] font-black uppercase tracking-wider border border-amber-400/25 flex items-center justify-center gap-1 cursor-pointer'
                           >
                             <FmFlameIcon size={12} className='text-amber-300' /> UEL {uelFinished ? '(Fin)' : ''}
+                          </button>
+                        )}
+                        {isUeclQualified && (
+                          <button
+                            onClick={() => { setCompSubTab('uecl'); setTab('competitions'); }}
+                            className='flex-1 min-w-[90px] bg-emerald-950/50 hover:bg-emerald-900/50 text-emerald-200 py-1.5 px-2 rounded-sm text-[8px] font-black uppercase tracking-wider border border-emerald-400/25 flex items-center justify-center gap-1 cursor-pointer'
+                          >
+                            <Globe size={11} className='text-emerald-300' /> UECL {ueclFinished ? '(Fin)' : ''}
                           </button>
                         )}
                         {(ncComp || ncInfo) && !ncInfo?.notQualified && (
@@ -4342,7 +4734,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
                                   const rank = idx + 1;
                                   const zone = isNationalCareer
                                     ? { rankClass: rank <= 2 ? 'text-emerald-400' : 'text-slate-400' }
-                                    : getLeagueZoneMeta(rank, rows.length || 20, career.div || 1);
+                                    : getLeagueZoneMeta(rank, rows.length || 20, career.div || 1, career.compId);
                                   const gd = (t.gf || 0) - (t.ga || 0);
                                   const isMine = t.id === career.teamId || (team?.name && t.name === team.name);
                                   const move = !isNationalCareer && t?.id != null ? careerTableDeltas[String(t.id)] : undefined;
@@ -4735,6 +5127,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
               clPhaseText={clPhaseText}
               isUelQualified={isUelQualified}
               uelPhaseText={uelPhaseText}
+              isUeclQualified={isUeclQualified}
+              ueclPhaseText={ueclPhaseText}
               ncId={ncId}
               ncInfo={ncInfo}
               ncComp={ncComp}
@@ -4765,6 +5159,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
               clInfo={clInfo}
               uelComp={uelComp}
               uelInfo={uelInfo}
+              ueclComp={ueclComp}
+              ueclInfo={ueclInfo}
               isGlobalSeasonOver={isGlobalSeasonOver}
               onNewSeason={onNewSeason}
               onBackToMain={() => setTab('main')}
@@ -4777,6 +5173,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
               nextClWeek={nextClWeek}
               isEuropaDate={isEuropaDate}
               nextUelWeek={nextUelWeek}
+              isConferenceDate={isConferenceDate}
+              nextUeclWeek={nextUeclWeek}
               standings={standings}
               currentMatchday={currentMatchday}
               onOpenWcHistory={() => setShowWcHistoryModal(true)}
@@ -4877,6 +5275,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
         championsFinished={championsFinished}
         isUelQualified={isUelQualified && !!uelInfo?.alive}
         uelFinished={uelFinished || !!uelInfo?.eliminated}
+        isUeclQualified={isUeclQualified && !!ueclInfo?.alive}
+        ueclFinished={ueclFinished || !!ueclInfo?.eliminated}
+        onOpenUecl={() => {
+          setShowEndSeasonModal(false);
+          if (onOpenUecl) onOpenUecl();
+          setTab('main');
+        }}
+        compId={isNationalCareer ? 'C2' : career.compId}
         allLeaguesFinished={allLeaguesFinished}
         isGlobalSeasonOver={isGlobalSeasonOver}
         team={team}
