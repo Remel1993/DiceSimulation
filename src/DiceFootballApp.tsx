@@ -247,7 +247,8 @@ import championsStadiumLandscapeBg from '@/assets/images/champions_bg_landscape_
 import championsStadiumPortraitBg from '@/assets/images/champions_bg_vertical_1796278990781.webp';
 import europaStadiumLandscapeBg from '@/assets/images/europa_bg_landscape_1796279232285.webp';
 import europaStadiumPortraitBg from '@/assets/images/europa_bg_vertical_1796279231939.webp';
-const conferenceStadiumBg = '/assets/aistudio/86672e592a7a9779c8e4a70439d2d465_66eb4466.jpg';
+import conferenceStadiumLandscapeBg from '@/assets/images/conference_bg_landscape_1798413877816.webp';
+import conferenceStadiumPortraitBg from '@/assets/images/conference_bg_vertical_1798413877301.webp';
 import hubStadiumLandscapeBg from '@/assets/images/hub_bg_landscape_1796279747328.webp';
 import hubStadiumPortraitBg from '@/assets/images/hub_bg_vertical_1796279747831.webp';
 import worldcupStadiumLandscapeBg from '@/assets/images/worldcup_bg_landscape_1796280194809.webp';
@@ -14962,7 +14963,7 @@ function DiceFootballApp() {
                 : isEuropaBg
                   ? europaStadiumPortraitBg
                   : isConferenceBg
-                    ? conferenceStadiumBg
+                    ? conferenceStadiumPortraitBg
                     : isWorldCupBg
                       ? worldcupStadiumPortraitBg
                       : hubStadiumPortraitBg;
@@ -14971,7 +14972,7 @@ function DiceFootballApp() {
                 : isEuropaBg
                   ? europaStadiumLandscapeBg
                   : isConferenceBg
-                    ? conferenceStadiumBg
+                    ? conferenceStadiumLandscapeBg
                     : isWorldCupBg
                       ? worldcupStadiumLandscapeBg
                       : hubStadiumLandscapeBg;

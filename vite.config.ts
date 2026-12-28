@@ -106,7 +106,6 @@ export default defineConfig(() => {
               'goal_cheers_f8f409f5.mp3',
               'file_0000000025c491f58a7b9f28e8e17391_c4b7dbc0.png',
               'uefa-europa-conference-league-2021-logo-png_seeklogo-404783_8d5d6ae0.png',
-              '86672e592a7a9779c8e4a70439d2d465_66eb4466.jpg',
             ]);
             for (const entry of fs.readdirSync(distAiStudioAssets)) {
               if (!keepAiStudioIcons.has(entry)) {
@@ -149,7 +148,6 @@ export default defineConfig(() => {
           'assets/aistudio/goal_cheers_f8f409f5.mp3',
           'assets/aistudio/file_0000000025c491f58a7b9f28e8e17391_c4b7dbc0.png',
           'assets/aistudio/uefa-europa-conference-league-2021-logo-png_seeklogo-404783_8d5d6ae0.png',
-          'assets/aistudio/86672e592a7a9779c8e4a70439d2d465_66eb4466.jpg',
           'music/*.mp3',
           'sfx/*.mp3',
         ],

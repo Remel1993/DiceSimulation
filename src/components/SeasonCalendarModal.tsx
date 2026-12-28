@@ -20,7 +20,7 @@ import { FmLeagueTrophyIcon, FmTransferArrowsIcon } from './ui/FmIcons';
 import championsBgLandscape from '../assets/images/champions_bg_landscape_1796278991377.webp';
 import europaBgLandscape from '../assets/images/europa_bg_landscape_1796279232285.webp';
 
-const conferenceBgLandscape = '/assets/aistudio/86672e592a7a9779c8e4a70439d2d465_66eb4466.jpg';
+import conferenceBgLandscape from '../assets/images/conference_bg_landscape_1798413877816.webp';
 
 interface SeasonCalendarModalProps {
   currentWeek: number;
