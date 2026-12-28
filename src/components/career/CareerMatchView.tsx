@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { clPhaseLabel, uelPhaseLabel, wcPhaseLabel } from '@/lib/career';
+import { clPhaseLabel, uelPhaseLabel, ueclPhaseLabel, wcPhaseLabel } from '@/lib/career';
 import { getNationalCupConfig, ncPhaseLabel } from '@/lib/nationalCups';
 import { LiveDice3D } from '@/components/ui/LiveDice3D';
 import {
@@ -39,6 +39,7 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
 
   const isChampions = matchState.isChampions || matchState.careerChampionsMatch;
   const isEuropaLeague = matchState.isEuropaLeague || matchState.careerUelMatch;
+  const isConferenceLeague = Boolean(matchState.isConferenceLeague || matchState.careerUeclMatch);
   const isWorldCup = matchState.isWorldCup || matchState.careerWcMatch;
   const isNationalCup = Boolean(matchState.isNationalCup || matchState.careerNcMatch || matchState.isNc);
   const ncCupConfig = isNationalCup ? getNationalCupConfig(matchState.ncCompId) : null;
@@ -67,11 +68,13 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
               ? 'bg-blue-900/80 text-white border border-blue-400/40'
               : isEuropaLeague
                 ? 'bg-amber-900/80 text-amber-100 border border-amber-400/40'
-                : isNationalCup
-                  ? 'bg-teal-900/80 text-teal-100 border border-teal-400/40'
-                  : isWorldCup
-                    ? 'bg-cyan-900/80 text-cyan-100 border border-cyan-400/40'
-                    : 'bg-red-900/80 text-white border border-red-500/40'
+                : isConferenceLeague
+                  ? 'bg-emerald-900/85 text-emerald-100 border border-emerald-400/45'
+                  : isNationalCup
+                    ? 'bg-teal-900/80 text-teal-100 border border-teal-400/40'
+                    : isWorldCup
+                      ? 'bg-cyan-900/80 text-cyan-100 border border-cyan-400/40'
+                      : 'bg-red-900/80 text-white border border-red-500/40'
           }`}>
             {isChampions ? (
               <>
@@ -82,6 +85,11 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
               <>
                 <FmFlameIcon size={12} className='text-amber-300' />
                 <span>UEFA Europa League</span>
+              </>
+            ) : isConferenceLeague ? (
+              <>
+                <FmTrophyLaurelIcon size={12} className='text-emerald-300' />
+                <span>UEFA Conference League</span>
               </>
             ) : isNationalCup ? (
               <>
@@ -100,17 +108,27 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
           <span className='text-[10px] font-black uppercase italic text-slate-200 tracking-wider leading-tight break-words text-center'>
             {isChampions
               ? `${matchState.championsPhase ? clPhaseLabel(matchState.championsPhase) : 'Noche Europea'}${
-                  matchState.isVuelta ? ' · Vuelta' : matchState.championsPhase === 'Final' ? ' · Final' : ' · Ida'
+                  matchState.isVuelta ? ' · Vuelta' : matchState.championsPhase === 'Final' ? ' · Partido Único' : ' · Ida'
                 }`
               : isEuropaLeague
                 ? `${matchState.uelPhase ? uelPhaseLabel(matchState.uelPhase) : 'Europa League'}${
-                    matchState.isVuelta ? ' · Vuelta' : matchState.uelPhase === 'Final' ? ' · Final' : ' · Ida'
+                    matchState.isVuelta ? ' · Vuelta' : matchState.uelPhase === 'Final' ? ' · Partido Único' : ' · Ida'
                   }`
-                : isNationalCup
-                  ? `${ncPhaseLabel(matchState.ncPhase || 'PrimeraRonda')} · Partido Único`
-                  : isWorldCup
-                    ? wcPhaseLabel(matchState.wcPhase || 'groups')
-                    : 'Jornada de Liga'}
+                : isConferenceLeague
+                  ? `${matchState.ueclPhase ? ueclPhaseLabel(matchState.ueclPhase) : 'Conference League'}${
+                      matchState.ueclPhase === 'swiss'
+                        ? ''
+                        : matchState.ueclPhase === 'Final'
+                          ? ' · Partido Único'
+                          : matchState.isVuelta
+                            ? ' · Vuelta'
+                            : ' · Ida'
+                    }`
+                  : isNationalCup
+                    ? `${ncPhaseLabel(matchState.ncPhase || 'PrimeraRonda')} · Partido Único`
+                    : isWorldCup
+                      ? wcPhaseLabel(matchState.wcPhase || 'groups')
+                      : 'Jornada de Liga'}
           </span>
           {matchState.careerMoraleRerollAvailable && (
             <span

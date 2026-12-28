@@ -1011,7 +1011,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                 <div key={roundKey} className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-2 shadow-md'>
                   <div className='flex items-center justify-between bg-[#041109]/58 px-2.5 py-1.5 rounded-sm border border-amber-500/30 shadow-sm'>
                     <div className='flex items-center gap-2 min-w-0 flex-wrap'>
-                      <h4 className='text-[10px] font-black uppercase italic text-amber-300'>{uelPhaseLabel(roundKey)}</h4>
+                      <h4 className='text-[10px] font-black uppercase italic text-amber-300'>{phaseLabelFn(roundKey)}</h4>
                       <span className='text-[7.5px] font-bold text-slate-400 leading-tight'>{roundKey === 'Final' ? 'Partido Único' : 'Ida y Vuelta'}</span>
                     </div>
                     {isTwoLegged ? (
@@ -1021,7 +1021,7 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                         <span className='w-5.5 text-center text-amber-300'>Glob</span>
                       </div>
                     ) : (
-                      <span className='text-[7px] font-black uppercase text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded-xs border border-amber-500/30'>Final</span>
+                      <span className='text-[7px] font-black uppercase text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded-xs border border-amber-500/30'>Partido Único</span>
                     )}
                   </div>
 

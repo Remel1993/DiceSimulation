@@ -1885,22 +1885,38 @@ function DiceFootballApp() {
     }
 
     const isTwoLegComp =
-      !activeComp?.isCustomTournament &&
-      activeCompId !== 'CUSTOM' &&
-      (activeCompId === 'C1' || activeCompId === 'C3');
-    const isVuelta = isTwoLegComp && activeComp.matchday % 2 !== 0 && activeComp.phase !== 'Final' && activeComp.phase !== 'TercerPuesto' && activeComp.phase !== 'groups';
+      (!activeComp?.isCustomTournament &&
+        activeCompId !== 'CUSTOM' &&
+        (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4')) ||
+      isSwissTwoLeggedRound(activeComp, activeComp.phase);
+    const isVuelta =
+      isTwoLegComp &&
+      activeComp.matchday % 2 !== 0 &&
+      activeComp.phase !== 'Final' &&
+      activeComp.phase !== 'TercerPuesto' &&
+      activeComp.phase !== 'groups' &&
+      activeComp.phase !== 'swiss';
     let aggregate = null;
     if (isVuelta && activeComp.bracket) {
       const matchArray = Array.isArray(activeComp.bracket[activeComp.phase]) ? activeComp.bracket[activeComp.phase] : [activeComp.bracket[activeComp.phase]];
       const match = matchArray.find(m => m && m.hId === awayId && m.aId === homeId);
-      if (match) aggregate = { sh: match.sa, sa: match.sh };
+      if (match && match.sh !== null && match.sh !== undefined && match.sa !== null && match.sa !== undefined) {
+        aggregate = { sh: match.sa, sa: match.sh };
+      }
     }
 
     setMatchState(null);
     setMatchState({
       home, away, scoreH: 0, scoreA: 0, oppH: home.opp, oppA: away.opp, turn: 'H', phase: 'att', isDiv2Context: matchDiv === 2, matchDiv,
       logs: ['⚽ ¡Comienza el encuentro!', aggregate ? `📊 Global: ${aggregate.sh} - ${aggregate.sa}` : 'Al terreno de juego.'],
-      lastDie: 1, finished: false, isKnockout: activeComp.type === 'knockout' || (activeComp.type === 'cup' && activeComp.phase !== 'groups'), penalties: null, aggregate
+      lastDie: 1,
+      finished: false,
+      isKnockout: activeComp.type === 'knockout' || (activeComp.type === 'cup' && activeComp.phase !== 'groups' && activeComp.phase !== 'swiss'),
+      isVuelta: isTwoLegComp ? isVuelta : undefined,
+      isConferenceLeague: activeCompId === 'C4',
+      ueclPhase: activeCompId === 'C4' ? activeComp.phase : undefined,
+      penalties: null,
+      aggregate
     });
     setCompView('playing');
   };
@@ -10624,7 +10640,7 @@ function DiceFootballApp() {
       phase: 'att',
       lastDie: null,
       logs: [
-        `🟢 UEFA Conference League · ${isSwiss ? `Jornada ${matchday + 1} (Fase Liga)` : `${phase}${isVuelta ? ' (Vuelta)' : phase === 'Final' ? ' (Gran Final)' : ' (Ida)'}`}: ${home.name} vs ${away.name}.`,
+        `🟢 UEFA Conference League · ${isSwiss ? `Jornada ${matchday + 1} (Fase Liga)` : `${phase}${isVuelta ? ' (Vuelta)' : phase === 'Final' ? ' (Gran Final · Partido Único)' : ' (Ida)'}`}: ${home.name} vs ${away.name}.`,
         ...preMatchLogs
       ],
       penalties: null,

@@ -77,42 +77,6 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
-          const distAiStudioAssets = path.resolve(distDir, 'assets/aistudio');
-          if (fs.existsSync(distAiStudioAssets)) {
-            const keepAiStudioIcons = new Set([
-              'abysmal_2x_04c5db22.png',
-              'very_poor_2x_0933cff0.png',
-              'poor_2x_8d55c999.png',
-              'fairly_poor_2x_4f549f89.png',
-              'okay_2x_725566c8.png',
-              'fairly_good_2x_b2c9a1ad.png',
-              'good_2x_04b1e222.png',
-              'very_good_2x_2187faa1.png',
-              'superb_2x_d258cc6f.png',
-              'fb517f8913bd99cd48ef00facb4a67c0_fc37e0e9.svg',
-              'market-briefcase-clean.png',
-              'career-tactics-clean.png',
-              'career-trophy-clean.png',
-              'career-match-clean.png',
-              'istockphoto-1130905980-612x612_0334ae6b.jpg',
-              '4349f35f1581b58f8d16f3ccb4612e84_a134e6df.jpg',
-              'cc38667d76f9082774ba264a90a4b464_cad816dc.jpg',
-              '001a3dcff32abd32a498ab082dc59c9c_3c0620e0.jpg',
-              '3ea92bcfcf2a09190552af4e2821fdc5_8fd0aa4f.jpg',
-              '19ae282802e0ba10a0e5d7a100b50d24_24fb0d18.jpg',
-              '5b8ac8479cd6b16c5388bd24b00f9c27_1f6bc110.jpg',
-              'fd5f3797bf182f5e8d2a737e665f1dd7_a665820d.jpg',
-              '8c5e47c440884443067d135f11fd3a9f_fd0d10fe.jpg',
-              'goal_cheers_f8f409f5.mp3',
-              'file_0000000025c491f58a7b9f28e8e17391_c4b7dbc0.png',
-              'uefa-europa-conference-league-2021-logo-png_seeklogo-404783_8d5d6ae0.png',
-            ]);
-            for (const entry of fs.readdirSync(distAiStudioAssets)) {
-              if (!keepAiStudioIcons.has(entry)) {
-                fs.rmSync(path.join(distAiStudioAssets, entry), {recursive: true, force: true});
-              }
-            }
-          }
           if (process.env.GITHUB_ACTIONS === 'true') {
             const capAssetsDir = path.resolve(rootDir, 'assets');
             const bgIconPath = path.resolve(capAssetsDir, 'icon-background.png');
@@ -131,13 +95,10 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
-          'backgrounds/*.svg',
-          'backgrounds/*.jpg',
-          'backgrounds/*.webp',
+          'backgrounds/welcome-stadium.jpg',
           'flags/*.svg',
           'assets/fatigue/*.png',
           'assets/aistudio/istockphoto-1130905980-612x612_0334ae6b.jpg',
-          'assets/aistudio/4349f35f1581b58f8d16f3ccb4612e84_a134e6df.jpg',
           'assets/aistudio/cc38667d76f9082774ba264a90a4b464_cad816dc.jpg',
           'assets/aistudio/001a3dcff32abd32a498ab082dc59c9c_3c0620e0.jpg',
           'assets/aistudio/3ea92bcfcf2a09190552af4e2821fdc5_8fd0aa4f.jpg',
@@ -188,21 +149,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff,woff2,mp3}'],
-          globIgnores: [
-            '**/*.zip',
-            '**/logos/B',
-            '**/assets/aistudio/Screenshot_*',
-            '**/assets/aistudio/alba_mac-*',
-            '**/assets/aistudio/dannymurillo_*',
-            '**/assets/aistudio/denielcz-*',
-            '**/assets/aistudio/dragon-studio-*',
-            '**/assets/aistudio/emilianodleon-*',
-            '**/assets/aistudio/juniorsoundays-*',
-            '**/assets/aistudio/soulfuljamtracks-*',
-            '**/assets/aistudio/universfield-*',
-            '**/assets/aistudio/*.jpg',
-            '**/assets/aistudio/*.webp',
-          ],
+          globIgnores: ['**/*.zip'],
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
           navigateFallback: '/index.html',
           cleanupOutdatedCaches: true,
