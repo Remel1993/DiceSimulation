@@ -2,8 +2,11 @@ name: Build Android APK (Offline)
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "version-anterior" ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-android-apk:
@@ -55,7 +58,9 @@ jobs:
           mkdir -p assets
           cp public/pwa-512x512.png assets/icon-only.png
           cp public/pwa-maskable-512x512.png assets/icon-foreground.png
-          node -e "require('sharp')({create:{width:512,height:512,channels:4,background:'#189151'}}).png().toFile('assets/icon-background.png')" || cp public/pwa-maskable-512x512.png assets/icon-background.png
+          if [ ! -f assets/icon-background.png ]; then
+            node -e "require('sharp')({create:{width:512,height:512,channels:4,background:'#189151'}}).png().toFile('assets/icon-background.png')" || cp public/pwa-maskable-512x512.png assets/icon-background.png
+          fi
           cp public/pwa-512x512.png assets/splash.png
           cp public/pwa-512x512.png assets/splash-dark.png
 
