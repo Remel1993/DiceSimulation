@@ -988,9 +988,12 @@ export const isUserAliveInCupComp = (
   if (!cup || !Array.isArray(cup.teams) || cup.teams.length === 0 || isCupTournamentFinished(cup)) {
     return false;
   }
-  const member = cup.teams.find(
-    (t: any) => (teamName && t?.name === teamName) || (teamId !== null && teamId !== undefined && t?.id === teamId)
-  );
+  const normalizedName = teamName ? String(teamName).trim().toLowerCase() : '';
+  const member = normalizedName
+    ? cup.teams.find((t: any) => String(t?.name || '').trim().toLowerCase() === normalizedName)
+    : (teamId !== null && teamId !== undefined
+        ? cup.teams.find((t: any) => t?.id === teamId)
+        : null);
   if (!member) return false;
   const phase = cup.phase;
   if (!phase || phase === 'Terminado') return false;

@@ -21,6 +21,7 @@ import {
   isCupTournamentFinished,
   isDetachedFromCurrentClub,
   isGlobalSeasonComplete,
+  isUserAliveInCupComp,
   isWorldCupCareerEnded,
   resolveCareerMainViewMode,
   resolveContractTakeoverTiming,
@@ -1141,3 +1142,36 @@ test('isDetachedFromCurrentClub and resolveCareerMainViewMode hide old club matc
     'season_over'
   );
 });
+
+test('isUserAliveInCupComp avoids cross-competition team ID collisions (Feyenoord L5 id=3 vs C1 id=3)', () => {
+  const c1 = {
+    id: 'C1',
+    phase: 'swiss',
+    matchday: 0,
+    teams: [
+      { id: 1, name: 'Real Madrid' },
+      { id: 2, name: 'FC Barcelona' },
+      { id: 3, name: 'Atlético Madrid' }
+    ]
+  };
+  const c3 = {
+    id: 'C3',
+    phase: 'swiss',
+    matchday: 0,
+    teams: [
+      { id: 3, name: 'Real Sociedad' },
+      { id: 23, name: 'Feyenoord' }
+    ]
+  };
+
+  // Feyenoord (local L5 id=3) is NOT in C1 even though Atlético Madrid has C1 id=3
+  assert.equal(isUserAliveInCupComp(c1, 'Feyenoord', 3), false);
+  // Feyenoord IS alive in C3 (matched by name regardless of local id=3 vs cup id=23)
+  assert.equal(isUserAliveInCupComp(c3, 'Feyenoord', 3), true);
+  // When teamName is case-different, still matches accurately
+  assert.equal(isUserAliveInCupComp(c3, '  feyenoord  ', 3), true);
+  // Fallback to teamId still works when no teamName is provided
+  assert.equal(isUserAliveInCupComp(c1, null, 3), true);
+  assert.equal(isUserAliveInCupComp(c1, undefined, 99), false);
+});
+
