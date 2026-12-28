@@ -189,8 +189,13 @@ import {
   type SaveSlotSnapshot,
   type SlotId,
   type GameMode,
-  type CustomTeamOverridesMap
+  type CustomTeamOverridesMap,
+  SAVE_SLOTS_KEY,
+  ACTIVE_SLOT_KEY,
+  CUSTOM_TEAM_OVERRIDES_KEY
 } from '@/lib/saveSlots';
+import { hydrateKeysWithMigration, isIndexedDbAvailable, persistJsonHybrid } from '@/lib/idbStorage';
+import { PALMARES_STORAGE_KEY } from '@/lib/palmares';
 import { WelcomeScreen } from '@/components/WelcomeScreen';
 import { 
   CareerSelectView, CareerView, CareerSeasonReviewModal, CareerMatchView 
@@ -313,13 +318,15 @@ function DiceFootballApp() {
     } catch (e) {}
     return [];
   });
+  const idbReadyRef = useRef<boolean>(!isIndexedDbAvailable());
   const archiveMountRef = useRef(false);
   useEffect(() => {
     if (!archiveMountRef.current) {
       archiveMountRef.current = true;
       return;
     }
-    try { window.localStorage.setItem(`${APP_ID}_archive`, JSON.stringify(archive)); } catch(e){}
+    if (!idbReadyRef.current) return;
+    persistJsonHybrid(`${APP_ID}_archive`, archive);
   }, [archive]);
 
   const [selectedArchiveEntry, setSelectedArchiveEntry] = useState(null);
@@ -394,7 +401,10 @@ function DiceFootballApp() {
       compsMountRef.current = true;
       return;
     }
-    try { window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(pruneCompsForStorage(comps, 38))); } catch(e){}
+    if (!idbReadyRef.current) return;
+    persistJsonHybrid(`${APP_ID}_comps`, comps, {
+      localStorageValue: pruneCompsForStorage(comps, 38)
+    });
   }, [comps]);
 
   // Recupera en el registro permanente cualquier edición que todavía exista
@@ -473,7 +483,8 @@ function DiceFootballApp() {
       seasonMountRef.current = true;
       return;
     }
-    try { window.localStorage.setItem(SEASON_KEY, JSON.stringify(seasonState)); } catch(e){}
+    if (!idbReadyRef.current) return;
+    persistJsonHybrid(SEASON_KEY, seasonState);
   }, [seasonState]);
 
   const globalMatchday = seasonState.globalMatchday;
@@ -2481,7 +2492,8 @@ function DiceFootballApp() {
       careerMountRef.current = true;
       return;
     }
-    try { window.localStorage.setItem(CAREER_KEY, JSON.stringify(career)); } catch (e) {}
+    if (!idbReadyRef.current) return;
+    persistJsonHybrid(CAREER_KEY, career);
   }, [career]);
 
   const [pastCareers, setPastCareers] = useState<any[]>(() => {
@@ -2500,10 +2512,93 @@ function DiceFootballApp() {
       pastCareersMountRef.current = true;
       return;
     }
-    try {
-      window.localStorage.setItem(CAREER_HISTORY_KEY, JSON.stringify(pastCareers));
-    } catch (e) {}
+    if (!idbReadyRef.current) return;
+    persistJsonHybrid(CAREER_HISTORY_KEY, pastCareers);
   }, [pastCareers]);
+
+  // Hidratación inicial desde IndexedDB (con migración automática desde localStorage)
+  // Permite superar el límite de ~5 MB de localStorage cuando el mundo crece (UEFA + CONCACAF + etc.)
+  useEffect(() => {
+    if (!isIndexedDbAvailable()) {
+      idbReadyRef.current = true;
+      return;
+    }
+    let cancelled = false;
+    const keys = [
+      `${APP_ID}_comps`,
+      SEASON_KEY,
+      `${APP_ID}_archive`,
+      CAREER_KEY,
+      CAREER_HISTORY_KEY,
+      SAVE_SLOTS_KEY,
+      ACTIVE_SLOT_KEY,
+      CUSTOM_TEAM_OVERRIDES_KEY,
+      PALMARES_STORAGE_KEY
+    ];
+    void hydrateKeysWithMigration(keys).then(({ values, fromIdbKeys }) => {
+      if (cancelled) return;
+      try {
+        const parse = <T,>(raw: string | null): T | null => {
+          if (!raw) return null;
+          try { return JSON.parse(raw) as T; } catch { return null; }
+        };
+        if (fromIdbKeys.length > 0) {
+          const idbOverrides = parse<CustomTeamOverridesMap>(values[CUSTOM_TEAM_OVERRIDES_KEY]) || loadCustomTeamOverrides();
+          const idbSeason = parse<any>(values[SEASON_KEY]);
+          const idbCareer = parse<any>(values[CAREER_KEY]);
+          const idbComps = parse<any>(values[`${APP_ID}_comps`]);
+          const idbArchive = parse<any[]>(values[`${APP_ID}_archive`]);
+          const idbPastCareers = parse<any[]>(values[CAREER_HISTORY_KEY]);
+          const idbSlots = parse<SaveSlotsRegistry>(values[SAVE_SLOTS_KEY]);
+          const idbActiveSlot = values[ACTIVE_SLOT_KEY] ? Number(values[ACTIVE_SLOT_KEY]) : null;
+          const idbPalmares = parse<any[]>(values[PALMARES_STORAGE_KEY]);
+
+          const resolvedSeason = idbSeason && typeof idbSeason === 'object'
+            ? {
+                ...DEFAULT_SEASON_STATE,
+                ...idbSeason,
+                gameMode: (idbSeason.gameMode === 'worldcup' || idbSeason.gameMode === 'custom' ? idbSeason.gameMode : 'technical') as GameMode
+              }
+            : null;
+          if (fromIdbKeys.includes(SEASON_KEY) && resolvedSeason) {
+            setSeasonState(resolvedSeason);
+          }
+          if (fromIdbKeys.includes(CUSTOM_TEAM_OVERRIDES_KEY) && idbOverrides) {
+            setTeamOverrides(idbOverrides);
+          }
+          if (fromIdbKeys.includes(CAREER_KEY) && idbCareer && typeof idbCareer === 'object') {
+            setCareer({ ...DEFAULT_CAREER, ...idbCareer });
+          }
+          if (fromIdbKeys.includes(CAREER_HISTORY_KEY) && Array.isArray(idbPastCareers)) {
+            setPastCareers(idbPastCareers);
+          }
+          if (fromIdbKeys.includes(`${APP_ID}_archive`) && Array.isArray(idbArchive)) {
+            setArchive(sanitizeArchive(idbArchive));
+          }
+          if (fromIdbKeys.includes(`${APP_ID}_comps`) && idbComps && typeof idbComps === 'object') {
+            const meta = resolvedSeason || initialSeasonMetaRef.current || readInitialSeasonMeta();
+            const teamName = idbCareer?.active && idbCareer?.teamName ? idbCareer.teamName : null;
+            setComps(restoreCompsSnapshot(idbComps, idbOverrides, teamName, meta.season, meta.gameMode));
+          }
+          if (fromIdbKeys.includes(SAVE_SLOTS_KEY) && idbSlots && idbSlots.slots) {
+            setSlotsRegistry(idbSlots);
+            slotsRegistryRef.current = idbSlots;
+          }
+          if (fromIdbKeys.includes(ACTIVE_SLOT_KEY) && (idbActiveSlot === 1 || idbActiveSlot === 2 || idbActiveSlot === 3)) {
+            setActiveSlotId(idbActiveSlot);
+            activeSlotIdRef.current = idbActiveSlot;
+          }
+          if (fromIdbKeys.includes(PALMARES_STORAGE_KEY) && Array.isArray(idbPalmares) && idbPalmares.length > 0) {
+            replaceTitles(idbPalmares);
+          }
+        }
+      } finally {
+        idbReadyRef.current = true;
+      }
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     syncActiveCustomCrestsFromComps(comps, pastCareers, clubBank);
@@ -14949,17 +15044,11 @@ function DiceFootballApp() {
     const curComps = pruneCompsForStorage(compsRef.current, 38);
     const curMode: GameMode = gameModeRef.current;
     const curSeason = { ...seasonStateRef.current, gameMode: curMode };
-    try {
-      window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(curComps));
-    } catch {
-      try {
-        window.localStorage.setItem(`${APP_ID}_comps`, JSON.stringify(pruneCompsForStorage(compsRef.current, 12)));
-      } catch {}
-    }
-    try { window.localStorage.setItem(SEASON_KEY, JSON.stringify(curSeason)); } catch {}
-    try { window.localStorage.setItem(`${APP_ID}_archive`, JSON.stringify(archiveRef.current)); } catch {}
-    try { window.localStorage.setItem(`${APP_ID}_career`, JSON.stringify(careerRef.current)); } catch {}
-    try { window.localStorage.setItem(`${APP_ID}_career_history`, JSON.stringify(pastCareersRef.current)); } catch {}
+    persistJsonHybrid(`${APP_ID}_comps`, compsRef.current, { localStorageValue: curComps });
+    persistJsonHybrid(SEASON_KEY, curSeason);
+    persistJsonHybrid(`${APP_ID}_archive`, archiveRef.current);
+    persistJsonHybrid(`${APP_ID}_career`, careerRef.current);
+    persistJsonHybrid(`${APP_ID}_career_history`, pastCareersRef.current);
 
     const snap = buildCurrentSlotSnapshot(targetId, curComps);
     const nextRegistry = saveSlotInRegistry(slotsRegistryRef.current, snap);

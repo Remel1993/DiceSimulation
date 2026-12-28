@@ -1,8 +1,9 @@
-// 3-Slot Save System & Global Team Attribute Overrides (100% offline localStorage)
+// 3-Slot Save System & Global Team Attribute Overrides (IndexedDB + localStorage fallback, 100% offline)
 import { APP_ID, DEFAULT_SEASON_STATE, LEAGUE_IDS, pruneCompsForStorage } from './leagueEngine';
 import { PALMARES_STORAGE_KEY } from './palmares';
 import { clampMorale } from './careerMorale';
 import { clampFatigue } from './careerFatigue';
+import { idbRemove, idbSet } from './idbStorage';
 
 export type SlotId = 1 | 2 | 3;
 export type GameMode = 'technical' | 'worldcup' | 'custom';
@@ -235,6 +236,21 @@ export function persistSaveSlotsRegistry(
   registry: SaveSlotsRegistry,
   storage: StorageLike | null = getDefaultStorage()
 ): void {
+  const isDefaultBrowserStorage = storage === getDefaultStorage();
+  if (isDefaultBrowserStorage) {
+    try {
+      const fullSlots: Partial<Record<SlotId, SaveSlotSnapshot>> = {};
+      for (const id of SAVE_SLOT_IDS) {
+        const slot = registry.slots[id];
+        if (slot && slot.comps) {
+          fullSlots[id] = { ...slot, slotId: id };
+        }
+      }
+      void idbSet(SAVE_SLOTS_KEY, JSON.stringify({ version: 1, slots: fullSlots }));
+    } catch {
+      // Ignore IndexedDB serialization issues
+    }
+  }
   if (!storage) return;
   const writeWithHistoryLimit = (limit: number | null): boolean => {
     try {
@@ -270,6 +286,10 @@ export function saveActiveSlotId(
   slotId: SlotId | null,
   storage: StorageLike | null = getDefaultStorage()
 ): void {
+  if (storage === getDefaultStorage()) {
+    if (slotId === null) void idbRemove(ACTIVE_SLOT_KEY);
+    else void idbSet(ACTIVE_SLOT_KEY, String(slotId));
+  }
   if (!storage) return;
   try {
     if (slotId === null) {
@@ -456,6 +476,13 @@ export function saveCustomTeamOverrides(
   overrides: CustomTeamOverridesMap,
   storage: StorageLike | null = getDefaultStorage()
 ): void {
+  if (storage === getDefaultStorage()) {
+    try {
+      void idbSet(CUSTOM_TEAM_OVERRIDES_KEY, JSON.stringify(overrides || {}));
+    } catch {
+      // Ignore IDB errors
+    }
+  }
   if (!storage) return;
   try {
     storage.setItem(CUSTOM_TEAM_OVERRIDES_KEY, JSON.stringify(overrides || {}));
@@ -467,6 +494,9 @@ export function saveCustomTeamOverrides(
 export function clearCustomTeamOverrides(
   storage: StorageLike | null = getDefaultStorage()
 ): void {
+  if (storage === getDefaultStorage()) {
+    void idbRemove(CUSTOM_TEAM_OVERRIDES_KEY);
+  }
   if (!storage) return;
   try {
     storage.removeItem(CUSTOM_TEAM_OVERRIDES_KEY);

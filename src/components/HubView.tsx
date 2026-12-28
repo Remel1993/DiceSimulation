@@ -11,6 +11,17 @@ import { FmManagerIcon } from '@/components/ui/FmIcons';
 import { CompetitionLogo, NationalCupsLogo } from '@/components/CompetitionLogo';
 import { PWAInstallButton } from '@/components/PWAControls';
 import { MusicTriggerButton } from '@/components/MusicPlayer';
+import { RestOfWorldModal } from '@/components/RestOfWorldModal';
+import {
+  CONFEDERATION_ORDER,
+  ROW_TOTAL_CLUBS,
+  ROW_TOTAL_LEAGUES,
+  getRoWWeekEvents,
+  loadRestOfWorldStateAsync,
+  saveRestOfWorldState,
+  syncRestOfWorldToWeek,
+  type ConfederationId
+} from '@/lib/restOfWorld';
 import { 
   isChampionsMatchWeek, isEuropaLeagueMatchWeek, isConferenceLeagueMatchWeek,
   getSemanaCalendario, getTotalCalendarWeeks,
@@ -71,6 +82,8 @@ export const HubView = ({
   const rawCurrentWeek = seasonState?.currentWeek || 1;
   const [panoramaTab, setPanoramaTab] = useState<'leaders' | 'events'>('leaders');
   const [eventsFilter, setEventsFilter] = useState<WeeklyKeyEventFilter>('ALL');
+  const [showRestOfWorld, setShowRestOfWorld] = useState(false);
+  const [rowInitialConfed, setRowInitialConfed] = useState<ConfederationId>('CONMEBOL');
   const dismissToastRef = useRef(onDismissMilestoneToast);
   dismissToastRef.current = onDismissMilestoneToast;
 
@@ -89,6 +102,37 @@ export const HubView = ({
   const currentWeek = useMemo(() => {
     return Math.min(42, Math.max(1, rawCurrentWeek));
   }, [rawCurrentWeek]);
+
+  const isGlobalSeasonOver = isGlobalSeasonComplete({
+    currentWeek: rawCurrentWeek,
+    comps,
+    allLeaguesFinished
+  });
+
+  const [rowFinishedCups, setRowFinishedCups] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    loadRestOfWorldStateAsync()
+      .then((loaded) => {
+        if (cancelled) return;
+        const { state: synced, changed } = syncRestOfWorldToWeek(loaded, rawCurrentWeek, seasonNumber, {
+          isSeasonOver: isGlobalSeasonOver
+        });
+        if (changed) saveRestOfWorldState(synced);
+        const done = CONFEDERATION_ORDER.filter(
+          (id) => synced.confederations[id]?.cup?.phase === 'Terminado'
+        ).length;
+        setRowFinishedCups(done);
+      })
+      .catch(() => {
+        // Ignore storage read errors in background sync
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [rawCurrentWeek, seasonNumber, isGlobalSeasonOver]);
+
+  const rowWeekEvents = useMemo(() => getRoWWeekEvents(currentWeek), [currentWeek]);
 
   const weekData = useMemo(
     () => getSemanaCalendario(currentWeek, seasonNumber) || getCalendarForSeason(seasonNumber)[0],
@@ -160,11 +204,6 @@ export const HubView = ({
     seasonNumber
   }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, careerPlaysUecl, careerPlaysNc, careerNcId, careerPlaysWc, hasWorldCupActive, seasonNumber]);
   const isCareerSeasonDoneForClub = Boolean(career?.active && careerDivisionFinished && !careerPlaysCl && !careerPlaysUel && !careerPlaysUecl && !careerPlaysNc && !careerPlaysWc);
-  const isGlobalSeasonOver = isGlobalSeasonComplete({
-    currentWeek: rawCurrentWeek,
-    comps,
-    allLeaguesFinished
-  });
   const pending = pendingLeagueIds || [];
   const leagues = [
     { id: 'L1', code: 'ESP', name: 'LaLiga', flag: '🇪🇸', country: 'España' },
@@ -778,22 +817,22 @@ export const HubView = ({
           <div className='flex-1 min-h-0 land:col-span-5 land:h-full flex flex-col gap-1.5 overflow-hidden'>
             <button
               onClick={onOpenCareer}
-              className='land:hidden shrink-0 w-full px-2.5 py-1.5 cn-match-hero rounded-xl flex items-center justify-between hover:border-amber-400/50 active:scale-[0.99] transition-all group text-left cursor-pointer'
+              className='land:hidden shrink-0 w-full px-3 py-1.5 cn-match-hero rounded-xl flex items-center justify-between hover:border-amber-400/50 active:scale-[0.99] transition-all group text-left cursor-pointer min-w-0'
             >
               <div className='flex items-center gap-2 min-w-0'>
                 <div className='w-7 h-7 rounded-lg bg-amber-500/18 flex items-center justify-center shrink-0'>
                   <FmManagerIcon size={16} className='text-amber-300' />
                 </div>
                 <div className='min-w-0'>
-                  <h3 className='text-xs font-black uppercase italic text-white tracking-wide leading-none'>Carrera DT</h3>
-                  <p className='text-[10px] text-emerald-200/90 font-semibold leading-tight mt-0.5 break-words'>
+                  <h3 className='text-[11px] font-black uppercase italic text-white tracking-wide leading-none truncate'>Carrera DT</h3>
+                  <p className='text-[9px] text-emerald-200/90 font-semibold leading-tight mt-0.5 truncate'>
                     {career?.active
-                      ? `${career.manager} · ${career.reputation} pts`
-                      : '3ª División · Empezar carrera'}
+                      ? `${career.manager} · ${career.reputation}p`
+                      : '3ª División'}
                   </p>
                 </div>
               </div>
-              <ArrowRight size={14} className='text-emerald-300 shrink-0 ml-2 group-hover:translate-x-0.5 transition-transform' />
+              <ArrowRight size={13} className='text-emerald-300 shrink-0 ml-1 group-hover:translate-x-0.5 transition-transform' />
             </button>
 
             <section className='flex-1 min-h-0 fm-panel rounded-xl p-2 land:p-2.5 flex flex-col gap-1.5 land:gap-2 overflow-hidden'>
@@ -875,6 +914,31 @@ export const HubView = ({
                     </div>
                   ))}
 
+                  {rowWeekEvents.activeCups.map((cupEv) => (
+                    <button
+                      key={`row-cup-${cupEv.confedId}`}
+                      type='button'
+                      onClick={() => {
+                        setRowInitialConfed(cupEv.confedId);
+                        setShowRestOfWorld(true);
+                      }}
+                      className='w-full px-2 py-1 land:px-2.5 land:py-1.5 rounded-lg bg-cyan-500/12 hover:bg-cyan-500/20 text-cyan-100 flex items-center justify-between gap-2 min-w-0 text-left transition-colors cursor-pointer'
+                    >
+                      <div className='flex items-baseline gap-1.5 min-w-0 flex-1'>
+                        <span className='font-black uppercase tracking-wider text-[9.5px] shrink-0 text-cyan-300'>
+                          {cupEv.confedName}
+                        </span>
+                        <span className='text-slate-500 text-[9.5px]' aria-hidden='true'>·</span>
+                        <span className='font-bold text-[11px] text-white leading-tight break-words'>
+                          {cupEv.cupShortName} — {cupEv.stepLabel}
+                        </span>
+                      </div>
+                      <span className='text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/35 whitespace-nowrap shrink-0'>
+                        {isGlobalSeasonOver ? 'Jugado' : 'Sinc.'}
+                      </span>
+                    </button>
+                  ))}
+
                 </div>
               </div>
             </section>
@@ -882,8 +946,8 @@ export const HubView = ({
 
           {/* COLUMNA DERECHA / INFERIOR: COPAS INTERNACIONALES + PANORAMA DE LAS 8 LIGAS */}
           <div className='shrink-0 land:col-span-7 land:h-full flex flex-col gap-1.5 land:min-h-0 overflow-hidden'>
-            {/* 5 COPAS INTERNACIONALES Y DOMÉSTICAS */}
-            <div className='shrink-0 grid grid-cols-2 sm:grid-cols-5 gap-1.5'>
+            {/* 5 COPAS INTERNACIONALES Y DOMÉSTICAS + RESTO DEL MUNDO */}
+            <div className='shrink-0 grid grid-cols-3 sm:grid-cols-6 gap-1.5'>
               <button
                 onClick={() => {
                   setActiveCompId('C1'); setCompView('main'); setView('competition');
@@ -1013,7 +1077,7 @@ export const HubView = ({
                 data-testid='hub-copas-button'
                 onClick={() => onOpenNationalCups?.()}
                 aria-label={`Copas Nacionales · ${ncOverview.badgeLabel}`}
-                className='col-span-2 sm:col-span-1 p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center justify-center sm:justify-start shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-teal-950/60 to-[#041a18]/65 backdrop-blur-none border-teal-400/35 hover:border-teal-300/75 active:scale-[0.97] cursor-pointer min-w-0'
+                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center justify-start shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-teal-950/60 to-[#041a18]/65 backdrop-blur-none border-teal-400/35 hover:border-teal-300/75 active:scale-[0.97] cursor-pointer min-w-0'
                 title={`8 Copas Nacionales · ${ncOverview.badgeLabel}`}
               >
                 <div className='w-7 h-7 land:w-8 land:h-8 shortland:w-9 shortland:h-9 rounded-lg bg-[#041412] border border-teal-300/35 flex items-center justify-center shadow-md p-0.5 shrink-0 overflow-hidden text-white group-hover:scale-105 transition-transform'>
@@ -1037,6 +1101,31 @@ export const HubView = ({
                 </div>
                 <span className='hidden land:inline-block shortland:hidden xl:hidden text-[11px] font-black uppercase italic text-teal-100 tracking-wide'>
                   Copas
+                </span>
+              </button>
+
+              <button
+                type='button'
+                data-testid='hub-rest-of-world-btn'
+                data-sfx='action'
+                onClick={() => setShowRestOfWorld(true)}
+                aria-label={`Resto del mundo · 5 Confederaciones · Semana ${currentWeek}/42`}
+                title={`Resto del mundo · ${ROW_TOTAL_LEAGUES} ligas · ${ROW_TOTAL_CLUBS} clubes · Sem. ${currentWeek}/42`}
+                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center justify-start shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-cyan-950/70 to-[#06211a]/75 backdrop-blur-none border-cyan-400/50 hover:border-cyan-300/85 active:scale-[0.97] cursor-pointer min-w-0'
+              >
+                <div className='w-7 h-7 land:w-8 land:h-8 shortland:w-9 shortland:h-9 rounded-lg bg-[#05242c] border border-cyan-300/45 flex items-center justify-center shadow-md shrink-0 text-cyan-300 group-hover:scale-105 transition-transform'>
+                  <Globe size={18} strokeWidth={2.2} />
+                </div>
+                <div className='min-w-0 flex-1 shortland:hidden land:hidden xl:block'>
+                  <h4 className='text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>
+                    Resto del mundo
+                  </h4>
+                  <p className='text-[9px] font-bold text-cyan-200/90 leading-tight mt-0.5 tabular-nums truncate'>
+                    {rowFinishedCups === 5 ? '5/5 Final' : `5 Conf. · S.${currentWeek}`}
+                  </p>
+                </div>
+                <span className='hidden land:inline-block shortland:hidden xl:hidden text-[10.5px] font-black uppercase italic text-cyan-100 tracking-wide'>
+                  Mundo
                 </span>
               </button>
             </div>
@@ -1231,6 +1320,20 @@ export const HubView = ({
           </div>
         </div>
       </div>
+
+      {showRestOfWorld && (
+        <RestOfWorldModal
+          isOpen={showRestOfWorld}
+          onClose={() => setShowRestOfWorld(false)}
+          currentWeek={currentWeek}
+          rawCurrentWeek={rawCurrentWeek}
+          seasonNumber={seasonNumber}
+          isGlobalSeasonOver={isGlobalSeasonOver}
+          onSimulateWeek={onSimulateWeek}
+          onNewSeason={onNewSeason}
+          initialConfedId={rowInitialConfed}
+        />
+      )}
     </div>
   );
 };
