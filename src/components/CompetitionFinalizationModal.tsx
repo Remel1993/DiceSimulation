@@ -979,7 +979,7 @@ export const CompetitionFinalizationModal: React.FC<CompetitionFinalizationModal
                 {['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final']
                   .filter(p => activeComp.bracket[p] && (championModalBracketFilter === 'ALL' || championModalBracketFilter === p))
                   .map(phase => {
-                    const isChampions = activeCompId === 'C1' || activeCompId === 'C3';
+                    const isChampions = activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4';
                     const isTwoLegged = isChampions && phase !== 'Final' && phase !== 'TercerPuesto';
                     return (
                       <div key={phase} className={`${championModalBracketFilter === 'ALL' ? 'min-w-[260px] sm:min-w-[285px] flex-shrink-0' : 'w-full'} space-y-2`}>

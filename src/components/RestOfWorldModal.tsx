@@ -1,16 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Award,
+  Briefcase,
   Calendar,
-  Dices,
   Globe,
   RotateCcw,
   Shield as ShieldIcon,
+  TrendingDown,
   Trophy,
   X
 } from 'lucide-react';
 import { Shield } from '@/components/ui/GameUI';
+import { ModalBackgroundLayer } from '@/components/ui/ModalBackgroundLayer';
 import { useBackHandler } from '@/lib/backNavigation';
 import { sortStandings } from '@/lib/leagueEngine';
 import { getLocalFlagUrlForCode } from '@/lib/countries';
@@ -22,12 +24,12 @@ import {
   ROW_TOTAL_LEAGUES,
   getCupNextScheduledWeek,
   getEuropeComparisonMeta,
-  getLeagueNextScheduledWeek,
   isRoWStateAheadOfCalendar,
   isRoWStateSyncedToCalendar,
   loadRestOfWorldStateAsync,
   loadRestOfWorldStateSync,
   resetAllRoWToCalendar,
+  resolveContextualStats,
   saveRestOfWorldState,
   syncRestOfWorldToWeek,
   type ConfederationId,
@@ -35,6 +37,23 @@ import {
   type RoWTeam,
   type RoWTie
 } from '@/lib/restOfWorld';
+import {
+  loadClubWorldCupStateAsync,
+  loadClubWorldCupStateSync,
+  saveClubWorldCupState,
+  type ClubWorldCupState
+} from '@/lib/clubWorldCup';
+import {
+  createRoWCareer,
+  loadRoWCareerAsync,
+  loadRoWCareerSync,
+  saveRoWCareer,
+  type EuropeanBridgeOffer,
+  type RoWCareerState
+} from '@/lib/rowCareer';
+import { RoWLeagueView } from '@/components/RoWLeagueView';
+import { ClubWorldCupView } from '@/components/ClubWorldCupView';
+import { RoWCareerFullView } from '@/components/RoWCareerFullView';
 
 interface RestOfWorldModalProps {
   isOpen: boolean;
@@ -46,9 +65,13 @@ interface RestOfWorldModalProps {
   onSimulateWeek?: () => void;
   onNewSeason?: () => void;
   initialConfedId?: ConfederationId;
+  initialMode?: 'confed' | 'cwc' | 'career';
+  europeanComps?: any;
+  onAcceptEuropeanOffer?: (offer: EuropeanBridgeOffer, rowCareer: RoWCareerState) => void;
 }
 
 type ActiveTab = 'CUP' | 'PALMARES' | string;
+type ModalMode = 'confed' | 'cwc' | 'career';
 
 const PHASE_LABEL: Record<string, string> = {
   swiss: 'Fase de Liga (Suizo)',
@@ -93,7 +116,7 @@ const TieCard: React.FC<{
   const aWon = tie.winnerId != null && away && tie.winnerId === away.id;
 
   return (
-    <div className='rounded-lg bg-black/40 border border-white/10 px-2.5 py-2 space-y-1.5'>
+    <div className='cn-stadium-panel rounded-lg border border-emerald-400/20 px-2.5 py-2 space-y-1.5'>
       <div className='flex items-center justify-between text-[9px] font-black uppercase tracking-wider text-slate-400'>
         <span>{tie.label || tie.id}</span>
         {played && tie.penH != null && tie.penA != null && (
@@ -155,10 +178,18 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
   isGlobalSeasonOver = false,
   onSimulateWeek,
   onNewSeason,
-  initialConfedId = 'CONMEBOL'
+  initialConfedId = 'CONMEBOL',
+  initialMode = 'confed',
+  europeanComps,
+  onAcceptEuropeanOffer
 }) => {
   const [state, setState] = useState<RestOfWorldState>(() => loadRestOfWorldStateSync());
+  const [cwcState, setCwcState] = useState<ClubWorldCupState>(() =>
+    loadClubWorldCupStateSync(loadRestOfWorldStateSync(), europeanComps, seasonNumber)
+  );
+  const [rowCareer, setRowCareer] = useState<RoWCareerState | null>(() => loadRoWCareerSync());
   const [hydrated, setHydrated] = useState(false);
+  const [modalMode, setModalMode] = useState<ModalMode>(initialMode);
   const [activeConfedId, setActiveConfedId] = useState<ConfederationId>(initialConfedId);
   const [activeTab, setActiveTab] = useState<ActiveTab>('CUP');
   const [cupView, setCupView] = useState<'table' | 'bracket' | 'results'>(() =>
@@ -174,21 +205,32 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    setModalMode(initialMode);
     setActiveConfedId(initialConfedId);
     setActiveTab('CUP');
     setCupView(CONFEDERATION_MAP[initialConfedId].cupFormat === 'ko8' ? 'bracket' : 'table');
-  }, [isOpen, initialConfedId]);
+  }, [isOpen, initialConfedId, initialMode]);
+
+  const europeanCompsRef = useRef(europeanComps);
+  europeanCompsRef.current = europeanComps;
 
   useEffect(() => {
     if (!isOpen) return;
     let cancelled = false;
-    loadRestOfWorldStateAsync().then((loaded) => {
+    Promise.all([
+      loadRestOfWorldStateAsync(),
+      loadRoWCareerAsync()
+    ]).then(async ([loaded, loadedCareer]) => {
       if (cancelled) return;
       const { state: synced, changed } = syncRestOfWorldToWeek(loaded, safeRawWeek, safeSeason, {
         isSeasonOver: isGlobalSeasonOver
       });
       if (changed) saveRestOfWorldState(synced);
+      const loadedCwc = await loadClubWorldCupStateAsync(synced, europeanCompsRef.current, safeSeason);
+      if (cancelled) return;
       setState(synced);
+      setCwcState(loadedCwc);
+      setRowCareer(loadedCareer);
       setHydrated(true);
     });
     return () => {
@@ -200,6 +242,20 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
     setState(next);
     if (hydrated || typeof window !== 'undefined') {
       saveRestOfWorldState(next);
+    }
+  };
+
+  const updateCwcState = (next: ClubWorldCupState) => {
+    setCwcState(next);
+    if (hydrated || typeof window !== 'undefined') {
+      saveClubWorldCupState(next);
+    }
+  };
+
+  const updateRowCareer = (next: RoWCareerState | null) => {
+    setRowCareer(next);
+    if (hydrated || typeof window !== 'undefined') {
+      saveRoWCareer(next);
     }
   };
 
@@ -224,15 +280,14 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
   );
 
   const selectedLeague =
-    activeTab !== 'CUP' && activeTab !== 'PALMARES' ? confed.leagues[activeTab] || null : null;
-  const leagueStandings = useMemo(
-    () => (selectedLeague ? sortStandings(selectedLeague.teams) : []),
-    [selectedLeague]
-  );
+    modalMode === 'confed' && activeTab !== 'CUP' && activeTab !== 'PALMARES'
+      ? confed.leagues[activeTab] || null
+      : null;
 
   if (!isOpen) return null;
 
   const handleSelectConfed = (id: ConfederationId) => {
+    setModalMode('confed');
     setActiveConfedId(id);
     setActiveTab('CUP');
     setConfirmRealign(false);
@@ -242,6 +297,32 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
   const quotaSummary = confed.leagueOrder
     .map((code) => `${code} ${confed.leagues[code].cupQuota}`)
     .join(' · ');
+
+  if (modalMode === 'career') {
+    return (
+      <RoWCareerFullView
+        rowState={state}
+        career={rowCareer}
+        cwcState={cwcState}
+        europeanComps={europeanComps}
+        seasonNumber={safeSeason}
+        currentWeek={displayWeek}
+        onUpdateRowState={updateState}
+        onUpdateCareer={updateRowCareer}
+        onUpdateCwcState={updateCwcState}
+        onAcceptEuropeanOffer={onAcceptEuropeanOffer}
+        onBack={() => {
+          if (initialMode === 'career') onClose();
+          else setModalMode('confed');
+        }}
+        onOpenExploreRoW={(cid, code) => {
+          if (cid) setActiveConfedId(cid);
+          if (code) setActiveTab(code);
+          setModalMode('confed');
+        }}
+      />
+    );
+  }
 
   return (
     <div
@@ -254,12 +335,15 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
         aria-label='Resto del mundo'
         data-testid='rest-of-world-modal'
         onClick={(e) => e.stopPropagation()}
-        className='sim-view-enter w-full max-w-6xl max-h-[93dvh] bg-[#06180d]/95 sim-modal-shell border border-emerald-400/40 rounded-xl shadow-[0_28px_70px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden text-white'
+        className='relative career-glass-ui sim-view-enter w-full max-w-6xl max-h-[93dvh] bg-[#06180d]/90 sim-modal-shell border border-emerald-400/40 rounded-xl shadow-[0_28px_70px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden text-white'
       >
+        <ModalBackgroundLayer
+          kind={modalMode === 'cwc' ? 'training' : 'careerTab'}
+        />
         {/* Header */}
-        <div className='shrink-0 px-3.5 sm:px-5 py-2.5 bg-gradient-to-r from-[#0a2d1c] via-[#072014] to-[#06180d] border-b border-emerald-400/25 flex items-center justify-between gap-3'>
+        <div className='relative z-10 shrink-0 px-3.5 sm:px-5 py-2.5 bg-[#04140b]/78 border-b border-emerald-400/25 flex items-center justify-between gap-3'>
           <div className='flex items-center gap-2.5 min-w-0'>
-            <div className='w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-400/45 flex items-center justify-center text-cyan-300 shrink-0'>
+            <div className='w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/45 flex items-center justify-center text-emerald-300 shrink-0'>
               <Globe size={17} />
             </div>
             <div className='min-w-0'>
@@ -346,20 +430,6 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
               </button>
             )}
 
-            {!isGlobalSeasonOver && onSimulateWeek && (
-              <button
-                type='button'
-                data-testid='row-global-sim-week-btn'
-                data-sfx='action'
-                onClick={onSimulateWeek}
-                title={`Avanzar la Semana ${displayWeek} en Europa y en las 5 confederaciones a la vez`}
-                className='cn-primary-cta h-8 px-2.5 sm:px-3 rounded-md text-[10px] font-black uppercase italic tracking-wider flex items-center gap-1.5 cursor-pointer tabular-nums'
-              >
-                <Dices size={13} className='stroke-[2.5]' />
-                <span>Sim. S.{displayWeek}</span>
-              </button>
-            )}
-
             {isGlobalSeasonOver && onNewSeason && (
               <button
                 type='button'
@@ -386,11 +456,11 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
           </div>
         </div>
 
-        {/* Confederation Switcher */}
-        <div className='shrink-0 px-3 sm:px-5 py-2 bg-[#031008] border-b border-white/10 grid grid-cols-2 sm:grid-cols-5 gap-1.5'>
+        {/* Confederation + Mundial de Clubes + Career Switcher */}
+        <div className='relative z-10 shrink-0 px-3 sm:px-5 py-2 bg-[#041109]/68 border-b border-emerald-400/18 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5'>
           {CONFEDERATION_CONFIGS.map((cfg) => {
             const cState = state.confederations[cfg.id];
-            const isSelected = activeConfedId === cfg.id;
+            const isSelected = modalMode === 'confed' && activeConfedId === cfg.id;
             return (
               <button
                 key={cfg.id}
@@ -404,77 +474,127 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
                 }`}
               >
                 <div className='flex items-center justify-between gap-1'>
-                  <span className='text-[11px] font-black uppercase italic text-white truncate'>
+                  <span className='text-[10.5px] font-black uppercase italic text-white truncate'>
                     {cfg.name}
                   </span>
-                  <span className='text-[8.5px] font-bold text-slate-300 tabular-nums shrink-0'>
+                  <span className='text-[8px] font-bold text-slate-300 tabular-nums shrink-0'>
                     T.{cState.season}
                   </span>
                 </div>
-                <p className='text-[9px] font-semibold text-emerald-200/85 truncate mt-0.5'>
+                <p className='text-[8.5px] font-semibold text-emerald-200/85 truncate mt-0.5'>
                   {cfg.shortName} · {cfg.leagues.length} ligas
                 </p>
               </button>
             );
           })}
+
+          <button
+            type='button'
+            data-testid='row-tab-cwc'
+            onClick={() => setModalMode('cwc')}
+            className={`px-2.5 py-2 rounded-lg text-left border transition-all cursor-pointer min-w-0 ${
+              modalMode === 'cwc'
+                ? 'bg-gradient-to-r from-[#082c1a] to-[#0c3b23] border-amber-300 shadow-md'
+                : 'bg-[#0b1511]/85 border-emerald-400/30 hover:bg-[#12261c]'
+            }`}
+          >
+            <div className='flex items-center gap-1'>
+              <Trophy size={11} className='text-amber-300 shrink-0' />
+              <span className='text-[10.5px] font-black uppercase italic text-amber-200 truncate'>
+                Mundial Clubes
+              </span>
+            </div>
+            <p className='text-[8.5px] font-semibold text-emerald-200/85 truncate mt-0.5'>
+              32 clubes · A–H · c/4T
+            </p>
+          </button>
+
+          <button
+            type='button'
+            data-testid='row-tab-career'
+            onClick={() => setModalMode('career')}
+            className={`px-2.5 py-2 rounded-lg text-left border transition-all cursor-pointer min-w-0 ${
+              'bg-[#241c09]/75 border-amber-400/40 hover:bg-[#33270d]'
+            }`}
+          >
+            <div className='flex items-center gap-1'>
+              <Briefcase size={11} className='text-amber-300 shrink-0' />
+              <span className='text-[10.5px] font-black uppercase italic text-amber-200 truncate'>
+                Modo Carrera
+              </span>
+            </div>
+            <p className='text-[8.5px] font-semibold text-emerald-200/90 truncate mt-0.5'>
+              {rowCareer ? rowCareer.teamName : '310 clubes disp.'}
+            </p>
+          </button>
         </div>
 
         {/* League & Cup tabs for selected confederation */}
-        <div className='shrink-0 px-3 sm:px-5 py-2 bg-[#04120a] border-b border-white/10 flex items-center gap-1.5 overflow-x-auto custom-scrollbar'>
-          <button
-            type='button'
-            onClick={() => setActiveTab('CUP')}
-            className={`px-3 py-1.5 rounded-md text-[10.5px] font-black uppercase italic tracking-wide flex items-center gap-1.5 whitespace-nowrap cursor-pointer border transition-colors ${
-              activeTab === 'CUP'
-                ? 'bg-amber-500/25 border-amber-400 text-amber-200'
-                : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
-            }`}
-          >
-            <Trophy size={12} />
-            {confedCfg.cupShortName} ({confedCfg.cupTargetSize})
-          </button>
+        {modalMode === 'confed' && (
+          <div className='relative z-10 shrink-0 px-3 sm:px-5 py-2 bg-[#04120a]/62 border-b border-white/10 flex items-center gap-1.5 overflow-x-auto custom-scrollbar'>
+            <button
+              type='button'
+              onClick={() => setActiveTab('CUP')}
+              className={`px-3 py-1.5 rounded-md text-[10.5px] font-black uppercase italic tracking-wide flex items-center gap-1.5 whitespace-nowrap cursor-pointer border transition-colors ${
+                activeTab === 'CUP'
+                  ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+                  : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+              }`}
+            >
+              <Trophy size={12} />
+              {confedCfg.cupShortName} ({confedCfg.cupTargetSize})
+            </button>
 
-          {confed.leagueOrder.map((code) => {
-            const lg = confed.leagues[code];
-            const isSelected = activeTab === code;
-            return (
-              <button
-                key={code}
-                type='button'
-                data-testid={`row-league-tab-${code}`}
-                onClick={() => setActiveTab(code)}
-                className={`px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide flex items-center gap-1.5 whitespace-nowrap cursor-pointer border transition-colors ${
-                  isSelected
-                    ? 'bg-emerald-600/30 border-emerald-400 text-white'
-                    : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
-                }`}
-              >
-                <FlagBadge code={lg.flagCode} label={lg.country} />
-                <span>{lg.shortName}</span>
-                <span className='text-[9px] text-emerald-300/80 tabular-nums'>
-                  {lg.matchday}/{lg.schedule.length}
-                </span>
-              </button>
-            );
-          })}
+            {confed.leagueOrder.map((code) => {
+              const lg = confed.leagues[code];
+              const isSelected = activeTab === code;
+              return (
+                <button
+                  key={code}
+                  type='button'
+                  data-testid={`row-league-tab-${code}`}
+                  onClick={() => setActiveTab(code)}
+                  className={`px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide flex items-center gap-1.5 whitespace-nowrap cursor-pointer border transition-colors ${
+                    isSelected
+                      ? 'bg-emerald-600/30 border-emerald-400 text-white'
+                      : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  <FlagBadge code={lg.flagCode} label={lg.country} />
+                  <span>{lg.shortName}</span>
+                  <span className='text-[9px] text-emerald-300/80 tabular-nums'>
+                    {lg.matchday}/{lg.schedule.length}
+                  </span>
+                </button>
+              );
+            })}
 
-          <button
-            type='button'
-            onClick={() => setActiveTab('PALMARES')}
-            className={`px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide flex items-center gap-1.5 whitespace-nowrap cursor-pointer border transition-colors ${
-              activeTab === 'PALMARES'
-                ? 'bg-sky-500/25 border-sky-400 text-sky-200'
-                : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
-            }`}
-          >
-            <Award size={12} />
-            Palmarés ({confed.palmares.length})
-          </button>
-        </div>
+            <button
+              type='button'
+              onClick={() => setActiveTab('PALMARES')}
+              className={`px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide flex items-center gap-1.5 whitespace-nowrap cursor-pointer border transition-colors ${
+                activeTab === 'PALMARES'
+                  ? 'bg-sky-500/25 border-sky-400 text-sky-200'
+                  : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+              }`}
+            >
+              <Award size={12} />
+              Palmarés ({confed.palmares.length})
+            </button>
+          </div>
+        )}
 
         {/* Body */}
-        <div className='flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-3'>
-          {activeTab === 'CUP' && (
+        <div className='relative z-10 flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-3'>
+          {modalMode === 'cwc' && (
+            <ClubWorldCupView
+              state={cwcState}
+              currentSeason={safeSeason}
+              highlightClubName={rowCareer?.teamName ?? null}
+            />
+          )}
+
+          {modalMode === 'confed' && activeTab === 'CUP' && (
             <>
               <div className={`rounded-lg bg-gradient-to-r ${confedCfg.accentBg} border border-amber-400/25 p-3 flex flex-col md:flex-row md:items-center justify-between gap-3`}>
                 <div className='space-y-1 min-w-0'>
@@ -554,86 +674,124 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
               )}
 
               {!isKoOnly && cupView === 'table' && (
-                <div className='overflow-x-auto rounded-lg border border-white/10 bg-black/30'>
-                  <table className='w-full text-left border-collapse min-w-[650px]'>
-                    <thead>
-                      <tr className='border-b border-white/10 bg-white/5 text-[9.5px] font-black uppercase tracking-wider text-slate-300'>
-                        <th className='py-2 px-2.5 w-8 text-center'>#</th>
-                        <th className='py-2 px-2'>Club</th>
-                        <th className='py-2 px-2 w-14 text-center'>Liga</th>
-                        <th className='py-2 px-1.5 w-16 text-center' title='Ataque / Oportunidades / Defensa (escala europea)'>A/O/D</th>
-                        <th className='py-2 px-1.5 w-20 text-center' title='Equivalencia frente a ligas europeas'>Nivel EU</th>
-                        <th className='py-2 px-1.5 w-9 text-center'>PJ</th>
-                        <th className='py-2 px-1.5 w-9 text-center'>PG</th>
-                        <th className='py-2 px-1.5 w-9 text-center'>PE</th>
-                        <th className='py-2 px-1.5 w-9 text-center'>PP</th>
-                        <th className='py-2 px-1.5 w-11 text-center'>GF</th>
-                        <th className='py-2 px-1.5 w-11 text-center'>GC</th>
-                        <th className='py-2 px-1.5 w-11 text-center'>DG</th>
-                        <th className='py-2 px-2.5 w-12 text-center'>PTS</th>
-                      </tr>
-                    </thead>
-                    <tbody className='divide-y divide-white/5 text-[11px]'>
-                      {cupStandings.map((team, idx) => {
-                        const pos = idx + 1;
-                        const euMeta = getEuropeComparisonMeta(team.att, team.opp, team.def);
-                        const zoneCls =
-                          pos <= 4
-                            ? 'border-l-2 border-l-emerald-400 bg-emerald-500/5'
-                            : pos <= 12
-                              ? 'border-l-2 border-l-sky-400 bg-sky-500/5'
-                              : 'border-l-2 border-l-transparent';
-                        return (
-                          <tr key={team.id} className={`${zoneCls} hover:bg-white/5`}>
-                            <td className='py-1.5 px-2.5 text-center font-black tabular-nums text-slate-300'>
-                              {pos}
-                            </td>
-                            <td className='py-1.5 px-2'>
-                              <div className='flex items-center gap-2 min-w-0'>
-                                <Shield color1={team.color1} color2={team.color2} initial={team.name} size='xs' />
-                                <span className='font-bold text-white truncate'>{team.name}</span>
-                              </div>
-                            </td>
-                            <td className='py-1.5 px-2 text-center'>
-                              <span className='text-[9.5px] font-black uppercase text-emerald-300/90'>
-                                {team.league}
-                              </span>
-                            </td>
-                            <td className='py-1.5 px-1.5 text-center tabular-nums text-[10px] font-bold text-slate-200'>
-                              {team.att}/{team.opp}/{team.def}
-                            </td>
-                            <td className='py-1.5 px-1.5 text-center'>
-                              <span
-                                title={`OVR ${euMeta.total}/14 · ${euMeta.tierLabel}`}
-                                className={`inline-block px-1.5 py-0.5 rounded border text-[8.5px] font-black uppercase whitespace-nowrap ${euMeta.colorCls}`}
-                              >
-                                {euMeta.shortLabel} · {euMeta.total}
-                              </span>
-                            </td>
-                            <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.p}</td>
-                            <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.w}</td>
-                            <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.d}</td>
-                            <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.l}</td>
-                            <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.gf}</td>
-                            <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.ga}</td>
-                            <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-200'>
-                              {team.gf - team.ga > 0 ? `+${team.gf - team.ga}` : team.gf - team.ga}
-                            </td>
-                            <td className='py-1.5 px-2.5 text-center font-black tabular-nums text-white'>
-                              {team.pts}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                  <div className='px-3 py-1.5 bg-white/5 border-t border-white/10 flex flex-wrap gap-3 text-[9.5px] font-bold text-slate-300'>
-                    <span className='flex items-center gap-1.5'>
-                      <span className='w-2 h-2 rounded-sm bg-emerald-400' /> 1º–4º Directo a Cuartos
-                    </span>
-                    <span className='flex items-center gap-1.5'>
-                      <span className='w-2 h-2 rounded-sm bg-sky-400' /> 5º–12º Play-offs (ida y vuelta)
-                    </span>
+                <div className='cn-stadium-panel rounded-xl border border-emerald-400/22 p-2.5 sm:p-3 space-y-2 shadow-xl'>
+                  <div className='bg-[#0b1511]/88 rounded-lg border border-emerald-400/22 max-h-[58dvh] overflow-auto overscroll-x-contain custom-scrollbar relative pb-1'>
+                    <table className='w-full text-left border-collapse min-w-[680px]'>
+                      <thead className='sticky top-0 z-30 bg-[#0a2215]'>
+                        <tr className='bg-[#0a2215] border-b border-emerald-400/25 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#d9e4dd]'>
+                          <th className='sticky top-0 left-0 z-50 bg-[#0a2215] px-1.5 py-2 text-center w-[38px] min-w-[38px]'>#</th>
+                          <th className='sticky top-0 left-[38px] z-50 bg-[#0a2215] px-2 py-2 min-w-[185px] border-r border-white/10'>Club</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 w-14 text-center'>Liga</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 w-20 text-center' title='Ataque / Oportunidades / Defensa'>A/O/D</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 w-24 text-center' title='Equivalencia frente a ligas europeas'>Nivel EU</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 w-9 text-center'>PJ</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 w-9 text-center text-[#22c55e]'>G</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 w-9 text-center'>E</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 w-9 text-center text-rose-300'>P</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-2 py-2 w-12 text-center text-amber-300'>PTS</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 w-11 text-center'>DG</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 w-10 text-center'>GF</th>
+                          <th className='sticky top-0 z-30 bg-[#0a2215] px-1.5 py-2 w-10 text-center'>GC</th>
+                        </tr>
+                      </thead>
+                      <tbody className='divide-y divide-white/[0.06] text-[10.5px]'>
+                        {cupStandings.map((team, idx) => {
+                          const pos = idx + 1;
+                          const isUser = rowCareer && rowCareer.teamName === team.name;
+                          const cupEff = resolveContextualStats(team, 'confederation');
+                          const euMeta = getEuropeComparisonMeta(cupEff.att, cupEff.opp, cupEff.def);
+                          const dg = team.gf - team.ga;
+                          const isTop4 = pos <= 4;
+                          const isPlayoff = pos > 4 && pos <= 12;
+                          const stickyBg = isUser
+                            ? 'bg-[#064e3b]'
+                            : isTop4
+                              ? 'bg-[#0c2118]'
+                              : isPlayoff
+                                ? 'bg-[#0c1b24]'
+                                : idx % 2 === 1
+                                  ? 'bg-[#121c18]'
+                                  : 'bg-[#0b1511]';
+                          const rowBg = isUser
+                            ? 'bg-[#064e3b]/80'
+                            : isTop4
+                              ? 'bg-[#0c2118]/90 hover:bg-[#17211d]'
+                              : isPlayoff
+                                ? 'bg-[#0c1b24]/90 hover:bg-[#17211d]'
+                                : idx % 2 === 1
+                                  ? 'bg-[#121c18] hover:bg-[#17211d]'
+                                  : 'bg-[#0b1511] hover:bg-[#17211d]';
+                          const markerClass = isTop4 ? 'bg-emerald-400' : isPlayoff ? 'bg-sky-400' : 'bg-transparent';
+                          const rankClass = isTop4 ? 'text-emerald-300' : isPlayoff ? 'text-sky-300' : 'text-slate-400';
+
+                          return (
+                            <tr key={team.id} className={`${rowBg} transition-colors`}>
+                              <td className={`sticky left-0 z-20 ${stickyBg} px-1.5 py-1.5 text-center w-[38px] min-w-[38px]`}>
+                                <div className='flex items-center justify-center gap-1'>
+                                  <span className={`w-[2.5px] h-3.5 rounded-full shrink-0 ${markerClass}`} />
+                                  <span className={`text-[10px] font-black tabular-nums w-[14px] text-right ${rankClass}`}>{pos}</span>
+                                </div>
+                              </td>
+                              <td className={`sticky left-[38px] z-20 ${stickyBg} px-2 py-1.5 border-r border-white/10`}>
+                                <div className='flex items-center gap-1.5 min-w-0'>
+                                  <Shield color1={team.color1} color2={team.color2} initial={team.name} size='xs' />
+                                  <span className={`text-[10.5px] font-bold uppercase truncate ${isUser ? 'text-amber-300' : 'text-white'}`}>
+                                    {team.name}
+                                  </span>
+                                  {pos === 1 && <Trophy size={10} className='text-amber-400 shrink-0' />}
+                                  {isUser && <span className='text-[8.5px] font-black uppercase text-[#22c55e] shrink-0'>TÚ</span>}
+                                </div>
+                              </td>
+                              <td className='py-1.5 px-1.5 text-center'>
+                                <span className='text-[9.5px] font-black uppercase text-emerald-300/90'>{team.league}</span>
+                              </td>
+                              <td className='py-1.5 px-1.5 text-center tabular-nums text-[10px] font-bold text-slate-200'>
+                                <span
+                                  title={cupEff.isNerfed ? `Base local ${cupEff.baseAtt}/${cupEff.baseOpp}/${cupEff.baseDef} → Copa ${cupEff.att}/${cupEff.opp}/${cupEff.def} (${cupEff.nerfDelta})` : 'Sin ajuste'}
+                                  className={cupEff.isNerfed ? 'inline-flex items-center gap-0.5 text-rose-200' : ''}
+                                >
+                                  {cupEff.isNerfed && <TrendingDown size={9} />}
+                                  {cupEff.att}/{cupEff.opp}/{cupEff.def}
+                                </span>
+                              </td>
+                              <td className='py-1.5 px-1.5 text-center'>
+                                <span
+                                  title={`OVR ${euMeta.total}/14 · ${euMeta.tierLabel}`}
+                                  className={`inline-block px-1.5 py-0.5 rounded border text-[8.5px] font-black uppercase whitespace-nowrap ${euMeta.colorCls}`}
+                                >
+                                  {euMeta.shortLabel} · {euMeta.total}
+                                </span>
+                              </td>
+                              <td className='py-1.5 px-1.5 text-center font-bold tabular-nums text-slate-200'>{team.p}</td>
+                              <td className='py-1.5 px-1.5 text-center font-bold tabular-nums text-emerald-300'>{team.w}</td>
+                              <td className='py-1.5 px-1.5 text-center font-bold tabular-nums text-slate-300'>{team.d}</td>
+                              <td className='py-1.5 px-1.5 text-center font-bold tabular-nums text-rose-300'>{team.l}</td>
+                              <td className='py-1.5 px-2 text-center font-black tabular-nums text-emerald-400 text-[11px]'>{team.pts}</td>
+                              <td className={`py-1.5 px-1.5 text-center font-bold tabular-nums ${dg > 0 ? 'text-emerald-300' : dg < 0 ? 'text-rose-300' : 'text-slate-400'}`}>
+                                {dg > 0 ? `+${dg}` : dg}
+                              </td>
+                              <td className='py-1.5 px-1.5 text-center font-semibold tabular-nums text-slate-300'>{team.gf}</td>
+                              <td className='py-1.5 px-1.5 text-center font-semibold tabular-nums text-slate-400'>{team.ga}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[9.5px] sm:text-[10px] font-semibold text-slate-300'>
+                    <div className='flex flex-wrap items-center gap-x-3.5 gap-y-1'>
+                      <span className='flex items-center gap-1.5'>
+                        <span className='w-2 h-2 rounded-xs bg-emerald-400' />
+                        <span className='font-bold text-white tabular-nums'>1º–4º</span>
+                        <span className='text-slate-400'>Directo a Cuartos</span>
+                      </span>
+                      <span className='flex items-center gap-1.5'>
+                        <span className='w-2 h-2 rounded-xs bg-sky-400' />
+                        <span className='font-bold text-white tabular-nums'>5º–12º</span>
+                        <span className='text-slate-400'>Play-offs (ida y vuelta)</span>
+                      </span>
+                    </div>
+                    <span className='text-slate-400 text-[9px]'>G: Victoria · E: Empate · P: Derrota</span>
                   </div>
                 </div>
               )}
@@ -726,146 +884,30 @@ export const RestOfWorldModal: React.FC<RestOfWorldModalProps> = ({
             </>
           )}
 
-          {selectedLeague && (
-            <>
-              <div className='rounded-lg bg-gradient-to-r from-[#0b2919] to-[#081d12] border border-emerald-400/25 p-3 flex flex-col md:flex-row md:items-center justify-between gap-3'>
-                <div className='flex items-center gap-2.5 min-w-0'>
-                  <FlagBadge code={selectedLeague.flagCode} label={selectedLeague.country} />
-                  <div className='min-w-0'>
-                    <h3 className='text-xs sm:text-sm font-black uppercase italic text-white truncate'>
-                      {selectedLeague.name} · {selectedLeague.country}
-                    </h3>
-                    <p className='text-[10px] font-bold text-emerald-300/90 tabular-nums'>
-                      Jornada {selectedLeague.matchday}/{selectedLeague.schedule.length} · Cupo {confedCfg.cupShortName}:{' '}
-                      {selectedLeague.cupQuota} {selectedLeague.cupQuota === 1 ? 'club' : 'clubes'}
-                      {(() => {
-                        const avgOvr =
-                          selectedLeague.teams.length > 0
-                            ? selectedLeague.teams.reduce((s, t) => s + t.att + t.opp + t.def, 0) / selectedLeague.teams.length
-                            : 0;
-                        const meta = getEuropeComparisonMeta(0, 0, Math.round(avgOvr));
-                        return ` · Media ${avgOvr.toFixed(1)} (${meta.shortLabel} EU)`;
-                      })()}
-                      {(() => {
-                        const nw = getLeagueNextScheduledWeek(selectedLeague);
-                        return nw != null ? ` · Próx. Sem. ${nw}` : ' · Finalizada';
-                      })()}
-                      {selectedLeague.champion ? ` · Campeón: ${selectedLeague.champion}` : ''}
-                    </p>
-                  </div>
-                </div>
-
-                <div className='flex flex-wrap items-center gap-2 shrink-0'>
-                  <span className='px-2.5 py-1.5 rounded-md bg-black/40 border border-emerald-400/25 text-[9.5px] font-bold text-emerald-200 flex items-center gap-1.5'>
-                    <Calendar size={12} className='text-cyan-300 shrink-0' />
-                    Ritmo liga europea (S.3–S.40)
-                  </span>
-                </div>
-              </div>
-
-              <div className='overflow-x-auto rounded-lg border border-white/10 bg-black/30'>
-                <table className='w-full text-left border-collapse min-w-[610px]'>
-                  <thead>
-                    <tr className='border-b border-white/10 bg-white/5 text-[9.5px] font-black uppercase tracking-wider text-slate-300'>
-                      <th className='py-2 px-2.5 w-8 text-center'>#</th>
-                      <th className='py-2 px-2'>Club</th>
-                      <th className='py-2 px-1.5 w-16 text-center' title='Ataque / Oportunidades / Defensa (escala europea)'>A/O/D</th>
-                      <th className='py-2 px-1.5 w-20 text-center' title='Equivalencia frente a ligas europeas'>Nivel EU</th>
-                      <th className='py-2 px-1.5 w-9 text-center'>PJ</th>
-                      <th className='py-2 px-1.5 w-9 text-center'>PG</th>
-                      <th className='py-2 px-1.5 w-9 text-center'>PE</th>
-                      <th className='py-2 px-1.5 w-9 text-center'>PP</th>
-                      <th className='py-2 px-1.5 w-11 text-center'>GF</th>
-                      <th className='py-2 px-1.5 w-11 text-center'>GC</th>
-                      <th className='py-2 px-1.5 w-11 text-center'>DG</th>
-                      <th className='py-2 px-2.5 w-12 text-center'>PTS</th>
-                    </tr>
-                  </thead>
-                  <tbody className='divide-y divide-white/5 text-[11px]'>
-                    {leagueStandings.map((team, idx) => {
-                      const qualifies = idx < selectedLeague.cupQuota;
-                      const euMeta = getEuropeComparisonMeta(team.att, team.opp, team.def);
-                      return (
-                        <tr
-                          key={team.id}
-                          className={`${qualifies ? 'border-l-2 border-l-amber-400 bg-amber-500/5' : 'border-l-2 border-l-transparent'} hover:bg-white/5`}
-                        >
-                          <td className='py-1.5 px-2.5 text-center font-black tabular-nums text-slate-300'>
-                            {idx + 1}
-                          </td>
-                          <td className='py-1.5 px-2'>
-                            <div className='flex items-center gap-2 min-w-0'>
-                              <Shield color1={team.color1} color2={team.color2} initial={team.name} size='xs' />
-                              <span className='font-bold text-white truncate'>{team.name}</span>
-                            </div>
-                          </td>
-                          <td className='py-1.5 px-1.5 text-center tabular-nums text-[10px] font-bold text-slate-200'>
-                            {team.att}/{team.opp}/{team.def}
-                          </td>
-                          <td className='py-1.5 px-1.5 text-center'>
-                            <span
-                              title={`OVR ${euMeta.total}/14 · ${euMeta.tierLabel}`}
-                              className={`inline-block px-1.5 py-0.5 rounded border text-[8.5px] font-black uppercase whitespace-nowrap ${euMeta.colorCls}`}
-                            >
-                              {euMeta.shortLabel} · {euMeta.total}
-                            </span>
-                          </td>
-                          <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.p}</td>
-                          <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.w}</td>
-                          <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.d}</td>
-                          <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.l}</td>
-                          <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.gf}</td>
-                          <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-300'>{team.ga}</td>
-                          <td className='py-1.5 px-1.5 text-center tabular-nums text-slate-200'>
-                            {team.gf - team.ga > 0 ? `+${team.gf - team.ga}` : team.gf - team.ga}
-                          </td>
-                          <td className='py-1.5 px-2.5 text-center font-black tabular-nums text-white'>
-                            {team.pts}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                <div className='px-3 py-1.5 bg-white/5 border-t border-white/10 text-[9.5px] font-bold text-slate-300 flex items-center gap-2'>
-                  <span className='w-2 h-2 rounded-sm bg-amber-400' />
-                  Clasifican a la siguiente {confedCfg.cupName} ({selectedLeague.cupQuota}{' '}
-                  {selectedLeague.cupQuota === 1 ? 'plaza garantizada' : 'plazas garantizadas'})
-                </div>
-              </div>
-
-              {selectedLeague.history.length > 0 && (
-                <div className='rounded-lg border border-white/10 bg-black/30 overflow-hidden'>
-                  <div className='px-3 py-1.5 bg-white/5 border-b border-white/10 text-[10px] font-black uppercase tracking-wider text-emerald-300'>
-                    Última jornada ({selectedLeague.history[0].round})
-                  </div>
-                  <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-white/5'>
-                    {selectedLeague.history[0].results.map((r, i) => {
-                      const h = selectedLeague.teams.find((t) => t.id === r.homeId);
-                      const a = selectedLeague.teams.find((t) => t.id === r.awayId);
-                      return (
-                        <div key={i} className='bg-[#071a0f] px-2.5 py-2 flex items-center justify-between gap-2 text-[10.5px]'>
-                          <div className='flex items-center gap-1.5 min-w-0 flex-1'>
-                            {h && <Shield color1={h.color1} color2={h.color2} initial={h.name} size='xs' />}
-                            <span className='truncate font-bold'>{r.homeName}</span>
-                          </div>
-                          <span className='px-1.5 py-0.5 rounded bg-black/50 font-black tabular-nums text-emerald-200 shrink-0'>
-                            {r.sh}–{r.sa}
-                          </span>
-                          <div className='flex items-center justify-end gap-1.5 min-w-0 flex-1'>
-                            <span className='truncate font-bold text-right'>{r.awayName}</span>
-                            {a && <Shield color1={a.color1} color2={a.color2} initial={a.name} size='xs' />}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </>
+          {modalMode === 'confed' && selectedLeague && (
+            <RoWLeagueView
+              key={`${activeConfedId}_${selectedLeague.code}`}
+              league={selectedLeague}
+              confedCfg={confedCfg}
+              userTeamId={rowCareer && rowCareer.confedId === activeConfedId && rowCareer.leagueCode === selectedLeague.code ? rowCareer.teamId : null}
+              onStartCareerWithClub={(team) => {
+                const created = createRoWCareer({
+                  managerName: rowCareer?.managerName || 'Míster',
+                  rowState: state,
+                  confedId: activeConfedId,
+                  leagueCode: selectedLeague.code,
+                  teamId: team.id
+                });
+                if (created) {
+                  updateRowCareer(created);
+                  setModalMode('career');
+                }
+              }}
+              onOpenCareerMatch={() => setModalMode('career')}
+            />
           )}
 
-          {activeTab === 'PALMARES' && (
+          {modalMode === 'confed' && activeTab === 'PALMARES' && (
             <div className='space-y-2.5'>
               {confed.palmares.length === 0 ? (
                 <div className='rounded-lg border border-white/10 bg-black/30 p-8 text-center space-y-2'>

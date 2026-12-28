@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 import {
-  ChevronLeft, Dices, Target, FileSignature, ShieldPlus, Upload, Palette, Trash2, Sparkles
+  ChevronLeft, Dices, Target, FileSignature, ShieldPlus, Upload, Palette, Trash2, Sparkles, Globe
 } from 'lucide-react';
 import {
   CONTRACT_SEASONS,
@@ -46,6 +46,7 @@ export interface CareerSelectViewProps {
   onBack: () => void;
   onStart: (teamId: any, managerName: string, compId: string, boardStrictness: BoardStrictness) => void;
   onStartCustomClub?: (config: CustomClubConfig, managerName: string, boardStrictness: BoardStrictness) => void;
+  onOpenRestOfWorldCareer?: () => void;
   pastCareers?: any[];
   onDeletePastCareer?: (idOrIndex: string | number) => void;
   ui: any;
@@ -58,6 +59,7 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
   onBack,
   onStart,
   onStartCustomClub,
+  onOpenRestOfWorldCareer,
   pastCareers = [],
   onDeletePastCareer,
   ui
@@ -298,9 +300,9 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
         </div>
       </div>
 
-      {/* Selector de modo: Sorteo 3ª Div vs Fundar Mi Club */}
-      {onStartCustomClub && (
-        <div className='grid grid-cols-2 gap-1.5 shrink-0'>
+      {/* Selector de modo: Sorteo 3ª Div vs Fundar Mi Club vs Resto del Mundo */}
+      {(onStartCustomClub || onOpenRestOfWorldCareer) && (
+        <div className={`grid gap-1.5 shrink-0 ${onStartCustomClub && onOpenRestOfWorldCareer ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <button
             type='button'
             onClick={() => { setConfirming(false); setMode('draw'); }}
@@ -313,18 +315,31 @@ export const CareerSelectView: React.FC<CareerSelectViewProps> = ({
             <Dices size={13} className='shrink-0' />
             Sorteo 3ª Div
           </button>
-          <button
-            type='button'
-            onClick={() => { setConfirming(false); setMode('create'); }}
-            className={`py-1.5 px-2 rounded-md text-[9.5px] font-black uppercase tracking-wider border flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              mode === 'create'
-                ? 'bg-[#0d331d] text-emerald-200 border-emerald-400/60 shadow-md'
-                : 'bg-[#041109]/80 text-slate-300 border-emerald-400/20 hover:text-white'
-            }`}
-          >
-            <ShieldPlus size={13} className='shrink-0' />
-            Fundar Mi Club
-          </button>
+          {onStartCustomClub && (
+            <button
+              type='button'
+              onClick={() => { setConfirming(false); setMode('create'); }}
+              className={`py-1.5 px-2 rounded-md text-[9.5px] font-black uppercase tracking-wider border flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                mode === 'create'
+                  ? 'bg-[#0d331d] text-emerald-200 border-emerald-400/60 shadow-md'
+                  : 'bg-[#041109]/80 text-slate-300 border-emerald-400/20 hover:text-white'
+              }`}
+            >
+              <ShieldPlus size={13} className='shrink-0' />
+              Fundar Mi Club
+            </button>
+          )}
+          {onOpenRestOfWorldCareer && (
+            <button
+              type='button'
+              data-testid='career-select-row-btn'
+              onClick={onOpenRestOfWorldCareer}
+              className='py-1.5 px-2 rounded-md text-[9.5px] font-black uppercase tracking-wider border flex items-center justify-center gap-1.5 transition-all cursor-pointer bg-sky-950/70 text-sky-200 border-sky-400/45 hover:bg-sky-900/70 hover:text-white shadow-sm'
+            >
+              <Globe size={13} className='shrink-0' />
+              Resto del Mundo
+            </button>
+          )}
         </div>
       )}
 

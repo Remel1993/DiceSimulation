@@ -76,7 +76,8 @@ export const HubView = ({
   careerPlaysWc = false,
   careerNcId = null,
   weeklyQueue = null,
-  onOpenWelcome
+  onOpenWelcome,
+  onAcceptEuropeanOffer
 }: any) => {
   const globalMatchday = seasonState?.globalMatchday || 1;
   const rawCurrentWeek = seasonState?.currentWeek || 1;
@@ -1118,10 +1119,10 @@ export const HubView = ({
                 </div>
                 <div className='min-w-0 flex-1 shortland:hidden land:hidden xl:block'>
                   <h4 className='text-[10.5px] font-black uppercase italic text-white leading-tight break-words'>
-                    Resto del mundo
+                    Mundo · MdC
                   </h4>
                   <p className='text-[9px] font-bold text-cyan-200/90 leading-tight mt-0.5 tabular-nums truncate'>
-                    {rowFinishedCups === 5 ? '5/5 Final' : `5 Conf. · S.${currentWeek}`}
+                    {rowFinishedCups === 5 ? '5/5 · Mundial' : `5 Conf. · Carrera`}
                   </p>
                 </div>
                 <span className='hidden land:inline-block shortland:hidden xl:hidden text-[10.5px] font-black uppercase italic text-cyan-100 tracking-wide'>
@@ -1332,6 +1333,8 @@ export const HubView = ({
           onSimulateWeek={onSimulateWeek}
           onNewSeason={onNewSeason}
           initialConfedId={rowInitialConfed}
+          europeanComps={comps}
+          onAcceptEuropeanOffer={onAcceptEuropeanOffer}
         />
       )}
     </div>

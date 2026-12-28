@@ -2,11 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Trophy, BarChart3, ArrowLeftRight } from 'lucide-react';
 import { CompetitionLogo } from './CompetitionLogo';
 import { getLast5 } from './ui/GameUI';
+import { getLocalFlagUrlForCode } from '../lib/countries';
 import {
   computeClubTableStats,
   computeStandingsPositionDeltas,
   getLeagueZoneMeta,
   getLeagueZoneLegend,
+  type LeagueZoneMeta,
+  type LeagueLegendItem,
   type StandingsMovementDirection,
 } from '../lib/careerStandingsView';
 
@@ -65,6 +68,13 @@ interface CareerStandingsTableProps {
     Shield: React.ComponentType<any>;
     FormBadges: React.ComponentType<{ form: string[] }>;
   };
+  rowConfig?: {
+    cupQuota: number;
+    cupLabel: string;
+    flagCode?: string;
+    country?: string;
+  };
+  onSelectTeam?: (team: any) => void;
 }
 
 export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
@@ -77,10 +87,41 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
   currentMatchday,
   totalRoundsCount,
   ui,
+  rowConfig,
+  onSelectTeam,
 }) => {
   const { Shield, FormBadges } = ui;
   const [standingsView, setStandingsView] = useState<'current' | 'previous'>('current');
+  const [rowFlagFailed, setRowFlagFailed] = useState(false);
   const resolvedDiv: 1 | 2 | 3 = div ?? (isDiv2 ? 2 : 1);
+
+  const resolveZone = (rank: number, total: number): LeagueZoneMeta => {
+    if (rowConfig) {
+      if (rank >= 1 && rank <= rowConfig.cupQuota) {
+        return {
+          zone: 'ucl',
+          label: rank === 1 ? `Líder · ${rowConfig.cupLabel}` : rowConfig.cupLabel,
+          shortLabel: rank === 1 ? 'Líder' : 'Copa Confed.',
+          rankClass: 'text-amber-300',
+          markerClass: 'bg-amber-400',
+          badgeClass: 'text-amber-300',
+          rowBgClass: 'bg-[#1a1a0e]/85',
+          stickyBgClass: 'bg-[#1a1a0e]',
+        };
+      }
+      return {
+        zone: 'mid',
+        label: 'Zona Media',
+        shortLabel: 'Liga',
+        rankClass: 'text-slate-400',
+        markerClass: 'bg-transparent',
+        badgeClass: 'text-slate-300',
+        rowBgClass: '',
+        stickyBgClass: '',
+      };
+    }
+    return getLeagueZoneMeta(rank, total, resolvedDiv, compId);
+  };
 
   const prevStandings = (
     resolvedDiv === 3
@@ -113,9 +154,18 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
   const myRow = myIndex >= 0 ? rows[myIndex] : null;
   const myRank = myIndex >= 0 ? myIndex + 1 : 0;
   const myStats = myRow ? computeClubTableStats(myRow) : null;
-  const myZone = myRank > 0 ? getLeagueZoneMeta(myRank, rows.length, resolvedDiv, compId) : null;
+  const myZone = myRank > 0 ? resolveZone(myRank, rows.length) : null;
   const myForm = myRow ? getLast5(myRow.id, leagueHistory) : [];
-  const legendItems = getLeagueZoneLegend(rows.length || 20, resolvedDiv, compId);
+  const legendItems: LeagueLegendItem[] = rowConfig
+    ? [
+        {
+          zone: 'ucl',
+          range: rowConfig.cupQuota === 1 ? '1º' : `1º–${rowConfig.cupQuota}º`,
+          label: `Clasifican a ${rowConfig.cupLabel}`,
+          dotClass: 'bg-amber-400',
+        },
+      ]
+    : getLeagueZoneLegend(rows.length || 20, resolvedDiv, compId);
   const positionDeltas = effectiveView === 'current'
     ? computeStandingsPositionDeltas(rows, leagueHistory)
     : {};
@@ -125,13 +175,22 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
       {/* Encabezado limpio de competición y selector Actual / Anterior */}
       <div className='flex flex-wrap items-center justify-between gap-2 pb-2 shortland:pb-1.5 border-b border-white/10'>
         <div className='flex items-center gap-2 min-w-0'>
-          <CompetitionLogo compId={compId} size={24} />
+          {rowConfig?.flagCode && !rowFlagFailed && getLocalFlagUrlForCode(rowConfig.flagCode) ? (
+            <img
+              src={getLocalFlagUrlForCode(rowConfig.flagCode)!}
+              alt={rowConfig.country || comp?.name || 'Liga'}
+              onError={() => setRowFlagFailed(true)}
+              className='w-6 h-4 rounded-[2px] object-cover border border-white/20 shrink-0'
+            />
+          ) : (
+            <CompetitionLogo compId={compId} size={24} />
+          )}
           <div className='min-w-0'>
             <h3 className='text-xs sm:text-sm font-black uppercase italic text-white leading-tight break-words'>
               {comp?.name || 'Liga Nacional'}
             </h3>
             <p className='text-[10px] sm:text-[10.5px] font-semibold text-slate-300 flex items-center gap-1.5 flex-wrap'>
-              <span>{`${resolvedDiv}ª División`}</span>
+              <span>{rowConfig?.country || `${resolvedDiv}ª División`}</span>
               <span aria-hidden='true' className='text-slate-500'>·</span>
               <span className='tabular-nums'>
                 {effectiveView === 'previous'
@@ -264,7 +323,7 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
             {rows.map((t, i) => {
               const rank = i + 1;
               const isUser = effectiveView === 'current' && t?.id === teamId;
-              const zoneMeta = getLeagueZoneMeta(rank, rows.length, resolvedDiv, compId);
+              const zoneMeta = resolveZone(rank, rows.length);
               const stats = computeClubTableStats(t);
               const form = effectiveView === 'previous' ? [] : getLast5(t?.id, leagueHistory);
               const move = t?.id != null ? positionDeltas[String(t.id)] : undefined;
@@ -299,7 +358,10 @@ export const CareerStandingsTable: React.FC<CareerStandingsTableProps> = ({
                   </td>
 
                   <td className={`sticky left-[28px] sm:left-[40px] z-20 ${stickyBg} px-1 sm:px-2 py-1.5 sm:py-2 w-[100px] min-w-[100px] max-w-[100px] sm:w-auto sm:min-w-[205px] sm:max-w-none border-r border-white/10`}>
-                    <div className='flex items-center gap-1 sm:gap-1.5 min-w-0'>
+                    <div
+                      onClick={onSelectTeam ? () => onSelectTeam(t) : undefined}
+                      className={`flex items-center gap-1 sm:gap-1.5 min-w-0 ${onSelectTeam ? 'cursor-pointer hover:text-emerald-300 transition-colors' : ''}`}
+                    >
                       <Shield color1={t?.color1} color2={t?.color2} initial={t?.name} size='xs' isFlag={t?.isFlag} />
                       <span className={`text-[9.5px] sm:text-[11px] font-bold uppercase break-words leading-[1.1] ${
                         isUser ? 'text-amber-300' : 'text-white'

@@ -795,6 +795,377 @@ function applyMatchResultToTeams(
   }
 }
 
+// ============================================================
+// Progressive Confederation Nerf System
+// NO champion bonus — winning a confederation cup ONLY grants
+// qualification to the Mundial de Clubes. Non-UEFA clubs are
+// nerfed progressively when leaving their domestic league:
+//   domestic -> confederation -> clubWorldCup
+// ============================================================
+export type StatsContext = 'domestic' | 'confederation' | 'clubWorldCup';
+
+export interface ContextualStatsResult {
+  att: number;
+  opp: number;
+  def: number;
+  total: number;
+  baseAtt: number;
+  baseOpp: number;
+  baseDef: number;
+  baseTotal: number;
+  nerfDelta: number;
+  isNerfed: boolean;
+  context: StatsContext;
+  contextLabel: string;
+}
+
+interface StatCapRule {
+  att: number;
+  opp: number;
+  def: number;
+  maxTotal: number;
+}
+
+const CONFED_CUP_LEAGUE_CAPS: Record<string, StatCapRule> = {
+  // CONMEBOL
+  BR: { att: 4, opp: 4, def: 4, maxTotal: 12 },
+  AR: { att: 4, opp: 4, def: 3, maxTotal: 11 },
+  CO: { att: 4, opp: 4, def: 3, maxTotal: 10 },
+  UY: { att: 4, opp: 4, def: 3, maxTotal: 10 },
+  CL: { att: 4, opp: 4, def: 3, maxTotal: 10 },
+  EC: { att: 4, opp: 4, def: 3, maxTotal: 10 },
+  PY: { att: 3, opp: 4, def: 2, maxTotal: 9 },
+  PE: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  BO: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  VE: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  // CONCACAF
+  MX: { att: 4, opp: 4, def: 3, maxTotal: 10 },
+  US: { att: 4, opp: 4, def: 2, maxTotal: 10 },
+  CR: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  HN: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  GT: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  PA: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  SV: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  NI: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  CB: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  // AFC
+  SA: { att: 4, opp: 4, def: 3, maxTotal: 10 },
+  JP: { att: 3, opp: 4, def: 3, maxTotal: 10 },
+  KR: { att: 3, opp: 4, def: 3, maxTotal: 10 },
+  AU: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  CN: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  AS: { att: 3, opp: 4, def: 2, maxTotal: 9 },
+  // CAF
+  EG: { att: 3, opp: 4, def: 3, maxTotal: 10 },
+  MA: { att: 3, opp: 4, def: 3, maxTotal: 10 },
+  ZA: { att: 3, opp: 4, def: 3, maxTotal: 10 },
+  AF: { att: 3, opp: 4, def: 2, maxTotal: 9 },
+  NG: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  // OFC
+  NZ: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  OC: { att: 2, opp: 2, def: 1, maxTotal: 5 }
+};
+
+const CLUB_WORLD_CUP_LEAGUE_CAPS: Record<string, StatCapRule> = {
+  // CONMEBOL — moderate nerf (still competitive vs EU Big 5, below Real Madrid/Barça 14)
+  BR: { att: 4, opp: 4, def: 3, maxTotal: 11 },
+  AR: { att: 4, opp: 4, def: 3, maxTotal: 10 },
+  CO: { att: 3, opp: 4, def: 3, maxTotal: 10 },
+  UY: { att: 3, opp: 4, def: 3, maxTotal: 10 },
+  CL: { att: 3, opp: 4, def: 3, maxTotal: 9 },
+  EC: { att: 3, opp: 4, def: 3, maxTotal: 9 },
+  PY: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  PE: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  BO: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  VE: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  // CONCACAF — strong nerf; minor nations strictly below Dep. La Coruña (3/3/3)
+  MX: { att: 3, opp: 4, def: 2, maxTotal: 9 },
+  US: { att: 3, opp: 4, def: 2, maxTotal: 9 },
+  CR: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  HN: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  GT: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  PA: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  SV: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  NI: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  CB: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  // AFC — strong nerf
+  SA: { att: 3, opp: 4, def: 2, maxTotal: 9 },
+  JP: { att: 3, opp: 4, def: 2, maxTotal: 9 },
+  KR: { att: 3, opp: 4, def: 2, maxTotal: 9 },
+  AU: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  CN: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  AS: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  // CAF — strong nerf
+  EG: { att: 3, opp: 4, def: 2, maxTotal: 9 },
+  MA: { att: 3, opp: 4, def: 2, maxTotal: 9 },
+  ZA: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  AF: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  NG: { att: 2, opp: 3, def: 2, maxTotal: 7 },
+  // OFC — maximum nerf (3ª División EU level)
+  NZ: { att: 2, opp: 2, def: 1, maxTotal: 5 },
+  OC: { att: 1, opp: 2, def: 1, maxTotal: 4 }
+};
+
+const CONFED_FALLBACK_CWC_CAPS: Record<ConfederationId, StatCapRule> = {
+  CONMEBOL: { att: 4, opp: 4, def: 3, maxTotal: 10 },
+  CONCACAF: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  AFC: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  CAF: { att: 3, opp: 3, def: 2, maxTotal: 8 },
+  OFC: { att: 2, opp: 2, def: 1, maxTotal: 5 }
+};
+
+function applyCapRule(
+  baseAtt: number,
+  baseOpp: number,
+  baseDef: number,
+  rule: StatCapRule
+): { att: number; opp: number; def: number } {
+  let att = Math.max(1, Math.min(baseAtt, rule.att));
+  let opp = Math.max(1, Math.min(baseOpp, rule.opp));
+  let def = Math.max(1, Math.min(baseDef, rule.def));
+
+  let safety = 0;
+  while (att + opp + def > rule.maxTotal && safety++ < 15) {
+    if (def >= att && def >= opp && def > 1) def -= 1;
+    else if (att >= opp && att > 1) att -= 1;
+    else if (opp > 1) opp -= 1;
+    else if (att > 1) att -= 1;
+    else if (def > 1) def -= 1;
+    else break;
+  }
+
+  return { att, opp, def };
+}
+
+export function resolveContextualStats(
+  team: { att: number; opp: number; def: number; confed?: ConfederationId | 'UEFA'; league?: string },
+  context: StatsContext
+): ContextualStatsResult {
+  const baseAtt = Math.max(1, Math.min(6, Math.round(team.att || 1)));
+  const baseOpp = Math.max(1, Math.min(6, Math.round(team.opp || 1)));
+  const baseDef = Math.max(1, Math.min(6, Math.round(team.def || 1)));
+  const baseTotal = baseAtt + baseOpp + baseDef;
+
+  const contextLabel =
+    context === 'domestic'
+      ? 'Liga Interna'
+      : context === 'confederation'
+        ? 'Copa Confederacional'
+        : 'Mundial de Clubes';
+
+  // UEFA clubs NEVER get nerfed; domestic context ALWAYS keeps full base stats
+  if (context === 'domestic' || team.confed === 'UEFA') {
+    return {
+      att: baseAtt,
+      opp: baseOpp,
+      def: baseDef,
+      total: baseTotal,
+      baseAtt,
+      baseOpp,
+      baseDef,
+      baseTotal,
+      nerfDelta: 0,
+      isNerfed: false,
+      context,
+      contextLabel
+    };
+  }
+
+  const leagueCode = team.league || '';
+  const rule =
+    context === 'confederation'
+      ? CONFED_CUP_LEAGUE_CAPS[leagueCode]
+      : CLUB_WORLD_CUP_LEAGUE_CAPS[leagueCode] ||
+        (team.confed ? CONFED_FALLBACK_CWC_CAPS[team.confed] : undefined);
+
+  if (!rule) {
+    return {
+      att: baseAtt,
+      opp: baseOpp,
+      def: baseDef,
+      total: baseTotal,
+      baseAtt,
+      baseOpp,
+      baseDef,
+      baseTotal,
+      nerfDelta: 0,
+      isNerfed: false,
+      context,
+      contextLabel
+    };
+  }
+
+  const capped = applyCapRule(baseAtt, baseOpp, baseDef, rule);
+  const total = capped.att + capped.opp + capped.def;
+  const nerfDelta = total - baseTotal;
+
+  return {
+    att: capped.att,
+    opp: capped.opp,
+    def: capped.def,
+    total,
+    baseAtt,
+    baseOpp,
+    baseDef,
+    baseTotal,
+    nerfDelta,
+    isNerfed: nerfDelta < 0,
+    context,
+    contextLabel
+  };
+}
+
+export interface RoWClubAnalytics {
+  teamId: number;
+  form: Array<'W' | 'D' | 'L'>;
+  homeW: number;
+  homeD: number;
+  homeL: number;
+  homeGF: number;
+  homeGA: number;
+  awayW: number;
+  awayD: number;
+  awayL: number;
+  awayGF: number;
+  awayGA: number;
+  cleanSheets: number;
+  streakType: 'W' | 'D' | 'L' | null;
+  streakCount: number;
+  unbeatenStreak: number;
+  biggestWin: { score: string; opponent: string; diff: number } | null;
+  recentMatches: Array<{ round: number; isHome: boolean; opponent: string; gf: number; ga: number; outcome: 'W' | 'D' | 'L' }>;
+}
+
+export interface RoWLeagueAnalytics {
+  byTeamId: Record<number, RoWClubAnalytics>;
+  totalMatches: number;
+  totalGoals: number;
+  avgGoalsPerMatch: number;
+  bestAttack: RoWTeam | null;
+  bestDefense: RoWTeam | null;
+  bestHome: { team: RoWTeam; pts: number; w: number; d: number; l: number } | null;
+  bestAway: { team: RoWTeam; pts: number; w: number; d: number; l: number } | null;
+  longestUnbeaten: { team: RoWTeam; count: number } | null;
+}
+
+export function computeRoWLeagueAnalytics(league: RoWLeagueState): RoWLeagueAnalytics {
+  const byTeamId: Record<number, RoWClubAnalytics> = {};
+  for (const t of league.teams) {
+    byTeamId[t.id] = {
+      teamId: t.id,
+      form: [],
+      homeW: 0, homeD: 0, homeL: 0, homeGF: 0, homeGA: 0,
+      awayW: 0, awayD: 0, awayL: 0, awayGF: 0, awayGA: 0,
+      cleanSheets: 0,
+      streakType: null,
+      streakCount: 0,
+      unbeatenStreak: 0,
+      biggestWin: null,
+      recentMatches: []
+    };
+  }
+
+  // Chronological order (oldest -> newest) for accurate streaks & form
+  const chronological = [...league.history].sort((a, b) => a.round - b.round);
+  let totalMatches = 0;
+  let totalGoals = 0;
+
+  for (const rd of chronological) {
+    for (const r of rd.results) {
+      totalMatches += 1;
+      totalGoals += r.sh + r.sa;
+      const hStats = byTeamId[r.homeId];
+      const aStats = byTeamId[r.awayId];
+      const hOut: 'W' | 'D' | 'L' = r.sh > r.sa ? 'W' : r.sh < r.sa ? 'L' : 'D';
+      const aOut: 'W' | 'D' | 'L' = r.sa > r.sh ? 'W' : r.sa < r.sh ? 'L' : 'D';
+
+      if (hStats) {
+        hStats.homeGF += r.sh;
+        hStats.homeGA += r.sa;
+        if (hOut === 'W') hStats.homeW += 1;
+        else if (hOut === 'D') hStats.homeD += 1;
+        else hStats.homeL += 1;
+        if (r.sa === 0) hStats.cleanSheets += 1;
+        hStats.form.push(hOut);
+        hStats.recentMatches.push({ round: rd.round, isHome: true, opponent: r.awayName, gf: r.sh, ga: r.sa, outcome: hOut });
+        if (hOut === 'W') {
+          const diff = r.sh - r.sa;
+          if (!hStats.biggestWin || diff > hStats.biggestWin.diff || (diff === hStats.biggestWin.diff && r.sh > Number(hStats.biggestWin.score.split('-')[0]))) {
+            hStats.biggestWin = { score: `${r.sh}-${r.sa}`, opponent: r.awayName, diff };
+          }
+        }
+      }
+
+      if (aStats) {
+        aStats.awayGF += r.sa;
+        aStats.awayGA += r.sh;
+        if (aOut === 'W') aStats.awayW += 1;
+        else if (aOut === 'D') aStats.awayD += 1;
+        else aStats.awayL += 1;
+        if (r.sh === 0) aStats.cleanSheets += 1;
+        aStats.form.push(aOut);
+        aStats.recentMatches.push({ round: rd.round, isHome: false, opponent: r.homeName, gf: r.sa, ga: r.sh, outcome: aOut });
+        if (aOut === 'W') {
+          const diff = r.sa - r.sh;
+          if (!aStats.biggestWin || diff > aStats.biggestWin.diff || (diff === aStats.biggestWin.diff && r.sa > Number(aStats.biggestWin.score.split('-')[0]))) {
+            aStats.biggestWin = { score: `${r.sa}-${r.sh}`, opponent: r.homeName, diff };
+          }
+        }
+      }
+    }
+  }
+
+  for (const s of Object.values(byTeamId)) {
+    if (s.form.length > 0) {
+      const last = s.form[s.form.length - 1];
+      s.streakType = last;
+      let cnt = 0;
+      for (let i = s.form.length - 1; i >= 0 && s.form[i] === last; i--) cnt++;
+      s.streakCount = cnt;
+      let unb = 0;
+      for (let i = s.form.length - 1; i >= 0 && s.form[i] !== 'L'; i--) unb++;
+      s.unbeatenStreak = unb;
+    }
+    s.form = s.form.slice(-5);
+    s.recentMatches = s.recentMatches.slice(-8).reverse();
+  }
+
+  const playedTeams = league.teams.filter((t) => t.p > 0);
+  const bestAttack = playedTeams.length
+    ? [...playedTeams].sort((a, b) => b.gf - a.gf || b.pts - a.pts)[0]
+    : null;
+  const bestDefense = playedTeams.length
+    ? [...playedTeams].sort((a, b) => a.ga - b.ga || b.pts - a.pts)[0]
+    : null;
+
+  let bestHome: RoWLeagueAnalytics['bestHome'] = null;
+  let bestAway: RoWLeagueAnalytics['bestAway'] = null;
+  let longestUnbeaten: RoWLeagueAnalytics['longestUnbeaten'] = null;
+
+  for (const t of playedTeams) {
+    const s = byTeamId[t.id];
+    const hPts = s.homeW * 3 + s.homeD;
+    const aPts = s.awayW * 3 + s.awayD;
+    if (!bestHome || hPts > bestHome.pts) bestHome = { team: t, pts: hPts, w: s.homeW, d: s.homeD, l: s.homeL };
+    if (!bestAway || aPts > bestAway.pts) bestAway = { team: t, pts: aPts, w: s.awayW, d: s.awayD, l: s.awayL };
+    if (!longestUnbeaten || s.unbeatenStreak > longestUnbeaten.count) {
+      longestUnbeaten = { team: t, count: s.unbeatenStreak };
+    }
+  }
+
+  return {
+    byTeamId,
+    totalMatches,
+    totalGoals,
+    avgGoalsPerMatch: totalMatches > 0 ? totalGoals / totalMatches : 0,
+    bestAttack,
+    bestDefense,
+    bestHome,
+    bestAway,
+    longestUnbeaten
+  };
+}
+
 function resolveTie(
   tie: RoWTie,
   teamMap: Map<number, RoWTeam>,
@@ -805,14 +1176,17 @@ function resolveTie(
   const a = teamMap.get(tie.aId);
   if (!h || !a) return tie;
 
-  const leg1 = simMatchGoals(h.opp, h.att, a.def, a.opp, a.att, h.def);
+  const hStats = resolveContextualStats(h, 'confederation');
+  const aStats = resolveContextualStats(a, 'confederation');
+
+  const leg1 = simMatchGoals(hStats.opp, hStats.att, aStats.def, aStats.opp, aStats.att, hStats.def);
   let sh2: number | null = null;
   let sa2: number | null = null;
   let totalH = leg1.sh;
   let totalA = leg1.sa;
 
   if (twoLegged) {
-    const leg2 = simMatchGoals(a.opp, a.att, h.def, h.opp, h.att, a.def);
+    const leg2 = simMatchGoals(aStats.opp, aStats.att, hStats.def, hStats.opp, hStats.att, aStats.def);
     sh2 = leg2.sh;
     sa2 = leg2.sa;
     totalH += leg2.sa;
@@ -824,7 +1198,7 @@ function resolveTie(
   let winnerId = totalH > totalA ? h.id : totalA > totalH ? a.id : null;
 
   if (winnerId == null) {
-    const pens = simPenaltyShootout(h.att, a.def, a.att, h.def);
+    const pens = simPenaltyShootout(hStats.att, aStats.def, aStats.att, hStats.def);
     penH = pens.scoreH;
     penA = pens.scoreA;
     winnerId = penH >= penA ? h.id : a.id;
@@ -1015,7 +1389,8 @@ export function createDefaultRestOfWorldState(
 export function simulateRoWLeagueRound(
   state: RestOfWorldState,
   confedId: ConfederationId,
-  leagueCode: string
+  leagueCode: string,
+  overrideMatch?: { homeId: number; awayId: number; sh: number; sa: number }
 ): RestOfWorldState {
   const confed = state.confederations[confedId];
   const league = confed?.leagues[leagueCode];
@@ -1030,7 +1405,13 @@ export function simulateRoWLeagueRound(
     const h = teams.find((t) => t.id === fx.homeId);
     const a = teams.find((t) => t.id === fx.awayId);
     if (!h || !a) continue;
-    const { sh, sa } = simMatchGoals(h.opp, h.att, a.def, a.opp, a.att, h.def);
+    const isOverride =
+      overrideMatch &&
+      overrideMatch.homeId === h.id &&
+      overrideMatch.awayId === a.id;
+    const { sh, sa } = isOverride
+      ? { sh: overrideMatch.sh, sa: overrideMatch.sa }
+      : simMatchGoals(h.opp, h.att, a.def, a.opp, a.att, h.def);
     applyMatchResultToTeams(teams, h.id, a.id, sh, sa);
     results.push({ homeId: h.id, awayId: a.id, homeName: h.name, awayName: a.name, sh, sa });
   }
@@ -1126,7 +1507,9 @@ export function simulateConfedCupRound(
       const h = teams.find((t) => t.id === fx.homeId);
       const a = teams.find((t) => t.id === fx.awayId);
       if (!h || !a) continue;
-      const { sh, sa } = simMatchGoals(h.opp, h.att, a.def, a.opp, a.att, h.def);
+      const hStats = resolveContextualStats(h, 'confederation');
+      const aStats = resolveContextualStats(a, 'confederation');
+      const { sh, sa } = simMatchGoals(hStats.opp, hStats.att, aStats.def, aStats.opp, aStats.att, hStats.def);
       applyMatchResultToTeams(teams, h.id, a.id, sh, sa);
       results.push({ homeId: h.id, awayId: a.id, homeName: h.name, awayName: a.name, sh, sa });
     }

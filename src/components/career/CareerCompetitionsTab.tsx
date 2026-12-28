@@ -29,12 +29,83 @@ import { CareerChampionsHub } from '@/components/CareerChampionsHub';
 import { CareerUELHub } from '@/components/CareerUELHub';
 import { CareerWorldCupBracket, ProjectedOctavosCard } from '@/components/CareerWorldCupBracket';
 import { CareerStandingsTable } from '@/components/CareerStandingsTable';
+import { ClubWorldCupView } from '@/components/ClubWorldCupView';
+import {
+  loadRestOfWorldStateAsync,
+  loadRestOfWorldStateSync,
+  saveRestOfWorldState,
+  syncRestOfWorldToWeek,
+  type RestOfWorldState
+} from '@/lib/restOfWorld';
+import {
+  loadClubWorldCupStateAsync,
+  loadClubWorldCupStateSync,
+  type ClubWorldCupState
+} from '@/lib/clubWorldCup';
 import { Panel } from './CareerSharedUI';
+
+const CareerClubWorldCupSection: React.FC<{
+  allComps?: Record<string, any>;
+  seasonNumber: number;
+  currentWeek: number;
+  isGlobalSeasonOver: boolean;
+  onOpenRestOfWorld?: (mode?: 'confed' | 'cwc' | 'career') => void;
+}> = ({ allComps, seasonNumber, currentWeek, isGlobalSeasonOver, onOpenRestOfWorld }) => {
+  const [rowState, setRowState] = React.useState<RestOfWorldState>(() => loadRestOfWorldStateSync());
+  const [cwcState, setCwcState] = React.useState<ClubWorldCupState>(() =>
+    loadClubWorldCupStateSync(loadRestOfWorldStateSync(), allComps, seasonNumber)
+  );
+  const allCompsRef = React.useRef(allComps);
+  allCompsRef.current = allComps;
+
+  React.useEffect(() => {
+    let cancelled = false;
+    loadRestOfWorldStateAsync().then(async (loadedRow) => {
+      if (cancelled) return;
+      const { state: synced, changed } = syncRestOfWorldToWeek(loadedRow, Math.max(1, currentWeek), Math.max(1, seasonNumber), {
+        isSeasonOver: isGlobalSeasonOver
+      });
+      if (changed) saveRestOfWorldState(synced);
+      const loadedCwc = await loadClubWorldCupStateAsync(synced, allCompsRef.current, seasonNumber);
+      if (cancelled) return;
+      setRowState(synced);
+      setCwcState(loadedCwc);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [seasonNumber, currentWeek, isGlobalSeasonOver]);
+
+  return (
+    <div className='space-y-2.5'>
+      {onOpenRestOfWorld && (
+        <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#051a0f] border border-cyan-400/30 px-3 py-2'>
+          <span className='text-[10px] font-bold text-cyan-200'>
+            Clasificados reales de Europa (UEFA) + CONMEBOL, CONCACAF, AFC, CAF y OFC.
+          </span>
+          <button
+            type='button'
+            onClick={() => onOpenRestOfWorld('confed')}
+            className='px-2.5 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-100 text-[9.5px] font-black uppercase tracking-wider cursor-pointer'
+          >
+            Abrir Resto del Mundo (32 Ligas)
+          </button>
+        </div>
+      )}
+      <ClubWorldCupView
+        state={cwcState}
+        currentSeason={seasonNumber}
+      />
+    </div>
+  );
+};
 
 export interface CareerCompetitionsTabProps {
   isNationalCareer: boolean;
-  compSubTab: 'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'uecl' | 'wc' | 'wcBracket';
-  setCompSubTab: (sub: 'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'uecl' | 'wc' | 'wcBracket') => void;
+  compSubTab: 'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'uecl' | 'cwc' | 'wc' | 'wcBracket';
+  setCompSubTab: (sub: 'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'uecl' | 'cwc' | 'wc' | 'wcBracket') => void;
+  seasonNumber?: number;
+  onOpenRestOfWorld?: (mode?: 'confed' | 'cwc' | 'career') => void;
   wcInfo: any;
   wcBracketData: any;
   wcComp: any;
@@ -166,6 +237,8 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
   ueclComp = null,
   ueclInfo = null,
   isGlobalSeasonOver,
+  seasonNumber = 1,
+  onOpenRestOfWorld,
   onNewSeason,
   onBackToMain,
   onOpenDrillModal,
@@ -316,6 +389,18 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
           <Globe size={12} className='text-emerald-300' /> UECL {ueclPhaseText ? `· ${ueclPhaseText}` : ''}
         </button>
       )}
+      <button
+        type='button'
+        data-testid='career-comp-tab-cwc'
+        onClick={() => setCompSubTab('cwc')}
+        className={`flex-1 py-1.5 shortland:py-1 px-2.5 rounded-sm text-[9.5px] font-black uppercase italic tracking-wider transition-all flex items-center justify-center gap-1 shrink-0 cursor-pointer border ${
+          compSubTab === 'cwc'
+            ? 'bg-[#0c2d3b] text-cyan-100 border-amber-400/60 shadow-sm'
+            : 'text-cyan-200 border-cyan-500/20 hover:bg-cyan-500/10'
+        }`}
+      >
+        <Trophy size={12} className='text-amber-300' /> Mundial Clubes
+      </button>
     </div>
 
     {compSubTab === 'calendar' && (
@@ -1186,6 +1271,16 @@ export const CareerCompetitionsTab: React.FC<CareerCompetitionsTabProps> = ({
         currentWeek={careerCurrentWeek}
         nextUelWeek={nextUeclWeek}
         ui={ui}
+      />
+    )}
+
+    {compSubTab === 'cwc' && (
+      <CareerClubWorldCupSection
+        allComps={allComps}
+        seasonNumber={seasonNumber || career?.season || 1}
+        currentWeek={careerCurrentWeek}
+        isGlobalSeasonOver={isGlobalSeasonOver}
+        onOpenRestOfWorld={onOpenRestOfWorld}
       />
     )}
 

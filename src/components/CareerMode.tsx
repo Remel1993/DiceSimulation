@@ -151,6 +151,7 @@ export interface CareerViewProps {
   ueclComp?: any;
   onPlayUeclMatch?: () => void;
   onSimulateUeclMatch?: () => void;
+  onOpenRestOfWorld?: (mode?: 'confed' | 'cwc' | 'career') => void;
   onRenameManager: (name: string) => void;
   reviewDone?: boolean;
   contractSigned?: boolean;
@@ -225,13 +226,14 @@ export const CareerView: React.FC<CareerViewProps> = ({
   onStartPromise, onDismissResolvedPromise, onToggleTrait,
   pastCareers = [], onDeletePastCareer, tab: externalTab, onTabChange: onExternalTabChange,
   marketSubTab: externalMarketSubTab, onMarketSubTabChange: onExternalMarketSubTabChange,
+  onOpenRestOfWorld,
   currentMatchKey = '', ui
 }) => {
   const { Shield, FormBadges } = ui;
   const isNationalCareer = career.compId === 'C2';
   const [internalTab, setInternalTab] = useState<'main' | 'squad' | 'competitions' | 'market' | 'career'>('main');
   const [rightPanelTab, setRightPanelTab] = useState<'table' | 'board' | 'news'>('table');
-  const [compSubTab, setCompSubTab] = useState<'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'uecl' | 'wc' | 'wcBracket'>('table');
+  const [compSubTab, setCompSubTab] = useState<'table' | 'calendar' | 'nc' | 'cl' | 'uel' | 'uecl' | 'cwc' | 'wc' | 'wcBracket'>('table');
   const [internalMarketSubTab, setInternalMarketSubTab] = useState<'jobs' | 'inbox'>('jobs');
   const [careerSubTab, setCareerSubTab] = useState<'objectives' | 'club' | 'legend'>('objectives');
   const marketSubTab = externalMarketSubTab !== undefined ? externalMarketSubTab : internalMarketSubTab;
@@ -5163,6 +5165,8 @@ export const CareerView: React.FC<CareerViewProps> = ({
               ueclComp={ueclComp}
               ueclInfo={ueclInfo}
               isGlobalSeasonOver={isGlobalSeasonOver}
+              seasonNumber={seasonState?.season || 1}
+              onOpenRestOfWorld={onOpenRestOfWorld}
               onNewSeason={onNewSeason}
               onBackToMain={() => setTab('main')}
               onOpenDrillModal={() => setShowDrillModal(true)}

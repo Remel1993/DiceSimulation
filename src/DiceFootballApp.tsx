@@ -57,6 +57,8 @@ import { HubView } from '@/components/HubView';
 import { ConfigPanel } from '@/components/ConfigPanel';
 import { OfflineIndicator } from '@/components/PWAControls';
 import { MusicTriggerButton } from '@/components/MusicPlayer';
+import { RestOfWorldModal } from '@/components/RestOfWorldModal';
+import type { EuropeanBridgeOffer, RoWCareerState } from '@/lib/rowCareer';
 
 import { 
   isChampionsMatchWeek, isEuropaLeagueMatchWeek, isNationalCupWeek, isNationalCupMatchWeek, getSemanaCalendario, 
@@ -450,6 +452,8 @@ function DiceFootballApp() {
 
   const [isSeasonCalendarOpen, setIsSeasonCalendarOpen] = useState(false);
   const [isNationalCupsOpen, setIsNationalCupsOpen] = useState(false);
+  const [showCareerRowModal, setShowCareerRowModal] = useState(false);
+  const [careerRowInitialMode, setCareerRowInitialMode] = useState<'confed' | 'cwc' | 'career'>('career');
   const [milestoneToast, setMilestoneToast] = useState<{ title: string; desc?: string; week: number; isMarket?: boolean } | null>(() => {
     const initialWk = seasonState?.currentWeek || 1;
     const marketNotice = getTransferMarketNotice(initialWk);
@@ -1898,8 +1902,8 @@ function DiceFootballApp() {
     const isTwoLegComp =
       !activeComp?.isCustomTournament &&
       activeCompId !== 'CUSTOM' &&
-      (activeCompId === 'C1' || activeCompId === 'C3');
-    const isVuelta = isTwoLegComp && activeComp.matchday % 2 !== 0 && activeComp.phase !== 'Final' && activeComp.phase !== 'TercerPuesto' && activeComp.phase !== 'groups';
+      (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4');
+    const isVuelta = isTwoLegComp && activeComp.matchday % 2 !== 0 && activeComp.phase !== 'Final' && activeComp.phase !== 'TercerPuesto' && activeComp.phase !== 'groups' && activeComp.phase !== 'swiss';
     let aggregate = null;
     if (isVuelta && activeComp.bracket) {
       const matchArray = Array.isArray(activeComp.bracket[activeComp.phase]) ? activeComp.bracket[activeComp.phase] : [activeComp.bracket[activeComp.phase]];
@@ -1911,7 +1915,7 @@ function DiceFootballApp() {
     setMatchState({
       home, away, scoreH: 0, scoreA: 0, oppH: home.opp, oppA: away.opp, turn: 'H', phase: 'att', isDiv2Context: matchDiv === 2, matchDiv,
       logs: ['⚽ ¡Comienza el encuentro!', aggregate ? `📊 Global: ${aggregate.sh} - ${aggregate.sa}` : 'Al terreno de juego.'],
-      lastDie: 1, finished: false, isKnockout: activeComp.type === 'knockout' || (activeComp.type === 'cup' && activeComp.phase !== 'groups'), penalties: null, aggregate
+      lastDie: 1, finished: false, isKnockout: activeComp.type === 'knockout' || (activeComp.type === 'cup' && activeComp.phase !== 'groups' && activeComp.phase !== 'swiss'), penalties: null, aggregate
     });
     setCompView('playing');
   };
@@ -3089,6 +3093,81 @@ function DiceFootballApp() {
         def: team.def
       }
     }));
+    setView('career');
+  };
+
+  const startCareerFromRoW = (offer: EuropeanBridgeOffer, rowCareer: RoWCareerState) => {
+    const compObj = comps[offer.compId];
+    const targetDiv = offer.div === 2 ? 2 : 3;
+    const pool = targetDiv === 2 ? compObj?.teams2 : compObj?.teams3;
+    const team = Array.isArray(pool) ? pool.find(t => t.id === offer.teamId || t.name === offer.teamName) : null;
+    if (!team) return;
+    playSigningSound();
+
+    if (career.originalTeamStats || careerTeam) {
+      setComps(prev => restoreClubOriginalStatsInComps(prev, career.originalTeamStats, careerTeam?.name));
+    }
+
+    const scaledRep = clampRep(Math.min(55, Math.max(15, Math.round((rowCareer.reputation || 35) * 0.7))));
+    const bonusPe = Math.min(40, (rowCareer.trophies?.length || 0) * 10);
+    const managerName = (rowCareer.managerName || '').trim() || career.manager || 'DT';
+
+    setCareer(c => ({
+      ...DEFAULT_CAREER,
+      active: true,
+      manager: managerName,
+      boardStrictness: c.boardStrictness || 'exigente',
+      compId: offer.compId,
+      div: targetDiv,
+      teamId: team.id,
+      tier: tierOf(team),
+      pe: bonusPe,
+      reputation: c.seasonHistory?.length ? Math.max(clampRep(c.reputation), scaledRep) : scaledRep,
+      seasonStartReputation: c.seasonHistory?.length ? Math.max(clampRep(c.reputation), scaledRep) : scaledRep,
+      startedSeason: seasonState.season || 1,
+      contractStart: seasonState.season || 1,
+      contractSeasons: CONTRACT_SEASONS,
+      baseDist: { att: team.att, opp: team.opp, def: team.def },
+      tactic: { att: team.att, opp: team.opp, def: team.def },
+      seasonHistory: c.seasonHistory || [],
+      firstTeamId: c.firstTeamId || team.id,
+      firstTeamCompId: c.firstTeamCompId || offer.compId,
+      firstTeamDiv: c.firstTeamDiv || targetDiv,
+      signedForSeason: 0,
+      joinedSeason: seasonState.season || 1,
+      joinedMatchday: team.p || 0,
+      lastProcessedSeason: c.lastProcessedSeason || 0,
+      medicalImmunityWeeks: 0,
+      trainedMatchday: -1,
+      trainedMatchKey: null,
+      trainedLeagueMatchKey: null,
+      trainedClMatchKey: null,
+      trainedUelMatchKey: null,
+      trainedUeclMatchKey: null,
+      trainedNcMatchKey: null,
+      trainedWcMatchKey: null,
+      morale: MORALE_DEFAULT,
+      moraleTalkCooldown: 0,
+      ultimoAlientoCooldown: 0,
+      seasonPeEarned: 0,
+      lastMoraleEvent: null,
+      pendingMoraleTalk: null,
+      boardMoraleMomentum: 0,
+      fatigue: FATIGUE_DEFAULT,
+      fatigueRotationActive: false,
+      lastFatigueEvent: null,
+      lastMatchWeek: null,
+      originalTeamStats: {
+        teamId: team.id,
+        compId: offer.compId,
+        div: targetDiv,
+        att: team.att,
+        opp: team.opp,
+        def: team.def
+      }
+    }));
+    setShowCareerRowModal(false);
+    setCareerTab('main');
     setView('career');
   };
 
@@ -15596,6 +15675,7 @@ function DiceFootballApp() {
                     careerPlaysWc={isCareerAliveInC2}
                     careerNcId={careerNcId}
                     onOpenWelcome={handleOpenWelcome}
+                    onAcceptEuropeanOffer={startCareerFromRoW}
                   />
                 </div>
               )}
@@ -15681,6 +15761,10 @@ function DiceFootballApp() {
                 onBack={() => setView('hub')}
                 onStart={startCareer}
                 onStartCustomClub={startCustomCareer}
+                onOpenRestOfWorldCareer={() => {
+                  setCareerRowInitialMode('career');
+                  setShowCareerRowModal(true);
+                }}
                 pastCareers={pastCareers}
                 onDeletePastCareer={handleDeletePastCareer}
                 ui={careerUi}
@@ -15807,6 +15891,10 @@ function DiceFootballApp() {
                   onDeletePastCareer={handleDeletePastCareer}
                   allComps={comps}
                   archive={archive}
+                  onOpenRestOfWorld={(mode = 'confed') => {
+                    setCareerRowInitialMode(mode);
+                    setShowCareerRowModal(true);
+                  }}
                   ui={careerUi}
                 />
               </div>
@@ -15819,6 +15907,10 @@ function DiceFootballApp() {
                   onBack={() => setView('hub')}
                   onStart={startCareer}
                   onStartCustomClub={startCustomCareer}
+                  onOpenRestOfWorldCareer={() => {
+                    setCareerRowInitialMode('career');
+                    setShowCareerRowModal(true);
+                  }}
                   pastCareers={pastCareers}
                   onDeletePastCareer={handleDeletePastCareer}
                   ui={careerUi}
@@ -15882,6 +15974,7 @@ function DiceFootballApp() {
                 careerPlaysWc={isCareerAliveInC2}
                 careerNcId={careerNcId}
                 onOpenWelcome={handleOpenWelcome}
+                onAcceptEuropeanOffer={startCareerFromRoW}
               />
             </div>
           )}
@@ -15944,6 +16037,27 @@ function DiceFootballApp() {
         career={career}
         palmaresVersion={palmaresVersion}
       />
+      {showCareerRowModal && (
+        <RestOfWorldModal
+          isOpen={showCareerRowModal}
+          onClose={() => setShowCareerRowModal(false)}
+          currentWeek={Math.min(42, Math.max(1, seasonState?.currentWeek || 1))}
+          rawCurrentWeek={seasonState?.currentWeek || 1}
+          seasonNumber={seasonState?.season || 1}
+          isGlobalSeasonOver={isGlobalSeasonComplete({
+            currentWeek: seasonState?.currentWeek || 1,
+            comps,
+            allLeaguesFinished,
+            careerWorldCupEliminated: isCareerWcEliminated,
+            gameMode
+          })}
+          onSimulateWeek={simulateSeasonWeek}
+          onNewSeason={() => startNewGlobalSeason(view === 'career' ? 'career' : 'hub')}
+          initialMode={careerRowInitialMode}
+          europeanComps={comps}
+          onAcceptEuropeanOffer={startCareerFromRoW}
+        />
+      )}
       <OfflineIndicator />
     </div>
   );
