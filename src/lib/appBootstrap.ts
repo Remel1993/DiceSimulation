@@ -142,7 +142,27 @@ export function restoreCompsSnapshot(
     }
   });
 
-  if (!merged['C1']?.teams?.length || !merged['C1']?.groups) {
+  const hasValidSwissComp = (comp: any) =>
+    Boolean(
+      comp &&
+        Array.isArray(comp.teams) &&
+        comp.teams.length > 0 &&
+        (comp.customFormat === 'swiss' ||
+          comp.format === 'swiss' ||
+          comp.phase === 'swiss' ||
+          Array.isArray(comp.swissSchedule) ||
+          Array.isArray(comp.bracket?.swissTopSeedIds))
+    );
+
+  const isUnstartedLegacyCup = (comp: any) =>
+    Boolean(
+      comp &&
+        !hasValidSwissComp(comp) &&
+        Number(comp.matchday || 0) === 0 &&
+        (!Array.isArray(comp.history) || comp.history.length === 0)
+    );
+
+  if (!merged['C1']?.teams?.length || (!hasValidSwissComp(merged['C1']) && (!merged['C1']?.groups || isUnstartedLegacyCup(merged['C1'])))) {
     const clData = getAutoFillData('C1', merged);
     if (clData) {
       merged['C1'] = {
@@ -159,7 +179,11 @@ export function restoreCompsSnapshot(
     merged['C1'].bracket = sanitizeChampionsBracket(merged['C1'].bracket, merged['C1'].teams);
   }
   if (merged['C3']) {
-    if (!merged['C3'].teams?.length || !merged['C3'].bracket || !merged['C3'].bracket.Dieciseisavos || merged['C3'].phase === 'groups') {
+    const needsUelInit =
+      !merged['C3'].teams?.length ||
+      isUnstartedLegacyCup(merged['C3']) ||
+      (!hasValidSwissComp(merged['C3']) && (!merged['C3'].bracket || !merged['C3'].bracket.Dieciseisavos || merged['C3'].phase === 'groups'));
+    if (needsUelInit) {
       const uelData = getAutoFillData('C3', merged);
       merged['C3'] = {
         ...defaultComps['C3'],
@@ -170,10 +194,28 @@ export function restoreCompsSnapshot(
         type: 'cup'
       };
     }
-    merged['C3'] = sanitizeEuropaLeagueTeams(merged['C3'], merged['C1']);
+    if (!hasValidSwissComp(merged['C3'])) {
+      merged['C3'] = sanitizeEuropaLeagueTeams(merged['C3'], merged['C1']);
+    }
     if (merged['C3']?.bracket) {
       merged['C3'].bracket = sanitizeChampionsBracket(merged['C3'].bracket, merged['C3'].teams);
     }
+  }
+  if (!merged['C4']?.teams?.length || !hasValidSwissComp(merged['C4'])) {
+    const ueclData = getAutoFillData('C4', merged);
+    if (ueclData) {
+      merged['C4'] = {
+        ...defaultComps['C4'],
+        ...merged['C4'],
+        ...ueclData,
+        id: 'C4',
+        name: 'UEFA Conference League',
+        type: 'cup'
+      };
+    }
+  }
+  if (merged['C4']?.bracket) {
+    merged['C4'].bracket = sanitizeChampionsBracket(merged['C4'].bracket, merged['C4'].teams);
   }
   if (!wcAllowed) {
     merged['C2'] = createDormantWorldCupComp(merged['C2'], seasonNumber);

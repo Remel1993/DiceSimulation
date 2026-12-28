@@ -175,7 +175,9 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                       </div>
                     </div>
                     <p className='text-[9.5px] font-medium text-amber-200/85 bg-amber-950/40 p-2 rounded-sm border border-amber-500/25'>
-                      🛡️ Obtienes plaza de repesca para disputar la <span className='font-black text-amber-300'>UEFA Europa League</span>.
+                      {isSwissCustomComp(activeComp)
+                        ? 'Fin de la participación europea esta temporada.'
+                        : <>🛡️ Obtienes plaza de repesca para disputar la <span className='font-black text-amber-300'>UEFA Europa League</span>.</>}
                     </p>
                   </>
                 ) : (
@@ -1006,7 +1008,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                     </div>
                   )}
 
-                  {activeCompId !== 'C3' && (activeComp.groups || []).length > 0 && (
+                  {activeCompId !== 'C3' && activeCompId !== 'C4' && (activeComp.groups || []).length > 0 && (
                     <div className='space-y-2.5'>
                       <h2 className='text-[11px] font-black uppercase text-slate-200 border-b border-white/15 pb-1'>Fase de Grupos</h2>
                       {(activeComp.groups || []).map((group: any, gi: number) => {
@@ -1092,7 +1094,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                               {matchArray.map((m: any, mi: number) => {
                                 if (!m) return null;
                                 const home = (activeComp.teams || []).find((t: any) => t.id === m.hId); const away = (activeComp.teams || []).find((t: any) => t.id === m.aId);
-                                const isChampions = activeCompId === 'C1' || activeCompId === 'C3';
+                                const isChampions = activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4';
                                 const isTwoLegged = (isChampions || isSwissTwoLeggedRound(activeComp, phase)) && phase !== 'Final' && phase !== 'TercerPuesto';
                                 const isPlayedIda = m.sh !== null && m.sh !== undefined;
                                 const isPlayedVuelta = isTwoLegged && m.sh2 !== null && m.sh2 !== undefined;
@@ -1208,7 +1210,7 @@ export const CompetitionSubModals: React.FC<CompetitionSubModalsProps> = ({
                   {['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'TercerPuesto', 'Final']
                     .filter(p => activeComp.bracket[p] && (bracketRoundFilter === 'ALL' || bracketRoundFilter === p))
                     .map(phase => {
-                    const isChampions = activeCompId === 'C1' || activeCompId === 'C3';
+                    const isChampions = activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4';
                     const isTwoLegged = (isChampions || isSwissTwoLeggedRound(activeComp, phase)) && phase !== 'Final' && phase !== 'TercerPuesto';
                     return (
                       <div key={phase} className={`${bracketRoundFilter === 'ALL' ? 'min-w-[240px] sm:min-w-[265px] flex-shrink-0' : 'w-full'} space-y-1.5`}>

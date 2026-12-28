@@ -1,7 +1,7 @@
 // Competition SVG Logo Renderer
 import React, { useState } from 'react';
 
-export type CompetitionId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'C1' | 'C2' | 'C3' | string;
+export type CompetitionId = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6' | 'L7' | 'L8' | 'C1' | 'C2' | 'C3' | 'C4' | string;
 
 interface CompetitionLogoProps {
   compId: CompetitionId;
@@ -24,6 +24,7 @@ const LOGO_PATHS: Record<string, string[]> = {
   'C1': ['/logos/champions.png', '/logos/champions.svg', '/logos/champions.webp', '/logos/champions.jpg', '/logos/C1.png', '/logos/champions_league.png', '/logos/ucl.png'],
   'C2': ['/logos/fifa.png', '/logos/fifa.svg', '/logos/fifa.webp', '/logos/fifa.jpg', '/logos/C2.png', '/logos/worldcup.png', '/logos/copa_del_mundo.png', '/logos/mundial.png'],
   'C3': ['/logos/europaleague.png', '/logos/europa_league.png', '/logos/uel.png', '/logos/C3.png', '/logos/europa.png', '/logos/uefa_europa_league.png'],
+  'C4': ['/assets/aistudio/uefa-europa-conference-league-2021-logo-png_seeklogo-404783_8d5d6ae0.png', '/logos/conferenceleague.png', '/logos/conference_league.png', '/logos/uecl.png', '/logos/C4.png', '/logos/conference.png', '/logos/uefa_conference_league.png'],
   'CUSTOM': [],
 };
 
@@ -169,6 +170,25 @@ export const EuropaLeagueLogo: React.FC<{ size?: number; className?: string }> =
   </svg>
 );
 
+export const ConferenceLeagueLogo: React.FC<{ size?: number; className?: string }> = ({ size = 32, className = '' }) => (
+  <svg viewBox="0 0 512 512" width={size} height={size} className={`inline-block shrink-0 ${className}`} fill="none" xmlns="http://www.w3.org/2000/svg">
+    <g>
+      <path d="M256 25 L415 115 V335 L256 425 L97 335 V115 Z" fill="#052E16" />
+      <path d="M256 50 L322 215 L256 180 L190 215 Z" fill="#00BE14" />
+      <path d="M308 130 L382 290 L320 250 L300 216 Z" fill="#22C55E" />
+      <path d="M204 130 L130 290 L192 250 L212 216 Z" fill="#22C55E" />
+      <path d="M350 242 L396 348 L340 318 Z" fill="#00BE14" />
+      <path d="M162 242 L116 348 L172 318 Z" fill="#00BE14" />
+      {/* Silueta de la copa UECL */}
+      <path d="M208 156 H304 L288 308 H224 Z" fill="#FFFFFF" />
+      <rect x="218" y="308" width="76" height="34" rx="4" fill="#DCFCE7" />
+      <path d="M208 342 H304 V366 H208 Z" fill="#00BE14" />
+    </g>
+    <text x="256" y="458" textAnchor="middle" fill="#052E16" fontWeight="900" fontFamily="system-ui, -apple-system, sans-serif" fontSize="24" letterSpacing="3">UEFA</text>
+    <text x="256" y="492" textAnchor="middle" fill="#00A812" fontWeight="900" fontFamily="system-ui, -apple-system, sans-serif" fontSize="21" letterSpacing="1.5">CONFERENCE</text>
+  </svg>
+);
+
 export const CustomTournamentLogo: React.FC<{ size?: number; className?: string }> = ({ size = 32, className = '' }) => (
   <svg viewBox="0 0 512 512" width={size} height={size} className={`inline-block shrink-0 ${className}`} fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M256 36 L430 112 V252 C430 358 355 438 256 476 C157 438 82 358 82 252 V112 Z" fill="#065F46" stroke="#FBBF24" strokeWidth="18" />
@@ -206,6 +226,7 @@ const FallbackLogo: React.FC<{ compId: CompetitionId; size?: number }> = ({ comp
     case 'C1': return <ChampionsLeagueLogo size={size} />;
     case 'C2': return <FifaLogo size={size} />;
     case 'C3': return <EuropaLeagueLogo size={size} />;
+    case 'C4': return <ConferenceLeagueLogo size={size} />;
     case 'CUSTOM': return <CustomTournamentLogo size={size} />;
     default:   return <UefaLogo size={size} />;
   }

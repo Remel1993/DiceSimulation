@@ -12,10 +12,11 @@ import { CompetitionLogo, NationalCupsLogo } from '@/components/CompetitionLogo'
 import { PWAInstallButton } from '@/components/PWAControls';
 import { MusicTriggerButton } from '@/components/MusicPlayer';
 import { 
-  isChampionsMatchWeek, isEuropaLeagueMatchWeek, 
+  isChampionsMatchWeek, isEuropaLeagueMatchWeek, isConferenceLeagueMatchWeek,
   getSemanaCalendario, getTotalCalendarWeeks,
   getCalendarForSeason, isChampionsWeek, getNextChampionsWeek, 
   isEuropaLeagueWeek, getNextEuropaLeagueWeek,
+  isConferenceLeagueWeek, getNextConferenceLeagueWeek,
   isWorldCupMatchWeek, getNextWorldCupWeek,
   isWorldCupSeason, getNextWorldCupSeason,
   getWeekForLeagueMatchday, getExpectedCupMatchdayForWeek,
@@ -59,6 +60,7 @@ export const HubView = ({
   careerDivisionFinished = false,
   careerPlaysCl = false,
   careerPlaysUel = false,
+  careerPlaysUecl = false,
   careerPlaysNc = false,
   careerPlaysWc = false,
   careerNcId = null,
@@ -94,10 +96,13 @@ export const HubView = ({
   );
   const clFinished = championsFinished || isCupTournamentFinished(comps?.['C1']);
   const uelFinished = isCupTournamentFinished(comps?.['C3']);
+  const ueclFinished = isCupTournamentFinished(comps?.['C4']);
   const isChampionsDate = isCupDateActiveForWeek({ compId: 'C1', currentWeek, comp: comps?.['C1'], allComps: comps });
   const nextClWeek = getNextChampionsWeek(currentWeek);
   const isEuropaDate = isCupDateActiveForWeek({ compId: 'C3', currentWeek, comp: comps?.['C3'], allComps: comps });
   const nextUelWeek = getNextEuropaLeagueWeek(currentWeek);
+  const isConferenceDate = isCupDateActiveForWeek({ compId: 'C4', currentWeek, comp: comps?.['C4'], allComps: comps });
+  const nextUeclWeek = getNextConferenceLeagueWeek(currentWeek);
   const clBadge = getHubCupBadgeMeta({
     compId: 'C1',
     comp: comps?.['C1'],
@@ -111,6 +116,13 @@ export const HubView = ({
     isDateActive: isEuropaDate,
     nextWeek: nextUelWeek,
     finishedOverride: uelFinished
+  });
+  const ueclBadge = getHubCupBadgeMeta({
+    compId: 'C4',
+    comp: comps?.['C4'],
+    isDateActive: isConferenceDate,
+    nextWeek: nextUeclWeek,
+    finishedOverride: ueclFinished
   });
   const isWorldCupDate = isWcSeason
     ? isCupDateActiveForWeek({ compId: 'C2', currentWeek, comp: comps?.['C2'], allComps: comps, seasonNumber })
@@ -140,13 +152,14 @@ export const HubView = ({
     careerDivisionFinished: Boolean(careerDivisionFinished),
     careerPlaysCl: Boolean(careerPlaysCl),
     careerPlaysUel: Boolean(careerPlaysUel),
+    careerPlaysUecl: Boolean(careerPlaysUecl),
     careerPlaysNc: Boolean(careerPlaysNc),
     careerNcId,
     careerPlaysWc: Boolean(careerPlaysWc),
     hasWorldCupActive,
     seasonNumber
-  }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, careerPlaysNc, careerNcId, careerPlaysWc, hasWorldCupActive, seasonNumber]);
-  const isCareerSeasonDoneForClub = Boolean(career?.active && careerDivisionFinished && !careerPlaysCl && !careerPlaysUel && !careerPlaysNc && !careerPlaysWc);
+  }), [currentWeek, career?.active, careerDivisionFinished, careerPlaysCl, careerPlaysUel, careerPlaysUecl, careerPlaysNc, careerNcId, careerPlaysWc, hasWorldCupActive, seasonNumber]);
+  const isCareerSeasonDoneForClub = Boolean(career?.active && careerDivisionFinished && !careerPlaysCl && !careerPlaysUel && !careerPlaysUecl && !careerPlaysNc && !careerPlaysWc);
   const isGlobalSeasonOver = isGlobalSeasonComplete({
     currentWeek: rawCurrentWeek,
     comps,
@@ -289,6 +302,30 @@ export const HubView = ({
       }
       return (
         <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-400/35 whitespace-nowrap'>
+          Esta Semana
+        </span>
+      );
+    }
+    if (fix.competicion === 'CONFERENCE_LEAGUE') {
+      const c4 = comps?.['C4'];
+      if (isCupTournamentFinished(c4)) {
+        return (
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+            <Check size={9} className='text-emerald-400' /> Jugado
+          </span>
+        );
+      }
+      const expMd = getExpectedCupMatchdayForWeek('C4', currentWeek);
+      const c4Md = c4?.matchday || 0;
+      if (expMd !== null && c4Md >= expMd) {
+        return (
+          <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-slate-700/75 text-slate-200 border border-white/15 whitespace-nowrap flex items-center gap-1'>
+            <Check size={9} className='text-emerald-400' /> Jugado
+          </span>
+        );
+      }
+      return (
+        <span className='text-[9px] sm:text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 border border-emerald-400/35 whitespace-nowrap'>
           Esta Semana
         </span>
       );
@@ -793,6 +830,8 @@ export const HubView = ({
                           ? 'bg-blue-500/12 text-blue-100'
                           : fix.competicion === 'EUROPA_LEAGUE'
                           ? 'bg-amber-500/12 text-amber-100'
+                          : fix.competicion === 'CONFERENCE_LEAGUE'
+                          ? 'bg-emerald-500/15 text-emerald-100'
                           : fix.competicion === 'COPA_NACIONAL'
                           ? 'bg-rose-500/12 text-rose-100'
                           : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES')
@@ -804,6 +843,7 @@ export const HubView = ({
                         <span className={`font-black uppercase tracking-wider text-[9.5px] shrink-0 ${
                           fix.competicion === 'CHAMPIONS' ? 'text-blue-300'
                           : fix.competicion === 'EUROPA_LEAGUE' ? 'text-amber-300'
+                          : fix.competicion === 'CONFERENCE_LEAGUE' ? 'text-emerald-300'
                           : fix.competicion === 'COPA_NACIONAL' ? 'text-rose-300'
                           : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES') ? 'text-cyan-300'
                           : 'text-emerald-300'
@@ -812,6 +852,8 @@ export const HubView = ({
                             ? 'UCL'
                             : fix.competicion === 'EUROPA_LEAGUE'
                             ? 'UEL'
+                            : fix.competicion === 'CONFERENCE_LEAGUE'
+                            ? 'UECL'
                             : fix.competicion === 'COPA_NACIONAL'
                             ? 'Copa'
                             : (fix.competicion === 'MUNDIAL' || (fix.competicion as string) === 'SELECCIONES')
@@ -836,8 +878,8 @@ export const HubView = ({
 
           {/* COLUMNA DERECHA / INFERIOR: COPAS INTERNACIONALES + PANORAMA DE LAS 8 LIGAS */}
           <div className='shrink-0 land:col-span-7 land:h-full flex flex-col gap-1.5 land:min-h-0 overflow-hidden'>
-            {/* 4 COPAS INTERNACIONALES */}
-            <div className='shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5'>
+            {/* 5 COPAS INTERNACIONALES Y DOMÉSTICAS */}
+            <div className='shrink-0 grid grid-cols-2 sm:grid-cols-5 gap-1.5'>
               <button
                 onClick={() => {
                   setActiveCompId('C1'); setCompView('main'); setView('competition');
@@ -903,6 +945,38 @@ export const HubView = ({
               </button>
 
               <button
+                onClick={() => {
+                  setActiveCompId('C4'); setCompView('main'); setView('competition');
+                }}
+                aria-label={`Conference League · ${ueclBadge.label}`}
+                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-emerald-950/70 to-[#041b0f]/70 backdrop-blur-none border-emerald-400/40 hover:border-emerald-300/80 active:scale-[0.97] cursor-pointer min-w-0'
+                title={`Conference League · ${ueclBadge.label}`}
+              >
+                <div className='w-7 h-7 land:w-8 land:h-8 shortland:w-9 shortland:h-9 rounded-lg bg-white flex items-center justify-center shadow-md p-0.5 land:p-1 shrink-0 group-hover:scale-105 transition-transform'>
+                  <CompetitionLogo compId="C4" size={22} showBackground={false} />
+                </div>
+                <div className='min-w-0 flex-1 shortland:hidden land:hidden xl:block'>
+                  <h4 className='text-[11px] font-black uppercase italic text-white leading-tight break-words'>
+                    Conf.
+                  </h4>
+                  <p className={`text-[9.5px] font-bold leading-tight break-words mt-0.5 ${
+                    ueclBadge.isFinished
+                      ? 'text-slate-400'
+                      : career?.active && careerPlaysUecl
+                        ? 'text-emerald-200'
+                        : isConferenceDate
+                          ? 'text-emerald-300'
+                          : 'text-emerald-200/80'
+                  }`}>
+                    {ueclBadge.label}
+                  </p>
+                </div>
+                <span className='hidden land:inline-block shortland:hidden xl:hidden text-[11px] font-black uppercase italic text-emerald-100 tracking-wide'>
+                  UECL
+                </span>
+              </button>
+
+              <button
                 onClick={() => { setActiveCompId('C2'); setCompView('main'); setView('competition'); }}
                 aria-label={`Copa Mundial · ${wcBadge.label}`}
                 className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-cyan-950/60 to-[#051821]/65 backdrop-blur-none border-cyan-400/35 hover:border-cyan-300/75 active:scale-[0.97] cursor-pointer min-w-0'
@@ -935,7 +1009,7 @@ export const HubView = ({
                 data-testid='hub-copas-button'
                 onClick={() => onOpenNationalCups?.()}
                 aria-label={`Copas Nacionales · ${ncOverview.badgeLabel}`}
-                className='p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-teal-950/60 to-[#041a18]/65 backdrop-blur-none border-teal-400/35 hover:border-teal-300/75 active:scale-[0.97] cursor-pointer min-w-0'
+                className='col-span-2 sm:col-span-1 p-1.5 land:p-2 shortland:p-1.5 rounded-xl border transition-all flex items-center justify-center sm:justify-start shortland:justify-center gap-2 shortland:gap-0 text-left group bg-gradient-to-br from-teal-950/60 to-[#041a18]/65 backdrop-blur-none border-teal-400/35 hover:border-teal-300/75 active:scale-[0.97] cursor-pointer min-w-0'
                 title={`8 Copas Nacionales · ${ncOverview.badgeLabel}`}
               >
                 <div className='w-7 h-7 land:w-8 land:h-8 shortland:w-9 shortland:h-9 rounded-lg bg-[#041412] border border-teal-300/35 flex items-center justify-center shadow-md p-0.5 shrink-0 overflow-hidden text-white group-hover:scale-105 transition-transform'>

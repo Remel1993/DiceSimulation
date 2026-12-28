@@ -46,14 +46,14 @@ test('getCompetitionWeekStatus allows catch-up when C1, C3 or league is behind c
   assert.equal(st1.reason, 'IN_WEEK');
   assert.equal(st1.targetWeek, 7);
 
-  // UEL Dieciseisavos (target Week 22) behind at Week 24 should be playable
-  const c3Behind = makeCup('C3', 0, 'Dieciseisavos');
-  const st3 = getCompetitionWeekStatus(c3Behind, 24, false, { C1: makeCup('C1', 6, 'Octavos'), C3: c3Behind });
+  // UEL Fase de Liga (target Week 7) behind at Week 24 should be playable
+  const c3Behind = makeCup('C3', 0, 'swiss', { customFormat: 'swiss', format: 'swiss', swissSchedule: Array.from({ length: 8 }, () => []) });
+  const st3 = getCompetitionWeekStatus(c3Behind, 24, false, { C1: makeCup('C1', 8, 'Dieciseisavos'), C3: c3Behind });
   assert.equal(st3.canPlayOrSimulate, true);
   assert.equal(st3.reason, 'IN_WEEK');
-  assert.equal(st3.targetWeek, 22);
+  assert.equal(st3.targetWeek, 7);
 
-  // UEL Octavos+ must STILL wait if C1 groups are not done (<6)
+  // Legacy non-Swiss UEL Octavos+ must STILL wait if legacy C1 groups are not done (<6)
   const c3Octavos = makeCup('C3', 2, 'Octavos');
   const c1GroupsOpen = makeCup('C1', 5, 'groups');
   const st3Blocked = getCompetitionWeekStatus(c3Octavos, 25, false, { C1: c1GroupsOpen, C3: c3Octavos });
@@ -163,17 +163,17 @@ test('isGlobalSeasonComplete never completes season at Week 40 before Week 41 UC
 });
 
 test('isCupDateActiveForWeek does not prematurely unlock Week 41 UCL Final on Week 40 or Week 36', () => {
-  const c1AtSemisDone = makeCup('C1', 12, 'Final');
+  const c1AtSemisDone = makeCup('C1', 16, 'Final');
   assert.equal(isCupDateActiveForWeek({ compId: 'C1', currentWeek: 36, comp: c1AtSemisDone }), false);
   assert.equal(isCupDateActiveForWeek({ compId: 'C1', currentWeek: 40, comp: c1AtSemisDone }), false);
   assert.equal(isCupDateActiveForWeek({ compId: 'C1', currentWeek: 41, comp: c1AtSemisDone }), true);
 
-  // Catch-up: if C1 is still at md=11 on Week 40, it IS active to catch up Semis Vuelta
-  const c1Behind = makeCup('C1', 11, 'Semis');
+  // Catch-up: if C1 is still at md=15 on Week 40, it IS active to catch up Semis Vuelta
+  const c1Behind = makeCup('C1', 15, 'Semis');
   assert.equal(isCupDateActiveForWeek({ compId: 'C1', currentWeek: 40, comp: c1Behind }), true);
 
   // UEL Final is Week 39, not unlocked on Week 37/38 even if leagues finished
-  const c3AtSemisDone = makeCup('C3', 8, 'Final');
+  const c3AtSemisDone = makeCup('C3', 16, 'Final');
   assert.equal(isCupDateActiveForWeek({ compId: 'C3', currentWeek: 37, comp: c3AtSemisDone, allComps: { C1: c1AtSemisDone } }), false);
   assert.equal(isCupDateActiveForWeek({ compId: 'C3', currentWeek: 39, comp: c3AtSemisDone, allComps: { C1: c1AtSemisDone } }), true);
 });
@@ -247,20 +247,20 @@ test('computePostRemainingLeaguesPlan stops before user UEL Final (Week 39) or l
 });
 
 test('computeNextWeekAfterCupRound holds week during catch-up and advances once caught up', () => {
-  // Week 30 expects C1 matchday 9; playing md 7->8 is still < 9, so keep Week 30
+  // Week 30 expects C1 matchday 13 (Cuartos Ida); playing md 11->12 is still < 13, so keep Week 30
   const catchingUp = computeNextWeekAfterCupRound({
     cupId: 'C1',
     currentWeek: 30,
-    nextCupMatchday: 8
+    nextCupMatchday: 12
   });
   assert.equal(catchingUp.shouldAdvanceWeek, false);
   assert.equal(catchingUp.nextWeek, 30);
 
-  // Playing md 8->9 meets expected 9 for Week 30 -> advance to Week 31
+  // Playing md 12->13 meets expected 13 for Week 30 -> advance to Week 31
   const caughtUp = computeNextWeekAfterCupRound({
     cupId: 'C1',
     currentWeek: 30,
-    nextCupMatchday: 9
+    nextCupMatchday: 13
   });
   assert.equal(caughtUp.shouldAdvanceWeek, true);
   assert.equal(caughtUp.nextWeek, 31);
@@ -270,9 +270,9 @@ test('computeNextWeekAfterCupRound holds week during catch-up and advances once 
 test('42-week calendar invariants: leagues finish by W40, UEL Final W39, UCL Final W41', () => {
   assert.equal(EUROPA_LEAGUE_MATCH_WEEKS[EUROPA_LEAGUE_MATCH_WEEKS.length - 1], 39);
   assert.equal(CHAMPIONS_MATCH_WEEKS[CHAMPIONS_MATCH_WEEKS.length - 1], 41);
-  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C3', 39), 9);
-  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C1', 40), 12);
-  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C1', 41), 13);
+  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C3', 39), 17);
+  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C1', 40), 16);
+  assert.equal(getLatestExpectedCupMatchdayUpToWeek('C1', 41), 17);
   assert.equal(getLeagueMatchdayForWeek(40), 38);
   assert.equal(getLeagueMatchdayForWeek(41), null);
 });

@@ -17,6 +17,10 @@ import {
 import { findSeasonModalAnchorWeek } from '../lib/calendarNavigation';
 import { CompetitionLogo } from './CompetitionLogo';
 import { FmLeagueTrophyIcon, FmTransferArrowsIcon } from './ui/FmIcons';
+import championsBgLandscape from '../assets/images/champions_bg_landscape_1796278991377.webp';
+import europaBgLandscape from '../assets/images/europa_bg_landscape_1796279232285.webp';
+
+const conferenceBgLandscape = '/assets/aistudio/86672e592a7a9779c8e4a70439d2d465_66eb4466.jpg';
 
 interface SeasonCalendarModalProps {
   currentWeek: number;
@@ -24,7 +28,7 @@ interface SeasonCalendarModalProps {
   onClose: () => void;
   onSimulateWeek?: () => void;
   userTeamName?: string;
-  userEuropeanComp?: 'CHAMPIONS' | 'EUROPA_LEAGUE' | 'NONE';
+  userEuropeanComp?: 'CHAMPIONS' | 'EUROPA_LEAGUE' | 'CONFERENCE_LEAGUE' | 'NONE';
   seasonNumber?: number;
 }
 
@@ -105,6 +109,12 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
           bg: 'bg-amber-950/70 border-amber-500/40 text-amber-300',
           icon: <CompetitionLogo compId="C3" size={13} showBackground={false} />
         };
+      case 'CONFERENCE_LEAGUE':
+        return {
+          label: 'Conference League',
+          bg: 'bg-emerald-950/80 border-emerald-400/50 text-emerald-300',
+          icon: <CompetitionLogo compId="C4" size={13} showBackground={false} />
+        };
       case 'COPA_NACIONAL':
         return {
           label: 'Copa Nacional',
@@ -138,17 +148,42 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
     }
   };
 
+  const modalBgImage = activeFilter === 'CHAMPIONS'
+    ? championsBgLandscape
+    : activeFilter === 'EUROPA_LEAGUE'
+    ? europaBgLandscape
+    : activeFilter === 'CONFERENCE_LEAGUE'
+    ? conferenceBgLandscape
+    : null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 shortland:p-1.5 bg-[#030c06]/55">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Calendario de la Temporada"
-        className="bg-[#06180d]/82 sim-modal-shell sim-view-enter border border-emerald-400/30 rounded-md w-full max-w-4xl max-h-[94dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(4,17,9,0.75)] overflow-hidden"
+        className="relative bg-[#06180d]/88 sim-modal-shell sim-view-enter border border-emerald-400/30 rounded-md w-full max-w-4xl max-h-[94dvh] shortland:max-h-[96dvh] flex flex-col shadow-[0_24px_64px_rgba(4,17,9,0.75)] overflow-hidden"
       >
+        {modalBgImage && (
+          <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+            <img
+              src={modalBgImage}
+              alt=""
+              aria-hidden="true"
+              className={`w-full h-full object-cover ${activeFilter === 'CONFERENCE_LEAGUE' ? 'opacity-32 object-center' : 'opacity-22'}`}
+            />
+            <div className={`absolute inset-0 ${
+              activeFilter === 'CHAMPIONS'
+                ? 'bg-gradient-to-b from-[#041024]/75 via-[#041024]/82 to-[#040d1a]/92'
+                : activeFilter === 'CONFERENCE_LEAGUE'
+                  ? 'bg-gradient-to-b from-[#020c06]/60 via-[#031409]/74 to-[#020a05]/88'
+                  : 'bg-gradient-to-b from-[#1f1304]/75 via-[#181006]/84 to-[#0d0a04]/92'
+            }`} />
+          </div>
+        )}
         
         {/* HEADER */}
-        <div className="p-3 sm:p-4 shortland:p-2 border-b border-emerald-400/20 flex items-center justify-between bg-[#0b2817]/72 shrink-0">
+        <div className="relative z-10 p-3 sm:p-4 shortland:p-2 border-b border-emerald-400/20 flex items-center justify-between bg-[#0b2817]/72 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 shortland:w-7 shortland:h-7 rounded-sm bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
               <Calendar size={17} />
@@ -176,7 +211,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
         </div>
 
         {/* CONTROLES / FILTROS */}
-        <div className="p-2.5 sm:px-4 sm:py-2.5 bg-slate-900/60 border-b border-white/10 flex flex-col gap-1.5 shrink-0">
+        <div className="relative z-10 p-2.5 sm:px-4 sm:py-2.5 bg-slate-900/60 border-b border-white/10 flex flex-col gap-1.5 shrink-0">
           {/* Filtro por competición */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none text-[9.5px] font-black uppercase">
             <button
@@ -225,6 +260,17 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => setActiveFilter('CONFERENCE_LEAGUE')}
+              className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
+                activeFilter === 'CONFERENCE_LEAGUE'
+                  ? 'bg-[#052914] border-emerald-400/55 text-emerald-200 shadow-sm'
+                  : 'bg-slate-900/60 border-white/10 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <CompetitionLogo compId="C4" size={11} showBackground={false} /> Conference
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveFilter('MUNDIAL')}
               className={`px-2.5 py-1 rounded-sm border transition-all shrink-0 flex items-center gap-1 cursor-pointer ${
                 activeFilter === 'MUNDIAL'
@@ -249,6 +295,9 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
                 : 'bg-slate-800/70 border-white/10 text-slate-300'
             }`}>
               <Globe size={10} /> {isWcSeason ? `Año Mundialista (Temp. ${seasonNumber})` : `Mundial cada 4 temp. · Próx. Temp. ${nextWcSeason}`}
+            </span>
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-blue-500/15 border border-blue-400/30 text-blue-200">
+              <Layers size={10} /> UCL / UEL (J1–J8) · UECL (J1–J6) · 36 Clubes · Play-offs 9º–24º
             </span>
           </div>
 
@@ -276,7 +325,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
         <div
           ref={scrollContainerRef}
           data-testid='season-calendar-scroll'
-          className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2.5 divide-y divide-white/5 custom-scrollbar"
+          className="relative z-10 flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2.5 divide-y divide-white/5 custom-scrollbar"
         >
           {filteredWeeks.length === 0 ? (
             <div className="p-6 text-center rounded-md bg-slate-900/60 border border-sky-400/25 space-y-2">
@@ -394,7 +443,7 @@ export const SeasonCalendarModal: React.FC<SeasonCalendarModalProps> = ({
         </div>
 
         {/* FOOTER */}
-        <div className="p-2.5 sm:p-3 bg-slate-900 border-t border-white/10 flex items-center justify-between gap-2 shrink-0">
+        <div className="relative z-10 p-2.5 sm:p-3 bg-slate-900 border-t border-white/10 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 text-[9.5px] text-slate-300 font-bold uppercase">
             <span>
               Activa: <strong className="text-white">Semana {currentWeek}/42</strong>

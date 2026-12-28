@@ -69,7 +69,7 @@ export function computeCupPodium(comp: any, compId?: string): CupPodium {
   const teams: any[] = Array.isArray(comp?.teams) ? comp.teams : [];
   const bracket = comp?.bracket || {};
   const isTwoLeggedKnockout =
-    compId === 'C1' || compId === 'C3' || (isSwissCustomComp(comp) && comp?.swissRules?.twoLegged !== false);
+    compId === 'C1' || compId === 'C3' || compId === 'C4' || (isSwissCustomComp(comp) && comp?.swissRules?.twoLegged !== false);
 
   const finalMatch = Array.isArray(bracket.Final) ? bracket.Final[0] : bracket.Final;
   const thirdMatch = Array.isArray(bracket.TercerPuesto) ? bracket.TercerPuesto[0] : bracket.TercerPuesto;

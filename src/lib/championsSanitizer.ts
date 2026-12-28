@@ -5,6 +5,7 @@
 import { simMatchGoals } from './career';
 import { sortStandings } from './leagueEngine';
 import { PRESETS, PRESETS_2 } from './presets';
+import { isSwissCustomComp } from './swissEngine';
 
 export interface ChampionsBracketMatch {
   id: string;
@@ -46,7 +47,9 @@ export const sanitizeChampionsBracket = (
       ? bracket.Final.map((m: any) => ({ ...m }))
       : bracket.Final
       ? [{ ...bracket.Final }]
-      : [{ id: 'F1', hId: null, aId: null, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null }]
+      : [{ id: 'F1', hId: null, aId: null, sh: null, sa: null, penH: null, penA: null, sh2: null, sa2: null }],
+    ...(bracket.swissDirectPhase ? { swissDirectPhase: bracket.swissDirectPhase } : {}),
+    ...(Array.isArray(bracket.swissTopSeedIds) ? { swissTopSeedIds: [...bracket.swissTopSeedIds] } : {})
   };
 
   const phases = ['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis'];
@@ -327,6 +330,11 @@ export const sanitizeEuropaLeagueTeams = (uelComp: any, c1Comp?: any): any => {
     return uelComp;
   }
 
+  // Formato moderno UEFA (Fase de Liga de 36 clubes sin repescados de Champions)
+  if (isSwissCustomComp(uelComp) || uelComp.teams.length >= 32) {
+    return uelComp;
+  }
+
   const rawTeams: any[] = uelComp.teams;
   // Extraer los 16 equipos de liga (IDs 1..16)
   const leagueTeams = rawTeams.filter((t: any) => !t.isRepesca && t.id <= 16);
@@ -418,6 +426,11 @@ export const sanitizeEuropaLeagueTeams = (uelComp: any, c1Comp?: any): any => {
  */
 export const syncChampionsRepescadosToUEL = (c1Comp: any, uelComp: any): any => {
   if (!uelComp || !uelComp.teams) return uelComp;
+
+  // En el formato moderno UEFA (36 clubes, Fase de Liga suiza) no existen repescados de Champions a Europa League
+  if (isSwissCustomComp(uelComp) || isSwissCustomComp(c1Comp) || uelComp.teams.length >= 32) {
+    return uelComp;
+  }
   
   // Si la Europa League ya disputó Dieciseisavos y ya avanzó a Octavos (con partidos jugados), no alterar la llave
   if (uelComp.phase && uelComp.phase !== 'Dieciseisavos' && (uelComp.matchday || 0) >= 2) {

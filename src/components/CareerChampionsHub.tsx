@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { clPhaseLabel, getChampionsObjectiveTarget, CL_PHASE_ORDER, tacticalOptions, sameDist, generateLeagueSchedule, getChampionsMatchKey, isInjuryValidForScope, hasTrainedForMatchKey } from '../lib/career';
 import { sortStandings } from '../lib/leagueEngine';
 import { sanitizeChampionsBracket } from '../lib/championsSanitizer';
+import { isSwissCustomComp, getSwissStandingsMeta } from '../lib/swissEngine';
 import { useBackHandler } from '@/lib/backNavigation';
 import {
   FmDrawEqualsIcon,
@@ -255,7 +256,28 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
   const currentMatchData = useMemo(() => {
     if (!clComp || !careerClTeam) return null;
 
-    if (phase === 'groups') {
+    if (phase === 'swiss') {
+      const swissRounds = Array.isArray(clComp.swissSchedule) ? clComp.swissSchedule : [];
+      const currentRound = swissRounds[matchday] || [];
+      const match = currentRound.find((m: any) => m && (String(m.homeId) === String(careerClTeam.id) || String(m.awayId) === String(careerClTeam.id)));
+      if (match) {
+        const rawHome = (clComp?.teams || []).find((t: any) => String(t.id) === String(match.homeId));
+        const rawAway = (clComp?.teams || []).find((t: any) => String(t.id) === String(match.awayId));
+        const isHome = String(match.homeId) === String(careerClTeam.id);
+        const rival = isHome ? rawAway : rawHome;
+        return {
+          match,
+          home: rawHome,
+          away: rawAway,
+          isHome,
+          rival,
+          phaseLabel: `Fase de Liga · Jornada ${matchday + 1} de ${swissRounds.length || 8}`,
+          groupName: 'Clasificación Única',
+          isVuelta: false,
+          aggregate: null
+        };
+      }
+    } else if (phase === 'groups') {
       if (!userGroup) return null;
       const groupTeams = (clComp.teams || []).filter((t: any) => userGroup.teamIds?.includes(t.id));
       const schedule = generateLeagueSchedule(groupTeams, true);
@@ -279,7 +301,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
           aggregate: null
         };
       }
-    } else if (['Octavos', 'Cuartos', 'Semis', 'Final'].includes(phase)) {
+    } else if (['Dieciseisavos', 'Octavos', 'Cuartos', 'Semis', 'Final'].includes(phase)) {
       const bracketMatches = Array.isArray(safeBracket?.[phase])
         ? safeBracket[phase]
         : [safeBracket?.[phase]].filter(Boolean);
@@ -366,7 +388,7 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
     if (isNotQualified) return false;
     if (isFinished) return false;
     if (!careerClTeam) return false;
-    if (phase === 'groups') return true;
+    if (phase === 'groups' || phase === 'swiss') return true;
     return !!currentMatchData?.match;
   }, [isNotQualified, isFinished, careerClTeam, phase, currentMatchData]);
 
@@ -1210,6 +1232,58 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
             transition={{ duration: 0.11 }}
             className='space-y-2.5'
           >
+            {isSwissCustomComp(clComp) && (!Array.isArray(clComp?.groups) || clComp.groups.length === 0) ? (() => {
+              const swissRanked = sortStandings(clComp?.teams || []);
+              const meta = getSwissStandingsMeta(swissRanked.length);
+              return (
+                <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-blue-500/25 space-y-1.5 shadow-md'>
+                  <div className='flex items-center justify-between px-1 pb-1 border-b border-white/10 gap-2'>
+                    <h3 className='text-[10.5px] font-black uppercase italic text-blue-300'>
+                      Fase de Liga ({swissRanked.length} Clubes)
+                    </h3>
+                    <span className='text-[7.5px] font-bold text-slate-400 uppercase'>
+                      1º–{meta.directSlots}º Octavos · {meta.playoffStart}º–{meta.playoffEnd}º Play-offs
+                    </span>
+                  </div>
+                  <div className='space-y-1 max-h-[58vh] overflow-y-auto pr-1 custom-scrollbar'>
+                    {swissRanked.map((t: any, idx: number) => {
+                      const pos = idx + 1;
+                      const isMe = Boolean(careerClTeam?.id && String(t.id) === String(careerClTeam.id));
+                      const isDirect = pos <= meta.directSlots;
+                      const isPlayoff = pos >= meta.playoffStart && pos <= meta.playoffEnd;
+                      return (
+                        <div
+                          key={t.id}
+                          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm transition-all ${
+                            isMe
+                              ? 'bg-blue-600/25 border border-blue-400/50 shadow-sm'
+                              : idx % 2 === 0
+                                ? 'bg-[#041109]/85'
+                                : 'bg-[#041109]/50'
+                          } ${isDirect ? 'border-l-[3px] border-l-emerald-500' : isPlayoff ? 'border-l-[3px] border-l-amber-400' : 'border-l-[3px] border-l-rose-500/60'}`}
+                        >
+                          <span className={`w-4 text-[8.5px] font-black tabular-nums ${isDirect ? 'text-emerald-400' : isPlayoff ? 'text-amber-300' : 'text-rose-400/85'}`}>
+                            {pos}
+                          </span>
+                          <Shield color1={t.color1} color2={t.color2} initial={t.name} size='xs' isFlag={t.isFlag} />
+                          <div className='flex-grow min-w-0'>
+                            <p className={`text-[9.5px] font-black uppercase italic leading-tight break-words ${isMe ? 'text-blue-300' : 'text-white'}`}>
+                              {t.name} {isMe && '★'}
+                            </p>
+                          </div>
+                          <span className='text-[8.5px] font-bold text-slate-400 tabular-nums w-4 text-center'>{t.p || 0}</span>
+                          <span className='text-[8.5px] font-bold text-slate-400 tabular-nums w-6 text-center'>
+                            {(t.gf || 0) - (t.ga || 0) > 0 ? `+${(t.gf || 0) - (t.ga || 0)}` : (t.gf || 0) - (t.ga || 0)}
+                          </span>
+                          <span className='text-[9.5px] font-black text-white tabular-nums w-5 text-right'>{t.pts || 0}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })() : (
+            <>
             {/* Selector de Grupo */}
             <div className='flex gap-1 overflow-x-auto pb-1 custom-scrollbar'>
               {(clComp.groups || []).map((g: any, i: number) => {
@@ -1290,6 +1364,8 @@ export const CareerChampionsHub: React.FC<CareerChampionsHubProps> = ({
                   })()}
                 </div>
               </div>
+            )}
+            </>
             )}
           </motion.div>
         )}

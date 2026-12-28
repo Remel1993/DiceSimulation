@@ -116,6 +116,9 @@ export function isSwissCustomComp(comp: any): boolean {
     comp &&
       typeof comp === 'object' &&
       (comp.customFormat === 'swiss' ||
+        comp.format === 'swiss' ||
+        (Array.isArray(comp.swissSchedule) && comp.swissSchedule.length > 0) ||
+        Array.isArray(comp.bracket?.swissTopSeedIds) ||
         (comp.phase === 'swiss' && Array.isArray(comp.swissSchedule)))
   );
 }

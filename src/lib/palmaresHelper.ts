@@ -373,7 +373,7 @@ export const enrichChampionRecord = (r: any, compId?: string | null, div: number
   const runnerVis = r.runnerUp ? resolveTeamVisuals(r.runnerUp.name, r.runnerUp) : null;
   const thirdVis = r.thirdPlace ? resolveTeamVisuals(r.thirdPlace.name, r.thirdPlace) : null;
 
-  const isCup = r.type === 'cup' || compId === 'C1' || compId === 'C2' || compId === 'C3';
+  const isCup = r.type === 'cup' || compId === 'C1' || compId === 'C2' || compId === 'C3' || compId === 'C4';
 
   // Extraer o generar datos base del campeón
   const pts = r.champion?.pts || r.winner?.pts || (isCup ? 0 : 38 + ((r.season || 1) * 3) % 15);
@@ -498,7 +498,7 @@ export const sanitizeArchive = (entries: any[]): any[] => {
     const compId = String(entry.compId);
     const rawDiv = Number(entry.div);
     const div = rawDiv === 3 ? 3 : rawDiv === 2 ? 2 : 1;
-    const isCup = compId === 'C1' || compId === 'C2' || compId === 'C3' || compId === 'CUSTOM' || entry.type === 'cup';
+    const isCup = compId === 'C1' || compId === 'C2' || compId === 'C3' || compId === 'C4' || compId === 'CUSTOM' || entry.type === 'cup';
     const season = Number(entry.season) || 0;
     const key = isCup ? `${compId}_div${div}_s${season}` : `${compId}_div${div}`;
 
@@ -582,8 +582,8 @@ export const extractRecoverableTitlesFromState = (
     });
   });
 
-  // Copas y torneos (Champions League C1, Europa League C3, Copa del Mundo C2 y Torneo Personalizado CUSTOM)
-  ['C1', 'C2', 'C3', 'CUSTOM'].forEach(id => {
+  // Copas y torneos (Champions League C1, Europa League C3, Conference League C4, Copa del Mundo C2 y Torneo Personalizado CUSTOM)
+  ['C1', 'C2', 'C3', 'C4', 'CUSTOM'].forEach(id => {
     const cup = safeComps[id];
     if (!cup) return;
     (cup.championsHistory || []).forEach((record: any) => {

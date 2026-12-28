@@ -306,6 +306,10 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                     ? `Se disputa cada 4 temporadas (T.4, T.8, T.12...). Actual: Temp. ${seasonNow}.`
                     : isWorldCupLoad
                     ? '32 selecciones oficiales en 8 grupos (A–H).'
+                    : activeCompId === 'C4'
+                    ? '36 clubes en Fase de Liga (6 jornadas) + Play-offs 9º–24º.'
+                    : activeCompId === 'C1' || activeCompId === 'C3'
+                    ? '36 clubes en Fase de Liga (8 jornadas) + Play-offs 9º–24º.'
                     : 'Sorteo automático con clubes oficiales.'}
                 </p>
               </div>
@@ -314,7 +318,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
             <div className='grid grid-cols-3 gap-1.5'>
               <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
                 <p className='text-xs font-black italic text-white tabular-nums leading-none'>
-                  {isWorldCupLoad ? '32' : activeCompId === 'C3' ? '24' : '32'}
+                  {isWorldCupLoad ? '32' : activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4' ? '36' : '32'}
                 </p>
                 <p className='text-[7.5px] font-bold uppercase tracking-wider text-slate-400 mt-1'>
                   {isWorldCupLoad ? 'Selecciones' : 'Clubes'}
@@ -322,10 +326,10 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
               </div>
               <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
                 <p className='text-xs font-black italic text-cyan-300 tabular-nums leading-none'>
-                  {isDormantWcOffYear ? `T.${nextWcSeason}` : isWorldCupLoad ? '8' : activeCompId === 'C3' ? 'K.O.' : '8'}
+                  {isDormantWcOffYear ? `T.${nextWcSeason}` : isWorldCupLoad ? '8' : activeCompId === 'C4' ? '6 J.' : activeCompId === 'C1' || activeCompId === 'C3' ? '8 J.' : '8'}
                 </p>
                 <p className='text-[7.5px] font-bold uppercase tracking-wider text-slate-400 mt-1'>
-                  {isDormantWcOffYear ? 'Próx. Sede' : isWorldCupLoad ? 'Grupos A–H' : activeCompId === 'C3' ? 'Eliminatoria' : 'Grupos'}
+                  {isDormantWcOffYear ? 'Próx. Sede' : isWorldCupLoad ? 'Grupos A–H' : activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4' ? 'Fase Liga' : 'Grupos'}
                 </p>
               </div>
               <div className='bg-black/45 border border-white/10 rounded-sm px-2 py-1.5 shortland:py-1 text-center'>
@@ -409,6 +413,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
       const isTwoLegged =
         activeCompId === 'C1' ||
         activeCompId === 'C3' ||
+        activeCompId === 'C4' ||
         isSwissTwoLeggedRound(activeComp, activeComp.phase);
       const isVuelta = isTwoLegged && activeComp.matchday % 2 !== 0 && activeComp.phase !== 'Final' && activeComp.phase !== 'TercerPuesto';
       const userMatch = safeUserId != null
@@ -427,6 +432,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
   const isActiveTwoLegged =
     activeCompId === 'C1' ||
     activeCompId === 'C3' ||
+    activeCompId === 'C4' ||
     isSwissTwoLeggedRound(activeComp, activeComp.phase);
   if (
     isActiveTwoLegged &&
@@ -1049,7 +1055,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                 {(() => {
                   const canStartGlobalSeason = Boolean(
                     gameMode !== 'worldcup' &&
-                    (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C2') &&
+                    (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4' || activeCompId === 'C2') &&
                     seasonReadyForNewSeason
                   );
                   const blockedByCareer = Boolean(career?.active && !canStartGlobalSeason);
@@ -1486,19 +1492,22 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
             {activeComp.type !== 'league' && activeComp.phase === 'swiss' && (() => {
               const swissRanked = sortStandings(activeComp.teams || []);
               const meta = getSwissStandingsMeta(swissRanked.length);
+              const isCLSwiss = activeCompId === 'C1';
+              const isUELSwiss = activeCompId === 'C3';
+              const isUECLSwiss = activeCompId === 'C4';
               return (
                 <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
                   <div className='flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-white/10 shrink-0'>
                     <div className='min-w-0'>
-                      <h3 className='text-[10px] font-black uppercase text-amber-300 flex items-center gap-1.5'>
-                        <ShieldIcon size={12} /> Fase de Liga · Clasificación Única
+                      <h3 className={`text-[10px] font-black uppercase flex items-center gap-1.5 ${isCLSwiss ? 'text-blue-300' : isUECLSwiss ? 'text-emerald-300' : 'text-amber-300'}`}>
+                        <ShieldIcon size={12} /> {isCLSwiss ? 'UCL · Fase de Liga' : isUELSwiss ? 'UEL · Fase de Liga' : isUECLSwiss ? 'UECL · Fase de Liga' : 'Fase de Liga · Clasificación Única'}
                       </h3>
                       <p className='text-[8px] font-bold text-slate-300/85 leading-tight'>
                         1º–{meta.directSlots}º {meta.directTargetLabel} · {meta.playoffStart}º–{meta.playoffEnd}º Play-offs · {meta.playoffEnd + 1}º+ Eliminados
                       </p>
                     </div>
                     <div className='flex items-center gap-1 shrink-0'>
-                      <button onClick={() => setCompView('calendar')} className='text-[8px] font-black uppercase text-amber-200 bg-amber-500/15 px-1.5 py-0.5 rounded-sm border border-amber-400/30 cursor-pointer'>
+                      <button onClick={() => setCompView('calendar')} className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded-sm border cursor-pointer ${isCLSwiss ? 'text-blue-200 bg-blue-500/15 border-blue-400/30' : isUECLSwiss ? 'text-emerald-200 bg-emerald-500/15 border-emerald-400/30' : 'text-amber-200 bg-amber-500/15 border-amber-400/30'}`}>
                         Cal.
                       </button>
                       <button onClick={() => setCompView('stats')} className='text-[8.5px] font-black uppercase text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-sm border border-sky-400/30 cursor-pointer'>
@@ -1552,7 +1561,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
               );
             })()}
 
-            {activeComp.type !== 'league' && activeComp.phase === 'groups' && Array.isArray(activeComp.groups) && activeCompId !== 'C3' && (
+            {activeComp.type !== 'league' && activeComp.phase === 'groups' && Array.isArray(activeComp.groups) && activeCompId !== 'C3' && activeCompId !== 'C4' && (
               <div className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
                 <div className='flex items-center justify-between mb-1.5 pb-1 border-b border-white/10 shrink-0'>
                   <h3 className='text-[10px] font-black uppercase text-blue-300 flex items-center gap-1.5'><ShieldIcon size={12} /> Grupos en Vivo</h3>
@@ -1560,7 +1569,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                 </div>
                 <div ref={groupsScrollRef} className='grid grid-cols-1 sm:grid-cols-2 land:grid-cols-1 xl:grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y custom-scrollbar pr-0.5'>
                   {activeComp.groups.map((group: any, gi: number) => {
-                    const isCL = activeCompId === 'C1';
+                    const isCL = activeCompId === 'C1' && !isSwissCustomComp(activeComp);
                     const sortedGroupTeams = sortStandings((activeComp.teams || []).filter((t: any) => Array.isArray(group?.teamIds) && group.teamIds.includes(t.id)));
                     return (
                       <section key={gi} className='bg-black/35 rounded-md p-2 border border-white/10'>
@@ -1597,8 +1606,18 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                 <section className='flex-1 min-h-0 flex flex-col cn-stadium-panel rounded-lg p-2.5 shortland:p-2 shadow-lg overflow-hidden'>
                   <div className='flex items-center justify-between mb-1.5 shrink-0'>
                     <div>
-                      <p className='text-[8.5px] font-black uppercase tracking-widest text-amber-400'>
-                        {activeCompId === 'C3' ? 'UEFA Europa League' : cupTournamentEnded ? 'Cuadro Final' : isSwissComp ? 'Formato Suizo · Eliminatorias' : 'Eliminatorias'}
+                      <p className={`text-[8.5px] font-black uppercase tracking-widest ${activeCompId === 'C1' ? 'text-blue-300' : activeCompId === 'C4' ? 'text-emerald-300' : 'text-amber-400'}`}>
+                        {activeCompId === 'C1'
+                          ? 'UEFA Champions League · Eliminatorias'
+                          : activeCompId === 'C3'
+                          ? 'UEFA Europa League · Eliminatorias'
+                          : activeCompId === 'C4'
+                          ? 'UEFA Conference League · Eliminatorias'
+                          : cupTournamentEnded
+                          ? 'Cuadro Final'
+                          : isSwissComp
+                          ? 'Formato Suizo · Eliminatorias'
+                          : 'Eliminatorias'}
                       </p>
                       <h3 className='text-xs font-black uppercase italic text-white flex items-center gap-1.5'>
                         <Swords size={12} className='text-amber-400' />
@@ -1629,7 +1648,7 @@ export const CompetitionScreen: React.FC<CompetitionScreenProps> = ({
                         const h = activeComp.teams?.find((t: any) => t.id === m.hId);
                         const a = activeComp.teams?.find((t: any) => t.id === m.aId);
                         const isTwoLegged =
-                          (activeCompId === 'C1' || activeCompId === 'C3' || isSwissTwoLeggedRound(activeComp, bracketPhaseKey)) &&
+                          (activeCompId === 'C1' || activeCompId === 'C3' || activeCompId === 'C4' || isSwissTwoLeggedRound(activeComp, bracketPhaseKey)) &&
                           bracketPhaseKey !== 'Final' &&
                           bracketPhaseKey !== 'TercerPuesto';
                         const hasIda = m.sh !== null && m.sh !== undefined;

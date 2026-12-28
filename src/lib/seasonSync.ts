@@ -1,11 +1,13 @@
 import {
   CHAMPIONS_MATCH_WEEKS,
+  CONFERENCE_LEAGUE_MATCH_WEEKS,
   EUROPA_LEAGUE_MATCH_WEEKS,
   getCompetitionWeekStatus,
   getExpectedCupMatchdayForWeek,
   getLatestExpectedCupMatchdayUpToWeek,
   getLeagueMatchdayForWeek,
   isChampionsMatchWeek,
+  isConferenceLeagueMatchWeek,
   isEuropaLeagueMatchWeek,
   isNationalCupMatchWeek,
   isWorldCupMatchWeek,
@@ -81,6 +83,7 @@ export const isGlobalSeasonComplete = ({
   if (!allLeaguesFinished) return false;
   if (!isCupTournamentFinished(comps?.C1)) return false;
   if (!isCupTournamentFinished(comps?.C3)) return false;
+  if (comps?.C4?.teams?.length > 0 && !isCupTournamentFinished(comps?.C4)) return false;
   if (isWorldCupActive(comps?.C2)) return false;
   if (comps && typeof comps === 'object') {
     for (const [id, c] of Object.entries(comps)) {
@@ -130,11 +133,25 @@ export const isCupDateActiveForWeek = ({
     return (latestExp > 0 && md < latestExp) || (isChampionsMatchWeek(wk) && md < latestExp);
   }
 
+  if (compId === 'C4') {
+    const latestExp = getLatestExpectedCupMatchdayUpToWeek('C4', wk);
+    const md = targetComp?.matchday || 0;
+    return (latestExp > 0 && md < latestExp) || (isConferenceLeagueMatchWeek(wk) && md < latestExp);
+  }
+
   // C3 (UEFA Europa League)
-  const c1 = allComps?.C1;
-  const isClGroupsDone = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
-  const uelPhase = targetComp?.phase || 'Dieciseisavos';
-  if (uelPhase !== 'Dieciseisavos' && !isClGroupsDone) return false;
+  const isUelSwiss = Boolean(
+    targetComp?.customFormat === 'swiss' ||
+    targetComp?.format === 'swiss' ||
+    targetComp?.phase === 'swiss' ||
+    Array.isArray(targetComp?.swissSchedule)
+  );
+  if (!isUelSwiss) {
+    const c1 = allComps?.C1;
+    const isClGroupsDone = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
+    const uelPhase = targetComp?.phase || 'Dieciseisavos';
+    if (uelPhase !== 'Dieciseisavos' && !isClGroupsDone) return false;
+  }
   const latestExp = getLatestExpectedCupMatchdayUpToWeek('C3', wk);
   const md = targetComp?.matchday || 0;
   return (latestExp > 0 && md < latestExp) || (isEuropaLeagueMatchWeek(wk) && md < latestExp);
@@ -228,6 +245,7 @@ export const computePostRemainingLeaguesPlan = ({
   careerActive = false,
   careerPlaysCl = false,
   careerPlaysUel = false,
+  careerPlaysUecl = false,
   careerPlaysWc = false,
   careerPlaysNc = false,
   careerNcId = null,
@@ -238,6 +256,7 @@ export const computePostRemainingLeaguesPlan = ({
   careerActive?: boolean;
   careerPlaysCl?: boolean;
   careerPlaysUel?: boolean;
+  careerPlaysUecl?: boolean;
   careerPlaysWc?: boolean;
   careerPlaysNc?: boolean;
   careerNcId?: string | null;
@@ -247,9 +266,11 @@ export const computePostRemainingLeaguesPlan = ({
   const c1 = comps?.C1;
   const c2 = comps?.C2;
   const c3 = comps?.C3;
+  const c4 = comps?.C4;
   const c1Finished = isCupTournamentFinished(c1);
   const c2Finished = isCupTournamentFinished(c2);
   const c3Finished = isCupTournamentFinished(c3);
+  const c4Finished = isCupTournamentFinished(c4);
 
   let earliestUserEuroWeek: number | null = null;
   if (careerActive) {
@@ -266,6 +287,15 @@ export const computePostRemainingLeaguesPlan = ({
       const c3Md = c3?.matchday || 0;
       const w = EUROPA_LEAGUE_MATCH_WEEKS.find(
         (wk) => wk >= curWk && wk <= 40 && c3Md < getLatestExpectedCupMatchdayUpToWeek('C3', wk)
+      );
+      if (w !== undefined) {
+        earliestUserEuroWeek = earliestUserEuroWeek === null ? w : Math.min(earliestUserEuroWeek, w);
+      }
+    }
+    if (careerPlaysUecl && !c4Finished) {
+      const c4Md = c4?.matchday || 0;
+      const w = CONFERENCE_LEAGUE_MATCH_WEEKS.find(
+        (wk) => wk >= curWk && wk <= 40 && c4Md < getLatestExpectedCupMatchdayUpToWeek('C4', wk)
       );
       if (w !== undefined) {
         earliestUserEuroWeek = earliestUserEuroWeek === null ? w : Math.min(earliestUserEuroWeek, w);
@@ -409,11 +439,11 @@ export const computeNextWeekAfterCupRound = ({
   };
 };
 
-export const formatCupPhaseLabel = (phase?: string | null): string => {
+export const formatCupPhaseLabel = (phase?: string | null, isSwiss?: boolean): string => {
   if (!phase) return 'Por Definir';
   if (phase === 'groups') return 'Fase de Grupos';
   if (phase === 'swiss') return 'Fase de Liga';
-  if (phase === 'Dieciseisavos') return 'Dieciseisavos (1/16)';
+  if (phase === 'Dieciseisavos') return isSwiss ? 'Play-offs (1/16)' : 'Dieciseisavos (1/16)';
   if (phase === 'TercerPuesto') return '3º Puesto';
   if (phase === 'Final') return 'Gran Final';
   if (phase === 'Terminado') return 'Finalizado';
@@ -428,7 +458,7 @@ export const getHubCupBadgeMeta = ({
   finishedOverride = false,
   seasonNumber
 }: {
-  compId: 'C1' | 'C3' | 'C2';
+  compId: 'C1' | 'C3' | 'C4' | 'C2';
   comp?: any;
   isDateActive?: boolean;
   nextWeek?: number | null;
@@ -468,14 +498,20 @@ export const getHubCupBadgeMeta = ({
 
   if (isDateActive) {
     const phase = comp?.phase;
-    if (compId === 'C1') {
+    const isSwiss = Boolean(
+      comp?.customFormat === 'swiss' ||
+      comp?.format === 'swiss' ||
+      phase === 'swiss' ||
+      Array.isArray(comp?.swissSchedule)
+    );
+    if (compId === 'C1' || compId === 'C4') {
       return {
-        label: phase === 'groups' ? 'Grupos' : (phase || 'Jugar'),
+        label: phase === 'swiss' ? 'Liga' : phase === 'Dieciseisavos' ? 'Play-offs' : phase === 'groups' ? 'Grupos' : (phase || 'Jugar'),
         isFinished: false
       };
     }
     return {
-      label: phase === 'Dieciseisavos' ? '1/16' : (phase || 'Jugar'),
+      label: phase === 'swiss' ? 'Liga' : phase === 'Dieciseisavos' ? (isSwiss ? 'Play-offs' : '1/16') : (phase || 'Jugar'),
       isFinished: false
     };
   }

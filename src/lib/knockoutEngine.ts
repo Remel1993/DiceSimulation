@@ -7,294 +7,22 @@ import { isLeagueFinished, buildStandingsSnapshot, sortStandings } from '@/lib/l
 import { NATIONAL_CUP_CONFIGS, NATIONAL_CUP_IDS, buildNationalCupFromLeague, buildSeedOrder } from '@/lib/nationalCups';
 import { CLUB_HISTORY } from '@/lib/teamHistory';
 import { normalizeTeamCodeKey } from '@/lib/teamCodes';
+import { generateSwissPots, generateSwissSchedule } from '@/lib/swissEngine';
 
-// Genera los 24 clubes y el cuadro de eliminatoria directa para la UEFA Europa League
-// Formato de eliminatoria directa:
-// - 16 equipos de ligas (5.º, 6.º, 7.º, 8.º de España, Italia, Inglaterra, Alemania)
-// - 8 Repescados de la UEFA Champions League (3.er lugar de cada uno de los 8 grupos de Champions).
-// - Dieciseisavos: 8 cruces a Ida y Vuelta entre 5.ºs y 6.ºs de ligas distintas (sin cruce nacional en 1/16).
-// - Octavos: Los 8 ganadores de Dieciseisavos se enfrentan a los 8 Repescados de la Champions League.
-// - Cuartos, Semifinales y Gran Final.
-export const buildUELKnockout = (compsState: any, forceNames: string[] = []) => {
-  const leagueConfigs = [
-    { id: 'L1', country: 'España', code: 'ES' },
-    { id: 'L3', country: 'Inglaterra', code: 'EN' },
-    { id: 'L2', country: 'Italia', code: 'IT' },
-    { id: 'L4', country: 'Alemania', code: 'DE' },
-    { id: 'L6', country: 'Francia', code: 'FR' },
-    { id: 'L5', country: 'Países Bajos', code: 'NL' },
-    { id: 'L7', country: 'Miscelánea A', code: 'MI' },
-    { id: 'L8', country: 'Miscelánea B', code: 'MB' }
-  ];
+const EUROPEAN_LEAGUE_CONFIGS = [
+  { id: 'L1', country: 'España', code: 'ES', clQuota: 5, uelQuota: 5, ueclQuota: 5 },
+  { id: 'L3', country: 'Inglaterra', code: 'EN', clQuota: 5, uelQuota: 5, ueclQuota: 5 },
+  { id: 'L2', country: 'Italia', code: 'IT', clQuota: 5, uelQuota: 5, ueclQuota: 5 },
+  { id: 'L4', country: 'Alemania', code: 'DE', clQuota: 5, uelQuota: 5, ueclQuota: 4 },
+  { id: 'L6', country: 'Francia', code: 'FR', clQuota: 4, uelQuota: 4, ueclQuota: 5 },
+  { id: 'L5', country: 'Países Bajos', code: 'NL', clQuota: 3, uelQuota: 3, ueclQuota: 4 },
+  { id: 'L7', country: 'Miscelánea A', code: 'MI', clQuota: 5, uelQuota: 5, ueclQuota: 4 },
+  { id: 'L8', country: 'Miscelánea B', code: 'MB', clQuota: 4, uelQuota: 4, ueclQuota: 4 }
+];
 
-  const leagueTeamsByRank: Record<string, Record<number, any>> = {};
-
-  leagueConfigs.forEach(cfg => {
-    const comp = compsState?.[cfg.id];
-    let sourceTeams: any[] = [];
-    
-    // Prioridad 1: Si la liga ha terminado en la temporada actual, usar la tabla final real
-    if (isLeagueFinished(comp)) {
-      sourceTeams = sortStandings(comp.teams);
-    } else if (Array.isArray(comp?.previousStandings) && comp.previousStandings.length >= 6) {
-      // Prioridad 2: Si la nueva temporada está en juego, usar la clasificación oficial de la última temporada finalizada
-      sourceTeams = [...comp.previousStandings];
-    } else if (Array.isArray(comp?.teams) && comp.teams.length >= 6) {
-      // Prioridad 3: Temporada 1 inicial sin historial previo, ordenar canónicamente por plantilla
-      sourceTeams = [...comp.teams].sort((a: any, b: any) => {
-        const authA = getAuthenticTeamStats(a);
-        const authB = getAuthenticTeamStats(b);
-        const pA = (authA.att || 1) + (authA.opp || 1) + (authA.def || 1);
-        const pB = (authB.att || 1) + (authB.opp || 1) + (authB.def || 1);
-        return pB - pA;
-      });
-    } else {
-      sourceTeams = (PRESETS[cfg.code] || []).map((t, i) => ({ ...t, id: i + 1 }));
-    }
-
-    // Asegurar un pool completo de al menos 7 equipos con presets si fuese necesario
-    if (sourceTeams.length < 7) {
-      const presetPool = (PRESETS[cfg.code] || []).filter(t => !sourceTeams.some(x => x.name === t.name));
-      sourceTeams = [...sourceTeams, ...presetPool];
-    }
-
-    // Extracción estricta y determinista de plazas europeas de liga:
-    // Puestos 1, 2, 3, 4 (índices 0..3) van a Champions League (C1)
-    // Puestos 5 y 6 (índices 4 y 5) van a UEFA Europa League (C3)
-    // Puesto 7 (índice 6) sirve como reserva provisional para Octavos de UEL
-    let t5 = sourceTeams[4] || sourceTeams[0];
-    let t6 = sourceTeams[5] || sourceTeams[1];
-    let t7 = sourceTeams[6] || sourceTeams[2];
-
-    // Si el usuario en Modo Carrera clasificó a UEL en esta liga, asegurar su presencia en la 5.ª plaza
-    (forceNames || []).forEach((fn: string) => {
-      if (!fn) return;
-      const foundInComp = sourceTeams.find((t: any) => t.name === fn) || (comp?.teams || []).find((t: any) => t.name === fn);
-      if (foundInComp) {
-        if (t5?.name !== fn && t6?.name !== fn) {
-          t5 = foundInComp;
-        }
-      }
-    });
-
-    const wrapTeam = (raw: any, rank: number) => {
-      const auth = getAuthenticTeamStats(raw);
-      const hasValidLiveStats =
-        Number.isFinite(Number(raw?.att)) && Number(raw?.att) > 0 &&
-        Number.isFinite(Number(raw?.opp)) && Number(raw?.opp) > 0 &&
-        Number.isFinite(Number(raw?.def)) && Number(raw?.def) > 0;
-      return {
-        ...raw,
-        att: hasValidLiveStats ? Number(raw.att) : auth.att,
-        opp: hasValidLiveStats ? Number(raw.opp) : auth.opp,
-        def: hasValidLiveStats ? Number(raw.def) : auth.def,
-        color1: auth.color1 || raw.color1,
-        color2: auth.color2 || raw.color2,
-        isFlag: raw.isFlag ?? false,
-        league: cfg.code,
-        leagueRank: rank,
-        originCountry: cfg.country,
-        clOrigin: `${cfg.country} (${rank}.º puesto)`
-      };
-    };
-
-    leagueTeamsByRank[cfg.code] = {
-      5: wrapTeam(t5, 5),
-      6: wrapTeam(t6, 6),
-      7: wrapTeam(t7, 7)
-    };
-  });
-
-  // Los 16 equipos de liga (IDs 1 al 16): 5.º y 6.º de cada una de las 8 ligas europeas
-  const leagueTeams: any[] = [
-    { ...leagueTeamsByRank['ES'][5], id: 1 },
-    { ...leagueTeamsByRank['ES'][6], id: 2 },
-    { ...leagueTeamsByRank['EN'][5], id: 3 },
-    { ...leagueTeamsByRank['EN'][6], id: 4 },
-    { ...leagueTeamsByRank['IT'][5], id: 5 },
-    { ...leagueTeamsByRank['IT'][6], id: 6 },
-    { ...leagueTeamsByRank['DE'][5], id: 7 },
-    { ...leagueTeamsByRank['DE'][6], id: 8 },
-    { ...leagueTeamsByRank['FR'][5], id: 9 },
-    { ...leagueTeamsByRank['FR'][6], id: 10 },
-    { ...leagueTeamsByRank['NL'][5], id: 11 },
-    { ...leagueTeamsByRank['NL'][6], id: 12 },
-    { ...leagueTeamsByRank['MI'][5], id: 13 },
-    { ...leagueTeamsByRank['MI'][6], id: 14 },
-    { ...leagueTeamsByRank['MB'][5], id: 15 },
-    { ...leagueTeamsByRank['MB'][6], id: 16 }
-  ];
-
-  // 8 Repescados de Champions League (3.º de cada grupo de Champions A..H)
-  const c1 = compsState?.['C1'];
-  const repescados: any[] = [];
-  const existingLeagueTeamNames = new Set(leagueTeams.map(t => t.name));
-  const isC1Done = Boolean(c1 && (c1.phase !== 'groups' || (c1.matchday || 0) >= 6));
-  const extracted = isC1Done ? extractChampionsRepescados(c1) : [];
-
-  for (let i = 0; i < 8; i++) {
-    const groupLetter = String.fromCharCode(65 + i);
-    const cand = extracted[i];
-    if (cand && cand.name && !existingLeagueTeamNames.has(cand.name)) {
-      const auth = getAuthenticTeamStats(cand);
-      const hasValidCandStats =
-        Number.isFinite(Number(cand?.att)) && Number(cand?.att) > 0 &&
-        Number.isFinite(Number(cand?.opp)) && Number(cand?.opp) > 0 &&
-        Number.isFinite(Number(cand?.def)) && Number(cand?.def) > 0;
-      repescados.push({
-        ...cand,
-        ...auth,
-        att: hasValidCandStats ? Number(cand.att) : auth.att,
-        opp: hasValidCandStats ? Number(cand.opp) : auth.opp,
-        def: hasValidCandStats ? Number(cand.def) : auth.def,
-        id: 17 + i,
-        isRepesca: true,
-        isPlaceholder: false,
-        clOrigin: `Champions League (3.º Grupo ${groupLetter})`
-      });
-    } else {
-      // Placeholder legítimo para los 3.ºs de Champions League hasta que concluyan las 6 jornadas de grupos
-      repescados.push({
-        id: 17 + i,
-        name: `3.º Grupo ${groupLetter} (UCL)`,
-        att: 3,
-        opp: 3,
-        def: 3,
-        color1: '#1e3a8a',
-        color2: '#3b82f6',
-        isRepesca: true,
-        isPlaceholder: true,
-        clOrigin: `Champions League (3.º Grupo ${groupLetter})`
-      });
-    }
-  }
-
-  const allTeams = [...leagueTeams, ...repescados].map(t => ({
-    ...t,
-    p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0
-  }));
-
-  // Dieciseisavos: Cruces 5.º vs 6.º entre ligas europeas diferentes y cuadro sembrado por fuerza:
-  // Los 5.º más fuertes se separan en cuartos/mitades opuestas y juegan la vuelta en casa (aId).
-  // Además se evita que el 5.º y el 6.º de un mismo país caigan en la misma mitad del cuadro.
-  const uelStr = (t: any) => (Number(t?.att) || 1) + (Number(t?.opp) || 1) + (Number(t?.def) || 1);
-  const fifthsSorted = [0, 2, 4, 6, 8, 10, 12, 14]
-    .map((idx) => leagueTeams[idx])
-    .sort((a, b) => uelStr(b) - uelStr(a));
-  const sixthsPool = [1, 3, 5, 7, 9, 11, 13, 15]
-    .map((idx) => leagueTeams[idx])
-    .sort((a, b) => uelStr(a) - uelStr(b));
-
-  const seedOrder8 = buildSeedOrder(8);
-  const seededFifths = seedOrder8.map((seedIdx) => fifthsSorted[seedIdx]);
-  const fifthSlotByLeague = new Map<string, number>();
-  seededFifths.forEach((t, slotIdx) => {
-    if (t?.league) fifthSlotByLeague.set(t.league, slotIdx);
-  });
-
-  const assignSixths = (strictOppositeHalf: boolean): any[] | null => {
-    const used = new Set<number>();
-    const chosen: any[] = Array(8).fill(null);
-    const solve = (slotIdx: number): boolean => {
-      if (slotIdx === 8) return true;
-      const f = seededFifths[slotIdx];
-      const half = Math.floor(slotIdx / 4);
-      const candidates = sixthsPool.filter((s) => {
-        if (used.has(s.id)) return false;
-        if (s.league && f.league && s.league === f.league) return false;
-        if (strictOppositeHalf && s.league) {
-          const compatriotSlot = fifthSlotByLeague.get(s.league);
-          if (compatriotSlot !== undefined && Math.floor(compatriotSlot / 4) === half) {
-            return false;
-          }
-        }
-        return true;
-      });
-      for (const s of candidates) {
-        used.add(s.id);
-        chosen[slotIdx] = s;
-        if (solve(slotIdx + 1)) return true;
-        used.delete(s.id);
-      }
-      return false;
-    };
-    return solve(0) ? chosen : null;
-  };
-
-  const pairedSixths = assignSixths(true) || assignSixths(false) || sixthsPool;
-  const dieciseisavosMatches = seededFifths.map((fifthTeam, i) => {
-    const sixthTeam = pairedSixths[i];
-    return {
-      id: 'D' + (i + 1),
-      hId: sixthTeam.id,
-      aId: fifthTeam.id,
-      label: `${sixthTeam.clOrigin || sixthTeam.name} vs ${fifthTeam.clOrigin || fifthTeam.name}`,
-      sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null
-    };
-  });
-
-  const isC1DoneComplete = Boolean(c1 && (c1.phase !== 'groups' || (c1.matchday || 0) >= 6) && repescados.length >= 8);
-  // Octavos: Los 8 ganadores de Dieciseisavos se enfrentan a los 8 Repescados de Champions League
-  // Permanecen estrictamente en null (Por Definir) hasta que se disputen y concluyan las fases correspondientes
-  const octavosMatches = Array(8).fill(null).map((_, i) => ({
-    id: 'O' + (i + 1),
-    hId: null,
-    aId: isC1DoneComplete ? (17 + i) : null,
-    sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null
-  }));
-
-  const cuartosMatches = Array(4).fill(null).map((_, i) => ({
-    id: 'C' + (i + 1),
-    hId: null, aId: null,
-    sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null
-  }));
-
-  const semisMatches = Array(2).fill(null).map((_, i) => ({
-    id: 'S' + (i + 1),
-    hId: null, aId: null,
-    sh: null, sa: null, sh2: null, sa2: null, penH: null, penA: null
-  }));
-
-  const finalMatch = [{
-    id: 'F1',
-    hId: null, aId: null,
-    sh: null, sa: null, penH: null, penA: null
-  }];
-
-  const bracket = {
-    Dieciseisavos: dieciseisavosMatches,
-    Octavos: octavosMatches,
-    Cuartos: cuartosMatches,
-    Semis: semisMatches,
-    Final: finalMatch
-  };
-
-  return {
-    teams: allTeams,
-    bracket,
-    phase: 'Dieciseisavos',
-    matchday: 0,
-    history: [],
-    showWinner: false,
-    userTeamId: 1
-  };
-};
-
-export const buildCLPool = (compsState: any, forceNames: string[] = []) => {
-  const leagueConfigs = [
-    { id: 'L1', country: 'España', code: 'ES' },
-    { id: 'L3', country: 'Inglaterra', code: 'EN' },
-    { id: 'L2', country: 'Italia', code: 'IT' },
-    { id: 'L4', country: 'Alemania', code: 'DE' },
-    { id: 'L6', country: 'Francia', code: 'FR' },
-    { id: 'L5', country: 'Países Bajos', code: 'NL' },
-    { id: 'L7', country: 'Miscelánea A', code: 'MI' },
-    { id: 'L8', country: 'Miscelánea B', code: 'MB' }
-  ];
-
-  const getSource = (compKey: string) => {
-    const comp = compsState?.[compKey];
-    if (!comp || !Array.isArray(comp.teams) || comp.teams.length === 0) return null;
+const getLeagueSourceRanking = (compsState: any, compKey: string, fallbackCode: string) => {
+  const comp = compsState?.[compKey];
+  if (comp && Array.isArray(comp.teams) && comp.teams.length > 0) {
     if (isLeagueFinished(comp)) {
       return { origin: 'real', table: buildStandingsSnapshot(comp.teams), teams: comp.teams };
     }
@@ -308,47 +36,247 @@ export const buildCLPool = (compsState: any, forceNames: string[] = []) => {
       const pB = (authB.att || 1) + (authB.opp || 1) + (authB.def || 1);
       return pB - pA;
     });
-    return { origin: 'sim', table: buildStandingsSnapshot(sim.map((t, i) => ({ ...t, pts: 1000 - i }))), teams: comp.teams };
+    return {
+      origin: 'sim',
+      table: buildStandingsSnapshot(sim.map((t, i) => ({ ...t, pts: 1000 - i }))),
+      teams: comp.teams
+    };
+  }
+  const fallbackTeams = (PRESETS[fallbackCode] || []).map((t, i) => ({ ...t, id: i + 1 }));
+  return {
+    origin: 'sim',
+    table: buildStandingsSnapshot(fallbackTeams.map((t, i) => ({ ...t, pts: 1000 - i }))),
+    teams: fallbackTeams
   };
+};
 
+const wrapEuropeanClub = (raw: any, cfg: { country: string; code: string }, rank: number, origin: string) => {
+  const auth = getAuthenticTeamStats(raw);
+  const hasValidLiveStats =
+    Number.isFinite(Number(raw?.att)) && Number(raw?.att) > 0 &&
+    Number.isFinite(Number(raw?.opp)) && Number(raw?.opp) > 0 &&
+    Number.isFinite(Number(raw?.def)) && Number(raw?.def) > 0;
+  return {
+    ...raw,
+    att: hasValidLiveStats ? Number(raw.att) : auth.att,
+    opp: hasValidLiveStats ? Number(raw.opp) : auth.opp,
+    def: hasValidLiveStats ? Number(raw.def) : auth.def,
+    color1: auth.color1 || raw.color1,
+    color2: auth.color2 || raw.color2,
+    isFlag: raw.isFlag ?? false,
+    league: cfg.code,
+    leagueRank: rank,
+    originCountry: cfg.country,
+    clOrigin: `${cfg.country} (${rank}.º puesto)`,
+    clProvisional: origin === 'sim'
+  };
+};
+
+const buildSwissEuropeanCompetition = (pool: any[], forceNames: string[] = [], matchdays: 6 | 8 = 8) => {
+  const rules = {
+    size: 36 as const,
+    matchdays,
+    twoLegged: true,
+    avoidSameCountry: true
+  };
+  const initialized = pool.slice(0, 36).map((t, i) => ({
+    ...t,
+    id: i + 1,
+    p: 0,
+    w: 0,
+    d: 0,
+    l: 0,
+    gf: 0,
+    ga: 0,
+    pts: 0
+  }));
+  const generated = generateSwissSchedule(initialized, rules, { randomize: true });
+  const swissPots = generated.pots;
+  const swissSchedule = generated.schedule;
+  const forcedMatch = (forceNames || [])
+    .map((fn) => initialized.find((t) => t.name === fn))
+    .find(Boolean);
+
+  return {
+    teams: initialized,
+    customFormat: 'swiss' as const,
+    format: 'swiss' as const,
+    swissRules: rules,
+    swissPots,
+    swissSchedule,
+    groupMatchdays: matchdays,
+    groups: null,
+    bracket: null,
+    phase: 'swiss',
+    matchday: 0,
+    history: [],
+    showWinner: false,
+    userTeamId: forcedMatch ? forcedMatch.id : (initialized[0]?.id || 1)
+  };
+};
+
+const buildUELPool = (compsState: any, forceNames: string[] = []) => {
+  const clTeams = Array.isArray(compsState?.C1?.teams) && compsState.C1.teams.length > 0
+    ? compsState.C1.teams
+    : buildCLPool(compsState);
+  const excludeNames = new Set<string>(
+    clTeams
+      .map((t: any) => String(t?.name || '').trim())
+      .filter(Boolean)
+  );
+  const forcedSet = new Set<string>((forceNames || []).map((n) => String(n || '').trim()).filter(Boolean));
   const pool: any[] = [];
   const seen = new Set<string>();
+  const overflowByLeague: any[] = [];
 
-  leagueConfigs.forEach(cfg => {
-    const src = getSource(cfg.id);
-    if (!src) return;
-    const resolve = (row: any, rank: number) => {
+  EUROPEAN_LEAGUE_CONFIGS.forEach((cfg) => {
+    const src = getLeagueSourceRanking(compsState, cfg.id, cfg.code);
+    const ranked = src.table.map((row: any, idx: number) => {
       const live = src.teams.find((t: any) => t.id === row.id) || src.teams.find((t: any) => t.name === row.name);
-      const base = live || row;
-      const auth = getAuthenticTeamStats(base);
-      const hasValidLiveStats =
-        Number.isFinite(Number(base?.att)) && Number(base?.att) > 0 &&
-        Number.isFinite(Number(base?.opp)) && Number(base?.opp) > 0 &&
-        Number.isFinite(Number(base?.def)) && Number(base?.def) > 0;
-      return {
-        ...base,
-        att: hasValidLiveStats ? Number(base.att) : auth.att,
-        opp: hasValidLiveStats ? Number(base.opp) : auth.opp,
-        def: hasValidLiveStats ? Number(base.def) : auth.def,
-        color1: auth.color1 || base.color1,
-        color2: auth.color2 || base.color2,
-        isFlag: base.isFlag ?? false,
-        league: cfg.code,
-        originCountry: cfg.country,
-        clOrigin: `${cfg.country} (${rank}.º puesto)`,
-        clProvisional: src.origin === 'sim'
-      };
-    };
+      return wrapEuropeanClub(live || row, cfg, idx + 1, src.origin);
+    });
 
-    let leagueQualified = src.table.map((row: any, idx: number) => resolve(row, idx + 1)).slice(0, 4);
+    const eligible = ranked.filter((t: any) => t?.name && (!excludeNames.has(t.name) || forcedSet.has(t.name)));
+    let picked = eligible.slice(0, cfg.uelQuota);
+
+    // Garantizar presencia de clubes forzados (ej. Modo Carrera)
+    forcedSet.forEach((fn) => {
+      const found = ranked.find((t: any) => t.name === fn);
+      if (found && !picked.some((t: any) => t.name === fn)) {
+        if (picked.length >= cfg.uelQuota && picked.length > 0) {
+          picked[picked.length - 1] = found;
+        } else {
+          picked.push(found);
+        }
+      }
+    });
+
+    picked.forEach((t: any) => {
+      if (t?.name && !seen.has(t.name)) {
+        seen.add(t.name);
+        pool.push({ ...t, isRepesca: false });
+      }
+    });
+    eligible.slice(cfg.uelQuota).forEach((t: any) => {
+      if (t?.name && !seen.has(t.name)) {
+        overflowByLeague.push({ ...t, isRepesca: false });
+      }
+    });
+  });
+
+  for (const extra of overflowByLeague) {
+    if (pool.length >= 36) break;
+    if (extra?.name && !seen.has(extra.name)) {
+      seen.add(extra.name);
+      pool.push(extra);
+    }
+  }
+
+  return pool.slice(0, 36);
+};
+
+// Genera los 36 clubes y el formato moderno UEFA Fase de Liga (suizo) para la UEFA Europa League:
+// - 36 clubes clasificados de las 8 ligas europeas (excluyendo los 36 de Champions League)
+// - 8 jornadas únicas (4 local / 4 visitante), 4 bombos de 9
+// - 1º–8º directos a Octavos de Final, 9º–24º Play-offs (ida y vuelta), 25º–36º eliminados
+export const buildUELKnockout = (compsState: any, forceNames: string[] = []) => {
+  const pool = buildUELPool(compsState, forceNames);
+  return buildSwissEuropeanCompetition(pool, forceNames, 8);
+};
+
+export const buildUECLPool = (compsState: any, forceNames: string[] = []) => {
+  const clTeams = Array.isArray(compsState?.C1?.teams) && compsState.C1.teams.length > 0
+    ? compsState.C1.teams
+    : buildCLPool(compsState);
+  const uelTeams = Array.isArray(compsState?.C3?.teams) && compsState.C3.teams.length > 0
+    ? compsState.C3.teams
+    : buildUELPool({ ...compsState, C1: { teams: clTeams } });
+  const excludeNames = new Set<string>(
+    [...clTeams, ...uelTeams]
+      .map((t: any) => String(t?.name || '').trim())
+      .filter(Boolean)
+  );
+  const forcedSet = new Set<string>((forceNames || []).map((n) => String(n || '').trim()).filter(Boolean));
+  const pool: any[] = [];
+  const seen = new Set<string>();
+  const overflowByLeague: any[] = [];
+
+  EUROPEAN_LEAGUE_CONFIGS.forEach((cfg) => {
+    const src = getLeagueSourceRanking(compsState, cfg.id, cfg.code);
+    const ranked = src.table.map((row: any, idx: number) => {
+      const live = src.teams.find((t: any) => t.id === row.id) || src.teams.find((t: any) => t.name === row.name);
+      return wrapEuropeanClub(live || row, cfg, idx + 1, src.origin);
+    });
+
+    const eligible = ranked.filter((t: any) => t?.name && (!excludeNames.has(t.name) || forcedSet.has(t.name)));
+    let picked = eligible.slice(0, cfg.ueclQuota);
+
+    forcedSet.forEach((fn) => {
+      const found = ranked.find((t: any) => t.name === fn);
+      if (found && !picked.some((t: any) => t.name === fn)) {
+        if (picked.length >= cfg.ueclQuota && picked.length > 0) {
+          picked[picked.length - 1] = found;
+        } else {
+          picked.push(found);
+        }
+      }
+    });
+
+    picked.forEach((t: any) => {
+      if (t?.name && !seen.has(t.name)) {
+        seen.add(t.name);
+        pool.push({ ...t, isRepesca: false });
+      }
+    });
+    eligible.slice(cfg.ueclQuota).forEach((t: any) => {
+      if (t?.name && !seen.has(t.name)) {
+        overflowByLeague.push({ ...t, isRepesca: false });
+      }
+    });
+  });
+
+  for (const extra of overflowByLeague) {
+    if (pool.length >= 36) break;
+    if (extra?.name && !seen.has(extra.name)) {
+      seen.add(extra.name);
+      pool.push(extra);
+    }
+  }
+
+  return pool.slice(0, 36);
+};
+
+// Genera los 36 clubes y el formato oficial UEFA Fase de Liga (suizo, 6 jornadas) para la UEFA Conference League:
+// - 36 clubes distintos (excluyendo Champions y Europa League)
+// - 6 jornadas únicas (3 local / 3 visitante), 4 bombos de 9
+// - 1º–8º directos a Octavos de Final, 9º–24º Play-offs (ida y vuelta), 25º–36º eliminados
+export const buildUECLKnockout = (compsState: any, forceNames: string[] = []) => {
+  const pool = buildUECLPool(compsState, forceNames);
+  return buildSwissEuropeanCompetition(pool, forceNames, 6);
+};
+
+export const buildCLPool = (compsState: any, forceNames: string[] = [], targetSize: number = 36) => {
+  const pool: any[] = [];
+  const seen = new Set<string>();
+  const overflow: any[] = [];
+
+  EUROPEAN_LEAGUE_CONFIGS.forEach((cfg) => {
+    const src = getLeagueSourceRanking(compsState, cfg.id, cfg.code);
+    const ranked = src.table.map((row: any, idx: number) => {
+      const live = src.teams.find((t: any) => t.id === row.id) || src.teams.find((t: any) => t.name === row.name);
+      return wrapEuropeanClub(live || row, cfg, idx + 1, src.origin);
+    });
+
+    const quota = targetSize >= 36 ? cfg.clQuota : Math.min(4, cfg.clQuota);
+    const leagueQualified = ranked.slice(0, quota);
 
     (forceNames || []).forEach((forcedName: string) => {
       if (!forcedName) return;
       const foundInLeague = (src.teams || []).find((t: any) => t.name === forcedName);
       if (foundInLeague && !leagueQualified.some((t: any) => t.name === forcedName)) {
-        const forcedWrapped = resolve(foundInLeague, 4);
-        if (leagueQualified.length >= 4) {
-          leagueQualified[3] = forcedWrapped;
+        const forcedWrapped = wrapEuropeanClub(foundInLeague, cfg, quota, src.origin);
+        if (leagueQualified.length >= quota && leagueQualified.length > 0) {
+          leagueQualified[quota - 1] = forcedWrapped;
         } else {
           leagueQualified.push(forcedWrapped);
         }
@@ -361,9 +289,23 @@ export const buildCLPool = (compsState: any, forceNames: string[] = []) => {
         pool.push(t);
       }
     });
+
+    ranked.slice(quota).forEach((t: any) => {
+      if (t && t.name && !seen.has(t.name)) {
+        overflow.push(t);
+      }
+    });
   });
 
-  return pool.slice(0, 32);
+  for (const extra of overflow) {
+    if (pool.length >= targetSize) break;
+    if (extra?.name && !seen.has(extra.name)) {
+      seen.add(extra.name);
+      pool.push(extra);
+    }
+  }
+
+  return pool.slice(0, targetSize);
 };
 
 const WC_REGION_LABELS: Record<string, string> = {
@@ -964,26 +906,29 @@ export const syncKnockoutGroupsAfterTeamEdit = ({
 export const getAutoFillData = (compId: string, compsState: any, forceNames: string[] = []) => {
   const isWC = compId === 'C2';
   const isUEL = compId === 'C3';
+  const isUECL = compId === 'C4';
   if (isUEL) {
     return buildUELKnockout(compsState, forceNames);
   }
-  let pool: any[] = [];
-  if (isWC) {
-    const existingWcTeams: any[] = Array.isArray(compsState?.C2?.teams) ? compsState.C2.teams : [];
-    const customTeams = (forceNames || [])
-      .map((name) => {
-        const lower = (name || '').toLowerCase();
-        return existingWcTeams.find((t: any) => (t.name || '').toLowerCase() === lower) ||
-          ALL_WORLD_CUP_TEAMS.find((t) => t.name.toLowerCase() === lower) ||
-          null;
-      })
-      .filter(Boolean);
-    pool = buildDynamicWCPool({ randomize: true, customTeams });
-  } else {
-    pool = buildCLPool(compsState, forceNames);
+  if (isUECL) {
+    return buildUECLKnockout(compsState, forceNames);
   }
+  if (!isWC) {
+    const pool = buildCLPool(compsState, forceNames, 36);
+    return buildSwissEuropeanCompetition(pool, forceNames, 8);
+  }
+  const existingWcTeams: any[] = Array.isArray(compsState?.C2?.teams) ? compsState.C2.teams : [];
+  const customTeams = (forceNames || [])
+    .map((name) => {
+      const lower = (name || '').toLowerCase();
+      return existingWcTeams.find((t: any) => (t.name || '').toLowerCase() === lower) ||
+        ALL_WORLD_CUP_TEAMS.find((t) => t.name.toLowerCase() === lower) ||
+        null;
+    })
+    .filter(Boolean);
+  let pool = buildDynamicWCPool({ randomize: true, customTeams });
   pool = pool.map((t, i) => ({ ...t, id: i + 1, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
-  return drawKnockoutGroups(pool, isWC, true);
+  return drawKnockoutGroups(pool, true, true);
 };
 
 export const buildProtectedWorldCupResetData = ({
@@ -1059,7 +1004,8 @@ export const getDefaultComps = () => {
 
   const c1Data = getAutoFillData('C1', leagues);
   const c2Data = getAutoFillData('C2', leagues);
-  const c3Data = buildUELKnockout(leagues);
+  const c3Data = buildUELKnockout({ ...leagues, C1: c1Data });
+  const c4Data = buildUECLKnockout({ ...leagues, C1: c1Data, C3: c3Data });
   const nationalCups: Record<string, any> = {};
   NATIONAL_CUP_IDS.forEach((ncId) => {
     const cfg = NATIONAL_CUP_CONFIGS[ncId];
@@ -1074,6 +1020,7 @@ export const getDefaultComps = () => {
     'C1': { id: 'C1', type: 'cup', name: 'Champions League', ...c1Data, disqualified: false },
     'C2': { id: 'C2', type: 'cup', name: 'Copa del Mundo', ...c2Data, isWorldCup: true, disqualified: false },
     'C3': { id: 'C3', type: 'cup', name: 'UEFA Europa League', ...c3Data, disqualified: false },
+    'C4': { id: 'C4', type: 'cup', name: 'UEFA Conference League', ...c4Data, disqualified: false },
     ...nationalCups
   };
 };
@@ -1081,69 +1028,20 @@ export const getDefaultComps = () => {
 export const getShuffleData = (compId: string, compsState: any) => {
   const isWC = compId === 'C2';
   const isUEL = compId === 'C3';
+  const isUECL = compId === 'C4';
   if (isUEL) {
-    const base = buildUELKnockout(compsState);
-    const uelTeams = base.teams || [];
-    const teamMap = new Map<number, any>(uelTeams.map((t: any) => [t.id, t]));
-    const fifthIds = [1, 3, 5, 7, 9, 11, 13, 15];
-    const sixthIds = [2, 4, 6, 8, 10, 12, 14, 16];
-    const seeded5 = buildSeedOrder(8).map((sIdx) => {
-      const sorted5 = [...fifthIds]
-        .map((id) => teamMap.get(id))
-        .filter(Boolean)
-        .sort((a, b) => ((b.att + b.opp + b.def) - (a.att + a.opp + a.def)));
-      return sorted5[sIdx]?.id ?? fifthIds[sIdx];
-    });
-    let shuffled6 = [...sixthIds].sort(() => Math.random() - 0.5);
-    for (let attempts = 0; attempts < 120; attempts++) {
-      const hasClash = seeded5.some((sId, idx) => {
-        const fTeam = teamMap.get(sId);
-        const sTeam = teamMap.get(shuffled6[idx]);
-        return fTeam?.league && sTeam?.league ? fTeam.league === sTeam.league : shuffled6[idx] === sId + 1;
-      });
-      if (!hasClash) break;
-      shuffled6 = [...sixthIds].sort(() => Math.random() - 0.5);
-    }
-    const shuffledD = seeded5.map((aId, idx) => {
-      const hId = shuffled6[idx];
-      const hTeam = teamMap.get(hId);
-      const aTeam = teamMap.get(aId);
-      return {
-        id: 'D' + (idx + 1),
-        hId,
-        aId,
-        label: `${hTeam?.name || 'Local'} vs ${aTeam?.name || 'Visitante'}`,
-        sh: null,
-        sa: null,
-        sh2: null,
-        sa2: null,
-        penH: null,
-        penA: null
-      };
-    });
-    const shuffledO = Array(8).fill(null).map((_, i) => ({
-      id: 'O' + (i + 1),
-      hId: null,
-      aId: null,
-      sh: null,
-      sa: null,
-      sh2: null,
-      sa2: null,
-      penH: null,
-      penA: null
-    }));
-    return {
-      ...base,
-      bracket: {
-        ...base.bracket,
-        Dieciseisavos: shuffledD,
-        Octavos: shuffledO
-      }
-    };
+    return buildUELKnockout(compsState);
   }
-  let pool = isWC ? buildDynamicWCPool({ randomize: true }) : buildCLPool(compsState);
+  if (isUECL) {
+    return buildUECLKnockout(compsState);
+  }
+  if (!isWC) {
+    const pool = buildCLPool(compsState, [], 36);
+    return buildSwissEuropeanCompetition(pool, [], 8);
+  }
+  let pool = buildDynamicWCPool({ randomize: true });
   pool = pool.map((t, i) => ({ ...t, id: i + 1, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
-  return drawKnockoutGroups(pool, isWC, true);
+  return drawKnockoutGroups(pool, true, true);
 };
 
 export const generateKnockoutBrackets = (comp: any) => {

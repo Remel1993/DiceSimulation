@@ -45,7 +45,7 @@ const LEGACY_STORAGE_KEYS = [
 
 const isDuplicate = (existing: TitleEntry, candidate: TitleEntry) => {
   if (candidate.id && existing.id && candidate.id === existing.id) return true;
-  if (candidate.type === 'league' || (!candidate.type && candidate.compId !== 'C1' && candidate.compId !== 'C2' && candidate.compId !== 'C3')) {
+  if (candidate.type === 'league' || (!candidate.type && candidate.compId !== 'C1' && candidate.compId !== 'C2' && candidate.compId !== 'C3' && candidate.compId !== 'C4')) {
     return existing.compId === candidate.compId &&
       Number(existing.div || 1) === Number(candidate.div || 1) &&
       Number(existing.season) === Number(candidate.season);

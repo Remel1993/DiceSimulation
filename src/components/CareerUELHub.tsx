@@ -4,6 +4,7 @@ import { Trophy, Dices, Zap, Shield as ShieldIcon, ChevronRight, Calendar, Award
 import { motion, AnimatePresence } from 'motion/react';
 import { tacticalOptions, sameDist, getEuropaLeagueMatchKey, getEuropaLeagueObjectiveTarget, UEL_PHASE_ORDER, isInjuryValidForScope, hasTrainedForMatchKey } from '../lib/career';
 import { sanitizeChampionsBracket, sanitizeEuropaLeagueTeams } from '../lib/championsSanitizer';
+import { isSwissCustomComp } from '../lib/swissEngine';
 import { useBackHandler } from '@/lib/backNavigation';
 import {
   FmDrawEqualsIcon,
@@ -11,9 +12,10 @@ import {
   FmVictoryHandshakeIcon
 } from './ui/FmIcons';
 
-export const uelPhaseLabel = (phase?: string) => {
-  if (!phase) return 'Dieciseisavos';
-  if (phase === 'Dieciseisavos') return 'Dieciseisavos de Final (1/16)';
+export const uelPhaseLabel = (phase?: string, isSwiss = false) => {
+  if (!phase) return isSwiss ? 'Fase de Liga' : 'Dieciseisavos';
+  if (phase === 'swiss') return 'Fase de Liga (J1–J8)';
+  if (phase === 'Dieciseisavos') return isSwiss ? 'Play-offs (1/16)' : 'Dieciseisavos de Final (1/16)';
   if (phase === 'Octavos') return 'Octavos de Final (1/8)';
   if (phase === 'Cuartos') return 'Cuartos de Final (1/4)';
   if (phase === 'Semis') return 'Semifinales';
@@ -76,23 +78,31 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
     return safeUelComp.teams.find((t: any) => t.name === team.name) || null;
   }, [safeUelComp?.teams, team?.name]);
 
-  const phase = safeUelComp?.phase || 'Dieciseisavos';
+  const isUelSwiss = isSwissCustomComp(safeUelComp);
+  const phase = safeUelComp?.phase || (isUelSwiss ? 'swiss' : 'Dieciseisavos');
   const matchday = safeUelComp?.matchday || 0;
 
-  // Verificación cronológica y de fase de grupos de Champions League
+  // Verificación cronológica y de fase de grupos de Champions League (solo legado)
   const isClGroupsFinished = Boolean(!clComp || clComp.phase !== 'groups' || (clComp.matchday || 0) >= 6);
 
   // Semana oficial del calendario para la ronda actual de Europa League
   const expectedWeekForPhase = useMemo(() => {
-    if (phase === 'Dieciseisavos') return (matchday % 2 === 0) ? 22 : 23;
+    if (phase === 'swiss') {
+      const swissWeeks = [7, 9, 11, 14, 16, 18, 20, 22];
+      return swissWeeks[Math.min(matchday, swissWeeks.length - 1)] || 7;
+    }
+    if (phase === 'Dieciseisavos') {
+      if (isUelSwiss) return (matchday % 2 === 0) ? 23 : 24;
+      return (matchday % 2 === 0) ? 22 : 23;
+    }
     if (phase === 'Octavos') return (matchday % 2 === 0) ? 25 : 27;
     if (phase === 'Cuartos') return (matchday % 2 === 0) ? 30 : 32;
     if (phase === 'Semis') return (matchday % 2 === 0) ? 34 : 36;
     if (phase === 'Final') return 39;
-    return 22;
-  }, [phase, matchday]);
+    return isUelSwiss ? 7 : 22;
+  }, [phase, matchday, isUelSwiss]);
 
-  const isUclWaitingForRepescados = phase !== 'Dieciseisavos' && !isClGroupsFinished;
+  const isUclWaitingForRepescados = !isUelSwiss && phase !== 'Dieciseisavos' && !isClGroupsFinished;
   const isChronologicallyReady = currentWeek >= expectedWeekForPhase;
   const canPlayUELMatch = Boolean(isEuropaDate && isChronologicallyReady && !isUclWaitingForRepescados);
 
@@ -1178,10 +1188,10 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
             <div className='bg-[#06180d]/54 rounded-md p-2.5 sm:p-3 shortland:p-2 border border-white/10 space-y-2 shadow-md'>
               <div className='flex items-center justify-between border-b border-white/10 pb-1'>
                 <span className='text-[8.5px] font-black uppercase tracking-wider text-amber-400'>
-                  24 Clubes Participantes
+                  {(safeUelComp?.teams || []).length || 36} Clubes Participantes
                 </span>
                 <span className='text-[7px] font-bold text-slate-400 uppercase'>
-                  16 Ligas + 8 Repescas Champions
+                  {isUelSwiss ? 'Fase de Liga (8 J.) · Play-offs 9º–24º' : '16 Ligas + 8 Repescas Champions'}
                 </span>
               </div>
 

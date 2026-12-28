@@ -177,9 +177,9 @@ export function resolveTeamSpotlightInfo(params: {
       if (matchedTeam) break;
     }
 
-    // 2. Si no está en ligas, buscar en C2 (Mundial), C1/C3, CUSTOM o Copas Nacionales (NC1-NC8)
+    // 2. Si no está en ligas, buscar en C2 (Mundial), C1/C3/C4, CUSTOM o Copas Nacionales (NC1-NC8)
     if (!matchedTeam) {
-      for (const cupId of ['C2', 'C1', 'C3', 'CUSTOM', 'NC1', 'NC2', 'NC3', 'NC4', 'NC5', 'NC6', 'NC7', 'NC8']) {
+      for (const cupId of ['C2', 'C1', 'C3', 'C4', 'CUSTOM', 'NC1', 'NC2', 'NC3', 'NC4', 'NC5', 'NC6', 'NC7', 'NC8']) {
         const comp = comps[cupId];
         if (!comp || !Array.isArray(comp.teams)) continue;
         const found = comp.teams.find((t: any) => normalizeTeamCodeKey(t?.name || '') === targetKey);
@@ -195,15 +195,18 @@ export function resolveTeamSpotlightInfo(params: {
     }
   }
 
-  // Verificar participación continental activa (UCL / UEL) si está en liga
+  // Verificar participación continental activa (UCL / UEL / UECL) si está en liga
   let europeanCupBadge: string | null = null;
   if (comps) {
     const inCl = Array.isArray(comps['C1']?.teams) &&
       comps['C1'].teams.some((t: any) => normalizeTeamCodeKey(t?.name || '') === targetKey);
     const inUel = Array.isArray(comps['C3']?.teams) &&
       comps['C3'].teams.some((t: any) => normalizeTeamCodeKey(t?.name || '') === targetKey);
+    const inUecl = Array.isArray(comps['C4']?.teams) &&
+      comps['C4'].teams.some((t: any) => normalizeTeamCodeKey(t?.name || '') === targetKey);
     if (inCl) europeanCupBadge = 'Champions League (Temp. Actual)';
     else if (inUel) europeanCupBadge = 'Europa League (Temp. Actual)';
+    else if (inUecl) europeanCupBadge = 'Conference League (Temp. Actual)';
   }
 
   // 3. Buscar en Banco de Equipos

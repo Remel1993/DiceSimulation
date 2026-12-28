@@ -3,7 +3,7 @@ import { getNationalCupMatchWeeks, hasNationalCupPrelimRound } from './nationalC
 // 42-week season calendar
 export type Slot = "FINDE" | "MITAD" | "UNICO";
 
-export type Competicion = "LIGA" | "CHAMPIONS" | "EUROPA_LEAGUE" | "COPA_NACIONAL" | "MUNDIAL";
+export type Competicion = "LIGA" | "CHAMPIONS" | "EUROPA_LEAGUE" | "CONFERENCE_LEAGUE" | "COPA_NACIONAL" | "MUNDIAL";
 
 export interface Fixture {
   id: string;
@@ -46,11 +46,11 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
       {
         id: "w2-uefa-draw",
         competicion: "CHAMPIONS",
-        ronda: "Sorteo Europeo UEFA",
+        ronda: "Sorteo Fase de Liga UEFA",
         slot: "MITAD",
         esPartido: false,
-        title: "Sorteo Fase de Grupos UEFA",
-        desc: "Definición de los grupos de Champions League y cruces continentales."
+        title: "Sorteo Fase de Liga UEFA (UCL, UEL & UECL)",
+        desc: "Sorteo de los 4 bombos de 9 clubes (36 participantes) para Champions League (8 jornadas), Europa League (8 jornadas) y Conference League (6 jornadas)."
       }
     ]
   },
@@ -162,21 +162,32 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
       {
         id: "w7-cl-j1",
         competicion: "CHAMPIONS",
-        ronda: "Fase de Grupos — J1",
+        ronda: "Fase de Liga — J1",
         slot: "MITAD",
         esPartido: true,
-        europeanRound: "GRUPOS_1",
-        title: "Champions League · Grupos J1",
-        desc: "Arranque de la fase de grupos de UEFA Champions League."
+        europeanRound: "LIGA_1",
+        title: "Champions League · Fase de Liga J1",
+        desc: "Arranque de la tabla única de 36 clubes de UEFA Champions League (8 jornadas)."
       },
       {
-        id: "w7-el-info",
+        id: "w7-el-j1",
         competicion: "EUROPA_LEAGUE",
-        ronda: "Seguimiento de Liga",
+        ronda: "Fase de Liga — J1",
         slot: "MITAD",
-        esPartido: false,
-        title: "Europa League · Seguimiento Clasificación",
-        desc: "Los puestos 5º y 6º de cada una de las 8 ligas obtendrán billete a Dieciseisavos de UEL."
+        esPartido: true,
+        europeanRound: "LIGA_1",
+        title: "Europa League · Fase de Liga J1",
+        desc: "Arranque de la tabla única de 36 clubes de UEFA Europa League (8 jornadas)."
+      },
+      {
+        id: "w7-ecl-j1",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Fase de Liga — J1",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "LIGA_1",
+        title: "Conference League · Fase de Liga J1",
+        desc: "Arranque de la tabla única de 36 clubes de UEFA Conference League (6 jornadas)."
       }
     ]
   },
@@ -213,21 +224,32 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
       {
         id: "w9-cl-j2",
         competicion: "CHAMPIONS",
-        ronda: "Fase de Grupos — J2",
+        ronda: "Fase de Liga — J2",
         slot: "MITAD",
         esPartido: true,
-        europeanRound: "GRUPOS_2",
-        title: "Champions League · Grupos J2",
-        desc: "Segunda jornada de la fase de grupos de UCL."
+        europeanRound: "LIGA_2",
+        title: "Champions League · Fase de Liga J2",
+        desc: "Segunda jornada de la Fase de Liga de UCL (36 clubes)."
       },
       {
-        id: "w9-el-info",
+        id: "w9-el-j2",
         competicion: "EUROPA_LEAGUE",
-        ronda: "Seguimiento de Liga",
+        ronda: "Fase de Liga — J2",
         slot: "MITAD",
-        esPartido: false,
-        title: "Europa League · Seguimiento Clasificación",
-        desc: "Seguimiento de las plazas de acceso 5º y 6º de las 8 ligas para la 1ª eliminatoria."
+        esPartido: true,
+        europeanRound: "LIGA_2",
+        title: "Europa League · Fase de Liga J2",
+        desc: "Segunda jornada de la Fase de Liga de UEL (36 clubes)."
+      },
+      {
+        id: "w9-ecl-j2",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Fase de Liga — J2",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "LIGA_2",
+        title: "Conference League · Fase de Liga J2",
+        desc: "Segunda jornada de la Fase de Liga de UECL (36 clubes)."
       }
     ]
   },
@@ -264,21 +286,32 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
       {
         id: "w11-cl-j3",
         competicion: "CHAMPIONS",
-        ronda: "Fase de Grupos — J3",
+        ronda: "Fase de Liga — J3",
         slot: "MITAD",
         esPartido: true,
-        europeanRound: "GRUPOS_3",
-        title: "Champions League · Grupos J3",
-        desc: "Tercera jornada de la fase de grupos de UCL."
+        europeanRound: "LIGA_3",
+        title: "Champions League · Fase de Liga J3",
+        desc: "Tercera jornada de la Fase de Liga de UCL."
       },
       {
-        id: "w11-el-info",
+        id: "w11-el-j3",
         competicion: "EUROPA_LEAGUE",
-        ronda: "Seguimiento de Liga",
+        ronda: "Fase de Liga — J3",
         slot: "MITAD",
-        esPartido: false,
-        title: "Europa League · Seguimiento Clasificación",
-        desc: "Seguimiento de la carrera por los billetes a Dieciseisavos de UEL."
+        esPartido: true,
+        europeanRound: "LIGA_3",
+        title: "Europa League · Fase de Liga J3",
+        desc: "Tercera jornada de la Fase de Liga de UEL."
+      },
+      {
+        id: "w11-ecl-j3",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Fase de Liga — J3",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "LIGA_3",
+        title: "Conference League · Fase de Liga J3",
+        desc: "Ecuador de la Fase de Liga de UEFA Conference League."
       }
     ]
   },
@@ -349,21 +382,32 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
       {
         id: "w14-cl-j4",
         competicion: "CHAMPIONS",
-        ronda: "Fase de Grupos — J4",
+        ronda: "Fase de Liga — J4",
         slot: "MITAD",
         esPartido: true,
-        europeanRound: "GRUPOS_4",
-        title: "Champions League · Grupos J4",
-        desc: "Cuarta fecha de fase de grupos UCL."
+        europeanRound: "LIGA_4",
+        title: "Champions League · Fase de Liga J4",
+        desc: "Cuarta jornada (ecuador) de la Fase de Liga UCL."
       },
       {
-        id: "w14-el-info",
+        id: "w14-el-j4",
         competicion: "EUROPA_LEAGUE",
-        ronda: "Seguimiento de Liga",
+        ronda: "Fase de Liga — J4",
         slot: "MITAD",
-        esPartido: false,
-        title: "Europa League · Seguimiento Clasificación",
-        desc: "Evolución de la tabla para las 16 plazas de liga europea."
+        esPartido: true,
+        europeanRound: "LIGA_4",
+        title: "Europa League · Fase de Liga J4",
+        desc: "Cuarta jornada (ecuador) de la Fase de Liga UEL."
+      },
+      {
+        id: "w14-ecl-j4",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Fase de Liga — J4",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "LIGA_4",
+        title: "Conference League · Fase de Liga J4",
+        desc: "Cuarta jornada de la Fase de Liga UECL: recta decisiva hacia el Top 8."
       }
     ]
   },
@@ -400,21 +444,32 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
       {
         id: "w16-cl-j5",
         competicion: "CHAMPIONS",
-        ronda: "Fase de Grupos — J5",
+        ronda: "Fase de Liga — J5",
         slot: "MITAD",
         esPartido: true,
-        europeanRound: "GRUPOS_5",
-        title: "Champions League · Grupos J5",
-        desc: "Quinta fecha de fase de grupos UCL."
+        europeanRound: "LIGA_5",
+        title: "Champions League · Fase de Liga J5",
+        desc: "Quinta jornada de la Fase de Liga UCL: lucha por el Top 8 y los Play-offs."
       },
       {
-        id: "w16-el-info",
+        id: "w16-el-j5",
         competicion: "EUROPA_LEAGUE",
-        ronda: "Seguimiento de Liga",
+        ronda: "Fase de Liga — J5",
         slot: "MITAD",
-        esPartido: false,
-        title: "Europa League · Seguimiento Clasificación",
-        desc: "Penúltima fecha previa a la resolución de grupos de Champions."
+        esPartido: true,
+        europeanRound: "LIGA_5",
+        title: "Europa League · Fase de Liga J5",
+        desc: "Quinta jornada de la Fase de Liga UEL: lucha por el Top 8 y los Play-offs."
+      },
+      {
+        id: "w16-ecl-j5",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Fase de Liga — J5",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "LIGA_5",
+        title: "Conference League · Fase de Liga J5",
+        desc: "Penúltima jornada de la Fase de Liga UECL: lucha por el Top 8 y los Play-offs."
       }
     ]
   },
@@ -451,21 +506,32 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
       {
         id: "w18-cl-j6",
         competicion: "CHAMPIONS",
-        ronda: "Fase de Grupos — J6 (Cierre)",
+        ronda: "Fase de Liga — J6",
         slot: "MITAD",
         esPartido: true,
-        europeanRound: "GRUPOS_6",
-        title: "Champions League · Grupos J6 (Cierre)",
-        desc: "Última fecha de grupos: clasificados a octavos UCL y repescados a UEL."
+        europeanRound: "LIGA_6",
+        title: "Champions League · Fase de Liga J6",
+        desc: "Sexta jornada de la Fase de Liga UCL antes del tramo decisivo."
       },
       {
-        id: "w18-el-repesca-info",
+        id: "w18-el-j6",
         competicion: "EUROPA_LEAGUE",
-        ronda: "Definición de Repescados UCL",
+        ronda: "Fase de Liga — J6",
         slot: "MITAD",
-        esPartido: false,
-        title: "Europa League · Repescados de Champions",
-        desc: "Los 8 terceros de Champions League aseguran plaza directa en Octavos de UEL."
+        esPartido: true,
+        europeanRound: "LIGA_6",
+        title: "Europa League · Fase de Liga J6",
+        desc: "Sexta jornada de la Fase de Liga UEL antes del tramo decisivo."
+      },
+      {
+        id: "w18-ecl-j6",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Fase de Liga — J6 (Cierre)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "LIGA_6",
+        title: "Conference League · Fase de Liga J6 (Cierre)",
+        desc: "Última jornada de UECL: 1º–8º directos a Octavos, 9º–24º a Play-offs y 25º–36º eliminados."
       }
     ]
   },
@@ -509,13 +575,24 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         desc: "Decimoctava fecha de liga."
       },
       {
-        id: "w20-uefa-knockout-draw",
+        id: "w20-cl-j7",
         competicion: "CHAMPIONS",
-        ronda: "Sorteo Eliminatorias UEFA",
+        ronda: "Fase de Liga — J7",
         slot: "MITAD",
-        esPartido: false,
-        title: "Sorteo de Cruces Eliminatorios",
-        desc: "Sorteo de Octavos de Champions League y Dieciseisavos de Europa League."
+        esPartido: true,
+        europeanRound: "LIGA_7",
+        title: "Champions League · Fase de Liga J7",
+        desc: "Penúltima jornada de la Fase de Liga UCL."
+      },
+      {
+        id: "w20-el-j7",
+        competicion: "EUROPA_LEAGUE",
+        ronda: "Fase de Liga — J7",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "LIGA_7",
+        title: "Europa League · Fase de Liga J7",
+        desc: "Penúltima jornada de la Fase de Liga UEL."
       }
     ]
   },
@@ -568,14 +645,24 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         desc: "Inicio de la segunda vuelta de liga."
       },
       {
-        id: "w22-el-r32-ida",
-        competicion: "EUROPA_LEAGUE",
-        ronda: "Dieciseisavos (Ida)",
+        id: "w22-cl-j8",
+        competicion: "CHAMPIONS",
+        ronda: "Fase de Liga — J8 (Cierre)",
         slot: "MITAD",
         esPartido: true,
-        europeanRound: "DIECISEISAVOS_IDA",
-        title: "Europa League · Dieciseisavos IDA",
-        desc: "Ida del play-off eliminatorio en UEL."
+        europeanRound: "LIGA_8",
+        title: "Champions League · Fase de Liga J8 (Cierre)",
+        desc: "Última fecha unificada: 1º–8º directos a Octavos, 9º–24º a Play-offs y 25º–36º eliminados."
+      },
+      {
+        id: "w22-el-j8",
+        competicion: "EUROPA_LEAGUE",
+        ronda: "Fase de Liga — J8 (Cierre)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "LIGA_8",
+        title: "Europa League · Fase de Liga J8 (Cierre)",
+        desc: "Última fecha unificada: 1º–8º directos a Octavos, 9º–24º a Play-offs y 25º–36º eliminados."
       }
     ]
   },
@@ -594,14 +681,34 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         desc: "Vigésimo primera fecha de liga."
       },
       {
-        id: "w23-el-r32-vta",
-        competicion: "EUROPA_LEAGUE",
-        ronda: "Dieciseisavos (Vuelta)",
+        id: "w23-cl-po-ida",
+        competicion: "CHAMPIONS",
+        ronda: "Play-offs 1/16 (Ida)",
         slot: "MITAD",
         esPartido: true,
-        europeanRound: "DIECISEISAVOS_VUELTA",
-        title: "Europa League · Dieciseisavos VUELTA",
-        desc: "Definición de clasificados a octavos de final de UEL."
+        europeanRound: "PLAYOFF_IDA",
+        title: "Champions League · Play-offs IDA",
+        desc: "Ida de los Play-offs eliminatorios entre los clasificados 9º–24º de UCL."
+      },
+      {
+        id: "w23-el-po-ida",
+        competicion: "EUROPA_LEAGUE",
+        ronda: "Play-offs 1/16 (Ida)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "PLAYOFF_IDA",
+        title: "Europa League · Play-offs IDA",
+        desc: "Ida de los Play-offs eliminatorios entre los clasificados 9º–24º de UEL."
+      },
+      {
+        id: "w23-ecl-po-ida",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Play-offs 1/16 (Ida)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "PLAYOFF_IDA",
+        title: "Conference League · Play-offs IDA",
+        desc: "Ida de los Play-offs eliminatorios entre los clasificados 9º–24º de UECL."
       }
     ]
   },
@@ -618,6 +725,36 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         leagueMatchday: 22,
         title: "Liga · Jornada 22",
         desc: "Vigésimo segunda fecha de liga."
+      },
+      {
+        id: "w24-cl-po-vta",
+        competicion: "CHAMPIONS",
+        ronda: "Play-offs 1/16 (Vuelta)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "PLAYOFF_VUELTA",
+        title: "Champions League · Play-offs VUELTA",
+        desc: "Vuelta de los Play-offs de UCL: 8 ganadores avanzan a Octavos junto al Top 8."
+      },
+      {
+        id: "w24-el-po-vta",
+        competicion: "EUROPA_LEAGUE",
+        ronda: "Play-offs 1/16 (Vuelta)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "PLAYOFF_VUELTA",
+        title: "Europa League · Play-offs VUELTA",
+        desc: "Vuelta de los Play-offs de UEL: 8 ganadores avanzan a Octavos junto al Top 8."
+      },
+      {
+        id: "w24-ecl-po-vta",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Play-offs 1/16 (Vuelta)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "PLAYOFF_VUELTA",
+        title: "Conference League · Play-offs VUELTA",
+        desc: "Vuelta de los Play-offs de UECL: 8 ganadores avanzan a Octavos junto al Top 8."
       },
       {
         id: "w24-market-deadline",
@@ -663,6 +800,16 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         europeanRound: "OCTAVOS_IDA",
         title: "Europa League · Octavos IDA",
         desc: "Ida de octavos de final de UEL."
+      },
+      {
+        id: "w25-ecl-r16-ida",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Octavos (Ida)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "OCTAVOS_IDA",
+        title: "Conference League · Octavos IDA",
+        desc: "Ida de octavos de final de UECL."
       }
     ]
   },
@@ -724,6 +871,16 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         europeanRound: "OCTAVOS_VUELTA",
         title: "Europa League · Octavos VUELTA",
         desc: "Vuelta de octavos de final de UEL: pase a cuartos."
+      },
+      {
+        id: "w27-ecl-r16-vta",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Octavos (Vuelta)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "OCTAVOS_VUELTA",
+        title: "Conference League · Octavos VUELTA",
+        desc: "Vuelta de octavos de final de UECL: pase a cuartos."
       }
     ]
   },
@@ -801,6 +958,16 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         europeanRound: "CUARTOS_IDA",
         title: "Europa League · Cuartos IDA",
         desc: "Ida de cuartos de final de UEL."
+      },
+      {
+        id: "w30-ecl-qf-ida",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Cuartos (Ida)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "CUARTOS_IDA",
+        title: "Conference League · Cuartos IDA",
+        desc: "Ida de cuartos de final de UECL."
       }
     ]
   },
@@ -862,6 +1029,16 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         europeanRound: "CUARTOS_VUELTA",
         title: "Europa League · Cuartos VUELTA",
         desc: "Vuelta de cuartos de final de UEL: pase a semifinales."
+      },
+      {
+        id: "w32-ecl-qf-vta",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Cuartos (Vuelta)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "CUARTOS_VUELTA",
+        title: "Conference League · Cuartos VUELTA",
+        desc: "Vuelta de cuartos de final de UECL: pase a semifinales."
       }
     ]
   },
@@ -923,6 +1100,16 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         europeanRound: "SEMIFINAL_IDA",
         title: "Europa League · Semifinales IDA",
         desc: "Ida de semifinales de UEL."
+      },
+      {
+        id: "w34-ecl-sf-ida",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Semifinal (Ida)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "SEMIFINAL_IDA",
+        title: "Conference League · Semifinales IDA",
+        desc: "Ida de semifinales de UECL."
       }
     ]
   },
@@ -984,6 +1171,16 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         europeanRound: "SEMIFINAL_VUELTA",
         title: "Europa League · Semifinales VUELTA",
         desc: "Vuelta de semifinales de UEL: pase a la gran final."
+      },
+      {
+        id: "w36-ecl-sf-vta",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Semifinal (Vuelta)",
+        slot: "MITAD",
+        esPartido: true,
+        europeanRound: "SEMIFINAL_VUELTA",
+        title: "Conference League · Semifinales VUELTA",
+        desc: "Vuelta de semifinales de UECL: pase a la gran final."
       }
     ]
   },
@@ -1025,6 +1222,16 @@ export const SEASON_CALENDAR_42_WEEKS: SemanaCalendario[] = [
         esPartido: true,
         title: "Copa Nacional · Gran Final",
         desc: "Partido definitivo por el trofeo de la Copa Nacional doméstica."
+      },
+      {
+        id: "w38-ecl-final",
+        competicion: "CONFERENCE_LEAGUE",
+        ronda: "Gran Final",
+        slot: "UNICO",
+        esPartido: true,
+        europeanRound: "FINAL",
+        title: "Gran Final de UEFA Conference League",
+        desc: "Partido definitivo por el trofeo continental de la UEFA Conference League."
       }
     ]
   },
@@ -1195,15 +1402,20 @@ export const getWeekForLeagueMatchday = (matchday: number): number => {
   return week ? week.weekIndex : Math.min(42, Math.max(1, matchday));
 };
 
-// Semanas oficiales con fechas de UEFA Champions League (Sorteos y Rondas)
-export const CHAMPIONS_DRAW_WEEKS = [2, 20];
-export const CHAMPIONS_MATCH_WEEKS = [7, 9, 11, 14, 16, 18, 25, 27, 30, 32, 34, 36, 41];
-export const CHAMPIONS_CALENDAR_WEEKS = [2, 7, 9, 11, 14, 16, 18, 20, 25, 27, 30, 32, 34, 36, 41];
+// Semanas oficiales con fechas de UEFA Champions League (Formato Suizo moderno: 36 clubes, 17 jornadas)
+export const CHAMPIONS_DRAW_WEEKS = [2];
+export const CHAMPIONS_MATCH_WEEKS = [7, 9, 11, 14, 16, 18, 20, 22, 23, 24, 25, 27, 30, 32, 34, 36, 41];
+export const CHAMPIONS_CALENDAR_WEEKS = [2, 7, 9, 11, 14, 16, 18, 20, 22, 23, 24, 25, 27, 30, 32, 34, 36, 41];
 
-// Semanas oficiales con fechas de UEFA Europa League (Sorteo, Dieciseisavos, Octavos, Cuartos, Semis, Final)
-export const EUROPA_LEAGUE_DRAW_WEEKS = [20];
-export const EUROPA_LEAGUE_MATCH_WEEKS = [22, 23, 25, 27, 30, 32, 34, 36, 39];
-export const EUROPA_LEAGUE_CALENDAR_WEEKS = [20, 22, 23, 25, 27, 30, 32, 34, 36, 39];
+// Semanas oficiales con fechas de UEFA Europa League (Formato Suizo moderno: 36 clubes, 17 jornadas)
+export const EUROPA_LEAGUE_DRAW_WEEKS = [2];
+export const EUROPA_LEAGUE_MATCH_WEEKS = [7, 9, 11, 14, 16, 18, 20, 22, 23, 24, 25, 27, 30, 32, 34, 36, 39];
+export const EUROPA_LEAGUE_CALENDAR_WEEKS = [2, 7, 9, 11, 14, 16, 18, 20, 22, 23, 24, 25, 27, 30, 32, 34, 36, 39];
+
+// Semanas oficiales con fechas de UEFA Conference League (Formato Suizo moderno: 36 clubes, 6 jornadas + KO = 15 fechas)
+export const CONFERENCE_LEAGUE_DRAW_WEEKS = [2];
+export const CONFERENCE_LEAGUE_MATCH_WEEKS = [7, 9, 11, 14, 16, 18, 23, 24, 25, 27, 30, 32, 34, 36, 38];
+export const CONFERENCE_LEAGUE_CALENDAR_WEEKS = [2, 7, 9, 11, 14, 16, 18, 23, 24, 25, 27, 30, 32, 34, 36, 38];
 
 export const isChampionsWeek = (weekIndex: number): boolean => {
   return CHAMPIONS_CALENDAR_WEEKS.includes(weekIndex);
@@ -1229,6 +1441,18 @@ export const isEuropaLeagueMatchWeek = (weekIndex: number): boolean => {
   return EUROPA_LEAGUE_MATCH_WEEKS.includes(weekIndex);
 };
 
+export const isConferenceLeagueWeek = (weekIndex: number): boolean => {
+  return CONFERENCE_LEAGUE_CALENDAR_WEEKS.includes(weekIndex);
+};
+
+export const isConferenceLeagueDrawWeek = (weekIndex: number): boolean => {
+  return CONFERENCE_LEAGUE_DRAW_WEEKS.includes(weekIndex);
+};
+
+export const isConferenceLeagueMatchWeek = (weekIndex: number): boolean => {
+  return CONFERENCE_LEAGUE_MATCH_WEEKS.includes(weekIndex);
+};
+
 export const getNextChampionsWeek = (currentWeek: number): number | null => {
   const next = CHAMPIONS_CALENDAR_WEEKS.find(w => w > currentWeek);
   return next || (currentWeek >= 41 ? null : 41);
@@ -1247,6 +1471,16 @@ export const getNextEuropaLeagueWeek = (currentWeek: number): number | null => {
 export const getNextEuropaLeagueMatchWeek = (currentWeek: number): number | null => {
   const next = EUROPA_LEAGUE_MATCH_WEEKS.find(w => w >= currentWeek);
   return next || (currentWeek >= 39 ? null : 39);
+};
+
+export const getNextConferenceLeagueWeek = (currentWeek: number): number | null => {
+  const next = CONFERENCE_LEAGUE_CALENDAR_WEEKS.find(w => w > currentWeek);
+  return next || (currentWeek >= 38 ? null : 38);
+};
+
+export const getNextConferenceLeagueMatchWeek = (currentWeek: number): number | null => {
+  const next = CONFERENCE_LEAGUE_MATCH_WEEKS.find(w => w >= currentWeek);
+  return next || (currentWeek >= 38 ? null : 38);
 };
 
 // Semanas oficiales con fechas de Copa del Mundo / Selecciones Nacionales (7 fechas)
@@ -1341,51 +1575,92 @@ export const getWcRoundName = (roundIndex: number): string => {
 
 export const getClRoundName = (roundIndex: number): string => {
   switch (roundIndex) {
-    case 1: return "Fase de Grupos (J1)";
-    case 2: return "Fase de Grupos (J2)";
-    case 3: return "Fase de Grupos (J3)";
-    case 4: return "Fase de Grupos (J4)";
-    case 5: return "Fase de Grupos (J5)";
-    case 6: return "Fase de Grupos (J6 - Cierre)";
-    case 7: return "Octavos de Final (Ida)";
-    case 8: return "Octavos de Final (Vuelta)";
-    case 9: return "Cuartos de Final (Ida)";
-    case 10: return "Cuartos de Final (Vuelta)";
-    case 11: return "Semifinales (Ida)";
-    case 12: return "Semifinales (Vuelta)";
-    case 13: return "Gran Final";
+    case 1: return "Fase de Liga (J1)";
+    case 2: return "Fase de Liga (J2)";
+    case 3: return "Fase de Liga (J3)";
+    case 4: return "Fase de Liga (J4)";
+    case 5: return "Fase de Liga (J5)";
+    case 6: return "Fase de Liga (J6)";
+    case 7: return "Fase de Liga (J7)";
+    case 8: return "Fase de Liga (J8 - Cierre)";
+    case 9: return "Play-offs 1/16 (Ida)";
+    case 10: return "Play-offs 1/16 (Vuelta)";
+    case 11: return "Octavos de Final (Ida)";
+    case 12: return "Octavos de Final (Vuelta)";
+    case 13: return "Cuartos de Final (Ida)";
+    case 14: return "Cuartos de Final (Vuelta)";
+    case 15: return "Semifinales (Ida)";
+    case 16: return "Semifinales (Vuelta)";
+    case 17: return "Gran Final";
     default: return "Champions League";
   }
 };
 
 export const getUelRoundName = (roundIndex: number): string => {
   switch (roundIndex) {
-    case 1: return "Dieciseisavos (Ida)";
-    case 2: return "Dieciseisavos (Vuelta)";
-    case 3: return "Octavos de Final (Ida)";
-    case 4: return "Octavos de Final (Vuelta)";
-    case 5: return "Cuartos de Final (Ida)";
-    case 6: return "Cuartos de Final (Vuelta)";
-    case 7: return "Semifinales (Ida)";
-    case 8: return "Semifinales (Vuelta)";
-    case 9: return "Gran Final";
+    case 1: return "Fase de Liga (J1)";
+    case 2: return "Fase de Liga (J2)";
+    case 3: return "Fase de Liga (J3)";
+    case 4: return "Fase de Liga (J4)";
+    case 5: return "Fase de Liga (J5)";
+    case 6: return "Fase de Liga (J6)";
+    case 7: return "Fase de Liga (J7)";
+    case 8: return "Fase de Liga (J8 - Cierre)";
+    case 9: return "Play-offs 1/16 (Ida)";
+    case 10: return "Play-offs 1/16 (Vuelta)";
+    case 11: return "Octavos de Final (Ida)";
+    case 12: return "Octavos de Final (Vuelta)";
+    case 13: return "Cuartos de Final (Ida)";
+    case 14: return "Cuartos de Final (Vuelta)";
+    case 15: return "Semifinales (Ida)";
+    case 16: return "Semifinales (Vuelta)";
+    case 17: return "Gran Final";
     default: return "Europa League";
+  }
+};
+
+export const getUeclRoundName = (roundIndex: number): string => {
+  switch (roundIndex) {
+    case 1: return "Fase de Liga (J1)";
+    case 2: return "Fase de Liga (J2)";
+    case 3: return "Fase de Liga (J3)";
+    case 4: return "Fase de Liga (J4)";
+    case 5: return "Fase de Liga (J5)";
+    case 6: return "Fase de Liga (J6 - Cierre)";
+    case 7: return "Play-offs 1/16 (Ida)";
+    case 8: return "Play-offs 1/16 (Vuelta)";
+    case 9: return "Octavos de Final (Ida)";
+    case 10: return "Octavos de Final (Vuelta)";
+    case 11: return "Cuartos de Final (Ida)";
+    case 12: return "Cuartos de Final (Vuelta)";
+    case 13: return "Semifinales (Ida)";
+    case 14: return "Semifinales (Vuelta)";
+    case 15: return "Gran Final";
+    default: return "Conference League";
   }
 };
 
 export const getExpectedCupMatchdayForWeek = (compId: string, week: number): number | null => {
   if (compId === 'C1') {
     const clMap: Record<number, number> = {
-      7: 1, 9: 2, 11: 3, 14: 4, 16: 5, 18: 6,
-      25: 7, 27: 8, 30: 9, 32: 10, 34: 11, 36: 12, 41: 13
+      7: 1, 9: 2, 11: 3, 14: 4, 16: 5, 18: 6, 20: 7, 22: 8,
+      23: 9, 24: 10, 25: 11, 27: 12, 30: 13, 32: 14, 34: 15, 36: 16, 41: 17
     };
     return clMap[week] ?? null;
   }
   if (compId === 'C3') {
     const uelMap: Record<number, number> = {
-      22: 1, 23: 2, 25: 3, 27: 4, 30: 5, 32: 6, 34: 7, 36: 8, 39: 9
+      7: 1, 9: 2, 11: 3, 14: 4, 16: 5, 18: 6, 20: 7, 22: 8,
+      23: 9, 24: 10, 25: 11, 27: 12, 30: 13, 32: 14, 34: 15, 36: 16, 39: 17
     };
     return uelMap[week] ?? null;
+  }
+  if (compId === 'C4') {
+    const ueclMap: Record<number, number> = {
+      7: 1, 9: 2, 11: 3, 14: 4, 16: 5, 18: 6,
+      23: 7, 24: 8, 25: 9, 27: 10, 30: 11, 32: 12, 34: 13, 36: 14, 38: 15
+    };
+    return ueclMap[week] ?? null;
   }
   if (compId === 'C2') {
     const wcMap: Record<number, number> = {
@@ -1409,26 +1684,56 @@ export const getLatestExpectedCupMatchdayUpToWeek = (compId: string, week: numbe
     if (week < 14) return 3;
     if (week < 16) return 4;
     if (week < 18) return 5;
-    if (week < 25) return 6;
-    if (week < 27) return 7;
-    if (week < 30) return 8;
-    if (week < 32) return 9;
-    if (week < 34) return 10;
-    if (week < 36) return 11;
-    if (week < 41) return 12;
-    return 13;
+    if (week < 20) return 6;
+    if (week < 22) return 7;
+    if (week < 23) return 8;
+    if (week < 24) return 9;
+    if (week < 25) return 10;
+    if (week < 27) return 11;
+    if (week < 30) return 12;
+    if (week < 32) return 13;
+    if (week < 34) return 14;
+    if (week < 36) return 15;
+    if (week < 41) return 16;
+    return 17;
   }
   if (compId === 'C3') {
-    if (week < 22) return 0;
-    if (week < 23) return 1;
-    if (week < 25) return 2;
-    if (week < 27) return 3;
-    if (week < 30) return 4;
-    if (week < 32) return 5;
-    if (week < 34) return 6;
-    if (week < 36) return 7;
-    if (week < 39) return 8;
-    return 9;
+    if (week < 7) return 0;
+    if (week < 9) return 1;
+    if (week < 11) return 2;
+    if (week < 14) return 3;
+    if (week < 16) return 4;
+    if (week < 18) return 5;
+    if (week < 20) return 6;
+    if (week < 22) return 7;
+    if (week < 23) return 8;
+    if (week < 24) return 9;
+    if (week < 25) return 10;
+    if (week < 27) return 11;
+    if (week < 30) return 12;
+    if (week < 32) return 13;
+    if (week < 34) return 14;
+    if (week < 36) return 15;
+    if (week < 39) return 16;
+    return 17;
+  }
+  if (compId === 'C4') {
+    if (week < 7) return 0;
+    if (week < 9) return 1;
+    if (week < 11) return 2;
+    if (week < 14) return 3;
+    if (week < 16) return 4;
+    if (week < 18) return 5;
+    if (week < 23) return 6;
+    if (week < 24) return 7;
+    if (week < 25) return 8;
+    if (week < 27) return 9;
+    if (week < 30) return 10;
+    if (week < 32) return 11;
+    if (week < 34) return 12;
+    if (week < 36) return 13;
+    if (week < 38) return 14;
+    return 15;
   }
   if (compId === 'C2') {
     if (week < 5) return 0;
@@ -1462,7 +1767,7 @@ export interface CompetitionWeekStatus {
   scheduledRoundName: string;
   currentWeek: number;
   targetWeek: number | null;
-  compType: 'league' | 'champions' | 'europa' | 'worldcup' | 'nationalcup';
+  compType: 'league' | 'champions' | 'europa' | 'conference' | 'worldcup' | 'nationalcup';
 }
 
 export interface CompetitionWeekStatusOptions {
@@ -1486,6 +1791,7 @@ export const getCompetitionWeekStatus = (
   const isWC = !isCustom && (compId === 'C2' || Boolean(actualComp?.isWorldCup) || actualComp?.name?.toLowerCase().includes('mundial') || actualComp?.name?.toLowerCase().includes('world cup'));
   const isCL = !isCustom && (compId === 'C1' || actualComp?.name?.toLowerCase().includes('champions'));
   const isUEL = !isCustom && (compId === 'C3' || (!isNC && actualComp?.name?.toLowerCase().includes('europa')));
+  const isUECL = !isCustom && (compId === 'C4' || (!isNC && actualComp?.name?.toLowerCase().includes('conference')));
 
   if (isLeague) {
     const teams = targetDiv === 3 ? (actualComp?.teams3 || []) : targetDiv === 2 ? (actualComp?.teams2 || []) : (actualComp?.teams || []);
@@ -1700,22 +2006,30 @@ export const getCompetitionWeekStatus = (
       };
     }
 
-    const c1 = allComps ? allComps['C1'] : null;
-    const isC1Done = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
-    if (actualComp?.phase !== 'Dieciseisavos' && !isC1Done) {
-      return {
-        isScheduledThisWeek: false,
-        canPlayOrSimulate: false,
-        reason: 'WAITING_REPESCADOS',
-        title: 'Esperando Repescados de Champions League',
-        badge: '⏳ ESPERANDO GRUPOS UCL (SEM. 18)',
-        badgeColor: 'amber',
-        message: 'Los Octavos de Final de Europa League requieren la resolución de la Fase de Grupos de Champions League (Semana 18) para recibir a los 8 clubes repescados (3.ºs de grupo). Los Octavos se disputarán en la Semana 25 (Ida).',
-        scheduledRoundName: 'Octavos de Final (Ida)',
-        currentWeek,
-        targetWeek: 25,
-        compType: 'europa'
-      };
+    const isUelSwiss = Boolean(
+      actualComp?.customFormat === 'swiss' ||
+      actualComp?.format === 'swiss' ||
+      actualComp?.phase === 'swiss' ||
+      Array.isArray(actualComp?.swissSchedule)
+    );
+    if (!isUelSwiss) {
+      const c1 = allComps ? allComps['C1'] : null;
+      const isC1Done = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
+      if (actualComp?.phase !== 'Dieciseisavos' && !isC1Done) {
+        return {
+          isScheduledThisWeek: false,
+          canPlayOrSimulate: false,
+          reason: 'WAITING_REPESCADOS',
+          title: 'Esperando Repescados de Champions League',
+          badge: '⏳ ESPERANDO GRUPOS UCL (SEM. 18)',
+          badgeColor: 'amber',
+          message: 'Los Octavos de Final de Europa League requieren la resolución de la Fase de Grupos de Champions League (Semana 18) para recibir a los 8 clubes repescados (3.ºs de grupo). Los Octavos se disputarán en la Semana 25 (Ida).',
+          scheduledRoundName: 'Octavos de Final (Ida)',
+          currentWeek,
+          targetWeek: 25,
+          compType: 'europa'
+        };
+      }
     }
 
     const roundIndex = (actualComp?.matchday || 0) + 1;
@@ -1766,6 +2080,94 @@ export const getCompetitionWeekStatus = (
       currentWeek,
       targetWeek,
       compType: 'europa'
+    };
+  }
+
+  if (isUECL) {
+    const ueclFinal = Array.isArray(actualComp?.bracket?.Final) ? actualComp.bracket.Final[0] : actualComp?.bracket?.Final;
+    const isFinished = actualComp?.phase === 'Terminado' || (ueclFinal && ueclFinal.sh !== null && ueclFinal.sh !== undefined) || actualComp?.showWinner;
+    if (isFinished) {
+      return {
+        isScheduledThisWeek: false,
+        canPlayOrSimulate: false,
+        reason: 'SEASON_COMPLETED',
+        title: 'UEFA Conference League Concluida',
+        badge: '🏆 CAMPEÓN CORONADO',
+        badgeColor: 'slate',
+        message: 'La UEFA Conference League de esta temporada ha finalizado con la coronación del campeón.',
+        scheduledRoundName: 'Torneo Finalizado',
+        currentWeek,
+        targetWeek: null,
+        compType: 'conference'
+      };
+    }
+
+    if (currentWeek < 7) {
+      return {
+        isScheduledThisWeek: false,
+        canPlayOrSimulate: false,
+        reason: currentWeek === 2 ? 'WAITING_CALENDAR' : 'PRESEASON',
+        title: currentWeek === 2 ? 'Semana de Sorteo de Fase de Liga UEFA' : 'Esperando Debut de Conference League',
+        badge: currentWeek === 2 ? '🎲 SORTEO UECL (SEM. 2)' : '⏳ DEBUT UECL: SEMANA 7',
+        badgeColor: 'emerald',
+        message: currentWeek === 2
+          ? 'Esta Semana 2 se realiza el sorteo de los 4 bombos de 9 clubes de la UEFA Conference League. El debut (Jornada 1 de 6) se disputará en la Semana 7.'
+          : `La UEFA Conference League inicia en la Semana 7 (Fase de Liga — J1). Avanza semanas desde el Hub para llegar a la fecha oficial.`,
+        scheduledRoundName: 'Fase de Liga (J1)',
+        currentWeek,
+        targetWeek: 7,
+        compType: 'conference'
+      };
+    }
+
+    const roundIndex = (actualComp?.matchday || 0) + 1;
+    const targetWeek = CONFERENCE_LEAGUE_MATCH_WEEKS[roundIndex - 1] || 38;
+    const roundName = getUeclRoundName(roundIndex);
+
+    if (currentWeek === targetWeek) {
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `UEFA Conference League · ${roundName}`,
+        badge: '🟢 FECHA EUROPEA OFICIAL',
+        badgeColor: 'emerald',
+        message: `Esta Semana ${currentWeek} está reservada en el calendario europeo para disputar la ${roundName} de la UEFA Conference League.`,
+        scheduledRoundName: roundName,
+        currentWeek,
+        targetWeek,
+        compType: 'conference'
+      };
+    }
+
+    if (currentWeek > targetWeek) {
+      return {
+        isScheduledThisWeek: true,
+        canPlayOrSimulate: true,
+        reason: 'IN_WEEK',
+        title: `UEFA Conference League · ${roundName} (Pendiente)`,
+        badge: `🟡 RONDA ATRASADA · SEM. ${targetWeek}`,
+        badgeColor: 'amber',
+        message: `La ${roundName} estaba programada para la Semana ${targetWeek} y sigue pendiente en la Semana ${currentWeek}. Juégala o simúlala para sincronizar el calendario europeo.`,
+        scheduledRoundName: roundName,
+        currentWeek,
+        targetWeek,
+        compType: 'conference'
+      };
+    }
+
+    return {
+      isScheduledThisWeek: false,
+      canPlayOrSimulate: false,
+      reason: 'OFF_WEEK',
+      title: 'Semana sin partidos de Conference League',
+      badge: `⏸️ PRÓXIMA FECHA UECL: SEMANA ${targetWeek}`,
+      badgeColor: 'emerald',
+      message: `No hay partidos de UEFA Conference League en la Semana ${currentWeek}. La siguiente cita (${roundName}) se disputará en la Semana ${targetWeek}. Avanza las semanas desde el Hub.`,
+      scheduledRoundName: roundName,
+      currentWeek,
+      targetWeek,
+      compType: 'conference'
     };
   }
 
@@ -2175,6 +2577,7 @@ export interface NextMatchLookupInput {
   careerDivisionFinished?: boolean;
   careerPlaysCl?: boolean;
   careerPlaysUel?: boolean;
+  careerPlaysUecl?: boolean;
   careerPlaysNc?: boolean;
   careerNcId?: string | null;
   careerPlaysWc?: boolean;
@@ -2196,13 +2599,14 @@ export const findNextPlayableWeek = (
       const hasLeague = !opts.careerDivisionFinished && fixtures.some(f => f.competicion === 'LIGA' && f.esPartido);
       const hasCl = Boolean(opts.careerPlaysCl) && fixtures.some(f => f.competicion === 'CHAMPIONS' && f.esPartido);
       const hasUel = Boolean(opts.careerPlaysUel) && fixtures.some(f => f.competicion === 'EUROPA_LEAGUE' && f.esPartido);
+      const hasUecl = Boolean(opts.careerPlaysUecl) && fixtures.some(f => f.competicion === 'CONFERENCE_LEAGUE' && f.esPartido);
       const hasNc = Boolean(opts.careerPlaysNc) && fixtures.some(f =>
         f.competicion === 'COPA_NACIONAL' &&
         f.esPartido &&
         (!opts.careerNcId || isNationalCupMatchWeek(wk, opts.careerNcId))
       );
       const hasWc = wcAllowed && Boolean(opts.careerPlaysWc) && fixtures.some(f => f.competicion === 'MUNDIAL' && f.esPartido);
-      if (hasLeague || hasCl || hasUel || hasNc || hasWc) return wk;
+      if (hasLeague || hasCl || hasUel || hasUecl || hasNc || hasWc) return wk;
     } else {
       const hasAnyMatch = fixtures.some(f => {
         if (!f.esPartido) return false;
@@ -2266,8 +2670,8 @@ export const computeWcAdvancePlan = ({
       targetWeek: 43,
       skippedWeeks: Math.max(0, 43 - curWk),
       targetLeagueMatchday: 38,
-      targetClMatchday: 13,
-      targetUelMatchday: 9,
+      targetClMatchday: 17,
+      targetUelMatchday: 17,
       finishAllLeaguesAndCups: true
     };
   }

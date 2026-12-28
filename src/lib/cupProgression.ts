@@ -29,13 +29,13 @@ export function simulateSingleCupStage(
   comp.id = targetId;
   const isNationalCup = Boolean(comp.isNationalCup || targetId.startsWith('NC'));
   const isCustomTournament = Boolean(comp.isCustomTournament || targetId === 'CUSTOM');
-  const isChampions = !isNationalCup && !isCustomTournament && (targetId === 'C1' || targetId === 'C3' || comp.name?.includes('Champions') || comp.name?.includes('Europa')) && targetId !== 'C2' && !comp.name?.includes('Mundial') && !comp.name?.includes('World');
+  const isChampions = !isNationalCup && !isCustomTournament && (targetId === 'C1' || targetId === 'C3' || targetId === 'C4' || comp.name?.includes('Champions') || comp.name?.includes('Europa') || comp.name?.includes('Conference')) && targetId !== 'C2' && !comp.name?.includes('Mundial') && !comp.name?.includes('World');
   const isWorldCup = !isNationalCup && !isCustomTournament && (targetId === 'C2' || comp.name?.includes('Mundial') || comp.name?.includes('World'));
 
   if (comp.phase === 'Terminado' || comp.showWinner) return comp;
 
-  // Control cronológico estricto: UEL Octavos no puede disputarse si Champions League aún está en fase de grupos y los emparejamientos están incompletos
-  if (targetId === 'C3' && comp.phase !== 'Dieciseisavos') {
+  // Control cronológico estricto (solo formato legado con repescados): UEL Octavos no puede disputarse si Champions League aún está en fase de grupos y los emparejamientos están incompletos
+  if (targetId === 'C3' && !isSwissCustomComp(comp) && comp.phase !== 'Dieciseisavos') {
     const c1 = c1Override;
     const octavosMatches = comp.bracket?.Octavos || [];
     const octavosMissingTeams = Array.isArray(octavosMatches) && octavosMatches.some((m: any) => m.aId === null || m.hId === null);

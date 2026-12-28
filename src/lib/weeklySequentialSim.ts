@@ -12,6 +12,7 @@ import { divTotalRounds, LEAGUE_IDS } from './leagueEngine';
 export type WeeklySimCompetitionKey =
   | 'CHAMPIONS'
   | 'EUROPA_LEAGUE'
+  | 'CONFERENCE_LEAGUE'
   | 'COPA_NACIONAL'
   | 'MUNDIAL'
   | 'LIGA';
@@ -32,6 +33,7 @@ export const COMPETITION_STEP_LABELS: Record<
 > = {
   CHAMPIONS: { label: 'Champions League', shortLabel: 'Champions' },
   EUROPA_LEAGUE: { label: 'Europa League', shortLabel: 'Europa' },
+  CONFERENCE_LEAGUE: { label: 'Conference League', shortLabel: 'Conference' },
   COPA_NACIONAL: { label: 'Copa Nacional', shortLabel: 'Copa' },
   MUNDIAL: { label: 'Copa del Mundo', shortLabel: 'Mundial' },
   LIGA: { label: 'Liga Regular', shortLabel: 'Liga' }
@@ -40,6 +42,7 @@ export const COMPETITION_STEP_LABELS: Record<
 export const WEEKLY_COMPETITION_ORDER: readonly WeeklySimCompetitionKey[] = [
   'CHAMPIONS',
   'EUROPA_LEAGUE',
+  'CONFERENCE_LEAGUE',
   'COPA_NACIONAL',
   'MUNDIAL',
   'LIGA'
@@ -127,6 +130,7 @@ export const resolveGeneralWeeklyPendingQueue = ({
   const expClMd = getExpectedCupMatchdayForWeek('C1', wk);
   const latestExpCl = getLatestExpectedCupMatchdayUpToWeek('C1', wk);
   const latestExpUel = getLatestExpectedCupMatchdayUpToWeek('C3', wk);
+  const latestExpUecl = getLatestExpectedCupMatchdayUpToWeek('C4', wk);
   const latestExpWc = wcAllowed
     ? getLatestExpectedCupMatchdayUpToWeek('C2', wk)
     : 0;
@@ -153,9 +157,15 @@ export const resolveGeneralWeeklyPendingQueue = ({
 
   // 2. Europa League
   const c3 = comps?.['C3'];
+  const isUelSwiss = Boolean(
+    c3?.customFormat === 'swiss' ||
+    c3?.format === 'swiss' ||
+    c3?.phase === 'swiss' ||
+    Array.isArray(c3?.swissSchedule)
+  );
   const isClGroupsDone = !c1 || c1.phase !== 'groups' || (c1.matchday || 0) >= 6;
   const uelPhase = c3?.phase || 'Dieciseisavos';
-  const isUelReady = uelPhase === 'Dieciseisavos' || isClGroupsDone;
+  const isUelReady = isUelSwiss || uelPhase === 'Dieciseisavos' || isClGroupsDone;
   if (
     !isCupTournamentFinished(c3) &&
     latestExpUel > 0 &&
@@ -168,6 +178,22 @@ export const resolveGeneralWeeklyPendingQueue = ({
     );
     if (hasTeamsOrSource) {
       pending.push('EUROPA_LEAGUE');
+    }
+  }
+
+  // 2b. Conference League
+  const c4 = comps?.['C4'];
+  if (
+    !isCupTournamentFinished(c4) &&
+    latestExpUecl > 0 &&
+    (c4?.matchday || 0) < latestExpUecl
+  ) {
+    const hasTeamsOrSource = Boolean(
+      c4?.teams?.length ||
+        LEAGUE_IDS.some((lid) => (comps?.[lid]?.teams?.length || 0) > 0)
+    );
+    if (hasTeamsOrSource) {
+      pending.push('CONFERENCE_LEAGUE');
     }
   }
 
