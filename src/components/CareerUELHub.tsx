@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { tacticalOptions, sameDist, getEuropaLeagueMatchKey, getEuropaLeagueObjectiveTarget, getConferenceLeagueMatchKey, getConferenceLeagueObjectiveTarget, UEL_PHASE_ORDER, UECL_PHASE_ORDER, isInjuryValidForScope, hasTrainedForMatchKey } from '../lib/career';
 import { sanitizeChampionsBracket, sanitizeEuropaLeagueTeams } from '../lib/championsSanitizer';
 import { isSwissCustomComp } from '../lib/swissEngine';
+import { isUserSwissPlayoffBye, getSwissDirectTargetPhase } from '../lib/seasonSync';
 import { sortStandings } from '../lib/leagueEngine';
 import { useBackHandler } from '@/lib/backNavigation';
 import {
@@ -386,8 +387,17 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
     return winId ? (safeUelComp?.teams?.find((t: any) => t.id === winId) || null) : null;
   }, [isFinished, safeBracket, safeUelComp]);
 
+  const isSwissPlayoffBye = useMemo(() => {
+    if (isNotQualified || isFinished || !careerUelTeam || !safeUelComp) return false;
+    return isUserSwissPlayoffBye(safeUelComp, careerUelTeam.name, careerUelTeam.id);
+  }, [isNotQualified, isFinished, careerUelTeam, safeUelComp]);
+  const directTargetPhase = useMemo(
+    () => (isSwissPlayoffBye ? getSwissDirectTargetPhase(safeUelComp) : null),
+    [isSwissPlayoffBye, safeUelComp]
+  );
+
   const isUserChampion = winnerTeam && careerUelTeam && winnerTeam.id === careerUelTeam.id;
-  const isUserEliminated = !isNotQualified && careerUelTeam && phase !== 'swiss' && !nextMatchInfo && !isUserChampion && (phase !== 'Dieciseisavos' || matchday > 0);
+  const isUserEliminated = !isNotQualified && careerUelTeam && phase !== 'swiss' && !nextMatchInfo && !isUserChampion && !isSwissPlayoffBye && (phase !== 'Dieciseisavos' || matchday > 0);
 
   // Objetivo continental (UEL / UECL)
   const uelObjective = useMemo(() => {
@@ -447,12 +457,12 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
         done = false;
         progress = Math.max(25, Math.min(90, Math.round(((currentRank + 1) / (targetRank + 1)) * 90)));
         status = 'on_track';
-        statusLabel = `En ${phaseLabelFn(phase)}`;
+        statusLabel = `En ${phaseLabelFn(directTargetPhase || phase)}`;
       }
     }
 
     return { target, done, progress, status, statusLabel };
-  }, [isConference, isUelSwiss, compShort, compShortTitle, currentTier, career?.droppedToUel, phase, isNotQualified, isUserChampion, isUserEliminated, isFinished]);
+  }, [isConference, isUelSwiss, compShort, compShortTitle, currentTier, career?.droppedToUel, phase, directTargetPhase, isNotQualified, isUserChampion, isUserEliminated, isFinished]);
 
   return (
     <div className='flex-grow px-2 sm:px-3 pb-4 flex flex-col space-y-2.5'>
@@ -597,6 +607,41 @@ export const CareerUELHub: React.FC<CareerUELHubProps> = ({
                     Volver a Mi Carrera (Continuar Temporada)
                   </button>
                 ) : null}
+              </div>
+            )}
+
+            {/* Si clasificó directo (Top 4 / Top 8) y espera al ganador de Play-offs */}
+            {isSwissPlayoffBye && (
+              <div className={`bg-gradient-to-br via-[#06180d] to-[#041109] rounded-md p-3.5 border text-center space-y-2 shadow-lg ${isConference ? 'from-emerald-950/60 border-emerald-400/40' : 'from-amber-950/60 border-amber-400/40'}`}>
+                <CheckCircle2 size={28} className={`mx-auto ${isConference ? 'text-emerald-400' : 'text-amber-400'}`} />
+                <div>
+                  <span className={`text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded-xs border ${isConference ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35' : 'text-amber-300 bg-amber-500/15 border-amber-400/35'}`}>
+                    Clasificado Directo · Exento en Play-offs
+                  </span>
+                  <h3 className='text-xs sm:text-sm font-black uppercase italic text-white mt-1.5'>
+                    ¡Directo a {phaseLabelFn(directTargetPhase || 'Cuartos')}!
+                  </h3>
+                  <p className='text-[9.5px] text-slate-200 leading-snug mt-1'>
+                    Terminaste en puestos de acceso directo tras la Fase de Liga. Avanza los Play-offs para conocer a tu rival.
+                  </p>
+                </div>
+                <div className='flex flex-col sm:flex-row gap-2 justify-center pt-1'>
+                  <button
+                    onClick={() => setSubTab('bracket')}
+                    className={`px-3 py-2 rounded-sm text-[9px] font-black uppercase italic tracking-wider border active:scale-95 transition-transform cursor-pointer ${isConference ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border-emerald-400/40' : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 border-amber-400/40'}`}
+                  >
+                    Ver Llaves y Play-offs
+                  </button>
+                  {onBackToCareer && (
+                    <button
+                      data-sfx='back'
+                      onClick={onBackToCareer}
+                      className='px-3 py-2 bg-[#041109]/65 hover:bg-slate-800/80 text-slate-200 rounded-sm text-[9px] font-black uppercase italic tracking-wider transition-colors border border-white/10 cursor-pointer'
+                    >
+                      Volver a la Liga Nacional
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 

@@ -188,6 +188,12 @@ export function simulateSingleCupStage(
     const isVuelta = isTwoLeggedComp && (comp.matchday || 0) % 2 !== 0 && phase !== 'Final' && phase !== 'TercerPuesto';
     const newBracket = { ...comp.bracket };
     const matchesToProcess = Array.isArray(newBracket[phase]) ? newBracket[phase] : [newBracket[phase]].filter(Boolean);
+    if (matchesToProcess.length === 0) {
+      return comp;
+    }
+    if (!isNationalCup && matchesToProcess.some((m: any) => !m || m.hId === null || m.hId === undefined || m.aId === null || m.aId === undefined)) {
+      return comp;
+    }
     const allResults: any[] = [];
 
     matchesToProcess.forEach((m: any) => {

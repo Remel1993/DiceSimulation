@@ -582,19 +582,19 @@ export const CareerView: React.FC<CareerViewProps> = ({
   const isClAlive = isClQualified && !clInfo?.notQualified && !!clInfo?.alive && !clInfo?.eliminated && !clComp?.showWinner && clComp?.phase !== 'Terminado' && !clInfo?.champion;
   const expClMd = getExpectedCupMatchdayForWeek('C1', careerCurrentWeek) ?? 99;
   const latestExpClMd = getLatestExpectedCupMatchdayUpToWeek('C1', careerCurrentWeek);
-  const isClPending = careerCurrentWeek <= 42 && isClAlive && (
+  const isClPending = careerCurrentWeek <= 42 && isClAlive && !clInfo?.hasByeThisRound && (
     (hasChampionsThisWeek && ((clComp?.matchday || 0) < expClMd)) ||
     ((clComp?.matchday || 0) < latestExpClMd)
   );
 
   const latestExpUelMd = getLatestExpectedCupMatchdayUpToWeek('C3', careerCurrentWeek);
-  const isUelPending = careerCurrentWeek <= 42 && isUelAlive && isRoundChronologicallyEligible && (
+  const isUelPending = careerCurrentWeek <= 42 && isUelAlive && !uelInfo?.hasByeThisRound && isRoundChronologicallyEligible && (
     (hasEuropaThisWeek && isUelPendingThisWeek) ||
     ((uelMd || 0) < latestExpUelMd)
   );
 
   const latestExpUeclMd = getLatestExpectedCupMatchdayUpToWeek('C4', careerCurrentWeek);
-  const isUeclPending = careerCurrentWeek <= 42 && isUeclAlive && isUeclRoundReady && (
+  const isUeclPending = careerCurrentWeek <= 42 && isUeclAlive && !ueclInfo?.hasByeThisRound && isUeclRoundReady && (
     (hasConferenceThisWeek && isUeclPendingThisWeek) ||
     ((ueclMd || 0) < latestExpUeclMd)
   );
@@ -1953,7 +1953,7 @@ export const CareerView: React.FC<CareerViewProps> = ({
             const rId = isH ? matchInBracket.aId : matchInBracket.hId;
             isHome = isH;
             uelRival = uelTeams.find((t: any) => t.id === rId) || { name: 'Rival Europa League', color1: '#d97706', color2: '#ea580c' };
-          } else if (uelInfo?.eliminated) {
+          } else if (uelInfo?.eliminated && !uelInfo?.hasByeThisRound) {
             isEliminated = true;
           } else {
             isProbable = true;
@@ -2049,13 +2049,13 @@ export const CareerView: React.FC<CareerViewProps> = ({
             const rId = isH ? matchInBracket.aId : matchInBracket.hId;
             isHome = isH;
             ueclRival = ueclTeams.find((t: any) => t.id === rId) || { name: 'Rival Conference League', color1: '#059669', color2: '#10b981' };
-          } else if (ueclInfo?.eliminated) {
+          } else if (ueclInfo?.eliminated && !ueclInfo?.hasByeThisRound) {
             isEliminated = true;
           } else {
             isProbable = true;
             ueclRival = { name: 'Por Determinar (según cuadro)', color1: '#059669', color2: '#10b981' };
           }
-        } else if (ueclInfo?.eliminated) {
+        } else if (ueclInfo?.eliminated && !ueclInfo?.hasByeThisRound) {
           isEliminated = true;
         } else {
           isProbable = true;
@@ -3901,6 +3901,60 @@ export const CareerView: React.FC<CareerViewProps> = ({
                           <Trophy size={12} className='text-teal-300 shrink-0' /> <span>Ver Cuadro</span>
                         </button>
                       </div>
+                    </div>
+                  )}
+
+                  {!isNationalCareer && hasChampionsThisWeek && clInfo?.hasByeThisRound && !clTournamentFinished && (
+                    <div className='rounded-md px-2.5 py-1.5 border border-blue-400/35 bg-blue-950/45 flex items-center justify-between gap-2'>
+                      <div className='flex items-center gap-2 min-w-0'>
+                        <Trophy size={13} className='text-blue-300 shrink-0' />
+                        <p className='text-[8.5px] font-bold text-blue-100 leading-tight break-words'>
+                          <span className='font-black uppercase text-blue-300'>Clasificado directo (Champions)</span> · Exento en Play-offs, esperas rival en {clPhaseLabel(clInfo.exemptUntilPhase || 'Octavos')}.
+                        </p>
+                      </div>
+                      <button
+                        type='button'
+                        onClick={() => onOpenChampions && onOpenChampions()}
+                        className='px-2 py-0.5 rounded-xs bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 border border-blue-400/40 text-[7.5px] font-black uppercase shrink-0 cursor-pointer'
+                      >
+                        Ver UCL
+                      </button>
+                    </div>
+                  )}
+
+                  {!isNationalCareer && hasEuropaThisWeek && uelInfo?.hasByeThisRound && !uelFinished && (
+                    <div className='rounded-md px-2.5 py-1.5 border border-amber-400/35 bg-amber-950/45 flex items-center justify-between gap-2'>
+                      <div className='flex items-center gap-2 min-w-0'>
+                        <Flame size={13} className='text-amber-300 shrink-0' />
+                        <p className='text-[8.5px] font-bold text-amber-100 leading-tight break-words'>
+                          <span className='font-black uppercase text-amber-300'>Clasificado directo (Europa League)</span> · Exento en Play-offs, esperas rival en {uelPhaseLabel(uelInfo.exemptUntilPhase || 'Cuartos')}.
+                        </p>
+                      </div>
+                      <button
+                        type='button'
+                        onClick={() => onOpenUel && onOpenUel()}
+                        className='px-2 py-0.5 rounded-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-[7.5px] font-black uppercase shrink-0 cursor-pointer'
+                      >
+                        Ver UEL
+                      </button>
+                    </div>
+                  )}
+
+                  {!isNationalCareer && hasConferenceThisWeek && ueclInfo?.hasByeThisRound && !ueclFinished && (
+                    <div className='rounded-md px-2.5 py-1.5 border border-emerald-400/35 bg-emerald-950/45 flex items-center justify-between gap-2'>
+                      <div className='flex items-center gap-2 min-w-0'>
+                        <Globe size={13} className='text-emerald-300 shrink-0' />
+                        <p className='text-[8.5px] font-bold text-emerald-100 leading-tight break-words'>
+                          <span className='font-black uppercase text-emerald-300'>Clasificado directo (Conference League)</span> · Exento en Play-offs, esperas rival en {ueclPhaseLabel(ueclInfo.exemptUntilPhase || 'Cuartos')}.
+                        </p>
+                      </div>
+                      <button
+                        type='button'
+                        onClick={() => onOpenUecl && onOpenUecl()}
+                        className='px-2 py-0.5 rounded-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 text-[7.5px] font-black uppercase shrink-0 cursor-pointer'
+                      >
+                        Ver UECL
+                      </button>
                     </div>
                   )}
 

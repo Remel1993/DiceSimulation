@@ -2427,10 +2427,22 @@ export const buildOffers = ({
 
         const repFitPenalty = effectiveRep < (MIN_REP_FOR_CLASS[cls] || 0) ? -1.5 : 0;
         const abroadBonus = compId !== career.compId ? 0.6 : 0;
+        const strengthGap = resolvedCurrentStrength > 0 ? teamStr - resolvedCurrentStrength : 0;
+        const isStepUpCandidate = Boolean(
+          strongSeason &&
+          kind !== 'fired' &&
+          !badVerdict &&
+          (tier > currentTier || div < currentDiv || strengthGap >= 1)
+        );
         const strengthGapPenalty = resolvedCurrentStrength > 0
-          ? -Math.max(0, teamStr - resolvedCurrentStrength) * 0.35
+          ? (isStepUpCandidate
+              ? Math.min(strengthGap, 3) * 0.25
+              : -Math.max(0, strengthGap) * 0.35)
           : 0;
-        const appeal = score * 2 + effectiveRep / 20 - (tier - currentTier) * 1.2 + repFitPenalty + abroadBonus + strengthGapPenalty;
+        const divisionStepBonus = isStepUpCandidate && div < currentDiv
+          ? Math.min(2, currentDiv - div) * 0.45
+          : 0;
+        const appeal = score * 2 + effectiveRep / 20 - (tier - currentTier) * 1.2 + repFitPenalty + abroadBonus + strengthGapPenalty + divisionStepBonus;
         candidates.push({
           compId, compName: leagueNames?.[compId] || comp.name, div, team, tier, cls,
           appeal, strength: teamStr
@@ -2588,8 +2600,15 @@ export const buildOffers = ({
   if (!candidates.length) return [];
 
   // Reparto por niveles con prioridad de diversidad entre ligas y selecciones (estilo EA Sports FIFA)
-  const stepUp = badVerdict ? [] : candidates.filter(c => c.tier > currentTier).sort((a, b) => b.appeal - a.appeal || a.strength - b.strength);
-  const same = candidates.filter(c => c.tier === currentTier).sort((a, b) => b.appeal - a.appeal || Math.abs(a.strength - resolvedCurrentStrength) - Math.abs(b.strength - resolvedCurrentStrength) || Math.random() - 0.5);
+  // Dentro de Tier 1 (fuerzas 3-10), un salto de división o de fuerza (+1/+2+) tras gran temporada también cuenta como progresión real.
+  const isProgressionStepUp = (c: any) =>
+    c.tier > currentTier ||
+    (strongSeason &&
+      currentTier === 1 &&
+      c.compId !== 'C2' &&
+      (c.div < currentDiv || (resolvedCurrentStrength > 0 && c.strength >= resolvedCurrentStrength + 1)));
+  const stepUp = badVerdict ? [] : candidates.filter(isProgressionStepUp).sort((a, b) => b.appeal - a.appeal || b.strength - a.strength || a.div - b.div);
+  const same = candidates.filter(c => c.tier === currentTier && !stepUp.includes(c)).sort((a, b) => b.appeal - a.appeal || Math.abs(a.strength - resolvedCurrentStrength) - Math.abs(b.strength - resolvedCurrentStrength) || Math.random() - 0.5);
   const lower = candidates.filter(c => c.tier < currentTier).sort((a, b) => b.appeal - a.appeal || b.strength - a.strength);
 
   const chosen: any[] = [];
@@ -4406,13 +4425,18 @@ export const resolveCupSummaryForTeam = (
   const isSwissCup = Boolean(
     cupComp.format === 'swiss' ||
     cupComp.customFormat === 'swiss' ||
-    (Array.isArray(cupComp.swissSchedule) && cupComp.swissSchedule.length > 0)
+    (Array.isArray(cupComp.swissSchedule) && cupComp.swissSchedule.length > 0) ||
+    Array.isArray(cupComp.bracket?.swissTopSeedIds) ||
+    cupComp.bracket?.swissDirectPhase === 'Octavos' ||
+    cupComp.bracket?.swissDirectPhase === 'Cuartos'
   );
   const globalPhase = cupComp.phase || (isSwissCup ? 'swiss' : (compType === 'C3' ? 'Dieciseisavos' : 'groups'));
 
   const toMatchArr = (val: any) => (Array.isArray(val) ? val : (val ? [val] : []));
   const hasTeamInRound = (roundKey: string) =>
-    toMatchArr(cupComp.bracket?.[roundKey]).some((m: any) => m && (m.hId === member.id || m.aId === member.id));
+    toMatchArr(cupComp.bracket?.[roundKey]).some(
+      (m: any) => m && (String(m.hId) === String(member.id) || String(m.aId) === String(member.id))
+    );
 
   // Determinar la fase real más lejana alcanzada por este participante
   let reachedPhase: string;
@@ -4427,6 +4451,23 @@ export const resolveCupSummaryForTeam = (
   else reachedPhase = (member.isRepesca || member.clOrigin) ? 'Octavos' : 'Dieciseisavos';
 
   const isTournamentFinished = globalPhase === 'Terminado' || Boolean(cupComp.showWinner) || winnerId !== null;
+  const directTargetPhase: 'Octavos' | 'Cuartos' =
+    cupComp.bracket?.swissDirectPhase === 'Cuartos'
+      ? 'Cuartos'
+      : cupComp.bracket?.swissDirectPhase === 'Octavos' || (Array.isArray(cupComp.bracket?.Octavos) && cupComp.bracket.Octavos.length > 0)
+        ? 'Octavos'
+        : 'Cuartos';
+  const topSeedIds = Array.isArray(cupComp.bracket?.swissTopSeedIds) ? cupComp.bracket.swissTopSeedIds : [];
+  const isSwissDirectBye = Boolean(
+    isSwissCup &&
+    globalPhase === 'Dieciseisavos' &&
+    !isTournamentFinished &&
+    !hasTeamInRound('Dieciseisavos') &&
+    (
+      topSeedIds.some((id: any) => id !== null && id !== undefined && String(id) === String(member.id)) ||
+      hasTeamInRound(directTargetPhase)
+    )
+  );
   const isWaitingRepescadoInUel = Boolean(
     !isSwissCup &&
     compType === 'C3' &&
@@ -4443,6 +4484,8 @@ export const resolveCupSummaryForTeam = (
     alive = true;
   } else if (compType === 'C2' && globalPhase === 'TercerPuesto') {
     alive = hasTeamInRound('TercerPuesto') || hasTeamInRound('Final');
+  } else if (isSwissDirectBye) {
+    alive = true;
   } else if (isWaitingRepescadoInUel) {
     alive = false;
   } else {
@@ -4450,7 +4493,7 @@ export const resolveCupSummaryForTeam = (
   }
 
   const eliminated = !alive && !champion && !isWaitingRepescadoInUel;
-  const phase = champion ? 'Final' : (alive ? globalPhase : reachedPhase);
+  const phase = champion ? 'Final' : (isSwissDirectBye ? directTargetPhase : (alive ? globalPhase : reachedPhase));
   const runnerUp = Boolean(eliminated && phase === 'Final');
 
   const phaseLabel = compType === 'C1'
@@ -4468,7 +4511,9 @@ export const resolveCupSummaryForTeam = (
     champion,
     eliminated,
     runnerUp,
-    notQualified: false
+    notQualified: false,
+    hasByeThisRound: isSwissDirectBye,
+    exemptUntilPhase: isSwissDirectBye ? directTargetPhase : null
   };
 };
 

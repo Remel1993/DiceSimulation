@@ -980,6 +980,65 @@ export const isUserPendingNationalCupInWeek = ({
   return (expNcMd !== null && md < expNcMd) || md < latestExpNc;
 };
 
+const resolveCupMember = (
+  cup: any,
+  teamName?: string | null,
+  teamId?: string | number | null
+): any | null => {
+  if (!cup || !Array.isArray(cup.teams) || cup.teams.length === 0) return null;
+  const normalizedName = teamName ? String(teamName).trim().toLowerCase() : '';
+  return normalizedName
+    ? cup.teams.find((t: any) => String(t?.name || '').trim().toLowerCase() === normalizedName) || null
+    : (teamId !== null && teamId !== undefined
+        ? cup.teams.find((t: any) => String(t?.id) === String(teamId)) || null
+        : null);
+};
+
+export const getSwissDirectTargetPhase = (cup: any): 'Octavos' | 'Cuartos' => {
+  if (cup?.bracket?.swissDirectPhase === 'Cuartos') return 'Cuartos';
+  if (cup?.bracket?.swissDirectPhase === 'Octavos') return 'Octavos';
+  if (Array.isArray(cup?.bracket?.Octavos) && cup.bracket.Octavos.length > 0) return 'Octavos';
+  return 'Cuartos';
+};
+
+export const isCupCompSwiss = (cup: any): boolean => Boolean(
+  cup && (
+    cup.format === 'swiss' ||
+    cup.customFormat === 'swiss' ||
+    (Array.isArray(cup.swissSchedule) && cup.swissSchedule.length > 0) ||
+    Array.isArray(cup.bracket?.swissTopSeedIds) ||
+    cup.bracket?.swissDirectPhase === 'Octavos' ||
+    cup.bracket?.swissDirectPhase === 'Cuartos'
+  )
+);
+
+const hasMemberInCupBracketRound = (cup: any, roundKey: string, memberId: any): boolean => {
+  if (!cup?.bracket || memberId === null || memberId === undefined) return false;
+  const rawMatches = cup.bracket?.[roundKey];
+  const matches = Array.isArray(rawMatches) ? rawMatches : [rawMatches].filter(Boolean);
+  return matches.some((m: any) =>
+    m && (String(m.hId) === String(memberId) || String(m.aId) === String(memberId))
+  );
+};
+
+export const isUserSwissPlayoffBye = (
+  cup: any,
+  teamName?: string | null,
+  teamId?: string | number | null
+): boolean => {
+  if (!cup || isCupTournamentFinished(cup) || !isCupCompSwiss(cup)) return false;
+  if (cup.phase !== 'Dieciseisavos') return false;
+  const member = resolveCupMember(cup, teamName, teamId);
+  if (!member) return false;
+  if (hasMemberInCupBracketRound(cup, 'Dieciseisavos', member.id)) return false;
+  const topSeedIds = Array.isArray(cup.bracket?.swissTopSeedIds) ? cup.bracket.swissTopSeedIds : [];
+  if (topSeedIds.some((id: any) => id !== null && id !== undefined && String(id) === String(member.id))) {
+    return true;
+  }
+  const directPhase = getSwissDirectTargetPhase(cup);
+  return hasMemberInCupBracketRound(cup, directPhase, member.id);
+};
+
 export const isUserAliveInCupComp = (
   cup: any,
   teamName?: string | null,
@@ -988,22 +1047,34 @@ export const isUserAliveInCupComp = (
   if (!cup || !Array.isArray(cup.teams) || cup.teams.length === 0 || isCupTournamentFinished(cup)) {
     return false;
   }
-  const normalizedName = teamName ? String(teamName).trim().toLowerCase() : '';
-  const member = normalizedName
-    ? cup.teams.find((t: any) => String(t?.name || '').trim().toLowerCase() === normalizedName)
-    : (teamId !== null && teamId !== undefined
-        ? cup.teams.find((t: any) => t?.id === teamId)
-        : null);
+  const member = resolveCupMember(cup, teamName, teamId);
   if (!member) return false;
   const phase = cup.phase;
   if (!phase || phase === 'Terminado') return false;
   if (phase === 'groups' || phase === 'swiss') return true;
-  if (phase === 'Dieciseisavos' && Array.isArray(cup.bracket?.swissTopSeedIds) && cup.bracket.swissTopSeedIds.includes(member.id)) {
+  if (phase === 'Dieciseisavos' && isUserSwissPlayoffBye(cup, teamName, teamId)) {
     return true;
   }
-  const rawMatches = cup.bracket?.[phase];
-  const matches = Array.isArray(rawMatches) ? rawMatches : [rawMatches].filter(Boolean);
-  return matches.some((m: any) => m && (m.hId === member.id || m.aId === member.id));
+  return hasMemberInCupBracketRound(cup, phase, member.id);
+};
+
+export const hasPlayableUserMatchInCupComp = (
+  cup: any,
+  teamName?: string | null,
+  teamId?: string | number | null
+): boolean => {
+  if (!cup || !Array.isArray(cup.teams) || cup.teams.length === 0 || isCupTournamentFinished(cup)) {
+    return false;
+  }
+  const member = resolveCupMember(cup, teamName, teamId);
+  if (!member) return false;
+  const phase = cup.phase;
+  if (!phase || phase === 'Terminado') return false;
+  if (phase === 'groups' || phase === 'swiss') return true;
+  if (phase === 'Dieciseisavos' && isUserSwissPlayoffBye(cup, teamName, teamId)) {
+    return false;
+  }
+  return hasMemberInCupBracketRound(cup, phase, member.id);
 };
 
 export const syncNationalCupToWeekSafe = <T = any>({
